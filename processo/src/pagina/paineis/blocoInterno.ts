@@ -1,5 +1,5 @@
 import { h } from "@comum/ui/dom";
-import { type DadoBlocoInterno, historicoVale } from "../../modelo/dados";
+import { type DadoBlocoInterno, historicoVale, textoDoBloco } from "../../modelo/dados";
 import { nota } from "../../ui/estados";
 import { copiavel, type DefPainel, fatia, linha } from "./comum";
 
@@ -15,8 +15,9 @@ export const painelBlocoInterno: DefPainel = {
   desenhar(ctx) {
     const f = fatia<DadoBlocoInterno>(ctx, "blocoInterno");
     const d = f.dado;
-    if (d && historicoVale(d.coletadoEm, ctx.agora().getTime())) {
-      return { estado: "pronto", desenho: { corpo: [linha(d.descricao ? copiavel(ctx, d.descricao) : nota("Nenhum bloco localizado."))] } };
+    if (d?.blocos && historicoVale(d.coletadoEm, ctx.agora().getTime())) {
+      const linhas = d.blocos.length ? d.blocos.map((b) => linha(copiavel(ctx, textoDoBloco(b)))) : [linha(nota("Nenhum bloco localizado."))];
+      return { estado: "pronto", desenho: { corpo: linhas } };
     }
     const aviso = h("span", { class: "spro-p-nota", hidden: true }, "Não foi possível carregar o histórico do processo.");
     const pedir = h("button", { type: "button", class: "spro-p-link discreto" }, "Carregar do histórico");

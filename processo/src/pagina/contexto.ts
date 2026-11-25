@@ -4,12 +4,14 @@
  * modais recebem este contexto; nos testes ele é montado com falsos.
  */
 import type { Arvore } from "@nucleo/dominio/arvore";
+import type { Area } from "@comum/armazenamento/area";
+import { listarBlocos } from "@nucleo/dominio/blocos";
 import { coletarHistoricoDaArvore } from "@nucleo/dominio/historico";
 import { type AcoesDoPainel, acoesDoPainel } from "@nucleo/dominio/painelProcesso";
 import { type Localizado, lerContexto, Sei } from "@nucleo/sei";
 import type { OpcoesHttp, Pagina } from "@nucleo/sessao/http";
 import { paginaDe } from "@nucleo/sessao/pagina";
-import { type ColetorHistorico, obterHistorico } from "../gantt/coleta";
+import type { ColetorHistorico } from "../gantt/coleta";
 import type { LojaProcesso } from "../modelo/loja";
 import type { TipoPainel } from "../modelo/paineis";
 import type { NomeFatia } from "../modelo/tipos";
@@ -17,6 +19,9 @@ import { DocumentosDaTela } from "./menuDoc/documentos";
 import { type Operacoes, operacoesDe } from "./operacoes";
 
 type Armazenamento = Pick<Storage, "getItem" | "setItem">;
+
+import { consultarBlocoInterno } from "../blocoInterno/consulta";
+import { chaveNomesDeBlocos, criarNomesDeBlocos, type NomesDeBlocos } from "../blocoInterno/nomes";
 
 export interface ContextoProcesso {
   /** O quadro da árvore. */
@@ -48,6 +53,8 @@ export interface ContextoProcesso {
   recarregar(n: NomeFatia): void;
   /** O histórico completo do processo (todas as páginas), pelo núcleo. Nos testes, um falso. */
   coletarHistorico: ColetorHistorico;
+  /** Nomes dos blocos internos desta unidade. */
+  nomesDeBlocos: NomesDeBlocos;
   /**
    * Pede a coleta do histórico completo (só por clique: spec 8.2). Devolve `false` se não foi possível. Quem coleta
    * grava a fatia `blocoInterno` e o painel redesenha sozinho. `aoProgresso` recebe “página x de y”.
@@ -106,6 +113,8 @@ export interface DepsContexto {
   op?: Operacoes;
   agora?: () => Date;
   coletarHistorico?: ColetorHistorico;
+  /** Onde guardar os nomes dos blocos; sem ela nada é guardado. */
+  areaBlocos?: Area;
   aoPedirHistorico?: ContextoProcesso["aoPedirHistorico"];
 }
 
@@ -150,13 +159,18 @@ export function criarContexto(d: DepsContexto): ContextoProcesso {
     op: d.op ?? operacoesDe(sei, d.arv, d.loja),
     recarregar: d.recarregar,
     coletarHistorico: d.coletarHistorico ?? ((o) => coletarHistoricoDaArvore(sei, d.arv, o)),
+    nomesDeBlocos: criarNomesDeBlocos({
+      area: d.areaBlocos,
+      chave: chaveNomesDeBlocos(d.host, d.unidade.id),
+      listar: () => listarBlocos(sei, "interno"),
+    }),
     aoPedirHistorico: async () => false,
   };
   ctx.aoPedirHistorico =
     d.aoPedirHistorico ??
     (async (aoProgresso) => {
       try {
-        await obterHistorico(ctx, aoProgresso ? { aoProgresso } : {});
+        await consultarBlocoInterno(ctx, aoProgresso ? { aoProgresso } : {});
         return true;
       } catch {
         return false;

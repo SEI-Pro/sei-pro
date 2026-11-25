@@ -112,6 +112,7 @@ async function montarContexto(): Promise<ContextoProcesso | null> {
     loja,
     ...u,
     habilitados: paineisHabilitados(lerSelecao(localStorage)),
+    areaBlocos: areaChrome(chrome.storage.local, "local"),
     armazenamento: localStorage,
     consultasDesativadas,
     reaberturaProgramada: opcaoLegadaMarcada(dataValues, "reaberturaprogramada"),

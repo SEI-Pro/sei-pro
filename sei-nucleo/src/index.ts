@@ -25,7 +25,6 @@ export {
 } from "./dominio/acoesProcesso";
 export {
   acoesDoPainel,
-  blocoInternoDoHistorico,
   lerAcompanhamento,
   lerAnotacao,
   lerAtribuicaoDaPagina,

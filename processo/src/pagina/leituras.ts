@@ -82,6 +82,6 @@ function criarLeiturasBrutas(d: DepsLeituras): Leituras {
     }),
     // Sem leitura própria: o bloco interno só sai do histórico completo (Etapa 3). Devolve o que já existe (o cache).
     blocoInterno: async (): Promise<DadoBlocoInterno> =>
-      d.loja.ler<DadoBlocoInterno>("blocoInterno").dado ?? { descricao: null, coletadoEm: 0 },
+      d.loja.ler<DadoBlocoInterno>("blocoInterno").dado ?? { blocos: [], completo: false, coletadoEm: 0 },
   };
 }

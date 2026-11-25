@@ -557,7 +557,7 @@ export async function verificarPaineis(): Promise<void> {
   {
     const c = cenario();
     montarPaineis(c.ctx);
-    await c.loja.carregar("blocoInterno", async () => ({ descricao: null, coletadoEm: 0 }));
+    await c.loja.carregar("blocoInterno", async () => ({ blocos: [], completo: false, coletadoEm: 0 }));
     const link = painel(c.doc, "bloco_interno")?.querySelector<HTMLButtonElement>(".spro-p-link.discreto");
     checar(
       "sem historico: so o link “Carregar do historico”",
@@ -615,7 +615,7 @@ export async function verificarPaineis(): Promise<void> {
     await tique(30);
     checar(
       "coleta pronta: o painel mostra o bloco do historico, sem novo clique",
-      /bloco interno 7/.test(corpoTexto(c.doc, "bloco_interno")),
+      /Bloco 7/.test(corpoTexto(c.doc, "bloco_interno")),
       corpoTexto(c.doc, "bloco_interno"),
     );
 
@@ -626,7 +626,7 @@ export async function verificarPaineis(): Promise<void> {
       return true;
     };
     montarPaineis(c2.ctx);
-    await c2.loja.carregar("blocoInterno", async () => ({ descricao: null, coletadoEm: 0 }));
+    await c2.loja.carregar("blocoInterno", async () => ({ blocos: [], completo: false, coletadoEm: 0 }));
     const l2 = painel(c2.doc, "bloco_interno")?.querySelector<HTMLButtonElement>(".spro-p-link.discreto");
     if (l2) disparar(l2, "click");
     await tique(10);
@@ -635,17 +635,17 @@ export async function verificarPaineis(): Promise<void> {
     // Etapa 3: quem coletar grava a fatia e o painel redesenha sozinho.
     c2.loja.definir("blocoInterno", {
       estado: "pronto",
-      dado: { descricao: "Processo inserido no bloco interno 5 (Bloco A)", coletadoEm: c2.ctx.agora().getTime() - 60_000 },
+      dado: { blocos: [{ numero: "5", nome: "Bloco A" }], completo: true, coletadoEm: c2.ctx.agora().getTime() - 60_000 },
       em: 1,
     });
-    checar("historico em cache (1 min): mostra o bloco", /bloco interno 5/.test(corpoTexto(c2.doc, "bloco_interno")));
+    checar("historico em cache (1 min): mostra o bloco", /5 · Bloco A/.test(corpoTexto(c2.doc, "bloco_interno")));
     c2.loja.definir("blocoInterno", {
       estado: "pronto",
-      dado: { descricao: "x", coletadoEm: c2.ctx.agora().getTime() - 31 * 60_000 },
+      dado: { blocos: [{ numero: "1" }], completo: true, coletadoEm: c2.ctx.agora().getTime() - 31 * 60_000 },
       em: 1,
     });
     checar("passou de 30 min: volta ao link", painel(c2.doc, "bloco_interno")?.querySelector(".spro-p-link.discreto") !== null);
-    c2.loja.definir("blocoInterno", { estado: "pronto", dado: { descricao: null, coletadoEm: c2.ctx.agora().getTime() }, em: 1 });
+    c2.loja.definir("blocoInterno", { estado: "pronto", dado: { blocos: [], completo: true, coletadoEm: c2.ctx.agora().getTime() }, em: 1 });
     checar("coletado e sem bloco: “Nenhum bloco localizado”", /Nenhum bloco localizado/.test(corpoTexto(c2.doc, "bloco_interno")));
   }
 

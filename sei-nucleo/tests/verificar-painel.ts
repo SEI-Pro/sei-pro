@@ -8,7 +8,6 @@
 import { acaoNaArvore, lerArvore } from "../src/dominio/arvore";
 import {
   acoesDoPainel,
-  blocoInternoDoHistorico,
   blocosDoHistorico,
   lerFormularioDoProcesso,
   lerMarcadoresDoProcesso,
@@ -240,22 +239,6 @@ export async function verificarPainel(): Promise<void> {
     checar("formulario do processo: tipos, nivel e hipotese marcada", fp.tipos.length > 3 && fp.nivel === "1" && !!fp.hipoteseAtual, { n: fp.tipos.length, nivel: fp.nivel, h: fp.hipoteseAtual });
     const comObs = await consultarDaArvore(httpCom([["acao=procedimento_alterar", fixture("sei41/p_procedimento_alterar.html")]], []), arv);
     checar("consultarDaArvore traz observacoesOutras (lista, possivelmente vazia)", Array.isArray(comObs.observacoesOutras));
-  }
-
-  secao("blocoInternoDoHistorico (puro, sobre andamentos ja coletados)");
-  {
-    const and = (data: string, unidade: string, descricao: string) => ({ data, unidade, usuario: "x", descricao });
-    const lista = [
-      and("10/10/2026 09:00", "TESTE", "Processo retirado do bloco interno 5"),
-      and("05/10/2026 09:00", "TESTE", "Processo inserido no bloco interno 5 (Bloco A)"),
-      and("01/10/2026 09:00", "OUTRA", "Processo inserido no bloco interno 9 (Outro)"),
-    ];
-    checar("inserido e depois retirado: sem bloco", blocoInternoDoHistorico(lista, "TESTE") === null);
-    checar("so conta a unidade pedida", blocoInternoDoHistorico(lista, "OUTRA")?.includes("bloco interno 9") === true);
-    const reinserido = [and("12/10/2026 09:00", "TESTE", "Processo inserido no bloco interno 7 (Bloco B)"), ...lista];
-    checar("reinserido depois da retirada: bloco mais recente", blocoInternoDoHistorico(reinserido, "TESTE")?.includes("bloco interno 7") === true);
-    checar("fora de ordem tambem funciona", blocoInternoDoHistorico([...reinserido].reverse(), "TESTE")?.includes("bloco interno 7") === true);
-    checar("sem andamentos de bloco: null", blocoInternoDoHistorico([and("01/01/2026 10:00", "TESTE", "Processo recebido")], "TESTE") === null);
   }
 
   secao("blocosDoHistorico: o primeiro evento de cada numero decide");

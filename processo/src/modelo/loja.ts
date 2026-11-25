@@ -58,6 +58,13 @@ export class LojaProcesso {
     }
   }
 
+  /** O dado da fatia na memória, senão o do cache persistente (sem mudar o estado dela). */
+  async lerGuardada<T>(n: NomeFatia): Promise<T | undefined> {
+    const dado = this.ler<T>(n).dado;
+    if (dado !== undefined || this.sigiloso) return dado;
+    return (await this.carregarCache())?.fatias[n]?.dado as T | undefined;
+  }
+
   /** Troca a fatia, avisa os ouvintes e, se estiver pronta, guarda no cache. */
   definir<T>(n: NomeFatia, f: Fatia<T>): void {
     this.fatias.set(n, f);

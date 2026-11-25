@@ -6,7 +6,7 @@
 import type { NomeIcone } from "@comum/ui/dom";
 import type { Arvore, NivelAcesso } from "@nucleo/dominio/arvore";
 import type { Passagem } from "@nucleo/dominio/passagens";
-import type { DadoAtribuicao, DadoBlocoInterno, DadoMarcador, DadoProcesso } from "../modelo/dados";
+import { type DadoAtribuicao, type DadoBlocoInterno, type DadoMarcador, type DadoProcesso, textoDoBloco } from "../modelo/dados";
 import {
   dataBrasileira,
   type NivelPrazo,
@@ -165,7 +165,10 @@ export function montarVista(e: EntradaVista): VistaCapa {
   const especificacao = sigiloso ? undefined : meta?.especificacao;
   const observacoes = sigiloso || !meta ? [] : observacoesVisiveis(meta.observacoes, e.unidade, meta.observacoesOutras);
   const bloco = sigiloso ? null : fatias.blocoInterno;
-  const blocoInterno = bloco?.descricao ? bloco.descricao : undefined;
+  // Cache gravado por versão anterior traz só `descricao`.
+  const blocoInterno = bloco?.blocos?.length
+    ? bloco.blocos.map(textoDoBloco).join("; ")
+    : (bloco as { descricao?: string } | null | undefined)?.descricao || undefined;
 
   const resumo: DadosDoResumo = {
     protocolo: arv.protocolo,
