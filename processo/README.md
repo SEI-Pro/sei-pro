@@ -150,7 +150,7 @@ processo", "Enviar documento externo" e "Ações em lote" (a "Personalizar menu"
   linha de um processo anexado/relacionado nunca é escondida; "Não assinados" mostra os documentos do editor da unidade do usuário
   (a unidade geradora só vem no SEI 4+; sem ela vale o documento); os chips somam (um ou outro) e a busca restringe; o estado não
   sobrevive à recarga da árvore.
-- Cards e filtro contam o que a árvore tem na tela. O "Bloco interno" só aparece com o histórico completo em cache.
+- Cards e filtro contam o que a árvore tem na tela. O "Bloco interno" só aparece depois de consultado no painel (ou coletado pelo Gantt).
 - Histórico completo: cada coleta muda o estado do "Consultar Andamento" na sessão do SEI (o módulo restaura); em processo com
   milhares de andamentos há dezenas de POSTs (progresso e cancelamento existem).
 - Edição: o nível sigiloso não se define por aqui. Assuntos e interessados se editam (adicionar e retirar), mas não se criam contatos
@@ -299,10 +299,17 @@ O iframe oculto `#frmCheckerProcessoPro` (`initDadosProcesso`) CONTINUA: `dadosP
 
 ### Bloco Interno
 
-Só tem leitura no histórico completo. Decisão do autor: o painel só mostra o bloco quando o histórico completo está em cache
-(30 min, coletado por clique); senão, apenas o link discreto "Carregar do histórico", que chama o gancho
-`ctx.aoPedirHistorico` (inerte até a Etapa 3: avisa que a coleta ainda não está disponível). Quem coletar grava a fatia
-`blocoInterno` (`{descricao, coletadoEm}`) e o painel redesenha sozinho.
+Só sai do histórico do processo, e **só consulta por clique** (premissa: nenhuma requisição sem pedido do usuário).
+Spec: `docs/superpowers/specs/2026-11-25-bloco-interno-sob-demanda-design.md`.
+
+- `src/blocoInterno/consulta.ts`: lê o histórico com `pararQuando` e para na primeira página com um bloco em que o processo
+  está; leitura interrompida não vira histórico guardado. “Ver todos” coleta o histórico inteiro.
+- A regra é por número de bloco (`blocosDoHistorico`): o primeiro evento de cada número, na ordem do SEI, decide.
+- `src/blocoInterno/nomes.ts`: nomes em `processo-blocos/<host>|<unidade>` (`chrome.storage.local`, sem sincronizar),
+  aprendidos da lista de blocos internos que o usuário abre (só com o painel ligado). Número desconhecido: uma consulta à
+  lista no mesmo clique; falhou ou não veio, mostra “Bloco N”.
+- Fatia `blocoInterno`: `{blocos: [{numero, nome?}], completo, coletadoEm}`, válida por 30 minutos. Só `completo` pode dizer
+  “Nenhum bloco localizado”. Uma consulta parcial mais nova que o histórico guardado não é sobrescrita por ele.
 
 ### Resultado do teste ao vivo (Task 4, 24/10/2026, SEI SP de treinamento 4.1.5, unidade TESTE)
 
@@ -572,7 +579,7 @@ Ponto de entrada: o link “Histórico de tramitação do processo” da capa LE
 guarda no começo: se o `<html>` do `#ifrArvore` tem `data-seipro-processo-gantt` (marcado em `document_start` por `marcarGantt`), dispara
 `spro-processo-gantt-abrir` nesse documento e sai (sem frappe-gantt, sem jmespath). `gantt/ligar.ts` escuta o evento (sempre, com ou sem
 painéis e menu ligados) e chama `abrirGantt(ctx)`, que a capa nova (Etapa 4) reusa. O contexto agora tem `coletarHistorico`,
-`documentos` (árvore + pastas abertas) e o gancho `aoPedirHistorico(aoProgresso)` ligado (Bloco Interno: coleta com “página x de y”).
+`documentos` (árvore + pastas abertas) e o gancho do Bloco Interno ligado (hoje `aoPedirBlocoInterno`, com “página x de y”).
 
 - `modelo.ts` (sem DOM): raias por unidade (“GPF 3x”), escalas Dia 28 / Semana 9 / Mês 2,2 px por dia (teto de 30 mil px; escala
   inicial = a mais detalhada que cabe), eixo em duas faixas, durações, texto das dicas. `svg.ts`: SVG com `createElementNS`; barra
@@ -758,7 +765,7 @@ Chrome for Testing com a extensão de `dist/`, opções todas ligadas menos `dis
 
 - O SEI 5 não foi exercitado ao vivo (sem acesso nesta rodada); a árvore do 5 dos testes é sintética (mesmo formato `infraArvoreNo`).
 - Os cards da árvore contam o que a árvore tem na tela; com pastas por carregar o card Documentos ESTIMA o total e os outros dizem "nas pastas abertas" (ver "Documentos com pastas fechadas" abaixo).
-- "Bloco interno" só aparece com o histórico completo em cache (decisão da etapa 3).
+- "Bloco interno" só aparece depois de consultado no painel ou com o histórico completo em cache.
 - O Estilo Avançado desligado + modo noturno ANTIGO (`dark-mode` no corpo, sem `data-spro-tema`) não foi visto ao vivo (nem a etapa 3 o pintou): o `data-tema` segue o mesmo teste dos painéis.
 - A capa legada deixou de ser desenhada; o iframe oculto e a cadeia `dadosProcessoPro` ficaram (lista acima).
 
