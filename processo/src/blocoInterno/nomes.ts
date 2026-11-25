@@ -3,6 +3,8 @@
  * sensível). O histórico só traz o número; o nome vem da lista de blocos internos.
  */
 import type { Area } from "@comum/armazenamento/area";
+import { lerBlocos } from "@nucleo/dominio/blocos";
+import type { Pagina } from "@nucleo/sessao/http";
 
 export interface NomesDeBlocos {
   /** O que já está guardado. Sem rede. */
@@ -36,6 +38,13 @@ export async function guardarNomes(area: Area, chave: string, blocos: ItemDaList
   } catch {
     // sem cache de nomes: o painel mostra o número
   }
+}
+
+/** Lê os nomes da lista de blocos internos que o usuário abriu (sem requisição). Devolve quantos leu. */
+export async function capturarNomesDaLista(pagina: Pagina, area: Area, chave: string): Promise<number> {
+  const blocos = lerBlocos(pagina, "interno").filter((b) => b.descricao);
+  await guardarNomes(area, chave, blocos);
+  return blocos.length;
 }
 
 /** Sem `area` (testes) nada é guardado. */

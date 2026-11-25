@@ -7,8 +7,9 @@ import { areaChrome } from "@comum/armazenamento/area";
 import { opcaoLegadaLigada, opcaoLegadaMarcada } from "@comum/opcoes/legadas";
 import base from "@comum/ui/base.css";
 import { criarHttp } from "@nucleo/sessao/http";
-import { documentoTopo } from "@nucleo/sessao/pagina";
+import { documentoTopo, paginaDe } from "@nucleo/sessao/pagina";
 import proprio from "../../estatico/processo.css";
+import { capturarNomesDaLista, chaveNomesDeBlocos } from "../blocoInterno/nomes";
 import { ligarGantt } from "../gantt/ligar";
 import { OPCAO_FILTRO_ARVORE } from "../modelo/constantes";
 import { LojaProcesso } from "../modelo/loja";
@@ -70,6 +71,22 @@ if (!global.__seiProProcessoPaineis && ehQuadroDaArvore(window) && !dentroDoVeri
   const iniciar = () => void principal().catch((e) => console.warn("[SEI Pro] painéis do processo:", e));
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar, { once: true });
   else iniciar();
+}
+
+// A lista de blocos internos que o usuário abre ensina os nomes ao painel, sem requisição.
+if (new URLSearchParams(window.location.search).get("acao") === "bloco_interno_listar" && !dentroDoVerificadorOculto(window)) {
+  const capturar = () => void capturarNomes().catch((e) => console.warn("[SEI Pro] nomes dos blocos internos:", e));
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", capturar, { once: true });
+  else capturar();
+}
+
+/** Só para quem ligou o painel Bloco Interno: a descrição dos blocos pode ter dado sensível. */
+async function capturarNomes(): Promise<void> {
+  if (!painelLigado(localStorage) || !paineisHabilitados(lerSelecao(localStorage)).has("bloco_interno")) return;
+  const { dataValues } = (await chrome.storage.sync.get("dataValues")) as { dataValues?: unknown };
+  if (!opcaoLegadaLigada(dataValues, "infoarvore")) return;
+  const u = lerUsuarioEUnidade(documentoTopo());
+  await capturarNomesDaLista(paginaDe(document), areaChrome(chrome.storage.local, "local"), chaveNomesDeBlocos(u.host, u.unidade.id));
 }
 
 // O aviso de documentos não assinados mora no quadro do Enviar Processo (outro quadro, sem painéis nem loja de escrita).

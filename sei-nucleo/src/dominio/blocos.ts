@@ -93,7 +93,8 @@ function colunas(tabela: Element | null): Record<string, number> {
   return mapa;
 }
 
-function lerBlocos(p: Pagina, tipo: TipoBloco): Bloco[] {
+/** Os blocos de uma tela de lista JÁ obtida, sem requisição. */
+export function lerBlocos(p: Pagina, tipo: TipoBloco): Bloco[] {
   const tabela = p.doc.querySelector("#tblBlocos");
   const col = colunas(tabela);
   const blocos: Bloco[] = [];

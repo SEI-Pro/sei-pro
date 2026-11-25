@@ -1,8 +1,9 @@
 /** Consulta do Bloco Interno: parada no primeiro bloco, nome, cache e o que nunca pode virar histórico completo. */
 import { areaMemoria } from "@comum/armazenamento/area";
 import type { Andamento } from "@nucleo/dominio/historico";
+import { paginaSintetica } from "../../sei-nucleo/tests/util";
 import { type ContextoBloco, consultarBlocoInterno } from "../src/blocoInterno/consulta";
-import { chaveNomesDeBlocos, guardarNomes } from "../src/blocoInterno/nomes";
+import { capturarNomesDaLista, chaveNomesDeBlocos, guardarNomes } from "../src/blocoInterno/nomes";
 import { restaurarBlocoInterno } from "../src/gantt/coleta";
 import { type DadoBlocoInterno, textoDoBloco } from "../src/modelo/dados";
 import { LojaProcesso } from "../src/modelo/loja";
@@ -160,5 +161,23 @@ export async function verificarBlocoInterno(): Promise<void> {
     checar("junta e descricao vazia nao apaga", v["148"] === "CERTIDÕES 2026" && v["40"] === "SERVIDORES", v);
     checar("texto com nome", textoDoBloco({ numero: "148", nome: "CERTIDÕES 2026" }) === "148 · CERTIDÕES 2026");
     checar("texto sem nome", textoDoBloco({ numero: "148" }) === "Bloco 148");
+  }
+
+  secao("bloco interno: nomes lidos da lista que o usuario abriu");
+  {
+    const linha = (n: string, d: string) =>
+      `<tr><td><input type="checkbox" value="${n}"/></td><td>${n}</td><td>Gerado</td><td>TESTE</td><td>${d}</td></tr>`;
+    const lista = paginaSintetica(
+      `<table id="tblBlocos"><tr><th></th><th>Número</th><th>Estado</th><th>Geradora</th><th>Descrição</th></tr>${linha("148", "CERTIDÕES 2026")}${linha("40", "")}</table>`,
+    );
+    const area = areaMemoria();
+    const lidos = await capturarNomesDaLista(lista, area, "k");
+    const v = (await area.obter("k")).k as Record<string, string>;
+    checar("le so os que tem descricao", lidos === 1 && v["148"] === "CERTIDÕES 2026" && !("40" in v), [lidos, v]);
+    const vazia = areaMemoria();
+    checar(
+      "pagina sem a tabela: 0 e nada gravado",
+      (await capturarNomesDaLista(paginaSintetica("<p>x</p>"), vazia, "k")) === 0 && !(await vazia.obter("k")).k,
+    );
   }
 }
