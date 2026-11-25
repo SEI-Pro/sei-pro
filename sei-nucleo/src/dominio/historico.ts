@@ -214,6 +214,7 @@ interface OpcoesPercurso {
   sinal?: AbortSignal;
   aoProgresso?: (feito: number, total: number) => void;
   cache?: CacheHistorico | null;
+  pararQuando?: (lidos: Andamento[]) => boolean;
 }
 
 interface Percorrido {
@@ -246,9 +247,10 @@ function lerSemMexer(sei: Sei, p: Pagina, o: OpcoesPercurso): Percorrido | null 
   if ((valorHdn(p, "hdnTipoHistorico") || "R") !== o.tipo || (valorHdn(p, "hdnInfraPaginaAtual") || "0") !== "0") return null;
   if (lerPendenciaHistorico(sei.http.base.host)) return null; // uma coleta anterior morreu no meio: quem restaura passa pela exclusao
   const { itens, total } = lerAndamentos(p);
-  if (temProxima(p) && itens.length < o.limite) return null;
+  const parou = Boolean(o.pararQuando?.(itens));
+  if (!parou && temProxima(p) && itens.length < o.limite) return null;
   o.aoProgresso?.(1, 1);
-  return { andamentos: itens, total: total || itens.length, hash: valorHdn(p, "hdnInfraHashCriterios"), completo: total ? itens.length >= total : true, aproveitouCache: false };
+  return { andamentos: itens, total: total || itens.length, hash: valorHdn(p, "hdnInfraHashCriterios"), completo: total ? itens.length >= total : !temProxima(p), aproveitouCache: false };
 }
 
 async function restaurar(sei: Sei, base: Pagina, estado: EstadoHistorico): Promise<void> {
@@ -313,7 +315,7 @@ async function percorrerSozinho(sei: Sei, link: string, o: OpcoesPercurso): Prom
     const opcoes = pagina.doc.querySelectorAll("#selInfraPaginacaoSuperior option").length;
     const paginas = opcoes > 0 ? opcoes : total > porPagina && porPagina > 0 ? Math.ceil(total / porPagina) : 1;
     o.aoProgresso?.(1, paginas);
-    for (let n = 1; todos.length < alvo && temProxima(pagina) && n < MAX_PAGINAS; n += 1) {
+    for (let n = 1; todos.length < alvo && !o.pararQuando?.(todos) && temProxima(pagina) && n < MAX_PAGINAS; n += 1) {
       pagina = await postar(pagina, n);
       const lida = lerAndamentos(pagina);
       if (!lida.itens.length) break;
@@ -348,6 +350,8 @@ export interface OpcoesColeta {
   cache?: CacheHistorico | null;
   /** Para de percorrer ao chegar a este número de andamentos (`completo` volta falso). Padrão: todos. */
   limite?: number;
+  /** Chamada depois de cada página com tudo o que já foi lido: devolvendo verdadeiro, para ali (`completo` volta falso). */
+  pararQuando?: (lidos: Andamento[]) => boolean;
 }
 
 export interface HistoricoColetado {
@@ -387,7 +391,9 @@ function chaveDaColeta(sei: Sei, link: string): string {
  */
 export function coletarHistorico(sei: Sei, link: string, o: OpcoesColeta = {}): Promise<HistoricoColetado> {
   if (o.sinal?.aborted) return Promise.reject(new ErroSei("CANCELADO", "Opera\u00E7\u00E3o cancelada."));
-  const chave = chaveDaColeta(sei, link);
+  // A parcial tem chave própria: quem pede o completo nunca a recebe. Já a parcial se serve de um completo em curso.
+  const completa = chaveDaColeta(sei, link);
+  const chave = o.pararQuando && !coletas.has(completa) ? `${completa}|parcial` : completa;
   let coleta = coletas.get(chave);
   if (!coleta) {
     const controle = new AbortController();
@@ -398,6 +404,7 @@ export function coletarHistorico(sei: Sei, link: string, o: OpcoesColeta = {}): 
       limite: o.limite ?? Number.POSITIVE_INFINITY,
       sinal: controle.signal,
       cache: o.cache,
+      pararQuando: o.pararQuando,
       aoProgresso: (feito, total) => {
         nova.ultimo = [feito, total];
         for (const f of progresso) f(feito, total);

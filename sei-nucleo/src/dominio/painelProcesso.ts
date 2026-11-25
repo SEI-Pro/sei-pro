@@ -250,23 +250,28 @@ export function lerAtribuicaoDaPagina(arv: Arvore, unidadeAtual?: string): Atrib
 
 // --- Bloco interno -------------------------------------------------------------------------------------------
 
-const momento = (data: string): number => {
-  const m = /^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}):(\d{2}))?/.exec(data);
-  return m ? Date.UTC(Number(m[3]), Number(m[2]) - 1, Number(m[1]), Number(m[4] ?? 0), Number(m[5] ?? 0)) : Number.NaN;
-};
+export interface BlocoDoHistorico {
+  numero: string;
+  /** Texto do andamento de inclusão. */
+  descricao: string;
+}
 
 /**
- * Bloco interno em que a unidade colocou o processo, pelos andamentos do histórico (regra do legado
- * `getBlocoProcessoHistorico`): vale a inserção mais recente da unidade, a menos que haja retirada posterior.
- * Devolve a descrição do andamento ("Processo inserido no bloco interno ...") ou `null`. Não busca nada.
+ * Blocos em que a unidade tem o processo, pelos andamentos NA ORDEM DO SEI (mais recente primeiro): o primeiro evento
+ * de cada número decide ("inserido" está nele; "retirado" descarta só aquele número). A ordem da lista desempata os
+ * eventos do mesmo minuto. Não busca nada.
  */
-export function blocoInternoDoHistorico(andamentos: Andamento[], siglaUnidade: string): string | null {
-  const da = andamentos.filter((a) => a.unidade === siglaUnidade);
-  const maisRecente = (lista: Andamento[]) => lista.reduce<Andamento | null>((m, a) => (!m || momento(a.data) > momento(m.data) ? a : m), null);
-  const inserido = maisRecente(da.filter((a) => a.descricao.includes("Processo inserido no bloco")));
-  if (!inserido) return null;
-  const retirado = maisRecente(da.filter((a) => a.descricao.includes("Processo retirado do bloco")));
-  return retirado && momento(inserido.data) < momento(retirado.data) ? null : inserido.descricao;
+export function blocosDoHistorico(andamentos: Andamento[], siglaUnidade: string): BlocoDoHistorico[] {
+  const decididos = new Set<string>();
+  const blocos: BlocoDoHistorico[] = [];
+  for (const a of andamentos) {
+    if (a.unidade !== siglaUnidade) continue;
+    const m = /^Processo (inserido no|retirado do) bloco\D*?(\d+)/.exec(a.descricao);
+    if (!m || decididos.has(m[2])) continue;
+    decididos.add(m[2]);
+    if (m[1] === "inserido no") blocos.push({ numero: m[2], descricao: a.descricao });
+  }
+  return blocos;
 }
 
 // --- O que a barra do processo oferece -----------------------------------------------------------------------

@@ -19,9 +19,18 @@ Abaixo da árvore de documentos, o SEI Pro mostra um **painel com as principais 
 | **Assuntos** | Ver a classificação |
 | **Nível de Acesso** | Ver se é público, restrito ou sigiloso |
 | **Observações** | Ver as observações das unidades |
-| **Bloco Interno** | Ver em quais blocos o processo está |
+| **Bloco Interno** | Consultar em qual bloco interno o processo está — veja [Bloco Interno](#bloco-interno) |
 
 Cada bloco pode ser recolhido pela seta ao lado do título.
+
+### Bloco Interno
+
+O painel vem desligado (veja como ligar abaixo) e **só consulta o SEI quando você clica** em **Carregar do histórico**.
+
+* A consulta lê o histórico do mais recente para o mais antigo e para quando acha um bloco em que o processo está. O painel mostra o **bloco mais recente**, com o número e o nome (*148 · CERTIDÕES 2026*) e a hora da consulta.
+* **Ver todos** lê o histórico inteiro e lista todos os blocos em que a sua unidade tem o processo.
+* **Atualizar** consulta de novo, por exemplo depois de incluir o processo em um bloco.
+* O nome vem da lista de blocos internos. Quando o bloco não aparece nela (um bloco concluído, por exemplo), o painel mostra só o número (*Bloco 148*).
 
 ### Escolher o que mostrar
 

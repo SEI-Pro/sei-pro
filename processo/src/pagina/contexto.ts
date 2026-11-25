@@ -3,13 +3,16 @@
  * (`lerArvore`, sem rede), quem é o usuário, a loja, as opções e as operações de escrita. Os painéis e os
  * modais recebem este contexto; nos testes ele é montado com falsos.
  */
+
+import type { Area } from "@comum/armazenamento/area";
 import type { Arvore } from "@nucleo/dominio/arvore";
+import { listarBlocos } from "@nucleo/dominio/blocos";
 import { coletarHistoricoDaArvore } from "@nucleo/dominio/historico";
 import { type AcoesDoPainel, acoesDoPainel } from "@nucleo/dominio/painelProcesso";
 import { type Localizado, lerContexto, Sei } from "@nucleo/sei";
 import type { OpcoesHttp, Pagina } from "@nucleo/sessao/http";
 import { paginaDe } from "@nucleo/sessao/pagina";
-import { type ColetorHistorico, obterHistorico } from "../gantt/coleta";
+import type { ColetorHistorico } from "../gantt/coleta";
 import type { LojaProcesso } from "../modelo/loja";
 import type { TipoPainel } from "../modelo/paineis";
 import type { NomeFatia } from "../modelo/tipos";
@@ -17,6 +20,9 @@ import { DocumentosDaTela } from "./menuDoc/documentos";
 import { type Operacoes, operacoesDe } from "./operacoes";
 
 type Armazenamento = Pick<Storage, "getItem" | "setItem">;
+
+import { consultarBlocoInterno, type PedidoBloco } from "../blocoInterno/consulta";
+import { chaveNomesDeBlocos, criarNomesDeBlocos, type NomesDeBlocos } from "../blocoInterno/nomes";
 
 export interface ContextoProcesso {
   /** O quadro da árvore. */
@@ -48,11 +54,13 @@ export interface ContextoProcesso {
   recarregar(n: NomeFatia): void;
   /** O histórico completo do processo (todas as páginas), pelo núcleo. Nos testes, um falso. */
   coletarHistorico: ColetorHistorico;
+  /** Nomes dos blocos internos desta unidade. */
+  nomesDeBlocos: NomesDeBlocos;
   /**
-   * Pede a coleta do histórico completo (só por clique: spec 8.2). Devolve `false` se não foi possível. Quem coleta
-   * grava a fatia `blocoInterno` e o painel redesenha sozinho. `aoProgresso` recebe “página x de y”.
+   * Pede a consulta do bloco interno (só por clique). Devolve `false` se não foi possível. Quem consulta grava a fatia
+   * `blocoInterno` e o painel redesenha sozinho. `aoProgresso` recebe “página x de y”.
    */
-  aoPedirHistorico(aoProgresso?: (feito: number, total: number) => void): Promise<boolean>;
+  aoPedirBlocoInterno(o?: PedidoBloco): Promise<boolean>;
 }
 
 /**
@@ -106,7 +114,9 @@ export interface DepsContexto {
   op?: Operacoes;
   agora?: () => Date;
   coletarHistorico?: ColetorHistorico;
-  aoPedirHistorico?: ContextoProcesso["aoPedirHistorico"];
+  /** Onde guardar os nomes dos blocos; sem ela nada é guardado. */
+  areaBlocos?: Area;
+  aoPedirBlocoInterno?: ContextoProcesso["aoPedirBlocoInterno"];
 }
 
 export function escopoDoUsuario(host: string, login: string): string {
@@ -150,13 +160,18 @@ export function criarContexto(d: DepsContexto): ContextoProcesso {
     op: d.op ?? operacoesDe(sei, d.arv, d.loja),
     recarregar: d.recarregar,
     coletarHistorico: d.coletarHistorico ?? ((o) => coletarHistoricoDaArvore(sei, d.arv, o)),
-    aoPedirHistorico: async () => false,
+    nomesDeBlocos: criarNomesDeBlocos({
+      area: d.areaBlocos,
+      chave: chaveNomesDeBlocos(d.host, d.unidade.id),
+      listar: () => listarBlocos(sei, "interno"),
+    }),
+    aoPedirBlocoInterno: async () => false,
   };
-  ctx.aoPedirHistorico =
-    d.aoPedirHistorico ??
-    (async (aoProgresso) => {
+  ctx.aoPedirBlocoInterno =
+    d.aoPedirBlocoInterno ??
+    (async (o) => {
       try {
-        await obterHistorico(ctx, aoProgresso ? { aoProgresso } : {});
+        await consultarBlocoInterno(ctx, o);
         return true;
       } catch {
         return false;

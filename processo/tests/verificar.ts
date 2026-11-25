@@ -1,5 +1,6 @@
 import { resumo } from "./util";
 import { verificarAnotacao } from "./verificar-anotacao";
+import { verificarBlocoInterno } from "./verificar-bloco-interno";
 import { verificarCapa } from "./verificar-capa";
 import { verificarContagem } from "./verificar-contagem";
 import { verificarComboModais } from "./verificar-combo-modais";
@@ -30,4 +31,5 @@ await verificarPastas();
 await verificarContagem();
 await verificarFiltro();
 await verificarTituloEAviso();
+await verificarBlocoInterno();
 resumo();

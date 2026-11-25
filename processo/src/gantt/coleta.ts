@@ -6,8 +6,9 @@
  */
 
 import type { Andamento, HistoricoColetado, OpcoesColeta } from "@nucleo/dominio/historico";
-import { blocoInternoDoHistorico } from "@nucleo/dominio/painelProcesso";
-import { type HistoricoGuardado, historicoVale } from "../modelo/dados";
+import { blocosDoHistorico } from "@nucleo/dominio/painelProcesso";
+import type { NomesDeBlocos } from "../blocoInterno/nomes";
+import { type DadoBlocoInterno, type HistoricoGuardado, historicoVale } from "../modelo/dados";
 import type { LojaProcesso } from "../modelo/loja";
 
 export type ColetorHistorico = (o: OpcoesColeta) => Promise<HistoricoColetado>;
@@ -19,6 +20,7 @@ export interface ContextoColeta {
   unidade: { sigla: string };
   agora(): Date;
   coletarHistorico: ColetorHistorico;
+  nomesDeBlocos?: Pick<NomesDeBlocos, "ler">;
 }
 
 export interface PedidoHistorico {
@@ -46,13 +48,47 @@ export class ProcessoSigilosoErro extends Error {
   }
 }
 
-/** O Bloco Interno do histórico entra na fatia do painel, que redesenha sozinho. */
-export function publicarBlocoInterno(ctx: Pick<ContextoColeta, "loja" | "unidade" | "agora">, h: HistoricoGuardado): void {
-  ctx.loja.definir("blocoInterno", {
+/** A fatia do painel Bloco Interno, que redesenha sozinho. */
+export function publicarBlocos(
+  ctx: Pick<ContextoColeta, "loja" | "unidade" | "agora">,
+  numeros: string[],
+  completo: boolean,
+  coletadoEm: number,
+  nomes: Record<string, string>,
+): void {
+  const blocos = numeros.map((numero) => (nomes[numero] ? { numero, nome: nomes[numero] } : { numero }));
+  ctx.loja.definir<DadoBlocoInterno>("blocoInterno", {
     estado: "pronto",
-    dado: { descricao: blocoInternoDoHistorico(h.andamentos, ctx.unidade.sigla), coletadoEm: h.coletadoEm },
+    dado: { unidade: ctx.unidade.sigla, blocos, completo, coletadoEm },
     em: ctx.agora().getTime(),
   });
+}
+
+/** Os blocos de um histórico inteiro, com os nomes já guardados (nunca consulta a lista). */
+export async function publicarDoHistorico(
+  ctx: Pick<ContextoColeta, "loja" | "unidade" | "agora" | "nomesDeBlocos">,
+  h: HistoricoGuardado,
+): Promise<void> {
+  const numeros = blocosDoHistorico(h.andamentos, ctx.unidade.sigla).map((b) => b.numero);
+  publicarBlocos(ctx, numeros, true, h.coletadoEm, (await ctx.nomesDeBlocos?.ler()) ?? {});
+}
+
+/** Uma consulta do bloco, ainda válida e feita DEPOIS do histórico guardado (a parcial não o substitui no cache). */
+export async function resultadoMaisNovo(
+  ctx: Pick<ContextoColeta, "loja" | "unidade" | "agora">,
+  que: number,
+): Promise<DadoBlocoInterno | null> {
+  const d = await ctx.loja.lerGuardada<DadoBlocoInterno>("blocoInterno");
+  return d?.blocos && d.unidade === ctx.unidade.sigla && d.coletadoEm > que && historicoVale(d.coletadoEm, ctx.agora().getTime())
+    ? d
+    : null;
+}
+
+/** Publica o histórico, a menos que haja uma consulta do bloco mais nova que ele: então fica ela. */
+async function publicarOMaisNovo(ctx: ContextoColeta, h: HistoricoGuardado): Promise<void> {
+  const d = await resultadoMaisNovo(ctx, h.coletadoEm);
+  if (d) ctx.loja.definir<DadoBlocoInterno>("blocoInterno", { estado: "pronto", dado: d, em: ctx.agora().getTime() });
+  else await publicarDoHistorico(ctx, h);
 }
 
 /** O histórico guardado, e se ainda vale (30 min). Sem rede. */
@@ -68,7 +104,7 @@ export async function historicoGuardado(
 export async function restaurarBlocoInterno(ctx: ContextoColeta): Promise<boolean> {
   const g = await historicoGuardado(ctx);
   if (!g?.vale) return false;
-  publicarBlocoInterno(ctx, g.historico);
+  await publicarOMaisNovo(ctx, g.historico);
   return true;
 }
 
@@ -76,7 +112,7 @@ export async function obterHistorico(ctx: ContextoColeta, pedido: PedidoHistoric
   if (ctx.sigiloso) throw new ProcessoSigilosoErro();
   const g = await historicoGuardado(ctx);
   if (g?.vale && !pedido.forcar) {
-    publicarBlocoInterno(ctx, g.historico);
+    await publicarOMaisNovo(ctx, g.historico);
     return { andamentos: g.historico.andamentos, coletadoEm: g.historico.coletadoEm, origem: "cache" };
   }
   const base = g?.historico;
@@ -88,6 +124,6 @@ export async function obterHistorico(ctx: ContextoColeta, pedido: PedidoHistoric
   if (!r.completo) throw new Error("O histórico veio incompleto.");
   const novo: HistoricoGuardado = { coletadoEm: ctx.agora().getTime(), hash: r.hash, total: r.total, andamentos: r.andamentos };
   await ctx.loja.guardarHistorico(novo);
-  publicarBlocoInterno(ctx, novo);
+  await publicarDoHistorico(ctx, novo);
   return { andamentos: r.andamentos, coletadoEm: novo.coletadoEm, origem: "rede", aproveitouCache: r.aproveitouCache };
 }

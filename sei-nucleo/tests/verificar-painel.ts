@@ -8,7 +8,7 @@
 import { acaoNaArvore, lerArvore } from "../src/dominio/arvore";
 import {
   acoesDoPainel,
-  blocoInternoDoHistorico,
+  blocosDoHistorico,
   lerFormularioDoProcesso,
   lerMarcadoresDoProcesso,
   lerOpcoesAcompanhamento,
@@ -241,19 +241,18 @@ export async function verificarPainel(): Promise<void> {
     checar("consultarDaArvore traz observacoesOutras (lista, possivelmente vazia)", Array.isArray(comObs.observacoesOutras));
   }
 
-  secao("blocoInternoDoHistorico (puro, sobre andamentos ja coletados)");
+  secao("blocosDoHistorico: o primeiro evento de cada numero decide");
   {
-    const and = (data: string, unidade: string, descricao: string) => ({ data, unidade, usuario: "x", descricao });
-    const lista = [
-      and("10/10/2026 09:00", "TESTE", "Processo retirado do bloco interno 5"),
-      and("05/10/2026 09:00", "TESTE", "Processo inserido no bloco interno 5 (Bloco A)"),
-      and("01/10/2026 09:00", "OUTRA", "Processo inserido no bloco interno 9 (Outro)"),
-    ];
-    checar("inserido e depois retirado: sem bloco", blocoInternoDoHistorico(lista, "TESTE") === null);
-    checar("so conta a unidade pedida", blocoInternoDoHistorico(lista, "OUTRA")?.includes("bloco interno 9") === true);
-    const reinserido = [and("12/10/2026 09:00", "TESTE", "Processo inserido no bloco interno 7 (Bloco B)"), ...lista];
-    checar("reinserido depois da retirada: bloco mais recente", blocoInternoDoHistorico(reinserido, "TESTE")?.includes("bloco interno 7") === true);
-    checar("fora de ordem tambem funciona", blocoInternoDoHistorico([...reinserido].reverse(), "TESTE")?.includes("bloco interno 7") === true);
-    checar("sem andamentos de bloco: null", blocoInternoDoHistorico([and("01/01/2026 10:00", "TESTE", "Processo recebido")], "TESTE") === null);
+    const and = (unidade: string, descricao: string) => ({ data: "01/10/2026 09:00", unidade, usuario: "x", descricao });
+    const nums = (l: ReturnType<typeof and>[]) => blocosDoHistorico(l, "TESTE").map((b) => b.numero).join();
+    const ins = (n: number, u = "TESTE") => and(u, `Processo inserido no bloco ${n}`);
+    const ret = (n: number) => and("TESTE", `Processo retirado do bloco ${n}`);
+    checar("retirada de um bloco nao apaga o outro", nums([ret(5), ins(7), ins(5)]) === "7");
+    checar("dois blocos, mais recente primeiro", nums([ins(9), ins(7)]) === "9,7");
+    checar("mesmo minuto: vale a ordem da lista", nums([ins(5), ret(5)]) === "5");
+    checar("reinsercao nao duplica", nums([ins(5), ret(5), ins(5)]) === "5");
+    checar("texto com 'interno' e descricao entre parenteses", nums([and("TESTE", "Processo inserido no bloco interno 12 (Ano 2025)")]) === "12");
+    checar("so a unidade pedida", nums([ins(9, "OUTRA")]) === "");
+    checar("documento em bloco de assinatura nao conta", nums([and("TESTE", "Documento 0000220 (Decreto) inserido no bloco 161")]) === "");
   }
 }
