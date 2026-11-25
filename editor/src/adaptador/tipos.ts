@@ -33,6 +33,10 @@ export interface Adaptador {
   getSelectionElement(e: Editor): Element | null;
   getSelectionParagraph(e: Editor): Element | null;
   insertHtmlBefore(e: Editor, ref: Element, html: string): void;
+  /** Poe as linhas (<tr> de uma mesma tabela) na ordem dada. Um passo de desfazer. */
+  reordenarLinhas(e: Editor, linhas: Element[]): void;
+  /** Copia a tabela para logo depois dela, com `htmlEntre` separando as duas. Um passo de desfazer. */
+  duplicarTabela(e: Editor, tabela: Element, htmlEntre: string): void;
   getToolbarContainer(e: Editor): HTMLElement | null;
   getBodyContainer(e: Editor): HTMLElement | null;
   findInBody(e: Editor, seletor: string): HTMLElement[];

@@ -43,6 +43,8 @@ export function criarAdaptador(win: Window): Adaptador {
     getSelectionElement: delega("getSelectionElement"),
     getSelectionParagraph: delega("getSelectionParagraph"),
     insertHtmlBefore: delega("insertHtmlBefore"),
+    reordenarLinhas: delega("reordenarLinhas"),
+    duplicarTabela: delega("duplicarTabela"),
     getToolbarContainer: delega("getToolbarContainer"),
     getBodyContainer: delega("getBodyContainer"),
     findInBody: delega("findInBody"),

@@ -108,6 +108,14 @@ export function criarBackendCk4(win: Janela, recusa: { fn?: () => void } = {}): 
     insertHtmlBefore(e, ref, html) {
       escreve(e, () => ref.before(...htmlParaNos(ref.ownerDocument, html)));
     },
+    reordenarLinhas(e, linhas) {
+      a.withEdit(e, () => {
+        for (const linha of linhas) linha.parentElement?.appendChild(linha); // reanexar reordena no lugar
+      });
+    },
+    duplicarTabela(e, tabela, htmlEntre) {
+      a.withEdit(e, () => tabela.after(...htmlParaNos(tabela.ownerDocument, htmlEntre), tabela.cloneNode(true)));
+    },
     getToolbarContainer: (e) => ck(e).container?.$.querySelector<HTMLElement>("span.cke_toolbox") ?? null,
     getBodyContainer: (e) => corpoDe(e),
     findInBody(e, seletor) {

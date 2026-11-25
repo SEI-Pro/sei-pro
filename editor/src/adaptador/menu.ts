@@ -58,8 +58,12 @@ function desenharMenu(doc: Document, itens: ItemMenu[], x: number, y: number): v
     });
     menu.append(linha);
   }
+  // sem isto o mousedown no menu tira a selecao do editor, de que algumas acoes dependem
+  menu.addEventListener("mousedown", (ev) => ev.preventDefault());
   doc.body.append(menu);
-  const fechar = () => {
+  const fechar = (ev: Event) => {
+    // no proprio menu o click ainda vai chegar: o navegador nao o dispara num elemento ja removido
+    if (menu.contains(ev.target as Node)) return;
     menu.remove();
     doc.removeEventListener("mousedown", fechar);
   };

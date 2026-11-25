@@ -6,9 +6,20 @@ interface Ck5Raiz {
   isAttached(): boolean;
 }
 
+/** O que este adaptador le de um elemento do model. */
+interface Ck5Elemento {
+  name?: string;
+  root?: { rootName: string };
+}
+
 interface Ck5Writer {
+  move(intervalo: unknown, posicao: unknown): void;
+  insert(item: unknown, posicao: unknown): void;
+  cloneElement(el: Ck5Elemento): unknown;
+  createRangeOn(el: unknown): unknown;
+  createPositionAfter(el: unknown): unknown;
   createPositionBefore(el: unknown): unknown;
-  createPositionAt(raiz: Ck5Raiz, onde: "end"): unknown;
+  createPositionAt(raiz: Ck5Raiz | Ck5Elemento, onde: "end"): unknown;
   createText(texto: string): unknown;
   createRange(a: unknown, b: unknown): unknown;
   addMarker(nome: string, o: { range: unknown; usingOperation: boolean }): void;
@@ -47,7 +58,7 @@ interface Ck5Instancia {
       document: { getRoot(nome: string): unknown };
       domConverter: { mapViewToDom(v: unknown): Element | null; mapDomToView(el: Element): unknown };
     };
-    mapper: { toModelElement(view: unknown): { root?: { rootName: string } } | null };
+    mapper: { toModelElement(view: unknown): Ck5Elemento | null | undefined };
   };
   ui?: { view?: { toolbar?: { element?: HTMLElement } } };
 }
@@ -107,6 +118,19 @@ export function criarBackendCk5(win: Janela, recusa: { fn?: () => void } = {}): 
   const raizSomenteLeitura = (nome: string | null | undefined) => !!nome && !!atributos(nome)?.somenteLeitura;
   const modelo = (ed: Ck5Instancia, html: string) => ed.data.toModel(ed.data.processor.toView(html));
 
+  /**
+   * Elemento do model de um no da editavel, subindo ate o `nome` pedido: a <table> do DOM nao tem par no model
+   * (quem e a `table` e o <figure> que a envolve).
+   */
+  const modeloPorNome = (ed: Ck5Instancia, dom: Element, nome: string) => {
+    for (let no: Element | null = dom; no; no = no.parentElement) {
+      const visao = ed.editing.view.domConverter.mapDomToView(no);
+      const el = visao ? ed.editing.mapper.toModelElement(visao) : null;
+      if (el?.name === nome) return el;
+    }
+    return null;
+  };
+
   const insere = (e: Editor, html: string) => {
     const ed = ck(e);
     if (raizSomenteLeitura(raizDaSelecao(ed))) return recusa.fn?.();
@@ -155,6 +179,28 @@ export function criarBackendCk5(win: Janela, recusa: { fn?: () => void } = {}): 
         return;
       }
       insere(e, html); // sem mapeamento para o model: na selecao atual (menos preciso, mas funciona)
+    },
+    reordenarLinhas(e, linhas) {
+      const ed = ck(e);
+      const tabela = linhas[0] ? modeloPorNome(ed, linhas[0], "table") : null;
+      const modelos = linhas.map((l) => modeloPorNome(ed, l, "tableRow"));
+      if (!tabela || modelos.some((m) => !m)) return;
+      if (raizSomenteLeitura(tabela.root?.rootName)) return recusa.fn?.();
+      // so o model grava: mexer no <tbody> da editavel e descartado pelo CK5
+      ed.model.change((w) => {
+        for (const m of modelos) w.move(w.createRangeOn(m), w.createPositionAt(tabela, "end"));
+      });
+    },
+    duplicarTabela(e, el, htmlEntre) {
+      const ed = ck(e);
+      const tabela = modeloPorNome(ed, el, "table");
+      if (!tabela) return;
+      if (raizSomenteLeitura(tabela.root?.rootName)) return recusa.fn?.();
+      ed.model.change((w) => {
+        w.insert(w.cloneElement(tabela), w.createPositionAfter(tabela));
+        // inserido na mesma posicao, o separador fica entre a original e a copia
+        ed.model.insertContent(modelo(ed, htmlEntre), w.createPositionAfter(tabela));
+      });
     },
     getToolbarContainer(e) {
       const tb = ck(e).ui?.view?.toolbar?.element;

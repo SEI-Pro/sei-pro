@@ -13,8 +13,9 @@ import type { Contexto, Recurso } from "./tipos";
  * e na editavel do CK5). As acoes usam DOM nativo dentro de `withEdit` (um passo de desfazer).
  *
  * Diferencas sobre o legado: (1) as acoes que escrevem recusam e avisam em secao somente leitura (o legado alterava
- * o DOM sem checar); (2) a copia da tabela no CK4 e feita por `cloneNode` (o legado reserializava o HTML e o
- * reescrevia por jQuery); (3) o item "Ditado" nao e daqui (e do recurso `ditado`).
+ * o DOM sem checar); (2) ordenar e duplicar passam por `reordenarLinhas`/`duplicarTabela` do adaptador, que no CK5
+ * escrevem no model (o legado mexia no DOM da editavel: nao gravava e a copia ia parar dentro de uma celula); (3) o
+ * item "Ditado" nao e daqui (e do recurso `ditado`).
  */
 
 /** O que o monolito (e outros recursos) deixa em `window` e este recurso usa em tempo de clique/boot (todos opcionais). */
@@ -106,19 +107,7 @@ export const recurso: Recurso = {
     function duplicarTabela(editor: Editor, alvo: Element | null): void {
       const tabela = tabelaDe(editor, alvo);
       if (!tabela || recusar(editor)) return;
-      // criado no documento do destino: o corpo do CK4 e um iframe (outro documento)
-      const doc = A.versao === 5 ? c.doc : tabela.ownerDocument;
-      const linha = doc.createElement("p");
-      linha.className = CLASSE_NOVA_LINHA;
-      linha.append(doc.createElement("br"));
-      A.withEdit(editor, () => {
-        if (A.versao === 5) {
-          // O CK5 reconcilia o DOM da editavel: a copia so persiste inserida pelo model, antes do irmao seguinte.
-          A.insertHtmlBefore(editor, tabela.nextElementSibling ?? tabela, linha.outerHTML + tabela.outerHTML);
-        } else {
-          tabela.after(linha, tabela.cloneNode(true));
-        }
-      });
+      A.duplicarTabela(editor, tabela, `<p class="${CLASSE_NOVA_LINHA}"><br></p>`);
     }
 
     /** Ordena as linhas do `<tbody>` pela coluna da celula clicada (`ordem`: asc | desc). */
@@ -129,11 +118,9 @@ export const recurso: Recurso = {
       let coluna = 0;
       for (let irmao = celula.previousElementSibling; irmao; irmao = irmao.previousElementSibling) coluna++;
       const corpo = tabela.querySelector("tbody") ?? tabela;
-      A.withEdit(editor, () => {
-        const linhas = Array.from(corpo.childNodes).filter((n): n is Element => n.nodeType === 1);
-        linhas.sort((a, b) => compararLinhas(a, b, coluna, ordem));
-        for (const linha of linhas) corpo.appendChild(linha); // reanexar reordena no lugar
-      });
+      const linhas = Array.from(corpo.childNodes).filter((n): n is Element => (n as Element).localName === "tr");
+      linhas.sort((a, b) => compararLinhas(a, b, coluna, ordem));
+      A.reordenarLinhas(editor, linhas);
     }
 
     /** Alterna `contenteditable=false` do `<p>` da selecao ate (inclusive) o `<p>` onde ela termina. */

@@ -148,6 +148,33 @@ export async function verificarAdaptadorCk5(): Promise<void> {
   }
 
   {
+    // o navegador nao dispara `click` num elemento removido entre o mousedown e o mouseup: o menu tem de continuar
+    const { f, a, ed } = novo();
+    const corpo = f.elemento("corpo");
+    let cliques = 0;
+    a.addContextMenu(ed, () => [{ label: "Item", action: () => (cliques += 1) }]);
+    const disparar = (alvo: Element, tipo: string) => {
+      const ev = new (f.win as unknown as { Event: typeof Event }).Event(tipo, { bubbles: true, cancelable: true });
+      alvo.dispatchEvent(ev);
+      return ev;
+    };
+    const abrirMenu = async () => {
+      disparar(corpo.querySelector("#p1") as Element, "contextmenu");
+      await new Promise((r) => setTimeout(r, 10));
+      return f.doc.querySelector("#seiProCtxMenu > div") as Element;
+    };
+    let item = await abrirMenu();
+    const ev = disparar(item, "mousedown");
+    checar("menu de contexto: mousedown no proprio item NAO fecha o menu (o click ainda vai chegar)", item.isConnected);
+    checar("menu de contexto: mousedown no menu nao tira a selecao do editor", ev.defaultPrevented);
+    disparar(item, "click");
+    checar("menu de contexto: o click roda a acao e fecha", cliques === 1 && !f.doc.getElementById("seiProCtxMenu"));
+    item = await abrirMenu();
+    disparar(corpo, "mousedown");
+    checar("menu de contexto: mousedown fora fecha", !f.doc.getElementById("seiProCtxMenu"));
+  }
+
+  {
     const f = criarCk5({ secoes: SECOES, montarLogo: false });
     const a = criarAdaptador(f.win);
     igual("antes de montar o CK5 a versao e indeterminada", a.versao, 0);

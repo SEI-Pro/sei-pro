@@ -3,17 +3,7 @@ import { htmlParaNos } from "../../src/adaptador/html";
 import type { ItemMenu } from "../../src/adaptador/tipos";
 import { compararLinhas, recurso as contextMenu, maisProximo } from "../../src/recursos/context-menu";
 import type { Contexto } from "../../src/recursos/tipos";
-import {
-  type CasoEditor,
-  criarCk4,
-  criarCk5,
-  type FalsoCk4,
-  type FalsoCk5,
-  inseridoAntes,
-  nosDoisEditores,
-  primeiroP,
-  selecionarTexto,
-} from "../falsos";
+import { type CasoEditor, criarCk4, criarCk5, type FalsoCk4, type FalsoCk5, nosDoisEditores, primeiroP, selecionarTexto } from "../falsos";
 import { checar, igual, secao } from "../util";
 
 type Fn = (...a: unknown[]) => unknown;
@@ -182,26 +172,17 @@ export async function verificarContextMenu(): Promise<void> {
     const tabela = corpo.querySelector("table") as Element;
     const depois = corpo.querySelector("#depois") as Element;
     clicar(abrir(c, celula(0)), "Duplicar Tabela");
-    if (c.versao === 4) {
-      igual(`context-menu ${v}: duas tabelas apos duplicar`, corpo.querySelectorAll("table").length, 2);
-      const linha = tabela.nextElementSibling as Element;
-      checar(
-        `context-menu ${v}: paragrafo vazio entre a tabela e a copia`,
-        linha?.localName === "p" && linha.className === "Texto_Justificado_Recuo_Primeira_Linha" && linha.querySelector("br") !== null,
-      );
-      checar(
-        `context-menu ${v}: a copia tem o mesmo conteudo e vem depois do paragrafo`,
-        linha.nextElementSibling?.localName === "table" && linha.nextElementSibling.textContent === tabela.textContent,
-      );
-      checar(`context-menu ${v}: a original fica no lugar (seguida da copia e do resto)`, corpo.querySelector("#depois") === depois);
-    } else {
-      const html = inseridoAntes(c, depois) ?? "";
-      checar(
-        `context-menu ${v}: insere pelo model, antes do irmao seguinte: paragrafo vazio e a tabela`,
-        html.startsWith('<p class="Texto_Justificado_Recuo_Primeira_Linha"><br></p><table') && html.includes("<td>10</td>"),
-        html,
-      );
-    }
+    igual(`context-menu ${v}: duas tabelas apos duplicar`, corpo.querySelectorAll("table").length, 2);
+    const linha = tabela.nextElementSibling as Element;
+    checar(
+      `context-menu ${v}: paragrafo vazio entre a tabela e a copia`,
+      linha?.localName === "p" && linha.className === "Texto_Justificado_Recuo_Primeira_Linha" && linha.querySelector("br") !== null,
+    );
+    checar(
+      `context-menu ${v}: a copia tem o mesmo conteudo e vem depois do paragrafo`,
+      linha?.nextElementSibling?.localName === "table" && linha.nextElementSibling.textContent === tabela.textContent,
+    );
+    checar(`context-menu ${v}: a original fica no lugar (seguida da copia e do resto)`, corpo.querySelector("#depois") === depois);
     checar(`context-menu ${v}: duplicar abre passo de desfazer`, passos(c) > antes);
 
     // adicionar estilo: dialogo do table-styles.ts, com o editor
@@ -227,14 +208,31 @@ export async function verificarContextMenu(): Promise<void> {
     const ed = criarAdaptador(c.win).getInstance();
     const corpo = acrescentar(c, "<table><tbody><tr><td>u</td></tr></tbody></table>");
     g.tableSorterPro(ed);
-    const tabela = corpo.querySelector("table") as Element;
-    clicar(abrir(c, tabela.querySelector("td")), "Duplicar Tabela");
-    if (c.versao === 4) igual(`context-menu ${v}: tabela sem irmao seguinte: copia no fim`, corpo.querySelectorAll("table").length, 2);
-    else
-      checar(
-        `context-menu ${v}: tabela sem irmao seguinte: insere antes da propria tabela (como o legado)`,
-        (inseridoAntes(c, tabela) ?? "").includes("<table"),
-      );
+    clicar(abrir(c, corpo.querySelector("td")), "Duplicar Tabela");
+    igual(`context-menu ${v}: tabela sem irmao seguinte: copia no fim`, corpo.querySelectorAll("table").length, 2);
+  });
+
+  // CK5: a tabela do DOM fica dentro de um <figure> (que e a "table" do model) e so o model grava
+  await nosDoisEditores("context-menu tabela do CK5", (c: CasoEditor) => {
+    if (c.versao !== 5) return;
+    const g = contextMenu.globais(ctxDe(c)) as Record<string, Fn>;
+    const ed = criarAdaptador(c.win).getInstance();
+    const inst = (c.ed as FalsoCk5).instancia();
+    const corpo = acrescentar(c, `<figure class="table">${TABELA.replace("<p id='depois'>fim</p>", "")}</figure><p id='depois'>fim</p>`);
+    g.tableSorterPro(ed);
+    const celula = () => corpo.querySelector("td") as Element;
+    clicar(abrir(c, celula()), "Classificar A → Z");
+    igual("context-menu [CK5]: a ordenacao move as linhas pelo model (o DOM sozinho nao grava)", inst.movidas, ["a10", "b2", "1"]);
+    clicar(abrir(c, celula()), "Duplicar Tabela");
+    igual(
+      "context-menu [CK5]: duplica o <figure> inteiro, com o paragrafo no meio, fora das celulas",
+      Array.from(corpo.children)
+        .map((e) => e.localName)
+        .slice(-4),
+      ["figure", "p", "figure", "p"],
+    );
+    checar("context-menu [CK5]: nada foi inserido dentro de celula", corpo.querySelector("td p, td table") === null);
+    checar("context-menu [CK5]: nao usa insercao na selecao", !inst.insercoes.some((i) => i.html.includes("<table")));
   });
 
   await nosDoisEditores("context-menu tabela hostil", (c: CasoEditor) => {

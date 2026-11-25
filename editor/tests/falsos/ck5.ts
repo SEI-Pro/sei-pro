@@ -21,6 +21,14 @@ interface ModeloFalso {
   getAttribute(nome: string): string | undefined;
 }
 
+/** Nome no model. Como no CK5 real, quem representa a tabela e o `<figure>` (e a `<tr>` e `tableRow`). */
+function nomeNoModelo(el: Element): string {
+  if (el.tagName === "P") return "paragraph";
+  if (el.tagName === "TR") return "tableRow";
+  if (el.tagName === "FIGURE" && el.querySelector(":scope > table")) return "table";
+  return el.tagName.toLowerCase();
+}
+
 interface RaizFalsa {
   rootName: string;
   isAttached(): boolean;
@@ -45,6 +53,8 @@ export class InstanciaCk5 {
   /** Intervalos (elemento DOM do link) removidos por `writer.remove` e textos reinseridos por `writer.insertText`. */
   readonly removidos: Array<Element | null> = [];
   readonly textosInseridos: Array<{ texto: string; atributos: Record<string, unknown>; posicao: unknown; profundidade: number }> = [];
+  /** Linhas movidas por `writer.move` (texto de cada uma, na ordem das chamadas). */
+  readonly movidas: string[] = [];
   /** Paragrafos (DOM) que `getSelectedBlocks()` devolve. */
   blocos: Element[] = [];
   /** Atributos do model por elemento DOM (o que `writer.setAttribute` grava), p.ex. `estilo`. */
@@ -63,7 +73,7 @@ export class InstanciaCk5 {
       m = {
         elemento: el,
         root: { rootName: this.raizDoElemento(el) },
-        name: el.tagName === "P" ? "paragraph" : el.tagName.toLowerCase(),
+        name: nomeNoModelo(el),
         // o inserido antes (se houve) ou, como no model de verdade, o irmao anterior que ja existia
         get previousSibling() {
           const anterior = el.previousElementSibling;
@@ -109,7 +119,20 @@ export class InstanciaCk5 {
 
   readonly writer = {
     createPositionBefore: (el: unknown) => ({ antes: el }),
-    createPositionAt: (raiz: RaizFalsa, onde: string) => ({ em: raiz.rootName, onde }),
+    createPositionAt: (alvo: RaizFalsa | ModeloFalso, onde: string) =>
+      "elemento" in alvo ? { fim: alvo, onde } : { em: alvo.rootName, onde },
+    createPositionAfter: (m: ModeloFalso) => ({ depois: m }),
+    createRangeOn: (m: ModeloFalso) => ({ sobre: m }),
+    /** O falso reflete o model na tela: mover a linha reordena o DOM, como a view do CK5 faria. */
+    move: (intervalo: { sobre: ModeloFalso }) => {
+      const el = intervalo.sobre.elemento;
+      this.movidas.push(el.textContent ?? "");
+      el.parentElement?.appendChild(el);
+    },
+    cloneElement: (m: ModeloFalso): ModeloFalso => this.modeloDe(m.elemento.cloneNode(true) as Element),
+    insert: (item: ModeloFalso, posicao: { depois: ModeloFalso }) => {
+      posicao.depois.elemento.after(item.elemento);
+    },
     createText: (texto: string, atributos?: Record<string, string>) => ({ texto, atributos }),
     createRange: (a: unknown, b: unknown) => ({ a, b }),
     /** Sem marcas no model do falso: os executores de notas veem um corpo vazio (a logica e testada em `nota-rodape.ts` com um model proprio). */
@@ -150,6 +173,8 @@ export class InstanciaCk5 {
     },
     insertContent: (conteudo: { html?: string; texto?: string; atributos?: Record<string, string> }, posicao?: unknown) => {
       const alvo = (posicao as { antes?: ModeloFalso } | undefined)?.antes;
+      const depois = (posicao as { depois?: ModeloFalso } | undefined)?.depois;
+      if (depois) depois.elemento.after(...htmlParaNos(this.doc, conteudo.html ?? ""));
       // o elemento novo, como o model o teria: irmao anterior do alvo
       if (alvo) this.inseridoAntes.set(alvo.elemento, this.modeloDe(this.doc.createElement("p")));
       this.insercoes.push({
@@ -200,7 +225,9 @@ export class InstanciaCk5 {
       },
     },
     mapper: {
-      toModelElement: (v: { dom: Element }) => this.modeloDe(v.dom),
+      // a <table> dentro do <figure> nao tem elemento no model (medido no CK5 do SEI)
+      toModelElement: (v: { dom: Element }) =>
+        v.dom.tagName === "TABLE" && v.dom.parentElement?.tagName === "FIGURE" ? undefined : this.modeloDe(v.dom),
       toModelRange: (r: { visao: { dom?: Element } }) => ({
         root: this.modeloDe(r.visao.dom as Element).root,
         intervaloDe: r.visao.dom,
