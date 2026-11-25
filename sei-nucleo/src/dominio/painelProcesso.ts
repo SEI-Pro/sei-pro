@@ -269,6 +269,30 @@ export function blocoInternoDoHistorico(andamentos: Andamento[], siglaUnidade: s
   return retirado && momento(inserido.data) < momento(retirado.data) ? null : inserido.descricao;
 }
 
+export interface BlocoDoHistorico {
+  numero: string;
+  /** Texto do andamento de inclusão. */
+  descricao: string;
+}
+
+/**
+ * Blocos em que a unidade tem o processo, pelos andamentos NA ORDEM DO SEI (mais recente primeiro): o primeiro evento
+ * de cada número decide ("inserido" está nele; "retirado" descarta só aquele número). A ordem da lista desempata os
+ * eventos do mesmo minuto. Não busca nada.
+ */
+export function blocosDoHistorico(andamentos: Andamento[], siglaUnidade: string): BlocoDoHistorico[] {
+  const decididos = new Set<string>();
+  const blocos: BlocoDoHistorico[] = [];
+  for (const a of andamentos) {
+    if (a.unidade !== siglaUnidade) continue;
+    const m = /^Processo (inserido no|retirado do) bloco\D*?(\d+)/.exec(a.descricao);
+    if (!m || decididos.has(m[2])) continue;
+    decididos.add(m[2]);
+    if (m[1] === "inserido no") blocos.push({ numero: m[2], descricao: a.descricao });
+  }
+  return blocos;
+}
+
 // --- O que a barra do processo oferece -----------------------------------------------------------------------
 
 export interface AcoesDoPainel {

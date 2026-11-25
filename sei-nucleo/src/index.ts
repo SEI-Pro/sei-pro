@@ -35,6 +35,8 @@ export {
   lerOpcoesAtribuicao,
   lerOpcoesMarcador,
   lerRelacionados,
+  blocosDoHistorico,
+  type BlocoDoHistorico,
   type AcoesDoPainel,
   type FormularioDoProcesso,
   type MarcadorDoPainel,
