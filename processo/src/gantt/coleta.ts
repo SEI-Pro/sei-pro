@@ -57,7 +57,11 @@ export function publicarBlocos(
   nomes: Record<string, string>,
 ): void {
   const blocos = numeros.map((numero) => (nomes[numero] ? { numero, nome: nomes[numero] } : { numero }));
-  ctx.loja.definir<DadoBlocoInterno>("blocoInterno", { estado: "pronto", dado: { blocos, completo, coletadoEm }, em: ctx.agora().getTime() });
+  ctx.loja.definir<DadoBlocoInterno>("blocoInterno", {
+    estado: "pronto",
+    dado: { blocos, completo, coletadoEm },
+    em: ctx.agora().getTime(),
+  });
 }
 
 /** Os blocos de um histórico inteiro, com os nomes já guardados (nunca consulta a lista). */

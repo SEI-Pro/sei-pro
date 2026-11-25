@@ -619,34 +619,110 @@ export async function verificarPaineis(): Promise<void> {
       corpoTexto(c.doc, "bloco_interno"),
     );
 
-    let pediu = 0;
     const c2 = cenario();
-    c2.ctx.aoPedirHistorico = async () => {
-      pediu += 1;
+    const pedidos: Array<{ todos?: boolean; atualizar?: boolean }> = [];
+    c2.ctx.aoPedirBlocoInterno = async (o) => {
+      pedidos.push({ ...(o?.todos ? { todos: true } : {}), ...(o?.atualizar ? { atualizar: true } : {}) });
       return true;
+    };
+    let rede = 0;
+    c2.ctx.coletarHistorico = async () => {
+      rede += 1;
+      throw new Error("nao esperado");
+    };
+    c2.ctx.nomesDeBlocos = {
+      ler: async () => ({}),
+      consultar: async () => {
+        rede += 1;
+        return {};
+      },
     };
     montarPaineis(c2.ctx);
     await c2.loja.carregar("blocoInterno", async () => ({ blocos: [], completo: false, coletadoEm: 0 }));
-    const l2 = painel(c2.doc, "bloco_interno")?.querySelector<HTMLButtonElement>(".spro-p-link.discreto");
-    if (l2) disparar(l2, "click");
-    await tique(10);
-    checar("o gancho aoPedirHistorico e chamado ao clicar", pediu === 1);
+    const botoes = () => [...(painel(c2.doc, "bloco_interno")?.querySelectorAll<HTMLButtonElement>(".spro-p-link") ?? [])];
+    const rotulos = () =>
+      botoes()
+        .map((b) => b.textContent)
+        .join("|");
+    const clicar = async (rotulo: string) => {
+      const b = botoes().find((x) => x.textContent === rotulo);
+      if (b) disparar(b, "click");
+      await tique(10);
+    };
+    const texto = () => corpoTexto(c2.doc, "bloco_interno");
+    const em = c2.ctx.agora().getTime() - 60_000;
+    const hora = new Date(em).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    const definir = (dado: unknown) => c2.loja.definir("blocoInterno", { estado: "pronto", dado, em: 1 });
+    checar(
+      "sem consulta: so Carregar do historico",
+      rotulos() === "Carregar do histórico" && !/Nenhum bloco|consultado/.test(texto()),
+      rotulos(),
+    );
+    await clicar("Carregar do histórico");
 
-    // Etapa 3: quem coletar grava a fatia e o painel redesenha sozinho.
-    c2.loja.definir("blocoInterno", {
+    definir({ blocos: [{ numero: "148", nome: "CERTIDÕES 2026" }], completo: false, coletadoEm: em });
+    checar(
+      "parcial: nome, mais recente e hora",
+      texto().includes("148 · CERTIDÕES 2026") && texto().includes(`bloco mais recente · consultado às ${hora}`),
+      texto(),
+    );
+    checar("parcial: Atualizar e Ver todos", rotulos() === "Atualizar|Ver todos", rotulos());
+    await clicar("Atualizar");
+    await clicar("Ver todos");
+
+    definir({ blocos: [{ numero: "148" }, { numero: "40", nome: "SERVIDORES" }], completo: true, coletadoEm: em });
+    checar(
+      "completo: um por linha, so a hora, so Atualizar",
+      texto().includes("Bloco 148") &&
+        texto().includes("40 · SERVIDORES") &&
+        texto().includes(`consultado às ${hora}`) &&
+        !texto().includes("mais recente") &&
+        rotulos() === "Atualizar",
+      texto(),
+    );
+    await clicar("Atualizar");
+    checar(
+      "cada botao pede o seu",
+      JSON.stringify(pedidos) === JSON.stringify([{}, { atualizar: true }, { todos: true }, { todos: true, atualizar: true }]),
+      pedidos,
+    );
+
+    definir({ blocos: [], completo: true, coletadoEm: em });
+    checar(
+      "completo sem blocos: “Nenhum bloco localizado.” e Atualizar",
+      texto().includes("Nenhum bloco localizado.") && rotulos() === "Atualizar",
+    );
+    definir({ blocos: [{ numero: "1" }], completo: true, coletadoEm: c2.ctx.agora().getTime() - 31 * 60_000 });
+    checar("passou de 30 min: volta ao link", rotulos() === "Carregar do histórico");
+    definir({ descricao: "Processo inserido no bloco 5", coletadoEm: em });
+    checar("formato antigo no cache: volta ao link", rotulos() === "Carregar do histórico");
+    checar("desenhar o painel nao consulta nada", rede === 0);
+
+    const c3 = cenario();
+    c3.ctx.coletarHistorico = async () => {
+      throw new Error("sem rede");
+    };
+    montarPaineis(c3.ctx);
+    c3.loja.definir("blocoInterno", {
       estado: "pronto",
-      dado: { blocos: [{ numero: "5", nome: "Bloco A" }], completo: true, coletadoEm: c2.ctx.agora().getTime() - 60_000 },
+      dado: { blocos: [{ numero: "148" }], completo: false, coletadoEm: c3.ctx.agora().getTime() },
       em: 1,
     });
-    checar("historico em cache (1 min): mostra o bloco", /5 · Bloco A/.test(corpoTexto(c2.doc, "bloco_interno")));
-    c2.loja.definir("blocoInterno", {
-      estado: "pronto",
-      dado: { blocos: [{ numero: "1" }], completo: true, coletadoEm: c2.ctx.agora().getTime() - 31 * 60_000 },
-      em: 1,
-    });
-    checar("passou de 30 min: volta ao link", painel(c2.doc, "bloco_interno")?.querySelector(".spro-p-link.discreto") !== null);
-    c2.loja.definir("blocoInterno", { estado: "pronto", dado: { blocos: [], completo: true, coletadoEm: c2.ctx.agora().getTime() }, em: 1 });
-    checar("coletado e sem bloco: “Nenhum bloco localizado”", /Nenhum bloco localizado/.test(corpoTexto(c2.doc, "bloco_interno")));
+    const atualizar = [...(painel(c3.doc, "bloco_interno")?.querySelectorAll<HTMLButtonElement>(".spro-p-link") ?? [])].find(
+      (b) => b.textContent === "Atualizar",
+    );
+    if (atualizar) disparar(atualizar, "click");
+    await tique(20);
+    const falha = [...(painel(c3.doc, "bloco_interno")?.querySelectorAll<HTMLElement>(".spro-p-nota") ?? [])].find((n) =>
+      /N\u00E3o foi poss\u00EDvel/.test(n.textContent ?? ""),
+    );
+    checar(
+      "Atualizar que falha: o resultado fica e o aviso aparece",
+      /Bloco 148/.test(corpoTexto(c3.doc, "bloco_interno")) &&
+        falha?.hidden === false &&
+        atualizar?.disabled === false &&
+        atualizar.textContent === "Atualizar",
+    );
   }
 
   secao("paineis: aberto/recolhido persiste na mesma chave do legado");

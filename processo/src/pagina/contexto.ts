@@ -3,8 +3,9 @@
  * (`lerArvore`, sem rede), quem é o usuário, a loja, as opções e as operações de escrita. Os painéis e os
  * modais recebem este contexto; nos testes ele é montado com falsos.
  */
-import type { Arvore } from "@nucleo/dominio/arvore";
+
 import type { Area } from "@comum/armazenamento/area";
+import type { Arvore } from "@nucleo/dominio/arvore";
 import { listarBlocos } from "@nucleo/dominio/blocos";
 import { coletarHistoricoDaArvore } from "@nucleo/dominio/historico";
 import { type AcoesDoPainel, acoesDoPainel } from "@nucleo/dominio/painelProcesso";
@@ -20,7 +21,7 @@ import { type Operacoes, operacoesDe } from "./operacoes";
 
 type Armazenamento = Pick<Storage, "getItem" | "setItem">;
 
-import { consultarBlocoInterno } from "../blocoInterno/consulta";
+import { consultarBlocoInterno, type PedidoBloco } from "../blocoInterno/consulta";
 import { chaveNomesDeBlocos, criarNomesDeBlocos, type NomesDeBlocos } from "../blocoInterno/nomes";
 
 export interface ContextoProcesso {
@@ -56,10 +57,10 @@ export interface ContextoProcesso {
   /** Nomes dos blocos internos desta unidade. */
   nomesDeBlocos: NomesDeBlocos;
   /**
-   * Pede a coleta do histórico completo (só por clique: spec 8.2). Devolve `false` se não foi possível. Quem coleta
-   * grava a fatia `blocoInterno` e o painel redesenha sozinho. `aoProgresso` recebe “página x de y”.
+   * Pede a consulta do bloco interno (só por clique). Devolve `false` se não foi possível. Quem consulta grava a fatia
+   * `blocoInterno` e o painel redesenha sozinho. `aoProgresso` recebe “página x de y”.
    */
-  aoPedirHistorico(aoProgresso?: (feito: number, total: number) => void): Promise<boolean>;
+  aoPedirBlocoInterno(o?: PedidoBloco): Promise<boolean>;
 }
 
 /**
@@ -115,7 +116,7 @@ export interface DepsContexto {
   coletarHistorico?: ColetorHistorico;
   /** Onde guardar os nomes dos blocos; sem ela nada é guardado. */
   areaBlocos?: Area;
-  aoPedirHistorico?: ContextoProcesso["aoPedirHistorico"];
+  aoPedirBlocoInterno?: ContextoProcesso["aoPedirBlocoInterno"];
 }
 
 export function escopoDoUsuario(host: string, login: string): string {
@@ -164,13 +165,13 @@ export function criarContexto(d: DepsContexto): ContextoProcesso {
       chave: chaveNomesDeBlocos(d.host, d.unidade.id),
       listar: () => listarBlocos(sei, "interno"),
     }),
-    aoPedirHistorico: async () => false,
+    aoPedirBlocoInterno: async () => false,
   };
-  ctx.aoPedirHistorico =
-    d.aoPedirHistorico ??
-    (async (aoProgresso) => {
+  ctx.aoPedirBlocoInterno =
+    d.aoPedirBlocoInterno ??
+    (async (o) => {
       try {
-        await consultarBlocoInterno(ctx, aoProgresso ? { aoProgresso } : {});
+        await consultarBlocoInterno(ctx, o);
         return true;
       } catch {
         return false;

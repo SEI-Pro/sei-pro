@@ -58,7 +58,13 @@ async function completarNomes(ctx: ContextoBloco): Promise<void> {
   if (!d?.blocos.some((b) => !b.nome)) return;
   try {
     const nomes = await ctx.nomesDeBlocos.consultar();
-    publicarBlocos(ctx, d.blocos.map((b) => b.numero), d.completo, d.coletadoEm, nomes);
+    publicarBlocos(
+      ctx,
+      d.blocos.map((b) => b.numero),
+      d.completo,
+      d.coletadoEm,
+      nomes,
+    );
   } catch {
     // fica o número
   }

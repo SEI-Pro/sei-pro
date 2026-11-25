@@ -1,7 +1,7 @@
 /** Consulta do Bloco Interno: parada no primeiro bloco, nome, cache e o que nunca pode virar histórico completo. */
 import { areaMemoria } from "@comum/armazenamento/area";
 import type { Andamento } from "@nucleo/dominio/historico";
-import { consultarBlocoInterno, type ContextoBloco } from "../src/blocoInterno/consulta";
+import { type ContextoBloco, consultarBlocoInterno } from "../src/blocoInterno/consulta";
 import { chaveNomesDeBlocos, guardarNomes } from "../src/blocoInterno/nomes";
 import { restaurarBlocoInterno } from "../src/gantt/coleta";
 import { type DadoBlocoInterno, textoDoBloco } from "../src/modelo/dados";
@@ -38,7 +38,13 @@ function falso(o: Opcoes = {}) {
       chamadas.push({ pararQuando: Boolean(op.pararQuando), cache: op.cache });
       // Como o núcleo: sem parada pedida, lê tudo.
       const completo = op.pararQuando ? estado.completo : true;
-      return { andamentos: estado.andamentos, total: completo ? estado.andamentos.length : 300, hash: "hash-1", completo, aproveitouCache: false };
+      return {
+        andamentos: estado.andamentos,
+        total: completo ? estado.andamentos.length : 300,
+        hash: "hash-1",
+        completo,
+        aproveitouCache: false,
+      };
     },
     nomesDeBlocos: {
       ler: async () => o.nomes ?? {},
@@ -60,7 +66,11 @@ export async function verificarBlocoInterno(): Promise<void> {
     await consultarBlocoInterno(f.ctx);
     const d = f.dado();
     checar("pede parada antecipada", f.chamadas[0]?.pararQuando === true);
-    checar("so o mais recente, com nome, parcial", JSON.stringify(d?.blocos) === JSON.stringify([{ numero: "148", nome: "CERTIDÕES 2026" }]) && d?.completo === false, d);
+    checar(
+      "so o mais recente, com nome, parcial",
+      JSON.stringify(d?.blocos) === JSON.stringify([{ numero: "148", nome: "CERTIDÕES 2026" }]) && d?.completo === false,
+      d,
+    );
     checar("nome desconhecido: uma consulta a lista", f.consultas.n === 1);
     checar("leitura interrompida nao vira historico guardado", (await f.loja.lerHistorico()) === null);
   }
@@ -69,10 +79,16 @@ export async function verificarBlocoInterno(): Promise<void> {
     await consultarBlocoInterno(f.ctx);
     checar("nome ja conhecido: nenhuma consulta a lista", f.consultas.n === 0 && f.dado()?.blocos[0]?.nome === "A");
   }
-  for (const [caso, novos] of [["falha", new Error("sem rede")], ["sem o numero", { "9": "x" }]] as const) {
+  for (const [caso, novos] of [
+    ["falha", new Error("sem rede")],
+    ["sem o numero", { "9": "x" }],
+  ] as const) {
     const f = falso({ novos });
     const erro = await lanca(() => consultarBlocoInterno(f.ctx));
-    checar(`lista ${caso}: fica so o numero, sem erro`, erro === null && f.dado()?.blocos[0]?.numero === "148" && f.dado()?.blocos[0]?.nome === undefined);
+    checar(
+      `lista ${caso}: fica so o numero, sem erro`,
+      erro === null && f.dado()?.blocos[0]?.numero === "148" && f.dado()?.blocos[0]?.nome === undefined,
+    );
   }
 
   secao("bloco interno: so se afirma o que foi lido");
@@ -99,7 +115,11 @@ export async function verificarBlocoInterno(): Promise<void> {
     const f = falso();
     await consultarBlocoInterno(f.ctx);
     await consultarBlocoInterno(f.ctx, { todos: true });
-    checar("todos depois de parcial: coleta sem parada e mostra os dois", f.chamadas[1]?.pararQuando === false && f.dado()?.completo === true && f.dado()?.blocos.length === 2, f.dado());
+    checar(
+      "todos depois de parcial: coleta sem parada e mostra os dois",
+      f.chamadas[1]?.pararQuando === false && f.dado()?.completo === true && f.dado()?.blocos.length === 2,
+      f.dado(),
+    );
   }
   {
     const f = falso({ sigiloso: true });
@@ -131,7 +151,10 @@ export async function verificarBlocoInterno(): Promise<void> {
     const area = areaMemoria();
     const chave = chaveNomesDeBlocos("h", "110");
     await guardarNomes(area, chave, [{ numero: "148", descricao: "CERTIDÕES 2026" }]);
-    await guardarNomes(area, chave, [{ numero: "148", descricao: "" }, { numero: "40", descricao: "SERVIDORES" }]);
+    await guardarNomes(area, chave, [
+      { numero: "148", descricao: "" },
+      { numero: "40", descricao: "SERVIDORES" },
+    ]);
     const v = (await area.obter(chave))[chave] as Record<string, string>;
     checar("chave por servidor e unidade, fora do prefixo podado", chave === "processo-blocos/h|110");
     checar("junta e descricao vazia nao apaga", v["148"] === "CERTIDÕES 2026" && v["40"] === "SERVIDORES", v);
