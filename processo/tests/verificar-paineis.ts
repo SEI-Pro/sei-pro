@@ -557,7 +557,7 @@ export async function verificarPaineis(): Promise<void> {
   {
     const c = cenario();
     montarPaineis(c.ctx);
-    await c.loja.carregar("blocoInterno", async () => ({ blocos: [], completo: false, coletadoEm: 0 }));
+    await c.loja.carregar("blocoInterno", async () => ({ unidade: "TESTE", blocos: [], completo: false, coletadoEm: 0 }));
     const link = painel(c.doc, "bloco_interno")?.querySelector<HTMLButtonElement>(".spro-p-link.discreto");
     checar(
       "sem historico: so o link “Carregar do historico”",
@@ -638,7 +638,7 @@ export async function verificarPaineis(): Promise<void> {
       },
     };
     montarPaineis(c2.ctx);
-    await c2.loja.carregar("blocoInterno", async () => ({ blocos: [], completo: false, coletadoEm: 0 }));
+    await c2.loja.carregar("blocoInterno", async () => ({ unidade: "TESTE", blocos: [], completo: false, coletadoEm: 0 }));
     const botoes = () => [...(painel(c2.doc, "bloco_interno")?.querySelectorAll<HTMLButtonElement>(".spro-p-link") ?? [])];
     const rotulos = () =>
       botoes()
@@ -660,7 +660,7 @@ export async function verificarPaineis(): Promise<void> {
     );
     await clicar("Carregar do histórico");
 
-    definir({ blocos: [{ numero: "148", nome: "CERTIDÕES 2026" }], completo: false, coletadoEm: em });
+    definir({ unidade: "TESTE", blocos: [{ numero: "148", nome: "CERTIDÕES 2026" }], completo: false, coletadoEm: em });
     checar(
       "parcial: nome, mais recente e hora",
       texto().includes("148 · CERTIDÕES 2026") && texto().includes(`bloco mais recente · consultado às ${hora}`),
@@ -670,7 +670,7 @@ export async function verificarPaineis(): Promise<void> {
     await clicar("Atualizar");
     await clicar("Ver todos");
 
-    definir({ blocos: [{ numero: "148" }, { numero: "40", nome: "SERVIDORES" }], completo: true, coletadoEm: em });
+    definir({ unidade: "TESTE", blocos: [{ numero: "148" }, { numero: "40", nome: "SERVIDORES" }], completo: true, coletadoEm: em });
     checar(
       "completo: um por linha, so a hora, so Atualizar",
       texto().includes("Bloco 148") &&
@@ -687,13 +687,19 @@ export async function verificarPaineis(): Promise<void> {
       pedidos,
     );
 
-    definir({ blocos: [], completo: true, coletadoEm: em });
+    definir({ unidade: "TESTE", blocos: [], completo: true, coletadoEm: em });
     checar(
       "completo sem blocos: “Nenhum bloco localizado.” e Atualizar",
       texto().includes("Nenhum bloco localizado.") && rotulos() === "Atualizar",
     );
-    definir({ blocos: [{ numero: "1" }], completo: true, coletadoEm: c2.ctx.agora().getTime() - 31 * 60_000 });
+    definir({ unidade: "TESTE", blocos: [{ numero: "1" }], completo: true, coletadoEm: c2.ctx.agora().getTime() - 31 * 60_000 });
     checar("passou de 30 min: volta ao link", rotulos() === "Carregar do histórico");
+    definir({ unidade: "OUTRA", blocos: [{ numero: "9" }], completo: false, coletadoEm: em });
+    checar(
+      "resultado de outra unidade: volta ao link e nao mostra o bloco",
+      rotulos() === "Carregar do histórico" && !/Bloco 9/.test(texto()),
+      texto(),
+    );
     definir({ descricao: "Processo inserido no bloco 5", coletadoEm: em });
     checar("formato antigo no cache: volta ao link", rotulos() === "Carregar do histórico");
     checar("desenhar o painel nao consulta nada", rede === 0);
@@ -705,7 +711,7 @@ export async function verificarPaineis(): Promise<void> {
     montarPaineis(c3.ctx);
     c3.loja.definir("blocoInterno", {
       estado: "pronto",
-      dado: { blocos: [{ numero: "148" }], completo: false, coletadoEm: c3.ctx.agora().getTime() },
+      dado: { unidade: "TESTE", blocos: [{ numero: "148" }], completo: false, coletadoEm: c3.ctx.agora().getTime() },
       em: 1,
     });
     const atualizar = [...(painel(c3.doc, "bloco_interno")?.querySelectorAll<HTMLButtonElement>(".spro-p-link") ?? [])].find(

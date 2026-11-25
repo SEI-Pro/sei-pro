@@ -50,7 +50,7 @@ export class ProcessoSigilosoErro extends Error {
 
 /** A fatia do painel Bloco Interno, que redesenha sozinho. */
 export function publicarBlocos(
-  ctx: Pick<ContextoColeta, "loja" | "agora">,
+  ctx: Pick<ContextoColeta, "loja" | "unidade" | "agora">,
   numeros: string[],
   completo: boolean,
   coletadoEm: number,
@@ -59,7 +59,7 @@ export function publicarBlocos(
   const blocos = numeros.map((numero) => (nomes[numero] ? { numero, nome: nomes[numero] } : { numero }));
   ctx.loja.definir<DadoBlocoInterno>("blocoInterno", {
     estado: "pronto",
-    dado: { blocos, completo, coletadoEm },
+    dado: { unidade: ctx.unidade.sigla, blocos, completo, coletadoEm },
     em: ctx.agora().getTime(),
   });
 }
@@ -74,9 +74,14 @@ export async function publicarDoHistorico(
 }
 
 /** Uma consulta do bloco, ainda válida e feita DEPOIS do histórico guardado (a parcial não o substitui no cache). */
-export async function resultadoMaisNovo(ctx: Pick<ContextoColeta, "loja" | "agora">, que: number): Promise<DadoBlocoInterno | null> {
+export async function resultadoMaisNovo(
+  ctx: Pick<ContextoColeta, "loja" | "unidade" | "agora">,
+  que: number,
+): Promise<DadoBlocoInterno | null> {
   const d = await ctx.loja.lerGuardada<DadoBlocoInterno>("blocoInterno");
-  return d?.blocos && d.coletadoEm > que && historicoVale(d.coletadoEm, ctx.agora().getTime()) ? d : null;
+  return d?.blocos && d.unidade === ctx.unidade.sigla && d.coletadoEm > que && historicoVale(d.coletadoEm, ctx.agora().getTime())
+    ? d
+    : null;
 }
 
 /** Publica o histórico, a menos que haja uma consulta do bloco mais nova que ele: então fica ela. */

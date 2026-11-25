@@ -250,7 +250,7 @@ function lerSemMexer(sei: Sei, p: Pagina, o: OpcoesPercurso): Percorrido | null 
   const parou = Boolean(o.pararQuando?.(itens));
   if (!parou && temProxima(p) && itens.length < o.limite) return null;
   o.aoProgresso?.(1, 1);
-  return { andamentos: itens, total: total || itens.length, hash: valorHdn(p, "hdnInfraHashCriterios"), completo: total ? itens.length >= total : true, aproveitouCache: false };
+  return { andamentos: itens, total: total || itens.length, hash: valorHdn(p, "hdnInfraHashCriterios"), completo: total ? itens.length >= total : !temProxima(p), aproveitouCache: false };
 }
 
 async function restaurar(sei: Sei, base: Pagina, estado: EstadoHistorico): Promise<void> {

@@ -17,8 +17,8 @@ export const painelBlocoInterno: DefPainel = {
     const d = fatia<DadoBlocoInterno>(ctx, "blocoInterno").dado;
     const aviso = h("span", { class: "spro-p-nota", hidden: true }, "Não foi possível carregar o histórico do processo.");
     const link = (rotulo: string, pedido: Pedido) => botao(ctx, aviso, rotulo, pedido);
-    // `blocos` falta no cache gravado por versão anterior: vale como nunca consultado.
-    if (!d?.blocos || !historicoVale(d.coletadoEm, ctx.agora().getTime())) {
+    // Cache de versão anterior (sem `blocos`) ou de outra unidade: vale como nunca consultado.
+    if (!d?.blocos || d.unidade !== ctx.unidade.sigla || !historicoVale(d.coletadoEm, ctx.agora().getTime())) {
       return { estado: "pronto", desenho: { corpo: [h("div", { class: "spro-p-linha" }, link("Carregar do histórico", {}), aviso)] } };
     }
     const hora = new Date(d.coletadoEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });

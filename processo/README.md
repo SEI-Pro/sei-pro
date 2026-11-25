@@ -308,7 +308,8 @@ Spec: `docs/superpowers/specs/2026-11-25-bloco-interno-sob-demanda-design.md`.
 - `src/blocoInterno/nomes.ts`: nomes em `processo-blocos/<host>|<unidade>` (`chrome.storage.local`, sem sincronizar),
   aprendidos da lista de blocos internos que o usuário abre (só com o painel ligado). Número desconhecido: uma consulta à
   lista no mesmo clique; falhou ou não veio, mostra “Bloco N”.
-- Fatia `blocoInterno`: `{blocos: [{numero, nome?}], completo, coletadoEm}`, válida por 30 minutos. Só `completo` pode dizer
+- Fatia `blocoInterno`: `{unidade, blocos: [{numero, nome?}], completo, coletadoEm}`, válida por 30 minutos e só na unidade
+  consultada. Só `completo` pode dizer
   “Nenhum bloco localizado”. Uma consulta parcial mais nova que o histórico guardado não é sobrescrita por ele.
 
 **Teste ao vivo (25/11/2026, SEI SP de treinamento 4.1.5, unidade TESTE; SEI 5 não testado):**

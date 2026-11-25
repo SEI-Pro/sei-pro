@@ -201,6 +201,14 @@ export async function verificarHistorico2(): Promise<void> {
     checar("sessao ja no completo: um GET so", !r.completo && reqs.join("|") === "GET P/0", reqs);
   }
   {
+    const semTotal = paginaHistorico("P", 0, 2, 1);
+    const legenda = semTotal.doc.querySelector("caption");
+    if (legenda) legenda.textContent = "Lista de Andamentos:";
+    const { sei } = seiFalso({ "P/0": semTotal }, { tipo: "P", pagina: "0" });
+    const r = await coletarHistorico(sei, LINK, { pararQuando: () => true });
+    checar("parada com proxima pagina e legenda sem total: incompleto", r.completo === false, r);
+  }
+  {
     const r = await coletarHistorico(seiFalso(PAGINAS).sei, LINK, { pararQuando: () => false });
     checar("nunca parou: le tudo e e completo", r.completo && r.andamentos.length === 150);
   }

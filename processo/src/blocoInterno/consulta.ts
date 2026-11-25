@@ -58,11 +58,13 @@ async function completarNomes(ctx: ContextoBloco): Promise<void> {
   if (!d?.blocos.some((b) => !b.nome)) return;
   try {
     const nomes = await ctx.nomesDeBlocos.consultar();
+    // Enquanto a lista vinha, a fatia pode ter mudado (“Ver todos”, Gantt): os nomes vão sobre a atual.
+    const atual = ctx.loja.ler<DadoBlocoInterno>("blocoInterno").dado ?? d;
     publicarBlocos(
       ctx,
-      d.blocos.map((b) => b.numero),
-      d.completo,
-      d.coletadoEm,
+      atual.blocos.map((b) => b.numero),
+      atual.completo,
+      atual.coletadoEm,
       nomes,
     );
   } catch {

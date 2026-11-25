@@ -755,8 +755,20 @@ export async function verificarCapa(): Promise<void> {
     checar("bloco interno aparece quando o historico o trouxe", com.blocoInterno === "Bloco 12");
     const novo = montarVista({
       ...base,
-      fatias: { blocoInterno: { blocos: [{ numero: "148", nome: "CERTIDÕES 2026" }, { numero: "40" }], completo: true, coletadoEm: 1 } },
+      fatias: {
+        blocoInterno: {
+          unidade: "TESTE",
+          blocos: [{ numero: "148", nome: "CERTIDÕES 2026" }, { numero: "40" }],
+          completo: true,
+          coletadoEm: 1,
+        },
+      },
     });
+    const deOutra = montarVista({
+      ...base,
+      fatias: { blocoInterno: { unidade: "OUTRA", blocos: [{ numero: "9" }], completo: true, coletadoEm: 1 } },
+    });
+    checar("bloco interno de outra unidade nao aparece na capa", deOutra.blocoInterno === undefined, deOutra.blocoInterno);
     checar("bloco interno: nome e numero dos blocos", novo.blocoInterno === "148 · CERTIDÕES 2026; Bloco 40", novo.blocoInterno);
     checar("resumo leva a frase do SEI como situacao", com.resumo.situacao === "Processo aberto somente na unidade TESTE.");
     checar(
@@ -791,7 +803,7 @@ export async function verificarCapa(): Promise<void> {
       fatias: {
         dadosProcesso,
         marcador: { editavel: true, itens: [{ id: "1", nome: "X", texto: "", icone: "", usuario: "", data: "" }] },
-        blocoInterno: { blocos: [{ numero: "1" }], completo: true, coletadoEm: 1 },
+        blocoInterno: { unidade: "TESTE", blocos: [{ numero: "1" }], completo: true, coletadoEm: 1 },
       },
       passagens,
     });

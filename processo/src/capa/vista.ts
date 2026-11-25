@@ -7,6 +7,7 @@ import type { NomeIcone } from "@comum/ui/dom";
 import type { Arvore, NivelAcesso } from "@nucleo/dominio/arvore";
 import type { Passagem } from "@nucleo/dominio/passagens";
 import { type DadoAtribuicao, type DadoBlocoInterno, type DadoMarcador, type DadoProcesso, textoDoBloco } from "../modelo/dados";
+import type { TamanhoDaPasta } from "../modelo/tamanhoPasta";
 import {
   dataBrasileira,
   type NivelPrazo,
@@ -19,9 +20,8 @@ import {
 import { marcadoresDaArvore } from "../pagina/leituras";
 import { type Card, cardsDaArvore, cardsDoHistorico, contagemDe, type EstadoContagem } from "./cards";
 import { estimarDocumentos, textoDaEstimativa } from "./estimativa";
-import { type LeituraDaTela, lerDaTela } from "./pastas";
-import type { TamanhoDaPasta } from "../modelo/tamanhoPasta";
 import { diasParado, estaParado, type Parado } from "./parado";
+import { type LeituraDaTela, lerDaTela } from "./pastas";
 import type { ContagemDocumentos, DadosDoResumo } from "./resumo";
 
 /** O que o quadro da árvore já guardou no cache do processo (a capa só lê). */
@@ -166,9 +166,10 @@ export function montarVista(e: EntradaVista): VistaCapa {
   const observacoes = sigiloso || !meta ? [] : observacoesVisiveis(meta.observacoes, e.unidade, meta.observacoesOutras);
   const bloco = sigiloso ? null : fatias.blocoInterno;
   // Cache gravado por versão anterior traz só `descricao`.
-  const blocoInterno = bloco?.blocos?.length
-    ? bloco.blocos.map(textoDoBloco).join("; ")
-    : (bloco as { descricao?: string } | null | undefined)?.descricao || undefined;
+  const blocoInterno =
+    bloco?.blocos?.length && bloco.unidade === e.unidade
+      ? bloco.blocos.map(textoDoBloco).join("; ")
+      : (bloco as { descricao?: string } | null | undefined)?.descricao || undefined;
 
   const resumo: DadosDoResumo = {
     protocolo: arv.protocolo,

@@ -147,6 +147,51 @@ export async function verificarBlocoInterno(): Promise<void> {
     checar("ver todos nao usa o historico mais velho que a parcial", b.chamadas.length === 1);
   }
 
+  secao("bloco interno: resultado de uma unidade nao vale em outra");
+  {
+    const a = falso();
+    await consultarBlocoInterno(a.ctx);
+    checar("a consulta anota a unidade", a.dado()?.unidade === "TESTE", a.dado());
+    await tique(20);
+    const b = falso({ area: a.area, completo: true, andamentos: [] });
+    b.ctx.unidade = { sigla: "OUTRA" };
+    await b.ctx.loja.carregar("blocoInterno", async () => (await b.loja.lerGuardada<DadoBlocoInterno>("blocoInterno")) as DadoBlocoInterno);
+    await consultarBlocoInterno(b.ctx);
+    checar(
+      "na outra unidade consulta de novo e nao herda o bloco",
+      b.chamadas.length === 1 && b.dado()?.unidade === "OUTRA" && b.dado()?.blocos.length === 0,
+      b.dado(),
+    );
+  }
+
+  secao("bloco interno: a chegada do nome nao desfaz um resultado mais novo");
+  {
+    const f = falso();
+    let liberar: (v: Record<string, string>) => void = () => {};
+    f.ctx.nomesDeBlocos.consultar = () =>
+      new Promise((r) => {
+        liberar = r;
+      });
+    const p = consultarBlocoInterno(f.ctx);
+    await tique(10);
+    f.loja.definir<DadoBlocoInterno>("blocoInterno", {
+      estado: "pronto",
+      dado: { unidade: "TESTE", blocos: [{ numero: "148" }, { numero: "40" }], completo: true, coletadoEm: AGORA + 1 },
+      em: 1,
+    });
+    liberar({ "148": "A", "40": "B" });
+    await p;
+    checar(
+      "fica o completo, agora com os nomes",
+      f.dado()?.completo === true &&
+        f
+          .dado()
+          ?.blocos.map((b) => b.nome)
+          .join() === "A,B",
+      f.dado(),
+    );
+  }
+
   secao("bloco interno: cofre de nomes");
   {
     const area = areaMemoria();

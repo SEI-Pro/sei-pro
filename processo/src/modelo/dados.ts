@@ -25,6 +25,8 @@ export interface BlocoDoProcesso {
 }
 
 export interface DadoBlocoInterno {
+  /** Sigla da unidade consultada: o cache é por usuário e processo, e o bloco de uma unidade não vale em outra. */
+  unidade: string;
   /** Blocos em que o processo está, o mais recente primeiro. */
   blocos: BlocoDoProcesso[];
   /** O histórico inteiro foi lido: só então a lista é toda, e vazia quer dizer "nenhum". */
