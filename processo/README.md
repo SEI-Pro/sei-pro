@@ -311,6 +311,18 @@ Spec: `docs/superpowers/specs/2026-11-25-bloco-interno-sob-demanda-design.md`.
 - Fatia `blocoInterno`: `{blocos: [{numero, nome?}], completo, coletadoEm}`, válida por 30 minutos. Só `completo` pode dizer
   “Nenhum bloco localizado”. Uma consulta parcial mais nova que o histórico guardado não é sobrescrita por ele.
 
+**Teste ao vivo (25/11/2026, SEI SP de treinamento 4.1.5, unidade TESTE; SEI 5 não testado):**
+
+- Andamentos: `Processo inserido no bloco N` / `Processo retirado do bloco N`; N é o número da lista de blocos internos.
+- Abrir a lista de blocos internos guardou os nomes sem requisição a mais.
+- Requisições por clique: 4 ao achar na primeira página; 5 no “Ver todos” de um histórico de 2 páginas; 1 `bloco_interno_listar`
+  só com número desconhecido. O “Consultar Andamento” continuou no tipo resumido, página 0.
+- Dois blocos, retirada de um: o outro continua aparecendo.
+- **Limitação:** bloco de REUNIÃO gera o mesmo andamento. O painel o mostra como `Bloco N` (sem nome) e, na consulta parcial,
+  ele pode ser o “mais recente” no lugar do bloco interno.
+- Abrir o processo não dispara consulta do painel. O legado (`getDadosAndamentoPro`, em `sei-functions-pro.js`) já lê o
+  histórico ao abrir, independentemente deste painel.
+
 ### Resultado do teste ao vivo (Task 4, 24/10/2026, SEI SP de treinamento 4.1.5, unidade TESTE)
 
 Chrome for Testing com a extensão carregada de `dist/`, todas as opções ligadas (menos `disablequery`) pela `options.html`.
