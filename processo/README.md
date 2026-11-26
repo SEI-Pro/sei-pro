@@ -310,7 +310,7 @@ Spec: `docs/superpowers/specs/2026-11-25-bloco-interno-sob-demanda-design.md`.
 - `src/blocoInterno/nomes.ts`: número → descrição (vazia inclusive) em `processo-blocos/<host>|<unidade>`
   (`chrome.storage.local`, sem sincronizar), aprendidos da lista de blocos internos que o usuário abre (só com o painel ligado)
   ou consultados no clique. Estar nesse cofre é o que confirma o bloco como interno.
-- Fatia `blocoInterno`: `{unidade, blocos: [{numero, nome?, foraDaLista?}], completo, listaConferida?, coletadoEm}`, válida por 30 minutos e só na unidade
+- Fatia `blocoInterno`: `{unidade, blocos: [{numero, nome?, foraDaLista?}], completo, coletadoEm}`, válida por 30 minutos e só na unidade
   consultada. Só `completo` pode dizer
   “Nenhum bloco localizado”. Uma consulta parcial mais nova que o histórico guardado não é sobrescrita por ele.
 
@@ -322,7 +322,11 @@ Spec: `docs/superpowers/specs/2026-11-25-bloco-interno-sob-demanda-design.md`.
   só com número desconhecido. O “Consultar Andamento” continuou no tipo resumido, página 0.
 - Dois blocos, retirada de um: o outro continua aparecendo.
 - Bloco de REUNIÃO gera o mesmo andamento e não aparece na lista de blocos internos: daí a regra de confirmação. A capa mostra
-  só os confirmados. Limite: bloco interno concluído nunca visto, ou só na 2ª página da lista, fica como “não está na lista”.
+  só os confirmados. A lista
+  respeita o filtro guardado na sessão e pagina: número ausente é “não confirmado”, nunca “não é interno”.
+- Com a regra de confirmação: processo só em bloco de reunião leu o histórico até o fim, 1 `bloco_interno_listar`; com o de
+  reunião mais recente que o interno, a lista foi consultada no meio da leitura, o interno apareceu com nome, o de reunião à
+  parte, e o “Consultar Andamento” voltou ao resumido, página 0.
 - Abrir o processo não dispara consulta do painel. O legado (`getDadosAndamentoPro`, em `sei-functions-pro.js`) já lê o
   histórico ao abrir, independentemente deste painel.
 

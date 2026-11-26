@@ -56,7 +56,6 @@ export function publicarBlocos(
   completo: boolean,
   coletadoEm: number,
   nomes: Record<string, string>,
-  listaConferida = false,
 ): void {
   const blocos = numeros.map((numero) => {
     if (!(numero in nomes)) return { numero, foraDaLista: true };
@@ -64,7 +63,7 @@ export function publicarBlocos(
   });
   ctx.loja.definir<DadoBlocoInterno>("blocoInterno", {
     estado: "pronto",
-    dado: { unidade: ctx.unidade.sigla, blocos, completo, coletadoEm, ...(listaConferida ? { listaConferida } : {}) },
+    dado: { unidade: ctx.unidade.sigla, blocos, completo, coletadoEm },
     em: ctx.agora().getTime(),
   });
 }
@@ -75,10 +74,7 @@ export async function publicarDoHistorico(
   h: HistoricoGuardado,
 ): Promise<void> {
   const numeros = blocosDoHistorico(h.andamentos, ctx.unidade.sigla).map((b) => b.numero);
-  // A conferência feita para esta mesma coleta continua valendo (reabrir o processo não a desfaz).
-  const antes = await ctx.loja.lerGuardada<DadoBlocoInterno>("blocoInterno");
-  const conferida = antes?.listaConferida && antes.coletadoEm === h.coletadoEm && antes.unidade === ctx.unidade.sigla;
-  publicarBlocos(ctx, numeros, true, h.coletadoEm, (await ctx.nomesDeBlocos?.ler()) ?? {}, conferida);
+  publicarBlocos(ctx, numeros, true, h.coletadoEm, (await ctx.nomesDeBlocos?.ler()) ?? {});
 }
 
 /** Uma consulta do bloco, ainda válida e feita DEPOIS do histórico guardado (a parcial não o substitui no cache). */

@@ -61,7 +61,7 @@ export async function consultarBlocoInterno(ctx: ContextoBloco, o: PedidoBloco =
     const agora = ctx.agora().getTime();
     if (r.completo) await ctx.loja.guardarHistorico({ coletadoEm: agora, hash: r.hash, total: r.total, andamentos: r.andamentos });
     else if (primeiro < 0) throw new Error("O histórico veio incompleto.");
-    publicarBlocos(ctx, r.completo ? numeros : numeros.slice(0, primeiro + 1), r.completo, agora, lista.nomes(), lista.conferida());
+    publicarBlocos(ctx, r.completo ? numeros : numeros.slice(0, primeiro + 1), r.completo, agora, lista.nomes());
   }
   await conferirNaLista(ctx, lista);
 }
@@ -69,7 +69,6 @@ export async function consultarBlocoInterno(ctx: ContextoBloco, o: PedidoBloco =
 /** Os números vistos na lista de blocos internos: o guardado e, no máximo uma vez por clique, a consulta à lista. */
 function listaDoClique(cofre: NomesDeBlocos) {
   let nomes: Record<string, string> = {};
-  let conferida = false;
   let pedido: Promise<void> | null = null;
   const ler = async () => {
     nomes = { ...(await cofre.ler()), ...nomes };
@@ -78,14 +77,12 @@ function listaDoClique(cofre: NomesDeBlocos) {
     ler,
     nomes: () => nomes,
     conhece: (numero: string) => numero in nomes,
-    conferida: () => conferida,
     consultar(): Promise<void> {
       pedido ??= cofre.consultar().then(
         (novos) => {
           nomes = { ...nomes, ...novos };
-          conferida = true;
         },
-        () => {}, // sem a lista, o bloco fica como não conferido
+        () => {}, // sem a lista, o bloco fica como não confirmado
       );
       return pedido;
     },
@@ -106,6 +103,5 @@ async function conferirNaLista(ctx: ContextoBloco, lista: ReturnType<typeof list
     atual.completo,
     atual.coletadoEm,
     lista.nomes(),
-    lista.conferida() || atual.listaConferida,
   );
 }

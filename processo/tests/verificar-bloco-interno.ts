@@ -112,7 +112,7 @@ export async function verificarBlocoInterno(): Promise<void> {
         ]),
       d?.blocos,
     );
-    checar("uma consulta a lista por clique, e anota que conferiu", f.consultas.n === 1 && d?.listaConferida === true, f.consultas.n);
+    checar("uma consulta a lista por clique", f.consultas.n === 1, f.consultas.n);
   }
   {
     // Só bloco de reunião: lê até o fim e não o apresenta como interno.
@@ -120,13 +120,9 @@ export async function verificarBlocoInterno(): Promise<void> {
     await consultarBlocoInterno(f.ctx);
     const d = f.dado();
     checar("so reuniao: le o historico inteiro", f.paginas.n === 2 && d?.completo === true, [f.paginas.n, d]);
-    checar(
-      "... marcado como fora da lista, uma consulta",
-      d?.blocos[0]?.foraDaLista === true && d?.listaConferida === true && f.consultas.n === 1,
-      d,
-    );
+    checar("... marcado como nao confirmado, uma consulta", d?.blocos[0]?.foraDaLista === true && f.consultas.n === 1, d);
     await restaurarBlocoInterno(f.ctx);
-    checar("reabrir mantem que a lista foi conferida", f.dado()?.listaConferida === true && f.consultas.n === 1, f.dado());
+    checar("reabrir mantem a marca sem consultar", f.dado()?.blocos[0]?.foraDaLista === true && f.consultas.n === 1, f.dado());
   }
   {
     const f = falso({ andamentos: [ins(148)], novos: { "148": "" } });
@@ -142,11 +138,7 @@ export async function verificarBlocoInterno(): Promise<void> {
     const erro = await lanca(() => consultarBlocoInterno(f.ctx));
     const d = f.dado();
     checar("lista falha: le ate o fim, sem erro", erro === null && f.paginas.n === 2 && d?.completo === true, [erro, d]);
-    checar(
-      "... bloco nao confirmado e sem dizer que a lista foi conferida",
-      d?.blocos[0]?.foraDaLista === true && !d?.listaConferida && f.consultas.n === 1,
-      [d, f.consultas.n],
-    );
+    checar("... bloco nao confirmado, uma tentativa so", d?.blocos[0]?.foraDaLista === true && f.consultas.n === 1, [d, f.consultas.n]);
   }
   {
     const f = falso({ andamentos: [REUNIAO], truncado: true, novos: {} });

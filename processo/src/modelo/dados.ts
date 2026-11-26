@@ -22,7 +22,10 @@ export interface BlocoDoProcesso {
   numero: string;
   /** Descrição do bloco, quando conhecida. */
   nome?: string;
-  /** O número não foi visto na lista de blocos internos: o histórico não distingue bloco de reunião de bloco interno. */
+  /**
+   * O número não foi visto na lista de blocos internos. Não quer dizer que não seja interno: a lista do SEI é filtrada e
+   * paginada, e o histórico não distingue bloco de reunião de bloco interno.
+   */
   foraDaLista?: boolean;
 }
 
@@ -33,8 +36,6 @@ export interface DadoBlocoInterno {
   blocos: BlocoDoProcesso[];
   /** O histórico inteiro foi lido: só então a lista é toda, e vazia quer dizer "nenhum". */
   completo: boolean;
-  /** A lista de blocos internos foi consultada: só então se pode dizer que um número não está nela. */
-  listaConferida?: boolean;
   /** Quando foi consultado (ms); 0 = nunca. Vale por 30 minutos. */
   coletadoEm: number;
 }

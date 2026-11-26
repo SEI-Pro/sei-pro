@@ -689,11 +689,16 @@ export async function verificarPaineis(): Promise<void> {
     );
 
     const reuniao = { numero: "22020", foraDaLista: true };
-    definir({ unidade: "TESTE", blocos: [reuniao], completo: true, listaConferida: true, coletadoEm: em });
+    // A lista do SEI é filtrada e paginada: não achar um número nela não permite dizer que ele não é interno.
+    const afirmaDemais = /Nenhum bloco interno aberto|Nenhum bloco localizado|não está na lista|não estão na lista/;
+    definir({ unidade: "TESTE", blocos: [reuniao], completo: true, coletadoEm: em });
     checar(
-      "so fora da lista: nenhum interno aberto, e o numero a parte",
-      texto().includes("Nenhum bloco interno aberto localizado.") &&
-        texto().includes("Também consta no bloco 22020, que não está na lista de blocos internos (pode ser de reunião ou concluído).") &&
+      "so nao confirmado: diz isso e o porque possivel, sem afirmar que nao ha interno",
+      texto().includes("Nenhum bloco interno confirmado.") &&
+        texto().includes(
+          "Também consta no bloco 22020, não confirmado como bloco interno: pode ser de reunião, concluído ou estar fora do filtro da lista.",
+        ) &&
+        !afirmaDemais.test(texto()) &&
         !texto().includes("Bloco 22020"),
       texto(),
     );
@@ -701,22 +706,13 @@ export async function verificarPaineis(): Promise<void> {
       unidade: "TESTE",
       blocos: [reuniao, { numero: "22021", foraDaLista: true }, { numero: "148" }],
       completo: false,
-      listaConferida: true,
       coletadoEm: em,
     });
     checar(
-      "confirmado e dois fora: plural, sem dizer que nao ha interno",
+      "confirmado e dois nao confirmados: plural",
       texto().includes("Bloco 148") &&
-        texto().includes("Também consta nos blocos 22020 e 22021, que não estão na lista de blocos internos") &&
+        texto().includes("Também consta nos blocos 22020 e 22021, não confirmados como blocos internos:") &&
         !texto().includes("Nenhum bloco"),
-      texto(),
-    );
-    definir({ unidade: "TESTE", blocos: [reuniao], completo: true, coletadoEm: em });
-    checar(
-      "sem conferir a lista: nao afirma que esta fora nem que nao ha interno",
-      texto().includes("Consta no bloco 22020, ainda não conferido na lista de blocos internos.") &&
-        !texto().includes("Nenhum bloco") &&
-        !texto().includes("não está na lista"),
       texto(),
     );
 

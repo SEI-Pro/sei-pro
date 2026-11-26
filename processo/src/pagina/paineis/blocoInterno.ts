@@ -8,7 +8,8 @@ import { copiavel, type DefPainel, fatia, linha } from "./comum";
  * Bloco interno não tem leitura sem custo: só sai do histórico. Nada consulta sozinho; o painel mostra a última
  * consulta enquanto vale (30 min) e, senão, o link “Carregar do histórico”. A consulta para no primeiro bloco interno em
  * que o processo está; “Ver todos” lê o histórico inteiro. Só o resultado completo pode dizer “Nenhum bloco”. O que não
- * foi visto na lista de blocos internos (reunião, concluído) aparece à parte, sem ser apresentado como interno.
+ * foi visto na lista de blocos internos aparece à parte, como não confirmado: a lista do SEI é filtrada e paginada, e
+ * não achar um número nela não prova que ele não é interno.
  */
 export const painelBlocoInterno: DefPainel = {
   tipo: "bloco_interno",
@@ -27,8 +28,8 @@ export const painelBlocoInterno: DefPainel = {
     const fora = d.blocos.filter((b) => b.foraDaLista).map((b) => b.numero);
     const blocos = internos.map((b) => linha(copiavel(ctx, textoDoBloco(b))));
     if (!d.blocos.length) blocos.push(linha(nota("Nenhum bloco localizado.")));
-    else if (!internos.length && d.listaConferida) blocos.push(linha(nota("Nenhum bloco interno aberto localizado.")));
-    if (fora.length) blocos.push(linha(nota(avisoForaDaLista(fora, Boolean(d.listaConferida), internos.length > 0))));
+    else if (!internos.length) blocos.push(linha(nota("Nenhum bloco interno confirmado.")));
+    if (fora.length) blocos.push(linha(nota(avisoNaoConfirmados(fora))));
     const acoes = d.completo
       ? [link("Atualizar", { todos: true, atualizar: true })]
       : [link("Atualizar", { atualizar: true }), link("Ver todos", { todos: true })];
@@ -37,14 +38,12 @@ export const painelBlocoInterno: DefPainel = {
   },
 };
 
-function avisoForaDaLista(numeros: string[], conferida: boolean, temInterno: boolean): string {
+function avisoNaoConfirmados(numeros: string[]): string {
   const varios = numeros.length > 1;
   const quais = varios ? `nos blocos ${numeros.slice(0, -1).join(", ")} e ${numeros.at(-1)}` : `no bloco ${numeros[0]}`;
-  // Sem a conferência não se afirma que o número está fora da lista.
-  const inicio = conferida || temInterno ? "Também consta" : "Consta";
-  if (!conferida) return `${inicio} ${quais}, ainda não conferido${varios ? "s" : ""} na lista de blocos internos.`;
-  const estar = varios ? "estão" : "está";
-  return `${inicio} ${quais}, que não ${estar} na lista de blocos internos (pode ser de reunião ou concluído).`;
+  const como = varios ? "não confirmados como blocos internos" : "não confirmado como bloco interno";
+  const ser = varios ? "podem" : "pode";
+  return `Também consta ${quais}, ${como}: ${ser} ser de reunião, concluído${varios ? "s" : ""} ou estar fora do filtro da lista.`;
 }
 
 type Pedido = { todos?: boolean; atualizar?: boolean };
