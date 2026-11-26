@@ -22,6 +22,11 @@ export interface BlocoDoProcesso {
   numero: string;
   /** Descrição do bloco, quando conhecida. */
   nome?: string;
+  /**
+   * O número não foi visto na lista de blocos internos. Não quer dizer que não seja interno: a lista do SEI é filtrada e
+   * paginada, e o histórico não distingue bloco de reunião de bloco interno.
+   */
+  foraDaLista?: boolean;
 }
 
 export interface DadoBlocoInterno {

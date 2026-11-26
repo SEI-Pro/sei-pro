@@ -214,7 +214,7 @@ interface OpcoesPercurso {
   sinal?: AbortSignal;
   aoProgresso?: (feito: number, total: number) => void;
   cache?: CacheHistorico | null;
-  pararQuando?: (lidos: Andamento[]) => boolean;
+  pararQuando?: OpcoesColeta["pararQuando"];
 }
 
 interface Percorrido {
@@ -234,7 +234,7 @@ async function percorrer(sei: Sei, link: string, o: OpcoesPercurso): Promise<Per
   try {
     o.sinal?.throwIfAborted();
     const primeira = await sei.http.obter(link, { sinal: o.sinal });
-    const rapido = lerSemMexer(sei, primeira, o);
+    const rapido = await lerSemMexer(sei, primeira, o);
     if (rapido) return rapido;
     return await emExclusaoDoHistorico(() => percorrerSozinho(sei, link, o), o.sinal);
   } catch (e) {
@@ -242,13 +242,12 @@ async function percorrer(sei: Sei, link: string, o: OpcoesPercurso): Promise<Per
   }
 }
 
-function lerSemMexer(sei: Sei, p: Pagina, o: OpcoesPercurso): Percorrido | null {
+async function lerSemMexer(sei: Sei, p: Pagina, o: OpcoesPercurso): Promise<Percorrido | null> {
   if (!p.doc.querySelector("#frmProcedimentoHistorico") || !p.doc.querySelector("#tblHistorico")) return null;
   if ((valorHdn(p, "hdnTipoHistorico") || "R") !== o.tipo || (valorHdn(p, "hdnInfraPaginaAtual") || "0") !== "0") return null;
   if (lerPendenciaHistorico(sei.http.base.host)) return null; // uma coleta anterior morreu no meio: quem restaura passa pela exclusao
   const { itens, total } = lerAndamentos(p);
-  const parou = Boolean(o.pararQuando?.(itens));
-  if (!parou && temProxima(p) && itens.length < o.limite) return null;
+  if (temProxima(p) && itens.length < o.limite && !(await o.pararQuando?.(itens))) return null;
   o.aoProgresso?.(1, 1);
   return { andamentos: itens, total: total || itens.length, hash: valorHdn(p, "hdnInfraHashCriterios"), completo: total ? itens.length >= total : !temProxima(p), aproveitouCache: false };
 }
@@ -315,7 +314,8 @@ async function percorrerSozinho(sei: Sei, link: string, o: OpcoesPercurso): Prom
     const opcoes = pagina.doc.querySelectorAll("#selInfraPaginacaoSuperior option").length;
     const paginas = opcoes > 0 ? opcoes : total > porPagina && porPagina > 0 ? Math.ceil(total / porPagina) : 1;
     o.aoProgresso?.(1, paginas);
-    for (let n = 1; todos.length < alvo && !o.pararQuando?.(todos) && temProxima(pagina) && n < MAX_PAGINAS; n += 1) {
+    for (let n = 1; todos.length < alvo && temProxima(pagina) && n < MAX_PAGINAS; n += 1) {
+      if (await o.pararQuando?.(todos)) break;
       pagina = await postar(pagina, n);
       const lida = lerAndamentos(pagina);
       if (!lida.itens.length) break;
@@ -350,8 +350,11 @@ export interface OpcoesColeta {
   cache?: CacheHistorico | null;
   /** Para de percorrer ao chegar a este número de andamentos (`completo` volta falso). Padrão: todos. */
   limite?: number;
-  /** Chamada depois de cada página com tudo o que já foi lido: devolvendo verdadeiro, para ali (`completo` volta falso). */
-  pararQuando?: (lidos: Andamento[]) => boolean;
+  /**
+   * Chamada depois de cada página que tem próxima, com tudo o que já foi lido: respondendo verdadeiro, para ali
+   * (`completo` volta falso). Pode consultar algo antes de responder; não deve lançar.
+   */
+  pararQuando?: (lidos: Andamento[]) => boolean | Promise<boolean>;
 }
 
 export interface HistoricoColetado {

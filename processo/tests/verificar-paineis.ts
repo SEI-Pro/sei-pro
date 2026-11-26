@@ -602,6 +602,7 @@ export async function verificarPaineis(): Promise<void> {
         aproveitouCache: false,
       };
     };
+    c.ctx.nomesDeBlocos = { ler: async () => ({ "7": "" }), consultar: async () => ({ "7": "" }) };
     const link2 = painel(c.doc, "bloco_interno")?.querySelector<HTMLButtonElement>(".spro-p-link.discreto");
     if (link2) disparar(link2, "click");
     await tique(10);
@@ -685,6 +686,34 @@ export async function verificarPaineis(): Promise<void> {
       "cada botao pede o seu",
       JSON.stringify(pedidos) === JSON.stringify([{}, { atualizar: true }, { todos: true }, { todos: true, atualizar: true }]),
       pedidos,
+    );
+
+    const reuniao = { numero: "22020", foraDaLista: true };
+    // A lista do SEI é filtrada e paginada: não achar um número nela não permite dizer que ele não é interno.
+    const afirmaDemais = /Nenhum bloco interno aberto|Nenhum bloco localizado|não está na lista|não estão na lista/;
+    definir({ unidade: "TESTE", blocos: [reuniao], completo: true, coletadoEm: em });
+    checar(
+      "so nao confirmado: diz isso e o porque possivel, sem afirmar que nao ha interno",
+      texto().includes("Nenhum bloco interno confirmado.") &&
+        texto().includes(
+          "Também consta no bloco 22020, não confirmado como bloco interno: pode ser de reunião, concluído ou estar fora do filtro da lista.",
+        ) &&
+        !afirmaDemais.test(texto()) &&
+        !texto().includes("Bloco 22020"),
+      texto(),
+    );
+    definir({
+      unidade: "TESTE",
+      blocos: [reuniao, { numero: "22021", foraDaLista: true }, { numero: "148" }],
+      completo: false,
+      coletadoEm: em,
+    });
+    checar(
+      "confirmado e dois nao confirmados: plural",
+      texto().includes("Bloco 148") &&
+        texto().includes("Também consta nos blocos 22020 e 22021, não confirmados como blocos internos:") &&
+        !texto().includes("Nenhum bloco"),
+      texto(),
     );
 
     definir({ unidade: "TESTE", blocos: [], completo: true, coletadoEm: em });

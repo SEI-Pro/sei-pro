@@ -212,6 +212,14 @@ export async function verificarHistorico2(): Promise<void> {
     const r = await coletarHistorico(seiFalso(PAGINAS).sei, LINK, { pararQuando: () => false });
     checar("nunca parou: le tudo e e completo", r.completo && r.andamentos.length === 150);
   }
+  // A parada pode precisar consultar algo antes de responder (ex.: a lista de blocos internos).
+  for (const sessao of [undefined, { tipo: "P", pagina: "0" }]) {
+    const onde = sessao ? "sessao no completo" : "sessao no resumido";
+    const nao = await coletarHistorico(seiFalso(PAGINAS, sessao).sei, LINK, { pararQuando: async () => false });
+    checar(`parada assincrona que nega (${onde}): le tudo`, nao.completo && nao.andamentos.length === 150, [nao.completo, nao.andamentos.length]);
+    const sim = await coletarHistorico(seiFalso(PAGINAS, sessao).sei, LINK, { pararQuando: async () => true });
+    checar(`parada assincrona que confirma (${onde}): para na pagina 0`, !sim.completo && sim.andamentos.length === 100);
+  }
   {
     const { sei } = seiFalso(PAGINAS);
     const [parcial, inteiro] = await Promise.all([coletarHistorico(sei, LINK, { pararQuando: achou }), coletarHistorico(sei, LINK)]);

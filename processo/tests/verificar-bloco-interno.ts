@@ -16,8 +16,14 @@ const AGORA = Date.UTC(2026, 10, 25, 12, 0);
 
 interface Opcoes {
   area?: ReturnType<typeof areaMemoria>;
+  /** A primeira página do histórico. */
   andamentos?: Andamento[];
+  /** Não há páginas além da primeira. */
   completo?: boolean;
+  /** As páginas seguintes, uma lista por página. */
+  resto?: Andamento[][];
+  /** A coleta volta incompleta sem ninguém ter pedido parada. */
+  truncado?: boolean;
   nomes?: Record<string, string>;
   novos?: Record<string, string> | Error;
   sigiloso?: boolean;
@@ -30,6 +36,7 @@ function falso(o: Opcoes = {}) {
   const chamadas: Array<{ pararQuando: boolean; cache: { hash: string } | null | undefined }> = [];
   const consultas = { n: 0 };
   const estado = { andamentos: o.andamentos ?? DOIS, completo: o.completo ?? false };
+  const paginas = { n: 0 };
   const ctx: ContextoBloco = {
     loja,
     sigiloso: Boolean(o.sigiloso),
@@ -37,27 +44,34 @@ function falso(o: Opcoes = {}) {
     agora: () => new Date(relogio.ms),
     async coletarHistorico(op) {
       chamadas.push({ pararQuando: Boolean(op.pararQuando), cache: op.cache });
-      // Como o núcleo: sem parada pedida, lê tudo.
-      const completo = op.pararQuando ? estado.completo : true;
-      return {
-        andamentos: estado.andamentos,
-        total: completo ? estado.andamentos.length : 300,
-        hash: "hash-1",
-        completo,
-        aproveitouCache: false,
-      };
+      // Como o núcleo: página a página, perguntando se para enquanto há próxima.
+      const resto = estado.completo ? [] : (o.resto ?? [[]]);
+      const lidos = [...estado.andamentos];
+      let parou = false;
+      paginas.n = 1;
+      for (const pagina of resto) {
+        if (await op.pararQuando?.(lidos)) {
+          parou = true;
+          break;
+        }
+        lidos.push(...pagina);
+        paginas.n += 1;
+      }
+      const completo = !parou && !o.truncado;
+      return { andamentos: lidos, total: completo ? lidos.length : 300, hash: "hash-1", completo, aproveitouCache: false };
     },
     nomesDeBlocos: {
       ler: async () => o.nomes ?? {},
       async consultar() {
         consultas.n += 1;
         if (o.novos instanceof Error) throw o.novos;
-        return o.novos ?? {};
+        // A lista de blocos internos: por padrão os dois blocos de teste estão nela, sem descrição.
+        return { ...(o.nomes ?? {}), ...(o.novos ?? { "148": "", "40": "" }) };
       },
     },
   };
   const dado = () => loja.ler<DadoBlocoInterno>("blocoInterno").dado;
-  return { ctx, loja, area, relogio, chamadas, consultas, estado, dado };
+  return { ctx, loja, area, relogio, chamadas, consultas, estado, dado, paginas };
 }
 
 export async function verificarBlocoInterno(): Promise<void> {
@@ -80,16 +94,56 @@ export async function verificarBlocoInterno(): Promise<void> {
     await consultarBlocoInterno(f.ctx);
     checar("nome ja conhecido: nenhuma consulta a lista", f.consultas.n === 0 && f.dado()?.blocos[0]?.nome === "A");
   }
-  for (const [caso, novos] of [
-    ["falha", new Error("sem rede")],
-    ["sem o numero", { "9": "x" }],
-  ] as const) {
-    const f = falso({ novos });
-    const erro = await lanca(() => consultarBlocoInterno(f.ctx));
+
+  secao("bloco interno: so e interno o que esta na lista de blocos internos");
+  const REUNIAO = ins(22020);
+  {
+    // O de reunião é o mais recente; o interno está na página seguinte.
+    const f = falso({ andamentos: [REUNIAO], resto: [[ins(148)], [ins(7)]], novos: { "148": "CERTIDÕES 2026" } });
+    await consultarBlocoInterno(f.ctx);
+    const d = f.dado();
+    checar("passa pelo de reuniao e para no interno", f.paginas.n === 2 && d?.completo === false, [f.paginas.n, d]);
     checar(
-      `lista ${caso}: fica so o numero, sem erro`,
-      erro === null && f.dado()?.blocos[0]?.numero === "148" && f.dado()?.blocos[0]?.nome === undefined,
+      "o de reuniao fica marcado, o interno com nome",
+      JSON.stringify(d?.blocos) ===
+        JSON.stringify([
+          { numero: "22020", foraDaLista: true },
+          { numero: "148", nome: "CERTIDÕES 2026" },
+        ]),
+      d?.blocos,
     );
+    checar("uma consulta a lista por clique", f.consultas.n === 1, f.consultas.n);
+  }
+  {
+    // Só bloco de reunião: lê até o fim e não o apresenta como interno.
+    const f = falso({ andamentos: [REUNIAO], resto: [[]], novos: {} });
+    await consultarBlocoInterno(f.ctx);
+    const d = f.dado();
+    checar("so reuniao: le o historico inteiro", f.paginas.n === 2 && d?.completo === true, [f.paginas.n, d]);
+    checar("... marcado como nao confirmado, uma consulta", d?.blocos[0]?.foraDaLista === true && f.consultas.n === 1, d);
+    await restaurarBlocoInterno(f.ctx);
+    checar("reabrir mantem a marca sem consultar", f.dado()?.blocos[0]?.foraDaLista === true && f.consultas.n === 1, f.dado());
+  }
+  {
+    const f = falso({ andamentos: [ins(148)], novos: { "148": "" } });
+    await consultarBlocoInterno(f.ctx);
+    checar(
+      "interno sem descricao e confirmado: para na 1a pagina",
+      f.paginas.n === 1 && JSON.stringify(f.dado()?.blocos) === JSON.stringify([{ numero: "148" }]),
+      f.dado(),
+    );
+  }
+  {
+    const f = falso({ andamentos: [ins(148)], resto: [[]], novos: new Error("sem rede") });
+    const erro = await lanca(() => consultarBlocoInterno(f.ctx));
+    const d = f.dado();
+    checar("lista falha: le ate o fim, sem erro", erro === null && f.paginas.n === 2 && d?.completo === true, [erro, d]);
+    checar("... bloco nao confirmado, uma tentativa so", d?.blocos[0]?.foraDaLista === true && f.consultas.n === 1, [d, f.consultas.n]);
+  }
+  {
+    const f = falso({ andamentos: [REUNIAO], truncado: true, novos: {} });
+    const erro = await lanca(() => consultarBlocoInterno(f.ctx));
+    checar("incompleto sem bloco confirmado: lanca e nao publica", erro !== null && f.loja.ler("blocoInterno").estado !== "pronto");
   }
 
   secao("bloco interno: so se afirma o que foi lido");
@@ -100,7 +154,7 @@ export async function verificarBlocoInterno(): Promise<void> {
     checar("completo vira historico guardado", (await f.loja.lerHistorico())?.total === 1);
   }
   {
-    const f = falso({ andamentos: [and("Processo recebido na unidade")] });
+    const f = falso({ andamentos: [and("Processo recebido na unidade")], truncado: true });
     const erro = await lanca(() => consultarBlocoInterno(f.ctx));
     checar("incompleto sem blocos: lanca e nao publica", erro !== null && f.loja.ler("blocoInterno").estado !== "pronto");
   }
@@ -166,7 +220,7 @@ export async function verificarBlocoInterno(): Promise<void> {
 
   secao("bloco interno: a chegada do nome nao desfaz um resultado mais novo");
   {
-    const f = falso();
+    const f = falso({ completo: true });
     let liberar: (v: Record<string, string>) => void = () => {};
     f.ctx.nomesDeBlocos.consultar = () =>
       new Promise((r) => {
@@ -218,7 +272,7 @@ export async function verificarBlocoInterno(): Promise<void> {
     const area = areaMemoria();
     const lidos = await capturarNomesDaLista(lista, area, "k");
     const v = (await area.obter("k")).k as Record<string, string>;
-    checar("le so os que tem descricao", lidos === 1 && v["148"] === "CERTIDÕES 2026" && !("40" in v), [lidos, v]);
+    checar("le todos os numeros, com ou sem descricao", lidos === 2 && v["148"] === "CERTIDÕES 2026" && v["40"] === "", [lidos, v]);
     const vazia = areaMemoria();
     checar(
       "pagina sem a tabela: 0 e nada gravado",

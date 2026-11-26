@@ -36,6 +36,20 @@ Atualizar · Ver todos
 4. **Atualizar.** Refaz a consulta mesmo com resultado ainda válido. Com histórico completo em cache, a atualização incremental já existente lê só a primeira página.
 5. **Ver todos.** Lê o histórico completo (o comportamento de hoje) e lista todos os blocos em que o processo está, cada um com número e nome.
 
+## Bloco de reunião (acrescentado após o teste ao vivo, opção A aprovada)
+
+O histórico escreve a mesma frase para bloco interno e bloco de reunião. **Só é tratado como bloco interno o número que está na lista de blocos internos**, ou que o SEI Pro já viu nela (o cofre guarda todo número visto, com ou sem descrição).
+
+- A leitura só para num bloco confirmado. Diante de número desconhecido, consulta a lista **uma** vez por clique, no meio da coleta; o bloco de reunião não para a leitura.
+- Não confirmados aparecem à parte, sob um texto só: "Também consta no bloco N, não confirmado como bloco interno: pode ser de reunião, concluído ou estar fora do filtro da lista." Sem confirmado: "Nenhum bloco interno confirmado."
+- **Nunca** se afirma que o número não está na lista nem que não há bloco interno aberto: o SEI guarda o filtro da lista na sessão (no teste, só "Gerado" e "Retornado" marcados), a tela tem filtro de texto, grupo e unidade, e pagina. A primeira versão desta regra fazia essa afirmação; a revisão derrubou.
+- A capa mostra só os confirmados.
+- Se a lista falhar, a leitura segue até o fim e não há erro no painel.
+- Não se abre a lista com todos os estados marcados: seriam mais duas requisições, mudando o filtro guardado na sessão.
+- Consultas: nenhuma lista a mais; pode haver mais páginas de histórico. Limite: bloco interno concluído nunca visto, ou só na segunda página da lista, fica como não confirmado.
+
+Alternativas descartadas: parar no primeiro bloco e só avisar (o interno ficaria escondido atrás do de reunião); consultar também a lista de reunião (mais uma consulta só para melhorar o texto).
+
 ## Consultas por clique
 
 | Situação | Histórico | Lista de blocos |

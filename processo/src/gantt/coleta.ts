@@ -49,6 +49,7 @@ export class ProcessoSigilosoErro extends Error {
 }
 
 /** A fatia do painel Bloco Interno, que redesenha sozinho. */
+/** `nomes` traz os números já vistos na lista de blocos internos (descrição possivelmente vazia). */
 export function publicarBlocos(
   ctx: Pick<ContextoColeta, "loja" | "unidade" | "agora">,
   numeros: string[],
@@ -56,7 +57,10 @@ export function publicarBlocos(
   coletadoEm: number,
   nomes: Record<string, string>,
 ): void {
-  const blocos = numeros.map((numero) => (nomes[numero] ? { numero, nome: nomes[numero] } : { numero }));
+  const blocos = numeros.map((numero) => {
+    if (!(numero in nomes)) return { numero, foraDaLista: true };
+    return nomes[numero] ? { numero, nome: nomes[numero] } : { numero };
+  });
   ctx.loja.definir<DadoBlocoInterno>("blocoInterno", {
     estado: "pronto",
     dado: { unidade: ctx.unidade.sigla, blocos, completo, coletadoEm },
