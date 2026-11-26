@@ -27,10 +27,11 @@ Cada bloco pode ser recolhido pela seta ao lado do título.
 
 O painel vem desligado (veja como ligar abaixo) e **só consulta o SEI quando você clica** em **Carregar do histórico**.
 
-* A consulta lê o histórico do mais recente para o mais antigo e para quando acha um bloco em que o processo está. O painel mostra o **bloco mais recente**, com o número e o nome (*148 · CERTIDÕES 2026*) e a hora da consulta.
+* A consulta lê o histórico do mais recente para o mais antigo e para quando acha um bloco interno em que o processo está. O painel mostra o **bloco mais recente**, com o número e o nome (*148 · CERTIDÕES 2026*) e a hora da consulta.
 * **Ver todos** lê o histórico inteiro e lista todos os blocos em que a sua unidade tem o processo.
+* O histórico do SEI escreve a mesma frase para bloco interno e **bloco de reunião**. Por isso o SEI Pro só apresenta como interno o número que está na lista de blocos internos. Os outros aparecem à parte: *Também consta no bloco 22020, que não está na lista de blocos internos (pode ser de reunião ou concluído).*
 * **Atualizar** consulta de novo, por exemplo depois de incluir o processo em um bloco.
-* O nome vem da lista de blocos internos. Quando o bloco não aparece nela (um bloco concluído, por exemplo), o painel mostra só o número (*Bloco 148*).
+* O nome vem da lista de blocos internos. Um bloco interno concluído que você nunca abriu na lista fica entre os que "não estão na lista". Se a lista não puder ser consultada, o painel diz que o número ainda não foi conferido.
 
 ### Escolher o que mostrar
 

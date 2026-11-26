@@ -36,6 +36,19 @@ Atualizar · Ver todos
 4. **Atualizar.** Refaz a consulta mesmo com resultado ainda válido. Com histórico completo em cache, a atualização incremental já existente lê só a primeira página.
 5. **Ver todos.** Lê o histórico completo (o comportamento de hoje) e lista todos os blocos em que o processo está, cada um com número e nome.
 
+## Bloco de reunião (acrescentado após o teste ao vivo, opção A aprovada)
+
+O histórico escreve a mesma frase para bloco interno e bloco de reunião. **Só é tratado como bloco interno o número que está na lista de blocos internos**, ou que o SEI Pro já viu nela (o cofre guarda todo número visto, com ou sem descrição).
+
+- A leitura só para num bloco confirmado. Diante de número desconhecido, consulta a lista **uma** vez por clique, no meio da coleta; o bloco de reunião não para a leitura.
+- Não confirmados aparecem à parte: "Também consta no bloco N, que não está na lista de blocos internos (pode ser de reunião ou concluído)." Sem confirmado e com a lista conferida: "Nenhum bloco interno aberto localizado."
+- Sem conferência (lista falhou, ou o resultado veio do cache de outra coleta): "ainda não conferido na lista de blocos internos". Não se afirma que está fora da lista.
+- A capa mostra só os confirmados.
+- Se a lista falhar, a leitura segue até o fim e não há erro no painel.
+- Consultas: nenhuma lista a mais; pode haver mais páginas de histórico. Limite: bloco interno concluído nunca visto, ou só na segunda página da lista, fica como não confirmado.
+
+Alternativas descartadas: parar no primeiro bloco e só avisar (o interno ficaria escondido atrás do de reunião); consultar também a lista de reunião (mais uma consulta só para melhorar o texto).
+
 ## Consultas por clique
 
 | Situação | Histórico | Lista de blocos |

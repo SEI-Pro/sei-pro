@@ -1,6 +1,7 @@
 /**
- * Nomes dos blocos internos, guardados no navegador por servidor e unidade (não sincroniza: a descrição pode ter dado
- * sensível). O histórico só traz o número; o nome vem da lista de blocos internos.
+ * Blocos vistos na lista de blocos internos (número → descrição), guardados no navegador por servidor e unidade (não
+ * sincroniza: a descrição pode ter dado sensível). O histórico só traz o número: a lista dá o nome e confirma que o
+ * bloco é interno, e não de reunião.
  */
 import type { Area } from "@comum/armazenamento/area";
 import { lerBlocos } from "@nucleo/dominio/blocos";
@@ -26,23 +27,26 @@ async function lerNomes(area: Area, chave: string): Promise<Record<string, strin
   }
 }
 
-const comNome = (blocos: ItemDaLista[]): Record<string, string> =>
-  Object.fromEntries(blocos.filter((b) => b.descricao).map((b) => [b.numero, b.descricao]));
+/** Todo número visto fica, mesmo sem descrição: é o que diz que ele é bloco interno. Vazio não apaga nome conhecido. */
+function juntar(atuais: Record<string, string>, blocos: ItemDaLista[]): Record<string, string> {
+  const r = { ...atuais };
+  for (const b of blocos) r[b.numero] = b.descricao || r[b.numero] || "";
+  return r;
+}
 
-/** Junta ao que já há; descrição vazia não apaga nome conhecido. Falha do storage é engolida. */
+/** Junta ao que já há. Falha do storage é engolida. */
 export async function guardarNomes(area: Area, chave: string, blocos: ItemDaLista[]): Promise<void> {
-  const novos = comNome(blocos);
-  if (!Object.keys(novos).length) return;
+  if (!blocos.length) return;
   try {
-    await area.gravar({ [chave]: { ...(await lerNomes(area, chave)), ...novos } });
+    await area.gravar({ [chave]: juntar(await lerNomes(area, chave), blocos) });
   } catch {
-    // sem cache de nomes: o painel mostra o número
+    // sem cache de nomes: a próxima consulta pergunta à lista de novo
   }
 }
 
-/** Lê os nomes da lista de blocos internos que o usuário abriu (sem requisição). Devolve quantos leu. */
+/** Lê os blocos da lista de blocos internos que o usuário abriu (sem requisição). Devolve quantos leu. */
 export async function capturarNomesDaLista(pagina: Pagina, area: Area, chave: string): Promise<number> {
-  const blocos = lerBlocos(pagina, "interno").filter((b) => b.descricao);
+  const blocos = lerBlocos(pagina, "interno");
   await guardarNomes(area, chave, blocos);
   return blocos.length;
 }
@@ -55,7 +59,7 @@ export function criarNomesDeBlocos(d: { area?: Area | undefined; chave: string; 
     async consultar() {
       const lista = await d.listar();
       if (d.area) await guardarNomes(d.area, d.chave, lista);
-      return { ...(await ler()), ...comNome(lista) };
+      return juntar(await ler(), lista);
     },
   };
 }

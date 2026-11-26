@@ -602,6 +602,7 @@ export async function verificarPaineis(): Promise<void> {
         aproveitouCache: false,
       };
     };
+    c.ctx.nomesDeBlocos = { ler: async () => ({ "7": "" }), consultar: async () => ({ "7": "" }) };
     const link2 = painel(c.doc, "bloco_interno")?.querySelector<HTMLButtonElement>(".spro-p-link.discreto");
     if (link2) disparar(link2, "click");
     await tique(10);
@@ -685,6 +686,38 @@ export async function verificarPaineis(): Promise<void> {
       "cada botao pede o seu",
       JSON.stringify(pedidos) === JSON.stringify([{}, { atualizar: true }, { todos: true }, { todos: true, atualizar: true }]),
       pedidos,
+    );
+
+    const reuniao = { numero: "22020", foraDaLista: true };
+    definir({ unidade: "TESTE", blocos: [reuniao], completo: true, listaConferida: true, coletadoEm: em });
+    checar(
+      "so fora da lista: nenhum interno aberto, e o numero a parte",
+      texto().includes("Nenhum bloco interno aberto localizado.") &&
+        texto().includes("Também consta no bloco 22020, que não está na lista de blocos internos (pode ser de reunião ou concluído).") &&
+        !texto().includes("Bloco 22020"),
+      texto(),
+    );
+    definir({
+      unidade: "TESTE",
+      blocos: [reuniao, { numero: "22021", foraDaLista: true }, { numero: "148" }],
+      completo: false,
+      listaConferida: true,
+      coletadoEm: em,
+    });
+    checar(
+      "confirmado e dois fora: plural, sem dizer que nao ha interno",
+      texto().includes("Bloco 148") &&
+        texto().includes("Também consta nos blocos 22020 e 22021, que não estão na lista de blocos internos") &&
+        !texto().includes("Nenhum bloco"),
+      texto(),
+    );
+    definir({ unidade: "TESTE", blocos: [reuniao], completo: true, coletadoEm: em });
+    checar(
+      "sem conferir a lista: nao afirma que esta fora nem que nao ha interno",
+      texto().includes("Consta no bloco 22020, ainda não conferido na lista de blocos internos.") &&
+        !texto().includes("Nenhum bloco") &&
+        !texto().includes("não está na lista"),
+      texto(),
     );
 
     definir({ unidade: "TESTE", blocos: [], completo: true, coletadoEm: em });

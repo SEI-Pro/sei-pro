@@ -764,6 +764,25 @@ export async function verificarCapa(): Promise<void> {
         },
       },
     });
+    const comReuniao = montarVista({
+      ...base,
+      fatias: {
+        blocoInterno: {
+          unidade: "TESTE",
+          blocos: [{ numero: "22020", foraDaLista: true }, { numero: "40" }],
+          completo: true,
+          coletadoEm: 1,
+        },
+      },
+    });
+    const soReuniao = montarVista({
+      ...base,
+      fatias: { blocoInterno: { unidade: "TESTE", blocos: [{ numero: "22020", foraDaLista: true }], completo: true, coletadoEm: 1 } },
+    });
+    checar("capa: so os blocos confirmados como internos", comReuniao.blocoInterno === "Bloco 40" && soReuniao.blocoInterno === undefined, [
+      comReuniao.blocoInterno,
+      soReuniao.blocoInterno,
+    ]);
     const deOutra = montarVista({
       ...base,
       fatias: { blocoInterno: { unidade: "OUTRA", blocos: [{ numero: "9" }], completo: true, coletadoEm: 1 } },

@@ -49,17 +49,22 @@ export class ProcessoSigilosoErro extends Error {
 }
 
 /** A fatia do painel Bloco Interno, que redesenha sozinho. */
+/** `nomes` traz os números já vistos na lista de blocos internos (descrição possivelmente vazia). */
 export function publicarBlocos(
   ctx: Pick<ContextoColeta, "loja" | "unidade" | "agora">,
   numeros: string[],
   completo: boolean,
   coletadoEm: number,
   nomes: Record<string, string>,
+  listaConferida = false,
 ): void {
-  const blocos = numeros.map((numero) => (nomes[numero] ? { numero, nome: nomes[numero] } : { numero }));
+  const blocos = numeros.map((numero) => {
+    if (!(numero in nomes)) return { numero, foraDaLista: true };
+    return nomes[numero] ? { numero, nome: nomes[numero] } : { numero };
+  });
   ctx.loja.definir<DadoBlocoInterno>("blocoInterno", {
     estado: "pronto",
-    dado: { unidade: ctx.unidade.sigla, blocos, completo, coletadoEm },
+    dado: { unidade: ctx.unidade.sigla, blocos, completo, coletadoEm, ...(listaConferida ? { listaConferida } : {}) },
     em: ctx.agora().getTime(),
   });
 }
@@ -70,7 +75,10 @@ export async function publicarDoHistorico(
   h: HistoricoGuardado,
 ): Promise<void> {
   const numeros = blocosDoHistorico(h.andamentos, ctx.unidade.sigla).map((b) => b.numero);
-  publicarBlocos(ctx, numeros, true, h.coletadoEm, (await ctx.nomesDeBlocos?.ler()) ?? {});
+  // A conferência feita para esta mesma coleta continua valendo (reabrir o processo não a desfaz).
+  const antes = await ctx.loja.lerGuardada<DadoBlocoInterno>("blocoInterno");
+  const conferida = antes?.listaConferida && antes.coletadoEm === h.coletadoEm && antes.unidade === ctx.unidade.sigla;
+  publicarBlocos(ctx, numeros, true, h.coletadoEm, (await ctx.nomesDeBlocos?.ler()) ?? {}, conferida);
 }
 
 /** Uma consulta do bloco, ainda válida e feita DEPOIS do histórico guardado (a parcial não o substitui no cache). */

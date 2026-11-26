@@ -6,8 +6,9 @@ import { copiavel, type DefPainel, fatia, linha } from "./comum";
 
 /**
  * Bloco interno não tem leitura sem custo: só sai do histórico. Nada consulta sozinho; o painel mostra a última
- * consulta enquanto vale (30 min) e, senão, o link “Carregar do histórico”. A consulta para no primeiro bloco em que o
- * processo está; “Ver todos” lê o histórico inteiro. Só o resultado completo pode dizer “Nenhum bloco”.
+ * consulta enquanto vale (30 min) e, senão, o link “Carregar do histórico”. A consulta para no primeiro bloco interno em
+ * que o processo está; “Ver todos” lê o histórico inteiro. Só o resultado completo pode dizer “Nenhum bloco”. O que não
+ * foi visto na lista de blocos internos (reunião, concluído) aparece à parte, sem ser apresentado como interno.
  */
 export const painelBlocoInterno: DefPainel = {
   tipo: "bloco_interno",
@@ -22,7 +23,12 @@ export const painelBlocoInterno: DefPainel = {
       return { estado: "pronto", desenho: { corpo: [h("div", { class: "spro-p-linha" }, link("Carregar do histórico", {}), aviso)] } };
     }
     const hora = new Date(d.coletadoEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-    const blocos = d.blocos.length ? d.blocos.map((b) => linha(copiavel(ctx, textoDoBloco(b)))) : [linha(nota("Nenhum bloco localizado."))];
+    const internos = d.blocos.filter((b) => !b.foraDaLista);
+    const fora = d.blocos.filter((b) => b.foraDaLista).map((b) => b.numero);
+    const blocos = internos.map((b) => linha(copiavel(ctx, textoDoBloco(b))));
+    if (!d.blocos.length) blocos.push(linha(nota("Nenhum bloco localizado.")));
+    else if (!internos.length && d.listaConferida) blocos.push(linha(nota("Nenhum bloco interno aberto localizado.")));
+    if (fora.length) blocos.push(linha(nota(avisoForaDaLista(fora, Boolean(d.listaConferida), internos.length > 0))));
     const acoes = d.completo
       ? [link("Atualizar", { todos: true, atualizar: true })]
       : [link("Atualizar", { atualizar: true }), link("Ver todos", { todos: true })];
@@ -30,6 +36,16 @@ export const painelBlocoInterno: DefPainel = {
     return { estado: "pronto", desenho: { corpo: [...blocos, linha(nota(quando)), h("div", { class: "spro-p-linha" }, ...acoes, aviso)] } };
   },
 };
+
+function avisoForaDaLista(numeros: string[], conferida: boolean, temInterno: boolean): string {
+  const varios = numeros.length > 1;
+  const quais = varios ? `nos blocos ${numeros.slice(0, -1).join(", ")} e ${numeros.at(-1)}` : `no bloco ${numeros[0]}`;
+  // Sem a conferência não se afirma que o número está fora da lista.
+  const inicio = conferida || temInterno ? "Também consta" : "Consta";
+  if (!conferida) return `${inicio} ${quais}, ainda não conferido${varios ? "s" : ""} na lista de blocos internos.`;
+  const estar = varios ? "estão" : "está";
+  return `${inicio} ${quais}, que não ${estar} na lista de blocos internos (pode ser de reunião ou concluído).`;
+}
 
 type Pedido = { todos?: boolean; atualizar?: boolean };
 

@@ -166,9 +166,11 @@ export function montarVista(e: EntradaVista): VistaCapa {
   const observacoes = sigiloso || !meta ? [] : observacoesVisiveis(meta.observacoes, e.unidade, meta.observacoesOutras);
   const bloco = sigiloso ? null : fatias.blocoInterno;
   // Cache gravado por versão anterior traz só `descricao`.
+  // Só o que foi visto na lista de blocos internos: o histórico não distingue o de reunião.
+  const confirmados = bloco?.blocos?.filter((b) => !b.foraDaLista);
   const blocoInterno =
-    bloco?.blocos?.length && bloco.unidade === e.unidade
-      ? bloco.blocos.map(textoDoBloco).join("; ")
+    confirmados?.length && bloco?.unidade === e.unidade
+      ? confirmados.map(textoDoBloco).join("; ")
       : (bloco as { descricao?: string } | null | undefined)?.descricao || undefined;
 
   const resumo: DadosDoResumo = {
