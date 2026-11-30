@@ -1161,6 +1161,7 @@ function stylesEditorKeystroke() {
                     var element = $(select.$);
                     if (element.is('p')) {
                         element.attr('class',v);
+                        if (typeof SeiProEstilosFrequentes !== 'undefined') SeiProEstilosFrequentes.registrarUsoEstilo(v);
                     } 
                 }
             });
@@ -2451,6 +2452,7 @@ function initFunctions() {
     tryRun(checkAutoSave, 'checkAutoSave');
     tryRun(initDropImages, 'initDropImages');
     tryRun(getStylesOnEditor, 'getStylesOnEditor');
+    tryRun(initStylesFrequentesPro, 'initStylesFrequentesPro');
     tryRun(repairSaveButtonBug, 'repairSaveButtonBug');
     tryRun(clickScroolToRef, 'clickScroolToRef');
     tryRun(checkLoadJqueryUI, 'checkLoadJqueryUI');

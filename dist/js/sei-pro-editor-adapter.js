@@ -330,6 +330,7 @@
         'context-menu.js',
         'auto-cleanup.js',
         'style-editor.js',
+        'styles-frequentes.js',
         'review.js',
         'ditado.js'
     ];
