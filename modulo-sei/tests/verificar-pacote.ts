@@ -53,6 +53,23 @@ const tabela = JSON.parse(json);
 assert.equal(tabela.versao, versao);
 assert.ok(!json.includes("jquery-3.4.1.min.js"), "jquery deve ser removido da tabela");
 
+// Injetor contra a tabela REAL gerada: a Controle de Processos tem de receber os scripts da extensao
+// (regressao: excluir de host concreto virava '^/.*$' e anulava todos os blocos).
+const php = `
+require ${JSON.stringify(join(pacote, "MdSeiProInjetor.php"))};
+$t = require ${JSON.stringify(join(pacote, "injecao.php"))};
+$i = new MdSeiProInjetor($t, array('script'=>'/sei/controlador.php',
+  'uri'=>'/sei/controlador.php?acao=procedimento_controlar&infra_sistema=100000100&infra_unidade_atual=110000001&infra_hash=abc',
+  'cabecalhos'=>array('Content-Type: text/html; charset=iso-8859-1'), 'destino'=>'document'),
+  array('versao'=>'x','base'=>'/sei/modulos/seipro/'));
+echo $i->processarPedaco('<html><head><title>t</title></head><body></body></html>', PHP_OUTPUT_HANDLER_FINAL);
+`;
+const saidaHtml = execFileSync("php", ["-r", php]).toString();
+for (const js of ["js/init_all.js", "js/init_estilo.js", "js/sei-functions-pro.js"]) {
+  assert.ok(saidaHtml.includes(`ext/${js}`), `Controle de Processos sem ${js}`);
+}
+assert.ok(!saidaHtml.includes("jquery-3.4.1.min.js"));
+
 const zip = join(saida, `mod-sei-pro-${versao}.zip`);
 assert.ok(existsSync(zip), "falta o zip");
 assert.ok(execFileSync("unzip", ["-l", zip]).toString().includes("seipro/MdSeiProIntegracao.php"));
