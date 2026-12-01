@@ -331,6 +331,7 @@
         'auto-cleanup.js',
         'style-editor.js',
         'styles-frequentes.js',
+        'mini-toolbar.js',
         'review.js',
         'ditado.js'
     ];
@@ -890,7 +891,10 @@
                 bold: 'bold', italic: 'italic', underline: 'underline',
                 strike: 'strikethrough', strikethrough: 'strikethrough',
                 subscript: 'subscript', superscript: 'superscript',
-                removeFormat: 'removeFormat'
+                removeFormat: 'removeFormat',
+                numberedlist: 'numberedList', bulletedlist: 'bulletedList',
+                indent: 'indent', outdent: 'outdent',
+                fontColor: 'fontColor', fontBackgroundColor: 'fontBackgroundColor'
             };
             var cmd = map[command] || command;
             try { editor.execute(cmd, value !== undefined ? { value: value } : undefined); } catch (e) {}

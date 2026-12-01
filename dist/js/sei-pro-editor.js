@@ -2464,6 +2464,7 @@ function initFunctions() {
     tryRun(initDropImages, 'initDropImages');
     tryRun(getStylesOnEditor, 'getStylesOnEditor');
     tryRun(initStylesFrequentesPro, 'initStylesFrequentesPro');
+    tryRun(function () { if (checkConfigValue('minibarraeditor')) initMiniToolbarPro(); }, 'initMiniToolbarPro');
     tryRun(initMinutaWatermarkMonitorPro, 'initMinutaWatermarkMonitorPro');
     tryRun(repairSaveButtonBug, 'repairSaveButtonBug');
     tryRun(clickScroolToRef, 'clickScroolToRef');
