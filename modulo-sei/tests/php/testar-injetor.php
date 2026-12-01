@@ -293,6 +293,35 @@ afirmar(strpos($real, 'LIXO') === false, 'flush+clean: sem lixo');
 afirmar(strpos($real, '<html><head><meta name="seipro-modulo"') === 0, 'flush+clean: <html><head> preservado e injecao');
 afirmar(substr($real, -strlen('</head><body>x</body></html>')) === '</head><body>x</body></html>' && substr_count($real, 'seipro-modulo"') === 1, 'flush+clean: cauda e uma injecao');
 
+// --- Content-Length: removido so quando injeta
+$arrRem = array();
+$ctx = contexto();
+$ctx['removerCabecalho'] = function ($strNome) use (&$arrRem) { $arrRem[] = $strNome; };
+$o = new MdSeiProInjetor(tabela(), $ctx, config());
+$o->processarPedaco('<html><head><title>t</title></head><body>x</body></html>', PHP_OUTPUT_HANDLER_START | PHP_OUTPUT_HANDLER_FINAL);
+afirmar($arrRem === array('Content-Length'), 'injecao remove Content-Length uma vez');
+$o->processarPedaco('mais', PHP_OUTPUT_HANDLER_WRITE);
+afirmar(count($arrRem) === 1, 'depois de injetar nao remove de novo');
+$arrRem = array();
+$ctx2 = $ctx;
+$ctx2['script'] = '/sei/outro.php';
+$o = new MdSeiProInjetor(tabela(), $ctx2, config());
+$o->processarPedaco('<html><head></head></html>', PHP_OUTPUT_HANDLER_START | PHP_OUTPUT_HANDLER_FINAL);
+afirmar($arrRem === array(), 'passagem direta (script que nao e controlador.php) nao mexe nos cabecalhos');
+
+// --- ob_start com chunk_size 1: pedacos apos </head> saem na hora
+$arrSaiu = array();
+ob_start(function ($b) use (&$arrSaiu) { if ($b !== "") { $arrSaiu[] = $b; } return ''; }, 1);
+$o = new MdSeiProInjetor(tabela(), contexto(), config());
+ob_start(array($o, 'processarPedaco'), 1);
+echo '<html><head><title>t</title></head><body>';
+$numAntes = count($arrSaiu);
+echo 'progresso 1';
+$numDepois = count($arrSaiu);
+afirmar($numDepois > $numAntes, 'chunk 1: escrita apos </head> sai sem esperar o fim');
+ob_end_flush();
+ob_end_flush();
+
 // --- o fonte do injetor: ASCII e sem mb_/iconv
 $fonte = file_get_contents(__DIR__ . '/../../php/MdSeiProInjetor.php');
 afirmar(!preg_match('/[^\x00-\x7F]/', $fonte), 'fonte ASCII');

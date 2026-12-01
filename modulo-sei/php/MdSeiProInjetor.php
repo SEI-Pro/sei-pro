@@ -70,6 +70,7 @@ class MdSeiProInjetor
                 $arrHtml = $this->montar();
                 $this->bolConcluido = true;
                 $this->strRetido = '';
+                $this->removerContentLength();
                 return substr($strBuffer, 0, $numFimAbre)
                     . $arrHtml['topo']
                     . substr($strBuffer, $numFimAbre, $numFecha - $numFimAbre)
@@ -89,6 +90,21 @@ class MdSeiProInjetor
             return $this->falhar($e->getMessage(), $strRetidoAntes, $strPedaco);
         } catch (Exception $e) { // PHP 5/7 sem Throwable
             return $this->falhar($e->getMessage(), $strRetidoAntes, $strPedaco);
+        }
+    }
+
+    /**
+     * A injecao muda o tamanho do corpo: um Content-Length ja definido pela pagina ficaria errado.
+     * Seam de teste: $arrContexto['removerCabecalho'] (callable); o padrao so age se nada foi enviado.
+     */
+    private function removerContentLength()
+    {
+        if (isset($this->arrContexto['removerCabecalho']) && is_callable($this->arrContexto['removerCabecalho'])) {
+            call_user_func($this->arrContexto['removerCabecalho'], 'Content-Length');
+            return;
+        }
+        if (!headers_sent()) {
+            header_remove('Content-Length');
         }
     }
 

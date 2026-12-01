@@ -70,6 +70,42 @@ for (const js of ["js/init_all.js", "js/init_estilo.js", "js/sei-functions-pro.j
 }
 assert.ok(!saidaHtml.includes("jquery-3.4.1.min.js"));
 
+// Classe de integracao com stubs minimos do SEI. Cenarios: injecao.php ausente (sem fatal),
+// CLI (sem buffer) e web em controlador.php (com buffer).
+const pre = `
+abstract class SeiIntegracao {}
+class InfraLog { public static $ERRO = 'E'; }
+class LogSEI { public static $n = 0; public static function getInstance() { return new LogSEI(); } public function gravar($m, $n) { self::$n++; } }
+class ConfiguracaoSEI { public static function getInstance() { return new ConfiguracaoSEI(); } public function getValor($g, $c = null, $e = true, $p = null) { return $p; } }
+`;
+function rodarPhp(dir: string, corpo: string): string {
+  const codigo = `${pre}\nrequire ${JSON.stringify(join(dir, "MdSeiProIntegracao.php"))};\n${corpo}`;
+  return execFileSync("php", ["-r", codigo]).toString();
+}
+const semTabela = join(saida, "sem-tabela");
+execFileSync("cp", ["-R", pacote, semTabela]);
+execFileSync("rm", [join(semTabela, "injecao.php")]);
+const r1 = rodarPhp(
+  semTabela,
+  `$m = new MdSeiProIntegracao(); echo $m->getVersao(), '|', $m->getNome(); $_SERVER['SCRIPT_NAME']='/sei/controlador.php'; $m->inicializar('5.0.0'); $m->getVersao(); echo '|', ob_get_level(), '|', LogSEI::$n;`,
+);
+assert.equal(r1, "0|SEI Pro|0|1", "injecao.php ausente: sem fatal, sem buffer, um unico log");
+const r2 = rodarPhp(pacote, `$m = new MdSeiProIntegracao(); $m->inicializar('5.0.0'); echo ob_get_level(), '|', $m->getVersao();`);
+assert.equal(r2, "0|" + versao, "CLI: nao registra buffer");
+const r3 = rodarPhp(
+  pacote,
+  `$_SERVER['SCRIPT_NAME']='/sei/controlador.php'; $m = new MdSeiProIntegracao(); $m->inicializar('5.0.0'); echo ob_get_level();`,
+);
+// php -r e CLI: PHP_SAPI === 'cli' impede o buffer em qualquer cenario
+assert.equal(r3, "0", "CLI nunca registra buffer, mesmo em controlador.php");
+
+// Acesso direto ao arquivo (sem o SEI): nao pode ser fatal.
+const direto = execFileSync("php", [
+  "-r",
+  `require ${JSON.stringify(join(pacote, "MdSeiProIntegracao.php"))}; echo class_exists('MdSeiProIntegracao') ? 'classe' : 'inerte';`,
+]).toString();
+assert.equal(direto, "inerte", "sem SeiIntegracao o arquivo fica inerte");
+
 const zip = join(saida, `mod-sei-pro-${versao}.zip`);
 assert.ok(existsSync(zip), "falta o zip");
 assert.ok(execFileSync("unzip", ["-l", zip]).toString().includes("seipro/MdSeiProIntegracao.php"));

@@ -8,7 +8,7 @@
  * <saida>/mod-sei-pro-<versao>.zip. JS gerado so com ASCII.
  */
 import { execFileSync } from "node:child_process";
-import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
@@ -28,17 +28,19 @@ const manifesto = JSON.parse(await readFile(manifestoCaminho, "utf8"));
 const versao = manifesto.version;
 const pacote = join(saida, "seipro");
 
-await rm(pacote, { recursive: true, force: true });
+// Esvazia saida/seipro SEM recria-la: o bind mount do Docker segue o inode da pasta.
+await mkdir(pacote, { recursive: true });
+for (const nome of await readdir(pacote)) await rm(join(pacote, nome), { recursive: true, force: true });
 await mkdir(join(pacote, "compat"), { recursive: true });
 
-// 1. Cola de PHP
+// 1. Tabela de injecao (jQuery fica de fora: a pagina do SEI ja carrega a dela)
+const tabela = gerarTabela(manifesto, { removerJs: ["js/lib/jquery-3.4.1.min.js", "js/lib/jquery-ui.min.js"] });
+await writeFile(join(pacote, "injecao.php"), tabelaParaPhp(tabela, versao));
+
+// 2. Cola de PHP (por ultimo entre os PHP: a classe so e valida com a tabela ja no lugar)
 for (const f of ["MdSeiProIntegracao.php", "MdSeiProInjetor.php"]) {
   await cp(join(AQUI, "php", f), join(pacote, f));
 }
-
-// 2. Tabela de injecao (jQuery fica de fora: a pagina do SEI ja carrega a dela)
-const tabela = gerarTabela(manifesto, { removerJs: ["js/lib/jquery-3.4.1.min.js", "js/lib/jquery-ui.min.js"] });
-await writeFile(join(pacote, "injecao.php"), tabelaParaPhp(tabela, versao));
 
 // 3. Shim chrome.* (IIFE; manifesto embutido)
 const arquivoShim = join(pacote, "compat", "chrome-shim.js");
