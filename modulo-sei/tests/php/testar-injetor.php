@@ -236,6 +236,48 @@ $tab['blocos'][0]['incluir'] = array('^(abc$');
 $o = new MdSeiProInjetor($tab, contexto(), config());
 afirmar($o->processarPedaco($html, PHP_OUTPUT_HANDLER_START | PHP_OUTPUT_HANDLER_FINAL) === $html && $o->ultimoErro() !== null, 'regex invalida: intacto + erro');
 
+// --- ob_clean(): bytes descartados nao reaparecem
+$o = new MdSeiProInjetor(tabela(), contexto(), config());
+afirmar($o->processarPedaco("<html><head><title>LIXO", PHP_OUTPUT_HANDLER_START | PHP_OUTPUT_HANDLER_CLEAN) === '', 'CLEAN devolve vazio');
+$s = $o->processarPedaco($html, PHP_OUTPUT_HANDLER_FINAL);
+afirmar(strpos($s, 'LIXO') === false && strpos($s, 'seipro-modulo') !== false, 'START|CLEAN seguido de FINAL: sem lixo, com injecao');
+// retido antes do clean, depois download: cabecalhos decididos so depois do clean
+$modo = 'html';
+$cabDin = function () use (&$modo) {
+    return $modo === 'html' ? array('Content-Type: text/html') : array('Content-Type: application/pdf', 'Content-Disposition: attachment');
+};
+$o = new MdSeiProInjetor(tabela(), contexto(array('cabecalhos' => $cabDin)), config());
+afirmar($o->processarPedaco("<html><head><title>LIXO", PHP_OUTPUT_HANDLER_START | PHP_OUTPUT_HANDLER_CLEAN) === '', 'clean inicial');
+$modo = 'pdf';
+afirmar($o->processarPedaco("%PDF-1.4 binario</head><head>", PHP_OUTPUT_HANDLER_FINAL) === "%PDF-1.4 binario</head><head>", 'ob_clean + download: sai so o binario, sem injecao');
+// retido (segundo pedaco) e depois ob_end_clean (CLEAN|FINAL): nada sai
+$o = new MdSeiProInjetor(tabela(), contexto(), config());
+$o->processarPedaco("<html><head>", PHP_OUTPUT_HANDLER_START);
+afirmar($o->processarPedaco('', PHP_OUTPUT_HANDLER_CLEAN | PHP_OUTPUT_HANDLER_FINAL) === '', 'ob_end_clean nao emite nada');
+
+// integracao com o buffer real do PHP
+$modo = 'html';
+ob_start();
+$o = new MdSeiProInjetor(tabela(), contexto(array('cabecalhos' => $cabDin)), config());
+ob_start(array($o, 'processarPedaco'));
+echo "<html><head><title>LIXO";
+ob_clean();
+$modo = 'pdf';
+echo "%PDF-1.4 \xE7\xE3 binario";
+ob_end_flush();
+$real = ob_get_clean();
+afirmar($real === "%PDF-1.4 \xE7\xE3 binario", 'integracao: ob_clean + download, saida exata: ' . bin2hex($real));
+$modo = 'html';
+ob_start();
+$o = new MdSeiProInjetor(tabela(), contexto(array('cabecalhos' => $cabDin)), config());
+ob_start(array($o, 'processarPedaco'));
+echo "<html><head><title>LIXO";
+ob_clean();
+echo $html;
+ob_end_flush();
+$real = ob_get_clean();
+afirmar(strpos($real, 'LIXO') === false && substr_count($real, 'seipro-modulo') === 1 && strpos($real, '<html><head lang="x"><meta') === 0, 'integracao: ob_clean + html injeta uma vez sem lixo');
+
 // --- o fonte do injetor: ASCII e sem mb_/iconv
 $fonte = file_get_contents(__DIR__ . '/../../php/MdSeiProInjetor.php');
 afirmar(!preg_match('/[^\x00-\x7F]/', $fonte), 'fonte ASCII');

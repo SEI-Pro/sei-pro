@@ -34,6 +34,13 @@ class MdSeiProInjetor
     public function processarPedaco($strPedaco, $numFase)
     {
         $strPedaco = (string) $strPedaco;
+        // ob_clean()/ob_end_clean(): o PHP descarta o que o callback devolve.
+        // Descarta tambem o que esta retido e nao decide nada sobre os
+        // cabecalhos (quem limpou pode ainda ajustar Content-Type).
+        if (((int) $numFase & PHP_OUTPUT_HANDLER_CLEAN) === PHP_OUTPUT_HANDLER_CLEAN) {
+            $this->strRetido = '';
+            return '';
+        }
         if ($this->bolConcluido) {
             return $strPedaco;
         }
