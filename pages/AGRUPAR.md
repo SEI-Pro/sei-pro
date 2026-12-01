@@ -76,6 +76,7 @@ Outros recursos do quadro:
 
 * **Reordenar colunas** — arraste o título da coluna; a ordem fica gravada;
 * **Fixar no topo** — o alfinete no cartão mantém o processo no alto da coluna;
+* **Prazo no cartão** — o prazo do [Controle de Prazos](../pages/PRAZOS.md) aparece em cada cartão, inclusive nos processos gerados;
 * **Atualizar o quadro** — a lista de marcadores é relida do SEI toda vez que você abre a tela, então um marcador novo ganha a sua coluna na próxima visita. Para recarregar na hora, sem sair da tela, dê um **duplo clique** no botão **Quadro** (vale também para a lista de usuários).
 
 Para voltar à lista, clique em **Tabela**.

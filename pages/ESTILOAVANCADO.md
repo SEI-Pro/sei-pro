@@ -42,10 +42,11 @@ A **prévia** na própria janela mostra a barra, uma tabela e os botões com as 
 * **Documentos**: uma caixa só, no formato de página. No canto de cima ficam **Largura total** (alterna entre a página estreita e a largura inteira da tela; o navegador lembra), **Abrir documento em nova aba**, **Baixar HTML** e **Baixar DOCX**. Ao rolar o documento, os botões ficam só com o ícone, à direita.
 * **Painéis** (Controle de Processos, Monitorados, Projetos, Demandas, Histórico): seguem o modo claro ou escuro escolhido.
 * **Dicas** (tooltips) dos botões no mesmo visual do SEI Pro.
+* **Editor de documentos do SEI 5**: a barra de ferramentas fica em **cartões por grupo**, como no SEI 4, com os botões do SEI Pro do mesmo tamanho dos nativos. As seções do documento (cabeçalho, corpo e rodapé) ficam numa única **folha de papel**, que escurece no modo escuro. Com o editor aberto, ligar ou desligar o Estilo Avançado muda o editor na hora.
 
 ### Bom saber
 
-* O Estilo Avançado só muda a **tela**. Os documentos não são alterados: a cor adaptada do modo escuro nunca vai para o que você grava, e o **editor de documentos** não é adaptado.
+* O Estilo Avançado só muda a **tela**. Os documentos não são alterados: a cor adaptada do modo escuro nunca vai para o que você grava, nem mesmo no editor. A ferramenta **Copiar formatação** também não leva a cor do tema escuro para o texto.
 * Onde o novo Estilo Avançado existe, o **estilo anterior fica desativado**.
 * Depois de rolar o documento, o botão de largura e os de baixar ficam só com o ícone; passe o mouse para ver o nome.
 

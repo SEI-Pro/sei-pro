@@ -47,7 +47,8 @@ Abaixo da busca ficam os **filtros rápidos**: **Meus**, **Recebidos**, **Gerado
 * **Colunas** (botão de colunas): escolha quais aparecem — Processo, Especificação, Tipo, Responsável, Marcadores, Prazo, Anotação, Na caixa, Parado há e Sinais.
 * **Densidade**: linhas compactas ou confortáveis.
 * **Visões salvas** (botão de disquete): guarde a busca, o agrupamento, a ordem e as colunas com um nome e troque de visão em um clique. As visões ficam na sua conta do navegador e acompanham você em outros computadores.
-* **Exportar CSV**: baixa a visão atual (já filtrada e ordenada) numa planilha pronta para o Excel.
+* **Exportar CSV**: baixa a visão atual (já filtrada e ordenada) numa planilha pronta para o Excel, com as colunas que estão na tela.
+* **CSV completo**: baixa o arquivo `ListaProcessos_SEIPro` com as **21 colunas** de sempre, as mesmas da lista do SEI com a opção desligada. É o botão para quem alimenta um painel ou uma planilha com esse arquivo.
 
 A coluna **Na caixa** conta desde a **primeira vez que o SEI Pro viu o processo** na sua unidade, porque o SEI não informa a data de chegada.
 
@@ -65,6 +66,30 @@ Quatro agrupamentos precisam de dados que o SEI **não mostra na lista**: **Data
 O botão **Quadro** troca a lista por colunas. Divida o quadro por **marcador** ou por **responsável** e **arraste o processo** de uma coluna para outra: o marcador (ou a atribuição) muda no SEI. Aparece um aviso com **Desfazer**. Dá para limitar quantos cartões cabem em cada coluna (a coluna cheia fica destacada) e separar o quadro em **raias por responsável**. Divisões por prazo e por tipo são só para ver.
 
 > ![Arrastar um processo entre as colunas do quadro](../img/grade-quadro.gif)
+
+#### Quadro por marcador
+
+* **Cada processo aparece numa coluna só**, a do **último marcador** que recebeu. Quando o processo tem mais de um marcador, o SEI Pro lê no SEI a data de cada um para descobrir qual é o mais recente. Enquanto essa leitura não termina, o cartão fica na coluna do último marcador da lista.
+* **Colunas sem processos ficam escondidas**, e as outras vêm da maior para a menor. Para arrastar um cartão até um marcador que nenhum processo tem ainda, ligue **Colunas vazias** na barra do quadro.
+* Os outros marcadores do processo aparecem no cartão como pequenos ícones coloridos. Passe o mouse para ver o nome e o texto.
+
+#### Organizar as colunas
+
+* **Reordenar**: arraste o **cabeçalho** da coluna para outra posição. Para voltar à ordem automática, clique em **Restaurar ordem** na barra do quadro.
+* **Recolher**: o botão **−** no cabeçalho recolhe a coluna, e o **+** abre de novo.
+* **Largura**: na barra do quadro, os botões **−** e **+** ou a régua ajustam a largura das colunas e dos cartões, de 200 a 500 px.
+
+A ordem, as colunas recolhidas e a largura ficam guardadas na **visão**, junto com o resto da configuração.
+
+#### O que o cartão mostra
+
+* O número, o tipo e a **especificação** do processo.
+* A **anotação**, em destaque, com a borda realçada quando tem prioridade. Clique nela para editar sem entrar no processo, ou em **+ anotação** para criar uma. As linhas de **tarefa** (`[ ]` e `[X]`) têm caixa própria: um clique marca ou desmarca, e a mudança é gravada no SEI na hora.
+* O **prazo**. Clique nele para alterar, ou em **definir** para criar um. Abre a mesma janela do [Controle de Prazos](../pages/PRAZOS.md).
+* A **exclamação** do SEI quando um documento foi incluído ou assinado no processo.
+* O responsável, pelo começo da sigla, no canto. Passe o mouse para ver o nome.
+
+Processos sigilosos não têm anotação editável, porque o SEI não a entrega.
 
 ### Editar na própria linha
 

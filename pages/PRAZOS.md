@@ -66,6 +66,7 @@ A função vem **ligada** de fábrica. Ela fica nas [Configurações do SEI Pro]
 
 ### Bom saber
 
+* O prazo aparece também nos **cartões do quadro**, tanto no do [Novo Controle de Processos](../pages/GRADECONTROLE.md#quadro-kanban) quanto no da [lista agrupada por marcadores](../pages/AGRUPAR.md#ver-em-quadro-kanban). No quadro novo, clique no prazo do cartão para alterar, ou em **definir** para criar um.
 * Para ver os processos na ordem de vencimento, escolha **Agrupar processos por prazo** em [Agrupar lista de processos](../pages/AGRUPAR.md), ou clique no cabeçalho da coluna **Prazos**.
 * A coluna mostra os dias **corridos** até o vencimento. Para contar em dias úteis, escolha **Em N dias** e marque *úteis*.
 * Se você digitar à mão uma data no formato `DD/MM/AAAA` no texto de um marcador, o SEI Pro também a reconhece como prazo. Com a palavra **"até"** no texto, ela é tratada como vencimento.
