@@ -198,7 +198,7 @@ function cenario(
     calcular: () => void f.pedidos.push("calcular"),
     cancelar: () => void f.pedidos.push("cancelar"),
     abrirHistorico: () => void f.pedidos.push("gantt"),
-    editar: (campo) => void f.pedidos.push(`editar:${campo}`),
+    editar: (campo, alvo) => void f.pedidos.push(`editar:${campo}${campo === "marcador" ? `:${alvo ?? ""}` : ""}`),
     coleta: () => f.coleta,
     aoMudarColeta: (cb) => {
       f.ouvintesColeta.push(cb);
@@ -1242,6 +1242,35 @@ export async function verificarCapa(): Promise<void> {
       /Editar assuntos/.test(doc.querySelector('[data-editar="assuntos"]')?.getAttribute("aria-label") ?? ""),
     );
     capa.destruir();
+  }
+
+  secao("controle: lapis do marcador (editar o do processo ou adicionar o primeiro)");
+  {
+    const item = { id: "7", nome: "Urgente", texto: "", icone: "", usuario: "", data: "" };
+    const c = cenario({ fatias: { dadosProcesso, marcador: { editavel: true, itens: [item] } } });
+    const capa = (await montarCapa(c.deps))!;
+    const doc = c.capaDoc;
+    const l = doc.querySelector('[data-campo="marcador"] [data-editar="marcador"]') as HTMLButtonElement | null;
+    checar("marcador editavel: lapis no marcador, com o nome dele", l?.getAttribute("data-alvo") === "Urgente", l?.outerHTML);
+    l?.click();
+    checar("clicar pede o modal do marcador, com o alvo", c.falsos.pedidos.includes("editar:marcador:Urgente"), c.falsos.pedidos);
+    capa.destruir();
+
+    const v = cenario({ fatias: { dadosProcesso, marcador: { editavel: true, itens: [] } } });
+    const capa2 = (await montarCapa(v.deps))!;
+    const add = v.capaDoc.querySelector('[data-campo="marcador"] [data-editar="marcador"]') as HTMLButtonElement | null;
+    checar(
+      "sem marcador: um lapis que adiciona (sem alvo)",
+      !!add && !add.hasAttribute("data-alvo") && /Adicionar marcador/.test(add.getAttribute("aria-label") ?? ""),
+    );
+    add?.click();
+    checar("adicionar pede o modal sem alvo", v.falsos.pedidos.includes("editar:marcador:"), v.falsos.pedidos);
+    capa2.destruir();
+
+    const n = cenario({ fatias: { dadosProcesso, marcador: { editavel: false, itens: [item] } } });
+    const capa3 = (await montarCapa(n.deps))!;
+    checar("marcador nao editavel: sem lapis", n.capaDoc.querySelectorAll('[data-editar="marcador"]').length === 0);
+    capa3.destruir();
   }
 
   secao("controle: sem lapis quando nao da para editar");

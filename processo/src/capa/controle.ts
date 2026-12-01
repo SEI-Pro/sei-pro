@@ -40,7 +40,7 @@ export interface PonteDaArvore {
   cancelar(): void;
   abrirHistorico(): void;
   /** Pede ao quadro da árvore o modal de edição do campo. Ausente = a ponte não edita. */
-  editar?(campo: CampoEditavelDaCapa): void;
+  editar?(campo: CampoEditavelDaCapa, alvo?: string): void;
   /** "Contar tudo": carrega as pastas fechadas (uma por vez) no quadro da árvore. Ausente = a ponte não sabe contar. */
   contar?(): void;
   pararContagem?(): void;
@@ -189,7 +189,7 @@ export async function montarCapa(d: DepsCapa): Promise<Capa | null> {
     pararContagem: () => d.ponte.pararContagem?.(),
     cancelar: () => d.ponte.cancelar(),
     abrirHistorico: () => d.ponte.abrirHistorico(),
-    editar: (campo) => d.ponte.editar?.(campo),
+    editar: (campo, alvo) => d.ponte.editar?.(campo, alvo),
     copiarResumo: () => {
       if (!vista) return;
       void d.copiar(resumoDoProcesso(vista.resumo)).then((ok) => d.avisar(ok ? "Resumo copiado." : "Não foi possível copiar.", 2200));

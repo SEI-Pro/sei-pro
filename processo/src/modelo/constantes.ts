@@ -35,7 +35,9 @@ export const ATRIBUTO_CONTAGEM = "data-spro-capa-contagem";
  * topo). O evento é `EVENTO_CAPA_EDITAR_PREFIXO` + o campo; a capa nunca grava nada.
  */
 export const EVENTO_CAPA_EDITAR_PREFIXO = "spro-processo-capa-editar-";
-export const CAMPOS_EDITAVEIS_DA_CAPA = ["especificacao", "tipo", "nivel", "assuntos", "interessados", "observacoes"] as const;
+export const CAMPOS_EDITAVEIS_DA_CAPA = ["especificacao", "tipo", "nivel", "assuntos", "interessados", "observacoes", "marcador"] as const;
+/** No <html> da árvore: o nome do marcador a editar (o `detail` do evento não atravessa mundos); ausente = adicionar um novo. */
+export const ATRIBUTO_ALVO_EDICAO = "data-spro-capa-editar-alvo";
 export type CampoEditavelDaCapa = (typeof CAMPOS_EDITAVEIS_DA_CAPA)[number];
 /** localStorage da origem do SEI: quantos protocolos cabem numa pasta (inteiro), aprendido das pastas carregadas. */
 export const chaveTamanhoPasta = (host: string): string => `processo/pasta-tamanho/${host}`;

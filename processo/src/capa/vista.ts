@@ -86,6 +86,8 @@ export interface VistaCapa {
   urgente: boolean;
   /** O processo está aberto na unidade e não é sigiloso: a capa mostra o lápis dos campos. */
   editavel: boolean;
+  /** O quadro da árvore leu os marcadores e há como adicionar, alterar e remover. */
+  marcadorEditavel: boolean;
   assuntos: string[];
   interessados: string[];
   observacoes: Array<{ unidade: string; observacao: string }>;
@@ -195,6 +197,7 @@ export function montarVista(e: EntradaVista): VistaCapa {
     ...(especificacao ? { especificacao } : {}),
     urgente: especificacao ? temMarca(especificacao, "URGENTE") : false,
     editavel: Boolean(meta?.editavel),
+    marcadorEditavel: !sigiloso && Boolean(fatias.marcador?.editavel),
     assuntos: sigiloso ? [] : (meta?.assuntos ?? []),
     interessados,
     observacoes,

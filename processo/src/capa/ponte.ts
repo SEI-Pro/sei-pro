@@ -7,6 +7,7 @@
 import type { Area } from "@comum/armazenamento/area";
 import type { CampoEditavelDaCapa } from "../modelo/constantes";
 import {
+  ATRIBUTO_ALVO_EDICAO,
   ATRIBUTO_COLETA,
   ATRIBUTO_CONTAGEM,
   chaveCache,
@@ -93,7 +94,12 @@ export function criarPonte(topo: Document): PonteDaArvore {
     calcular: () => disparar(EVENTO_CAPA_CALCULAR),
     cancelar: () => disparar(EVENTO_CAPA_CANCELAR),
     abrirHistorico: () => disparar(EVENTO_ABRIR_GANTT),
-    editar: (campo: CampoEditavelDaCapa) => disparar(`${EVENTO_CAPA_EDITAR_PREFIXO}${campo}`),
+    editar: (campo: CampoEditavelDaCapa, alvo?: string) => {
+      const raiz = documento()?.documentElement;
+      if (alvo) raiz?.setAttribute(ATRIBUTO_ALVO_EDICAO, alvo);
+      else raiz?.removeAttribute(ATRIBUTO_ALVO_EDICAO);
+      disparar(`${EVENTO_CAPA_EDITAR_PREFIXO}${campo}`);
+    },
     contar: () => disparar(EVENTO_CAPA_CONTAR),
     pararContagem: () => disparar(EVENTO_CAPA_PARAR_CONTAGEM),
     contagem: () => lerContagem(documento()?.documentElement?.getAttribute(ATRIBUTO_CONTAGEM) ?? null),

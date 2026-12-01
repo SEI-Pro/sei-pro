@@ -16,7 +16,7 @@ export interface AcoesDaCapa {
   cancelar(): void;
   abrirHistorico(): void;
   /** Abre o modal de edição do campo (o mesmo dos painéis abaixo da árvore). */
-  editar(campo: CampoEditavelDaCapa): void;
+  editar(campo: CampoEditavelDaCapa, alvo?: string): void;
   /** "Contar tudo" (carregar as pastas fechadas) e parar. */
   contar(): void;
   pararContagem(): void;
@@ -179,30 +179,33 @@ const ROTULO_EDICAO: Record<CampoEditavelDaCapa, string> = {
   assuntos: "Editar assuntos",
   interessados: "Editar interessados",
   observacoes: "Editar observações desta unidade",
+  marcador: "Adicionar marcador",
 };
 
 /** O lápis ao lado do que se copia: abre o modal de edição do campo. Só quando o processo é editável na unidade. */
-const lapis = (a: AcoesDaCapa, v: VistaCapa, campo: CampoEditavelDaCapa): HTMLElement | null =>
-  v.editavel && !v.sigiloso
-    ? h(
-        "button",
-        {
-          type: "button",
-          class: "spro-c-icone-botao",
-          "data-editar": campo,
-          "aria-label": ROTULO_EDICAO[campo],
-          title: ROTULO_EDICAO[campo],
-          onclick: () => a.editar(campo),
-        },
-        icone("lapis", 15),
-      )
-    : null;
+const lapis = (a: AcoesDaCapa, v: VistaCapa, campo: CampoEditavelDaCapa, alvo?: string): HTMLElement | null => {
+  if (v.sigiloso || !(campo === "marcador" ? v.marcadorEditavel : v.editavel)) return null;
+  const rotulo = alvo ? `Editar o marcador ${alvo}` : ROTULO_EDICAO[campo];
+  return h(
+    "button",
+    {
+      type: "button",
+      class: "spro-c-icone-botao",
+      "data-editar": campo,
+      ...(alvo ? { "data-alvo": alvo } : {}),
+      "aria-label": rotulo,
+      title: rotulo,
+      onclick: () => a.editar(campo, alvo),
+    },
+    icone("lapis", 15),
+  );
+};
 
 function listaCopiavel(a: AcoesDaCapa, itens: readonly string[]): Filho[] {
   return itens.length ? itens.map((t) => copiavel(a, t)) : [h("span", { class: "spro-c-nota" }, "Nenhum")];
 }
 
-function marcadorItem(a: AcoesDaCapa, m: VistaCapa["marcadores"][number]): HTMLElement {
+function marcadorItem(a: AcoesDaCapa, v: VistaCapa, m: VistaCapa["marcadores"][number]): HTMLElement {
   return h(
     "span",
     { class: "spro-c-marcador" },
@@ -210,6 +213,7 @@ function marcadorItem(a: AcoesDaCapa, m: VistaCapa["marcadores"][number]): HTMLE
     copiavel(a, m.nome, true),
     m.prazo ? h("span", { class: `spro-c-chip ${m.prazo.nivel}` }, icone("relogio", 11), m.prazo.rotulo) : null,
     m.texto ? copiavel(a, m.texto) : null,
+    lapis(a, v, "marcador", m.nome),
   );
 }
 
@@ -319,7 +323,7 @@ export function desenharCampos(p: PartesDaCapa, v: VistaCapa, a: AcoesDaCapa): v
         "marcador",
         ...(v.marcadores.length || v.prazoNativo
           ? [
-              ...v.marcadores.map((m) => marcadorItem(a, m)),
+              ...v.marcadores.map((m) => marcadorItem(a, v, m)),
               v.prazoNativo
                 ? h(
                     "span",
@@ -329,7 +333,7 @@ export function desenharCampos(p: PartesDaCapa, v: VistaCapa, a: AcoesDaCapa): v
                   )
                 : null,
             ]
-          : [h("span", { class: "spro-c-nota" }, "Sem marcador")]),
+          : [h("span", { class: "spro-c-nota" }, "Sem marcador"), lapis(a, v, "marcador")]),
       ),
     );
     if (v.blocoInterno) linhas.push(campo("Bloco interno", "camadas", "bloco", copiavel(a, v.blocoInterno)));
