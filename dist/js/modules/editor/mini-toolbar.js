@@ -141,16 +141,18 @@
             '  padding: 6px; z-index: 2;' +
             '}' +
             '#' + BAR_ID + ' .spro-mb-lista-estilos {' +
-            '  width: 230px; max-height: 230px; overflow-y: auto; display: flex; flex-direction: column; gap: 1px;' +
+            '  width: 240px; max-height: 240px; overflow-y: auto; display: block;' +
             '}' +
             '#' + BAR_ID + ' .spro-mb-grupo-titulo {' +
+            '  display: block; box-sizing: border-box;' +
             '  font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em;' +
-            '  color: var(--mb-suave); padding: 4px 6px 2px;' +
+            '  color: var(--mb-suave); padding: 6px 8px 3px; line-height: 1.2;' +
             '}' +
             '#' + BAR_ID + ' .spro-mb-item-estilo {' +
-            '  display: block; width: 100%; text-align: left; border: 0; border-radius: 6px;' +
+            '  display: block; box-sizing: border-box; width: 100%; height: auto; min-height: 28px;' +
+            '  margin: 1px 0; text-align: left; border: 0; border-radius: 6px;' +
             '  background: transparent; color: var(--mb-texto); padding: 5px 8px;' +
-            '  font: 400 12px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;' +
+            '  font: 400 12.5px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;' +
             '  cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;' +
             '}' +
             '#' + BAR_ID + ' .spro-mb-item-estilo:hover { background: var(--mb-fundo-hover); }' +
