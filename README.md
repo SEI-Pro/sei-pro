@@ -63,6 +63,7 @@ Loja de extensões bloqueada no computador de trabalho? Veja [como instalar pelo
 - ![Título da aba com o número do processo](/img/icon-titulopagina.png) [Título da aba com o número do processo](./pages/TITULOPAGINA.md)
 - ![Endereços amigáveis em processos e documentos](/img/icon-urlamigavel.png) [Endereços amigáveis em processos e documentos](./pages/URLAMIGAVEL.md)
 - ![Autopreencher senha no login e na assinatura (SEI 4 e 5)](/img/icon-autopreenchersenha.png) [Autopreencher senha no login e na assinatura (SEI 4 e 5)](./pages/AUTOPREENCHERSENHA.md)
+- [Proteger a sessão contra abas antigas do SEI ("Hash inválido")](./pages/PROTECAOSESSAO.md)
 
 ### Árvore do processo
 
