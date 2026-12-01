@@ -3214,10 +3214,14 @@ div.infraTooltipTexto i.far {
     padding: 5px;
     border-radius: 5px;
 }
+/* Limite de altura removido: com o editor atual do SEI 5 (CKEditor 5), a area editavel cresce com o conteudo e a
+   rolagem passou a ser da pagina. Com o limite de 640px, o texto que passava dele era desenhado por cima do rodape
+   (camada cinza fora da pagina), so na tela de edicao.
 .ck-editor__editable_inline {
     max-height: 640px;
     overflow-y: scroll;
 }
+*/
 #printBoxPro,
 #view_doc.readOnly {
     border: none;
@@ -4377,4 +4381,12 @@ label.infraAreaDados {
 .chosen-container .chosen-results li {
     float: initial !important;
     padding: 5px 6px !important;
+}
+
+/* Icones dos botoes do SEI Pro na barra do editor (CKEditor 5). Os botoes usam a classe "fab" (fonte Font Awesome 5
+   Brands, que nao tem esses desenhos) e so apareciam pela regra ".newSEI button.ck-button i" do sei-slim.css. Desde o
+   Estilo Avancado (3.9), que desliga o estilo antigo (localStorage.seiSlim), a regra deixa de valer na janela do
+   editor e os botoes ficam vazios. Aqui a fonte certa vale sempre. */
+button.ck-button.cke_iconPro > i[class*="fa-"] {
+    font-family: "Font Awesome 5 Pro" !important;
 }

@@ -35,6 +35,7 @@ Cada pasta tem `src/`, `tests/` e build próprio; compartilham `sei-comum` (UI, 
 | `agente-ia` | Agente de IA (inclui MCP, fluxos, backup) |
 | `ferramentas-pdf` | Ferramentas de PDF |
 | `opcoes-pagina` | Página de opções |
+| `base-conhecimento` | Base de Conhecimento em pastas (árvore + coluna "Pasta") |
 
 ## 2. Ainda no legado
 
@@ -125,6 +126,8 @@ Resta um resíduo:
 Sem os arquivos legados, **nenhum pacote pode sair sem os três content scripts TS** `js/init_favoritos.js`, `js/init_processos_lote.js` e `js/init_documentos_lote.js`: sem eles, o botão Documentos em lote e o item Processos em lote só mostram "Recarregue a página (F5)", e o Favoritos desaparece. O último zip oficial do Chrome em `release/` (3.4) e os manifests de marca locais (`dist/manifest_*.json`) **não** têm esses scripts: regenere-os a partir de `dist/manifest.json` e ajuste a receita do Chrome oficial (que tratava o Processos em lote como "só do Lab") antes de qualquer build que não seja o Lab.
 
 **Editor em TS (20/11/2026):** além dos três content scripts acima, todo pacote precisa do bloco de content script `js/init_editor.js` (mesmos `matches` e `exclude_matches` do bloco do editor legado, `run_at: document_end`) e de `js/editor/pagina.js` em `web_accessible_resources`. Sem eles os 12 recursos portados somem (o monólito legado só ignora a falta, via `chamarRecursoTsPro`). `dist/manifest_*.json` e a receita de empacotamento (`tools/gerar-pacote-firefox.mjs` só copia blocos que já têm `exclude_matches`) não foram atualizados.
+
+**Base de Conhecimento (24/11/2026; incorporada em 01/12/2026): MÓDULO SÓ DO LAB.** A opção `baseconhecimento` tem `visivelEm: "lab"` e vem desligada. O pacote Lab (Chrome e o Lab do Firefox) leva o bloco de content script `js/init_base_conhecimento.js` (carregador de ~2 KB; mesmos `matches`/`exclude_matches` canônicos, `all_frames: true`, `run_at: document_start`) e o pacote da página `js/base-conhecimento/pagina.js`, que precisa estar em `web_accessible_resources`. **Na receita do pacote oficial (Chrome e Firefox)**, tirar o content script `js/init_base_conhecimento.js`, a entrada `js/base-conhecimento/` do WAR e a pasta `js/base-conhecimento/` do zip: em `tools/gerar-pacote-firefox.mjs` (privado), `SO_LAB = { scripts: ['js/init_base_conhecimento.js'], war: ['js/base-conhecimento/'], arquivos: ['js/init_base_conhecimento.js', 'js/base-conhecimento'] }`; idem na receita do Chrome oficial. Sem isso, o oficial carrega só o carregador, que lê a opção (escondida e desligada) e para ali.
 
 ## 5. Atualizações de documentação pendentes
 

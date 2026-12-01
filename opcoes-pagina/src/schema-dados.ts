@@ -136,6 +136,18 @@ export const SECOES_GERAL: Secao[] = [
         ],
       },
       {
+        nome: "baseconhecimento",
+        rotulo: "Base de Conhecimento em pastas (árvore de pastas e coluna 'Pasta' na lista)",
+        ajuda:
+          "Organiza a Base de Conhecimento da unidade em pastas hierárquicas e acrescenta a coluna 'Pasta' na lista nativa, com filtro por pasta. A organização fica num Texto Padrão da unidade (consentimento na primeira gravação). Só organiza: os itens continuam sendo criados e editados nas telas do SEI. Desligada por padrão.",
+        tipo: "chave",
+        icone: "fa fa-folder-open",
+        manual: "BASECONHECIMENTO",
+        padrao: false,
+        // Modulo so do Lab: no pacote oficial o content script nao vai (receita do pacote) e o interruptor nao faria nada.
+        visivelEm: "lab",
+      },
+      {
         nome: "gerenciarprazos",
         rotulo: "Controlar Prazos",
         tipo: "chave",
@@ -330,6 +342,15 @@ export const SECOES_GERAL: Secao[] = [
         tipo: "chave",
         icone: "fas fa-key",
         manual: "AUTOPREENCHERSENHA",
+        padrao: false,
+      },
+      {
+        nome: "protegersessao",
+        rotulo: 'Proteger a sessão contra abas antigas do SEI (evita a queda por "Hash inválido")',
+        ajuda:
+          "Quando você entra no SEI de novo, as abas e janelas abertas antes desse login ganham um aviso que bloqueia o uso. Isso impede que um link antigo derrube o seu login atual.",
+        tipo: "chave",
+        icone: "fas fa-shield-alt",
         padrao: false,
       },
     ],
