@@ -351,6 +351,7 @@ export const SECOES_GERAL: Secao[] = [
           "Quando você entra no SEI de novo, as abas e janelas abertas antes desse login ganham um aviso que bloqueia o uso. Isso impede que um link antigo derrube o seu login atual.",
         tipo: "chave",
         icone: "fas fa-shield-alt",
+        manual: "PROTECAOSESSAO",
         padrao: false,
       },
     ],

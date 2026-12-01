@@ -71,6 +71,11 @@ export function verificarSchema(): void {
     "baseconhecimento: chave DESLIGADA por padrao, so no Lab, com manual",
     base?.tipo === "chave" && base.padrao === false && base.visivelEm === "lab" && base.manual === "BASECONHECIMENTO",
   );
+  const protecao = schema.get("protegersessao");
+  checar(
+    "protegersessao: chave DESLIGADA por padrao, com manual",
+    protecao?.tipo === "chave" && protecao.padrao === false && protecao.manual === "PROTECAOSESSAO",
+  );
   const demandas = schema.get("gerenciardemandas");
   checar(
     "gerenciardemandas: chave ligada por padrao, logo depois de Gerenciar Projetos, com manual e ajuda",

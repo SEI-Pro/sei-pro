@@ -26,4 +26,4 @@ A função vem **desligada** de fábrica. Para ligar, abra as [Configurações d
 
 ## Próximo item
 
-> [Capa do processo](../pages/CAPAPROCESSO.md)
+> [Proteger a sessão contra abas antigas do SEI](../pages/PROTECAOSESSAO.md)
