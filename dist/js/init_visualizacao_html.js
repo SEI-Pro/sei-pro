@@ -1,11 +1,11 @@
 // Modulo SEI Pro (instalado no servidor do SEI). Ele poe <meta name="seipro-modulo"> como 1o filho de <head> e
-// carrega estes mesmos arquivos como scripts da pagina, onde window.SEIPRO_MODULO existe. Meta presente e
-// SEIPRO_MODULO invisivel = esta e a copia da extensao (mundo isolado), que cede. Mesma regra de
+// carrega estes mesmos arquivos como scripts da pagina, onde window.SEIPRO_MODULO existe. Meta presente
+// (1a <meta> de <head>; um <style> posto antes dela pela pagina nao conta) e SEIPRO_MODULO invisivel = esta e a copia da extensao (mundo isolado), que cede. Mesma regra de
 // extensaoDeveCeder (sei-comum/src/pagina/moduloSei.ts). Sem a meta, nada muda.
 // Estas duas funcoes sao iguais em todos os pontos de entrada legados (modulo-sei/tests/verificar-legados.ts confere).
 function sproCedeAoModulo() {
-    var primeiro = document.head ? document.head.firstElementChild : null;
-    if (!primeiro || primeiro.localName !== 'meta' || primeiro.getAttribute('name') !== 'seipro-modulo') return false;
+    var meta = document.head ? document.head.querySelector(':scope > meta') : null;
+    if (!meta || meta.getAttribute('name') !== 'seipro-modulo') return false;
     return typeof window.SEIPRO_MODULO === 'undefined';
 }
 // Sem o modulo: exatamente $.getScript(getUrlExtension(caminho)[, callback]), como antes.

@@ -14,12 +14,14 @@
  */
 
 /**
- * A marca so vale como PRIMEIRO elemento filho de `<head>` (onde o modulo a insere): um documento de
- * usuario exibido num quadro, com uma meta igual em outro ponto, nao desliga a extensao.
+ * A marca so vale como PRIMEIRA `<meta>` filha de `<head>` (o modulo a insere logo apos `<head>`, antes da
+ * `<meta charset>` do SEI): um documento de usuario exibido num quadro, com uma meta igual em outro ponto, nao
+ * desliga a extensao. Nao exige ser o 1o elemento: a copia do modulo poe `<style>`/`<link>` no inicio do `<head>`
+ * (insertStyle 'prepend' do sei-pro-arvore.js) antes de as entradas em document_idle da extensao decidirem.
  */
 function marcaNoInicioDoHead(doc: Document): boolean {
-  const primeiro = doc.head?.firstElementChild;
-  return !!primeiro && primeiro.localName === "meta" && primeiro.getAttribute("name") === "seipro-modulo";
+  const meta = doc.head?.querySelector(":scope > meta");
+  return !!meta && meta.getAttribute("name") === "seipro-modulo";
 }
 
 /** true se a pagina traz a marca do modulo e esta copia e a da extensao (mundo isolado). */

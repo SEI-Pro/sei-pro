@@ -56,6 +56,8 @@ interface Cenario {
   readyState?: "loading" | "interactive" | "complete";
   /** <head> sem filhos ainda (document_start) */
   headVazio?: boolean;
+  /** elemento ja no <head> ANTES da meta (style da copia do modulo; meta charset de um documento de usuario) */
+  antes?: "style" | "meta-charset";
   jmespathVerdadeiro?: boolean;
 }
 
@@ -176,9 +178,17 @@ function montar(c: Cenario): Caixa {
   function elemento(nome: string, atributos: Record<string, string> = {}): Qualquer {
     return { localName: nome, getAttribute: (k: string) => atributos[k] ?? null };
   }
-  const head: Qualquer = { firstElementChild: null };
+  const filhos: Qualquer[] = [];
+  const head: Qualquer = {
+    get firstElementChild() {
+      return filhos[0] ?? null;
+    },
+    querySelector: (s: string) => (s === ":scope > meta" ? (filhos.find((e) => e.localName === "meta") ?? null) : null),
+  };
   if (!c.headVazio) {
-    head.firstElementChild = c.modo === "extensao" ? elemento("meta", { charset: "utf-8" }) : elemento("meta", { name: "seipro-modulo" });
+    if (c.antes === "style") filhos.push(elemento("style", { "data-style": "seipro" }));
+    if (c.antes === "meta-charset") filhos.push(elemento("meta", { charset: "utf-8" }));
+    filhos.push(c.modo === "extensao" ? elemento("meta", { charset: "utf-8" }) : elemento("meta", { name: "seipro-modulo" }));
   }
   const classesBody: Qualquer = { add: (k: string) => registro.push(`body.classList.add ${k}`) };
   const observadores: Qualquer[] = [];
@@ -286,8 +296,11 @@ function montar(c: Cenario): Caixa {
       assert.equal(timers.length, 0, "timers sem fim");
     },
     analisarHead(primeiro) {
-      head.firstElementChild =
-        primeiro === "meta-modulo" ? elemento("meta", { name: "seipro-modulo" }) : elemento("meta", { charset: "utf-8" });
+      filhos.splice(
+        0,
+        filhos.length,
+        primeiro === "meta-modulo" ? elemento("meta", { name: "seipro-modulo" }) : elemento("meta", { charset: "utf-8" }),
+      );
       for (const o of [...observadores]) o.avisar();
     },
     disparar(alvo, tipo) {
@@ -453,6 +466,17 @@ for (const arq of ARQUIVOS) {
   CENARIOS[arq].forEach((c, i) => {
     const caixa = executar(arq, { ...c, modo: "cede" });
     assert.deepEqual(caixa.registro, [], `${arq} [cenario ${i}]: a copia da extensao deveria ceder ao modulo`);
+  });
+}
+
+// 3b) A marca vale como 1a <meta> do <head>, nao como 1o elemento: um <style> que a copia do modulo pos no inicio
+// do <head> antes de a entrada em document_idle rodar nao reativa a extensao; outra meta antes (documento de usuario) sim.
+for (const arq of ARQUIVOS) {
+  CENARIOS[arq].forEach((c, i) => {
+    const caixa = executar(arq, { ...c, modo: "cede", antes: "style" });
+    assert.deepEqual(caixa.registro, [], `${arq} [cenario ${i}]: style antes da meta, a copia da extensao deveria ceder`);
+    const usuario = executar(arq, { ...c, modo: "cede", antes: "meta-charset" });
+    assert.ok(usuario.registro.length > 0, `${arq} [cenario ${i}]: meta do modulo depois de outra meta nao deveria desligar a extensao`);
   });
 }
 

@@ -31,8 +31,16 @@ export async function verificarModuloSei(): Promise<void> {
     checar("meta no corpo (documento de usuario): nao cede", extensaoDeveCeder(doc, win) === false);
   }
   {
-    const { doc, win } = pagina(`<title>x</title>${META}`);
-    checar("meta no head mas nao como primeiro filho: nao cede", extensaoDeveCeder(doc, win) === false);
+    const { doc, win } = pagina(`<meta charset="utf-8"><title>x</title>${META}`);
+    checar("meta no head depois de outra meta (documento de usuario): nao cede", extensaoDeveCeder(doc, win) === false);
+  }
+  {
+    // A copia do modulo no mundo da pagina poe <style>/<link> no inicio do <head> (ex.: sei-pro-arvore.js,
+    // insertStyle 'prepend'); as entradas em document_idle decidem DEPOIS disso e precisam continuar cedendo.
+    const { doc, win } = pagina(`${META}<meta charset="utf-8">`);
+    const estilo = doc.createElement("style");
+    doc.head.insertBefore(estilo, doc.head.firstChild);
+    checar("style inserido antes da meta do modulo: continua cedendo", extensaoDeveCeder(doc, win) === true);
   }
 
   secao("moduloSei: aguardarDecisaoModulo");
