@@ -28,6 +28,7 @@ Em preparação
 - **Corrigido — alguns botões do SEI Pro na barra do editor do SEI 5 apareciam vazios, sem ícone.** Contribuição de [@cainaogg](https://github.com/cainaogg).
 - **Corrigido — com o computador no modo escuro, campos do SEI (como "Unidades", no Enviar Processo) ficavam com letra branca sobre fundo claro.** Contribuição de [@cainaogg](https://github.com/cainaogg).
 - **Corrigido — com "Autopreencher senha" ligado, o campo de senha do login e da assinatura aparecia com letra enorme.** Contribuição de [@cainaogg](https://github.com/cainaogg).
+- **Novo — [Base de Conhecimento em pastas](../pages/BASECONHECIMENTO.md)** (*SEI Pro Lab*, desligada de fábrica). A lista da Base de Conhecimento ganha uma árvore de pastas e subpastas ao lado, a coluna "Pasta" com filtro, busca, arrastar e soltar e o "Nova" que já cria o item dentro da pasta selecionada. A organização é da unidade e fica num Texto Padrão, como em Projetos e Demandas; os itens continuam sendo criados e editados nas telas do SEI. Contribuição de Kauã Amado ([@kwamado](https://github.com/kwamado)), da equipe do SINST-INMETRO, veja os [Créditos](../CREDITOS.md).
 
 ### Versão 3.9.4
 20/11/2026

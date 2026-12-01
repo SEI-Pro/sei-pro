@@ -23,6 +23,7 @@ export const ADICIONADAS = [
   "avisoatribuicao_inicio",
   "avisoatribuicao_fim",
   "protegersessao",
+  "baseconhecimento",
 ];
 
 export function verificarSchema(): void {
@@ -33,8 +34,8 @@ export function verificarSchema(): void {
   const schema = new Map(todasAsOpcoes().map((o) => [o.nome, o]));
 
   checar(
-    "73 no legado; 80 no schema (menos as 3 removidas, mais as 10 adicionadas)",
-    todosLegados.length === 73 && legados.length === 70 && schema.size === 80 && todasAsOpcoes().length === 80,
+    "73 no legado; 81 no schema (menos as 3 removidas, mais as 11 adicionadas)",
+    todosLegados.length === 73 && legados.length === 70 && schema.size === 81 && todasAsOpcoes().length === 81,
     {
       legado: todosLegados.length,
       schema: schema.size,
@@ -65,6 +66,11 @@ export function verificarSchema(): void {
         SECOES_GERAL.flatMap((x) => x.opcoes.map((o) => o.nome)).indexOf("filtroarvore"),
   );
   checar("processoparado: so no Lab", parado?.visivelEm === "lab");
+  const base = schema.get("baseconhecimento");
+  checar(
+    "baseconhecimento: chave DESLIGADA por padrao, so no Lab, com manual",
+    base?.tipo === "chave" && base.padrao === false && base.visivelEm === "lab" && base.manual === "BASECONHECIMENTO",
+  );
   const demandas = schema.get("gerenciardemandas");
   checar(
     "gerenciardemandas: chave ligada por padrao, logo depois de Gerenciar Projetos, com manual e ajuda",

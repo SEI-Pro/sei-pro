@@ -31,3 +31,20 @@ Melhorias no Quadro da Grade do Controle (colunas reordenáveis e recolhíveis, 
 ### Contribuição de @cainaogg
 
 Tom do fundo e conjuntos de ícones no Estilo Avançado, proteção contra abas de sessões anteriores do SEI ("Hash inválido") e correções no editor do SEI 5 (texto sobre o rodapé, cursor preso no Cabeçalho somente leitura, ícones vazios na barra), no campo "Número" do documento no SEI 5.0.6, nos campos com letra branca no modo escuro e no campo de senha do "Autopreencher senha", enviadas nos PRs [#195](https://github.com/SEI-Pro/sei-pro/pull/195) a [#202](https://github.com/SEI-Pro/sei-pro/pull/202) por [cainaogg](https://github.com/cainaogg), a partir do uso no SEI 5.0.6 da Prefeitura de Porto Alegre.
+
+### Contribuição do SINST-INMETRO (INMETRO)
+
+A **Base de Conhecimento em pastas** nasceu de uma dor real da unidade **Sinst**, do **INMETRO**: a
+lista nativa da Base de Conhecimento, sem hierarquia, virava um amontoado de notas técnicas e
+procedimentos, e achar o item certo dependia de lembrar o título exato. A função foi desenvolvida para
+o uso diário da unidade e é oferecida ao projeto original, para ser incorporada às versões oficiais se
+o mantenedor quiser.
+
+Desenvolvida por **Kauã Amado** ([kwamado](https://github.com/kwamado)), da equipe do SINST-INMETRO, e enviada no
+PR [#203](https://github.com/SEI-Pro/sei-pro/pull/203). Ao incorporar, o SEI Pro deixou a função desligada de fábrica
+e só no Lab, passou a ler a lista da própria tela (sem baixá-la de novo), carregou o módulo só nas telas da Base de
+Conhecimento e retirou os dados reais da documentação.
+
+| Função | Manual | Código |
+| ------ | ------ | ------ |
+| Base de Conhecimento em pastas: árvore hierárquica por unidade, coluna "Pasta" com filtro, busca, arrastar e soltar, criar na pasta selecionada (com desfazer) e numeração opcional | [pages/BASECONHECIMENTO.md](./pages/BASECONHECIMENTO.md) | [base-conhecimento/](./base-conhecimento/) |
