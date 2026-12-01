@@ -1,0 +1,270 @@
+import assert from "node:assert/strict";
+import { CAMPOS_SENSIVEIS, semSensiveis } from "../src/shim/armazenamento";
+import { instalarShim } from "../src/shim/instalar";
+
+// biome-ignore lint/suspicious/noExplicitAny: fakes de teste
+type Qualquer = any;
+
+class StorageFalso {
+  mapa = new Map<string, string>();
+  quebrar = false;
+  get length() {
+    return this.mapa.size;
+  }
+  key(i: number) {
+    return Array.from(this.mapa.keys())[i] ?? null;
+  }
+  getItem(k: string) {
+    return this.mapa.get(k) ?? null;
+  }
+  setItem(k: string, v: string) {
+    if (this.quebrar) throw new Error("QuotaExceededError");
+    this.mapa.set(k, String(v));
+  }
+  removeItem(k: string) {
+    this.mapa.delete(k);
+  }
+  clear() {
+    this.mapa.clear();
+  }
+}
+
+function criarAlvo(): Qualquer {
+  const ouvintes: Record<string, Array<(e: unknown) => void>> = {};
+  return {
+    addEventListener(tipo: string, fn: (e: unknown) => void) {
+      ouvintes[tipo] = [...(ouvintes[tipo] ?? []), fn];
+    },
+    dispatch(tipo: string, e: unknown) {
+      for (const fn of ouvintes[tipo] ?? []) fn(e);
+    },
+  };
+}
+
+const manifesto = { name: "SEI Pro", version: "9.9.9" };
+function montar() {
+  const alvo = criarAlvo();
+  const local = new StorageFalso();
+  const sessao = new StorageFalso();
+  instalarShim(alvo, { base: "/sei/modulos/seipro/", manifesto, local: local as Qualquer, sessao: sessao as Qualquer });
+  return { alvo, local, sessao, chrome: alvo.chrome as Qualquer };
+}
+
+function capturarWarn(): { avisos: string[]; restaurar: () => void } {
+  const original = console.warn;
+  const avisos: string[] = [];
+  console.warn = (...a: unknown[]) => void avisos.push(a.join(" "));
+  return {
+    avisos,
+    restaurar: () => {
+      console.warn = original;
+    },
+  };
+}
+
+const pc = <T>(fn: (cb: (r: T) => void) => void) => new Promise<T>((res) => fn(res));
+
+async function main() {
+  // --- regex e semSensiveis
+  assert.equal(String(CAMPOS_SENSIVEIS), String(/^(KEY_USER|API_KEY)$|api[_-]?key|secret|senha|password|token/i));
+  assert.deepEqual(semSensiveis({ a: [{ KEY_USER: "x", ok: 1, n: { apiKey: 1, Senha: 2, b: 3 } }], token: "t" }), {
+    a: [{ ok: 1, n: { b: 3 } }],
+  });
+  assert.equal(semSensiveis(5), 5);
+
+  // --- runtime
+  {
+    const { alvo, chrome } = montar();
+    assert.equal(chrome.runtime.getURL("js/x.js"), "/sei/modulos/seipro/ext/js/x.js");
+    assert.equal(chrome.runtime.getURL("/js/x.js"), "/sei/modulos/seipro/ext/js/x.js");
+    assert.equal(chrome.runtime.getManifest(), manifesto);
+    assert.equal(chrome.runtime.id, "seipro-modulo");
+    assert.equal(alvo.browser, alvo.chrome);
+    assert.equal(chrome.runtime.lastError, undefined);
+  }
+
+  // --- alvo com extensao real: nada muda
+  {
+    const real = { runtime: { id: "real" } };
+    const alvo: Qualquer = { chrome: real, addEventListener() {} };
+    instalarShim(alvo, { base: "/b/", manifesto, local: new StorageFalso() as Qualquer, sessao: new StorageFalso() as Qualquer });
+    assert.equal(alvo.chrome, real);
+    assert.equal(alvo.chrome.runtime.id, "real");
+    assert.equal(alvo.browser, undefined);
+    assert.equal(alvo.chrome.storage, undefined);
+  }
+
+  // --- window.chrome parcial (pagina comum) e preservado e completado
+  {
+    const loadTimes = () => 1;
+    const alvo: Qualquer = { chrome: { loadTimes }, addEventListener() {} };
+    instalarShim(alvo, { base: "/b/", manifesto, local: new StorageFalso() as Qualquer, sessao: new StorageFalso() as Qualquer });
+    assert.equal(alvo.chrome.loadTimes, loadTimes);
+    assert.equal(alvo.chrome.runtime.id, "seipro-modulo");
+    assert.equal(alvo.browser, alvo.chrome);
+  }
+
+  // --- storage.get: formas de chave, callback e promessa
+  {
+    const { chrome } = montar();
+    const st = chrome.storage.local;
+    await st.set({ a: 1, b: { x: [1, 2] } });
+    assert.deepEqual(await st.get("a"), { a: 1 });
+    assert.deepEqual(await st.get(["a", "b"]), { a: 1, b: { x: [1, 2] } });
+    assert.deepEqual(await st.get({ a: 9, c: 7 }), { a: 1, c: 7 });
+    assert.deepEqual(await st.get(null), { a: 1, b: { x: [1, 2] } });
+    assert.deepEqual(await st.get("inexistente"), {});
+    assert.deepEqual(await pc((cb) => st.get("a", cb)), { a: 1 });
+    assert.deepEqual(await pc((cb) => st.get(["a"], cb)), { a: 1 });
+    assert.deepEqual(await pc((cb) => st.get({ z: 3 }, cb)), { z: 3 });
+    assert.deepEqual(await pc((cb) => st.get(cb)), { a: 1, b: { x: [1, 2] } });
+    assert.equal(await pc((cb) => st.set({ q: 1 }, () => cb("feito"))), "feito");
+    // copia: alterar o retorno nao altera o armazenado
+    const r = await st.get("b");
+    r.b.x.push(99);
+    assert.deepEqual((await st.get("b")).b.x, [1, 2]);
+    // persistencia entre instancias (mesmo Storage) e areas separadas
+    assert.deepEqual(await chrome.storage.sync.get("a"), {});
+    assert.equal(chrome.storage.local.getBytesInUse === undefined, false);
+    assert.equal(await st.getBytesInUse(null), 0);
+  }
+
+  // --- persistencia no Storage e remove/clear so no prefixo
+  {
+    const { chrome, local, sessao } = montar();
+    local.setItem("outra", "1");
+    await chrome.storage.local.set({ k: "v" });
+    await chrome.storage.sync.set({ k: "s" });
+    await chrome.storage.session.set({ k: "ss" });
+    assert.equal(local.getItem("seipro-modulo/local/k"), '"v"');
+    assert.equal(local.getItem("seipro-modulo/sync/k"), '"s"');
+    assert.equal(sessao.getItem("seipro-modulo/session/k"), '"ss"');
+    assert.equal(local.getItem("seipro-modulo/session/k"), null);
+    await chrome.storage.local.remove("k");
+    assert.equal(local.getItem("seipro-modulo/local/k"), null);
+    assert.deepEqual(await chrome.storage.local.get("k"), {});
+    await chrome.storage.local.set({ a: 1, b: 2 });
+    await chrome.storage.local.clear();
+    assert.deepEqual(await chrome.storage.local.get(null), {});
+    assert.equal(local.getItem("outra"), "1");
+    assert.equal(local.getItem("seipro-modulo/sync/k"), '"s"');
+    // lido de Storage preexistente (nova pagina)
+    local.setItem("seipro-modulo/local/pre", "[1]");
+    assert.deepEqual(await chrome.storage.local.get(null), { pre: [1] });
+    // remove com array
+    await chrome.storage.local.set({ r1: 1, r2: 2 });
+    await chrome.storage.local.remove(["r1", "r2"]);
+    assert.deepEqual(await chrome.storage.local.get(["r1", "r2"]), {});
+  }
+
+  // --- onChanged (global e por area) e evento storage de outra aba
+  {
+    const { alvo, chrome } = montar();
+    const globais: unknown[][] = [];
+    const daArea: unknown[][] = [];
+    const g = (...a: unknown[]) => void globais.push(a);
+    const l = (...a: unknown[]) => void daArea.push(a);
+    chrome.storage.onChanged.addListener(g);
+    chrome.storage.local.onChanged.addListener(l);
+    assert.equal(chrome.storage.onChanged.hasListener(g), true);
+    await chrome.storage.local.set({ k: 1 });
+    assert.deepEqual(globais[0], [{ k: { newValue: 1 } }, "local"]);
+    assert.deepEqual(daArea[0], [{ k: { newValue: 1 } }]);
+    await chrome.storage.local.set({ k: 2 });
+    assert.deepEqual(globais[1], [{ k: { oldValue: 1, newValue: 2 } }, "local"]);
+    await chrome.storage.local.remove("k");
+    assert.deepEqual(globais[2], [{ k: { oldValue: 2 } }, "local"]);
+    // outra aba
+    alvo.dispatch("storage", { key: "seipro-modulo/sync/k", oldValue: '"a"', newValue: '"b"' });
+    assert.deepEqual(globais[3], [{ k: { oldValue: "a", newValue: "b" } }, "sync"]);
+    assert.equal(daArea.length, 3); // area local nao foi notificada
+    assert.deepEqual(await chrome.storage.sync.get("k"), { k: "b" });
+    alvo.dispatch("storage", { key: "outra", oldValue: null, newValue: "1" });
+    assert.equal(globais.length, 4);
+    chrome.storage.onChanged.removeListener(g);
+    assert.equal(chrome.storage.onChanged.hasListener(g), false);
+    await chrome.storage.local.set({ k: 3 });
+    assert.equal(globais.length, 4);
+    // ouvinte que lanca nao quebra o set
+    const erro = console.error;
+    console.error = () => {};
+    chrome.storage.local.onChanged.addListener(() => {
+      throw new Error("x");
+    });
+    await chrome.storage.local.set({ k: 4 });
+    console.error = erro;
+  }
+
+  // --- campos sensiveis: memoria completa, Storage sem eles
+  {
+    const { chrome, local } = montar();
+    await chrome.storage.local.set({ dataValues: [{ KEY_USER: "x", configGeral: { a: 1 } }], API_KEY: "z" });
+    const bruto = Array.from(local.mapa.values()).join("|");
+    assert.equal(bruto.includes('"x"'), false);
+    assert.equal(bruto.includes("KEY_USER"), false);
+    assert.equal(bruto.includes("configGeral"), true);
+    assert.equal(local.getItem("seipro-modulo/local/API_KEY"), null);
+    const r = await chrome.storage.local.get(["dataValues", "API_KEY"]);
+    assert.equal(r.dataValues[0].KEY_USER, "x");
+    assert.equal(r.API_KEY, "z");
+  }
+
+  // --- Storage que lanca no setItem
+  {
+    const { chrome, local } = montar();
+    const cap = capturarWarn();
+    local.quebrar = true;
+    const visto: Array<string | undefined> = [];
+    const aposCallback = await pc<string | undefined>((res) => {
+      chrome.storage.local.set({ k: 1 }, () => {
+        visto.push(chrome.runtime.lastError?.message);
+        res(chrome.runtime.lastError?.message);
+      });
+    });
+    assert.match(aposCallback ?? "", /QuotaExceeded/);
+    assert.equal(chrome.runtime.lastError, undefined); // so durante o callback
+    await assert.rejects(chrome.storage.local.set({ k: 2 }), /QuotaExceeded/);
+    await chrome.storage.sync.set({ k: 3 }).catch(() => {});
+    cap.restaurar();
+    assert.equal(cap.avisos.length, 1); // uma vez so
+    // a pagina segue funcionando com os valores em memoria
+    assert.deepEqual(await chrome.storage.local.get("k"), { k: 2 });
+    // callback de sucesso nao ve lastError
+    local.quebrar = false;
+    assert.equal(await pc((res) => chrome.storage.local.set({ k: 5 }, () => res(chrome.runtime.lastError))), undefined);
+  }
+
+  // --- sendMessage / connect inertes
+  {
+    const { chrome } = montar();
+    const cap = capturarWarn();
+    assert.equal(await chrome.runtime.sendMessage({ tipo: "abrirPainel" }), undefined);
+    await chrome.runtime.sendMessage({ tipo: "abrirPainel" });
+    await chrome.runtime.sendMessage({ tipo: "outro" });
+    assert.equal(await pc((cb) => chrome.runtime.sendMessage({ tipo: "cb" }, cb)), undefined);
+    cap.restaurar();
+    assert.equal(cap.avisos.filter((a) => a.includes("abrirPainel")).length, 1);
+    assert.equal(cap.avisos.length, 3);
+    const porta = chrome.runtime.connect({ name: "x" });
+    porta.postMessage({ a: 1 });
+    porta.onMessage.addListener(() => {});
+    porta.onDisconnect.addListener(() => {});
+    porta.disconnect();
+    assert.equal(porta.name, "x");
+    assert.equal(chrome.runtime.connect().name, "");
+    // stubs usados pelos content scripts
+    chrome.runtime.onMessage.addListener(() => {});
+    chrome.runtime.onConnect.addListener(() => {});
+    assert.deepEqual(await chrome.windows.getCurrent(), { id: -1 });
+    assert.equal(await chrome.tabs.getCurrent(), undefined);
+    assert.equal(await chrome.permissions.contains({ origins: ["https://x/*"] }), false);
+    assert.equal(await chrome.permissions.request({ permissions: ["downloads"] }), false);
+    assert.deepEqual(await chrome.alarms.getAll(), []);
+    await chrome.alarms.create("a", { periodInMinutes: 1 });
+    await chrome.alarms.clear("a");
+    assert.equal(await chrome.notifications.create({}), "");
+    await assert.rejects(chrome.runtime.openOptionsPage());
+  }
+}
+
+await main();
