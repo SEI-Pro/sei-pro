@@ -23,15 +23,16 @@
  *    quadros (iframes) dela param de navegar. O aviso oferece:
  *      - "Abrir SEI atualizado": vai para a raiz do SEI, sem hash, na sessao nova;
  *      - "Fechar janela" (quando a janela foi aberta por script, ex.: editor);
- *      - "Ver conteudo mesmo assim": esconde o aviso para copiar um texto nao
- *        salvo, com o alerta de que qualquer acao ali pode derrubar a sessao.
+ *      - "Ver conteudo mesmo assim": pede uma segunda confirmacao no proprio
+ *        aviso (sem o confirm() do navegador) e entao o esconde, para copiar
+ *        um texto nao salvo.
  * 4. O evento "storage" avisa as abas ja abertas no momento em que alguem faz
  *    login em outra aba, sem precisar recarregar nada.
  *
  * Liga/desliga: opcao "protegersessao" nas Configuracoes do SEI Pro (padrao:
- * ligada). O modulo le a configuracao direto de localStorage.configBasePro,
- * no mesmo formato de verifyConfigValue (sei-functions-pro.js), mas trata
- * "sem valor salvo" como ligado, ja que o padrao da opcao e ligado.
+ * desligada). O modulo le a configuracao direto de localStorage.configBasePro,
+ * no mesmo formato de verifyConfigValue (sei-functions-pro.js): sem valor
+ * salvo, ou com erro na leitura, fica desligado.
  *
  * LIMITES
  * -------
@@ -63,13 +64,13 @@
             for (var i = 0; i < base.length; i++) {
                 if (base[i] && base[i].configGeral) { geral = base[i].configGeral; break; }
             }
-            if (!geral) return true;
+            if (!geral) return false;
             for (var j = 0; j < geral.length; j++) {
-                if (geral[j] && geral[j].name === NOME_OPCAO) return geral[j].value !== false;
+                if (geral[j] && geral[j].name === NOME_OPCAO) return geral[j].value === true;
             }
-            return true;
+            return false;
         } catch (e) {
-            return true;
+            return false;
         }
     }
 
@@ -136,16 +137,23 @@
 
         var podeFechar = !!window.opener;
         caixa.innerHTML =
-            '<div style="font-size:16px;font-weight:bold;margin-bottom:8px">Esta aba é de uma sessão anterior do SEI</div>' +
-            '<div style="margin-bottom:16px">Você entrou no SEI de novo depois que esta aba foi aberta. ' +
-            'Os links daqui são da sessão antiga, e usar esta aba faria o SEI derrubar o seu login atual ' +
-            '(<i>Hash inválido</i>).</div>' +
+            '<div style="font-size:16px;font-weight:bold;margin-bottom:8px">Esta aba \u00E9 de uma sess\u00E3o anterior do SEI</div>' +
+            '<div style="margin-bottom:16px">Voc\u00EA entrou no SEI de novo depois que esta aba foi aberta. ' +
+            'Os links daqui s\u00E3o da sess\u00E3o antiga, e usar esta aba faria o SEI derrubar o seu login atual ' +
+            '(<i>Hash inv\u00E1lido</i>).</div>' +
             '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
             '<button type="button" data-acao="abrir" style="background:#155f7a;color:#fff;border:0;border-radius:6px;padding:8px 14px;cursor:pointer;font-size:14px">Abrir SEI atualizado</button>' +
             (podeFechar ? '<button type="button" data-acao="fechar" style="background:#e9ecef;color:#222;border:0;border-radius:6px;padding:8px 14px;cursor:pointer;font-size:14px">Fechar janela</button>' : '') +
-            '<button type="button" data-acao="ver" style="background:none;color:#555;border:0;padding:8px 4px;cursor:pointer;font-size:13px;text-decoration:underline">Ver conteúdo mesmo assim</button>' +
+            '<button type="button" data-acao="ver" style="background:none;color:#555;border:0;padding:8px 4px;cursor:pointer;font-size:13px;text-decoration:underline">Ver conte\u00FAdo mesmo assim</button>' +
             '</div>' +
-            '<div style="margin-top:12px;font-size:12px;color:#777">SEI Pro: proteção de sessão. Pode ser desligada nas Configurações.</div>';
+            '<div data-parte="confirmar" hidden style="margin-top:14px;padding:12px;border-radius:6px;background:#fff4e5;color:#5c3b00">' +
+            '<div style="margin-bottom:10px">S\u00F3 use esta aba para copiar algum texto que n\u00E3o foi salvo. Clicar em links, salvar ou navegar aqui pode derrubar o seu login atual.</div>' +
+            '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+            '<button type="button" data-acao="mostrar" style="background:#8a5300;color:#fff;border:0;border-radius:6px;padding:6px 12px;cursor:pointer;font-size:13px">Mostrar o conte\u00FAdo</button>' +
+            '<button type="button" data-acao="voltar" style="background:none;color:#5c3b00;border:0;padding:6px 4px;cursor:pointer;font-size:13px;text-decoration:underline">Voltar</button>' +
+            '</div>' +
+            '</div>' +
+            '<div style="margin-top:12px;font-size:12px;color:#777">SEI Pro: prote\u00E7\u00E3o de sess\u00E3o. Pode ser desligada nas Configura\u00E7\u00F5es.</div>';
 
         caixa.addEventListener('click', function (ev) {
             var alvo = ev.target.closest('button[data-acao]');
@@ -156,10 +164,15 @@
             } else if (acao === 'fechar') {
                 window.close();
             } else if (acao === 'ver') {
-                if (confirm('Só use esta aba para copiar algum texto que não foi salvo. Clicar em links, salvar ou navegar aqui pode derrubar o seu login atual. Mostrar o conteúdo?')) {
-                    aviso.remove();
-                    document.documentElement.setAttribute('data-seipro-sessao-antiga', '1');
-                }
+                var confirmar = caixa.querySelector('[data-parte="confirmar"]');
+                confirmar.hidden = false;
+                confirmar.querySelector('button').focus();
+            } else if (acao === 'voltar') {
+                caixa.querySelector('[data-parte="confirmar"]').hidden = true;
+                caixa.querySelector('button[data-acao="ver"]').focus();
+            } else if (acao === 'mostrar') {
+                aviso.remove();
+                document.documentElement.setAttribute('data-seipro-sessao-antiga', '1');
             }
         });
 
