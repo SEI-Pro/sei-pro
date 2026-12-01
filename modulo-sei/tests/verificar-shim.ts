@@ -339,6 +339,41 @@ async function main() {
     assert.equal(await chrome.notifications.create({}), "");
     await assert.rejects(chrome.runtime.openOptionsPage());
   }
+
+  // --- namespace na sessao ('new_extension'), como getPathExtensionPro() de init_all.js grava.
+  // No modo modulo o sei-functions-pro.js roda ANTES do init_all.js (ordem do manifesto) e le URL_SPRO da
+  // sessao; na 1a pagina da aba ela estava vazia e os icones da barra saiam como "undefinedicons/...".
+  {
+    const m = { name: "SEI Pro", short_name: "SEI Pro Lab", version: "9.9.9", homepage_url: "https://h", icons: { 16: "i.png" } };
+    const alvo = criarAlvo();
+    const sessao = new StorageFalso();
+    sessao.setItem("new_extension", JSON.stringify({ URL_SPRO: "chrome-extension://outra/" }));
+    instalarShim(alvo, { base: "/sei/modulos/seipro", manifesto: m, local: new StorageFalso() as Qualquer, sessao: sessao as Qualquer });
+    assert.deepEqual(JSON.parse(sessao.getItem("new_extension") ?? "null"), {
+      URL_SPRO: "/sei/modulos/seipro/ext/",
+      NAMESPACE_SPRO: "SEI Pro Lab",
+      URLPAGES_SPRO: "https://h",
+      VERSION_SPRO: "9.9.9",
+      ICON_SPRO: { 16: "i.png" },
+    });
+    // URL_SPRO = getURL('js/sei-pro.js') sem 'js/sei-pro.js', a mesma conta de pathExtensionSEIPro()
+    assert.equal(alvo.chrome.runtime.getURL("js/sei-pro.js").replace("js/sei-pro.js", ""), "/sei/modulos/seipro/ext/");
+    // extensao antiga (SPro) usa outra chave, que o _P() nao le; sessao quebrada nao derruba o shim
+    const antiga = new StorageFalso();
+    instalarShim(criarAlvo(), {
+      base: "/b/",
+      manifesto: { short_name: "SPro" },
+      local: new StorageFalso() as Qualquer,
+      sessao: antiga as Qualquer,
+    });
+    assert.equal(antiga.getItem("new_extension"), null);
+    assert.equal(JSON.parse(antiga.getItem("old_extension") ?? "null").URL_SPRO, "/b/ext/");
+    const quebrada = new StorageFalso();
+    quebrada.quebrar = true;
+    const a3 = criarAlvo();
+    instalarShim(a3, { base: "/b/", manifesto: m, local: new StorageFalso() as Qualquer, sessao: quebrada as Qualquer });
+    assert.equal(a3.chrome.runtime.id, "seipro-modulo");
+  }
 }
 
 await main();
