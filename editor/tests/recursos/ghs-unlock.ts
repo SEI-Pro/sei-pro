@@ -225,6 +225,7 @@ export async function verificarGhsUnlock(): Promise<void> {
     checar("cursor antes numa secao editavel: volta para ela", cursor === "titulo");
     checar("so posiciona o cursor, sem selecionar o conteudo da secao", !selecionouConteudo);
     checar("raizDoCursor le a secao do cursor", raizDoCursor(ed) === "titulo");
-    checar("editor sem model nao quebra", (restaurarCursor({}, "cab"), raizDoCursor({}) === null));
+    restaurarCursor({}, "cab");
+    checar("editor sem model nao quebra", raizDoCursor({}) === null);
   }
 }

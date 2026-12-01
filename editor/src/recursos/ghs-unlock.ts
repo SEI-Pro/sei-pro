@@ -139,7 +139,6 @@ function temComentarios(editor: Qualquer): boolean {
   }
 }
 
-/** Executa `fn` e devolve o documento ao estado "alterado" de antes: sem isso o Salvar do SEI comeca piscando sozinho. */
 /**
  * O `data.set` completo leva a selecao do model para o inicio da PRIMEIRA secao do documento. Quando o editor
  * comeca por uma secao somente leitura (o Cabecalho, no SEI 5 da Prefeitura de Porto Alegre), o CK5 passa a
@@ -189,6 +188,7 @@ export function restaurarCursor(ed: Qualquer, raizAntes: string | null): void {
   }
 }
 
+/** Executa `fn` e devolve o documento ao estado "alterado" de antes: sem isso o Salvar do SEI comeca piscando sozinho. */
 function semSujar(fn: () => void, editor: Qualquer): void {
   const salvar = plugin(editor, "Salvar");
   const sujoAntes = salvar ? !!salvar.isDirty : false;
