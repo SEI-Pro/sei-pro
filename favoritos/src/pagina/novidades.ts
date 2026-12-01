@@ -17,6 +17,7 @@
 import { normalizarTexto } from "@comum/texto";
 import { lerArvore } from "@nucleo/dominio/arvore";
 import { lerCaixaDaPagina } from "@nucleo/dominio/caixa";
+import { caixaInteira } from "@nucleo/dominio/caixaTela";
 import { lerHistorico } from "@nucleo/dominio/historico";
 import { linkDaAcao } from "@nucleo/links/links";
 import type { Pagina } from "@nucleo/sessao/http";
@@ -25,19 +26,6 @@ import type { RepositorioFavoritos } from "../repositorio";
 import { paginaDe } from "./contexto";
 import { type DocumentoAssinado, lerDocumentosGerarPdf } from "./documentos";
 import { filtroAtivoNaCaixa } from "./filtroCaixa";
-
-/** A caixa está inteira na tela? (O caption diz "N registros"; a página mostra as linhas.) */
-function caixaInteira(doc: Document): boolean {
-  // Sem as duas áreas da visualização resumida não há como saber (detalhada, lista por marcador, tela vazia).
-  if (!doc.querySelector("#divRecebidos") || !doc.querySelector("#divGerados")) return false;
-  for (const id of ["#tblProcessosRecebidos", "#tblProcessosGerados"]) {
-    const t = doc.querySelector(id);
-    if (!t) continue;
-    const total = Number(/\((\d+)\s+registro/.exec(t.querySelector("caption")?.textContent ?? "")?.[1] ?? Number.NaN);
-    if (!Number.isFinite(total) || total > t.querySelectorAll("tr[id^='P']").length) return false;
-  }
-  return true;
-}
 
 const igual = (a: Instantaneo | undefined, b: Instantaneo) =>
   !!a &&
