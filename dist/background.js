@@ -3,6 +3,8 @@
  Autor: Pedro Henrique Soares (pedrohsoares.adv@gmail.com)
 *******************************************************************************/
 
+try { importScripts("js/aviso-atribuicao-bg.js"); } catch (e) { console.log(e); }
+
 function handleInstalled(details) {
   console.log(details.reason);
 

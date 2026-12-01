@@ -1460,6 +1460,7 @@
   ],
   "optional_permissions": [
     "notifications",
-    "downloads"
+    "downloads",
+    "idle"
   ]
 }
