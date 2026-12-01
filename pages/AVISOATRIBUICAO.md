@@ -23,6 +23,10 @@ O aviso vem **desligado por padrão**.
 * Com o computador **ocioso ou bloqueado**, a página **não é recarregada**, e a verificação retoma quando você voltar a usá-lo.
 * Fora da faixa de horário e nos fins de semana, nada é recarregado.
 * Em processo **sigiloso**, a notificação mostra **apenas o número** do processo.
+* Com a caixa **maior que uma página**, um processo que já estava atribuído a você, mas ficava além da primeira página, pode gerar um aviso na primeira vez em que aparecer na tela.
+* **Dica:** deixe a aba do Controle de Processos no filtro **"Ver atribuídos a mim"**. Assim o SEI Pro enxerga todos os seus processos de uma vez e os avisos ficam mais precisos.
+* Ao **desligar** o aviso e salvar, o SEI Pro apaga a leitura que guardava para comparar.
+* Enquanto houver algo em andamento na tela do Controle (uma janela do SEI Pro aberta ou minimizada, como Processos em Lote, um diálogo aberto ou processos marcados), a página **não é recarregada**.
 
 ## Próximo item
 
