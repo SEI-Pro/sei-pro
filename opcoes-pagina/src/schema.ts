@@ -36,7 +36,8 @@ export interface Opcao {
   dependencias?: Dependencia[];
   /** Escondida sempre, mas ainda coletada e gravada. */
   oculta?: boolean;
-  visivelEm?: "lab" | "fora-antaq";
+  /** "com-idle": so com "idle" nas optional_permissions do manifesto (os whitelabel nao tem). */
+  visivelEm?: "lab" | "fora-antaq" | "com-idle";
   min?: number;
   max?: number;
   maxLength?: number;

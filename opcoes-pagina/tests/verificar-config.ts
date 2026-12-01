@@ -40,7 +40,7 @@ function esperadoDoLegado(): ItemConfig[] {
 
 function montarMinimo(c: { lab: boolean; foraAntaq: boolean }): HTMLElement {
   const raiz = document.createElement("div");
-  const ctx = { ...c, homepage: "https://seipro.app" };
+  const ctx = { ...c, idle: true, homepage: "https://seipro.app" };
   raiz.append(montarGeral(ctx), montarComplementos(ctx));
   document.body.append(raiz);
   return raiz;
@@ -76,8 +76,8 @@ export function verificarConfig(): void {
   checar("66 itens legados na pagina intocada (69 menos as 3 removidas)", atualSemNovas.length === 66, atualSemNovas.length);
   const iProj = nomes(atual).indexOf("gerenciarprojetos");
   checar(
-    "gerenciardemandas gravada LIGADA (padrao novo), logo depois de gerenciarprojetos (72 itens)",
-    atual.length === 72 && atual[iProj + 1]?.name === "gerenciardemandas" && atual[iProj + 1]?.value === true,
+    "gerenciardemandas gravada LIGADA (padrao novo), logo depois de gerenciarprojetos (76 itens)",
+    atual.length === 76 && atual[iProj + 1]?.name === "gerenciardemandas" && atual[iProj + 1]?.value === true,
   );
 
   secao("config: dependencias");
