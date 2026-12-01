@@ -328,7 +328,7 @@ function htmlButton(status) {
         htmlButtonPro(
             'getMinutaWatermarkButton',
             'watermark',
-            'Adicionar Marca D\'\u00E1gua de MINUTA/MODELO',
+            'Minuta de Documento (Marca D\'\u00E1gua MINUTA)',
             isNewEditor ? 'fab fa-layer-plus verdeColor' : icon16baseWatermark
         ) +
         htmlButtonPro(
@@ -2464,6 +2464,7 @@ function initFunctions() {
     tryRun(initDropImages, 'initDropImages');
     tryRun(getStylesOnEditor, 'getStylesOnEditor');
     tryRun(initStylesFrequentesPro, 'initStylesFrequentesPro');
+    tryRun(initMinutaWatermarkMonitorPro, 'initMinutaWatermarkMonitorPro');
     tryRun(repairSaveButtonBug, 'repairSaveButtonBug');
     tryRun(clickScroolToRef, 'clickScroolToRef');
     tryRun(checkLoadJqueryUI, 'checkLoadJqueryUI');

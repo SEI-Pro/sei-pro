@@ -138,11 +138,11 @@ export function gerarCssIconesEditor(icones: Record<string, string> = ICONES_EDI
     const mascara = uri(nativo.svg);
     const alvos = nativo.seletor
       .split(",")
-      .map((s) => `:root[data-spro-tema-ativo] .ck.ck-toolbar ${s.trim()} > svg.ck-icon`)
+      .map((s) => `:root[data-spro-tema-ativo] .ck.ck-toolbar ${s.trim()} > svg.ck-icon:not(.ck-dropdown__arrow)`)
       .join(",\n");
     const filhos = nativo.seletor
       .split(",")
-      .map((s) => `:root[data-spro-tema-ativo] .ck.ck-toolbar ${s.trim()} > svg.ck-icon > *`)
+      .map((s) => `:root[data-spro-tema-ativo] .ck.ck-toolbar ${s.trim()} > svg.ck-icon:not(.ck-dropdown__arrow) > *`)
       .join(",\n");
     partes.push(
       `${alvos} {\n  width: 18px;\n  height: 18px;\n  background-color: currentColor;\n  -webkit-mask-repeat: no-repeat;\n  -webkit-mask-position: center;\n  -webkit-mask-size: contain;\n  mask-repeat: no-repeat;\n  mask-position: center;\n  mask-size: contain;\n  -webkit-mask-image: ${mascara};\n  mask-image: ${mascara};\n}`,

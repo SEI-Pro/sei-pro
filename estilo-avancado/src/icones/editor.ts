@@ -52,9 +52,9 @@ export const ICONES_EDITOR: Record<string, string> = {
   pageImageBackgroundButtom: svgEditor(
     `<path d="M7 9V4.5h10V9"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M7 14.5h10V20H7z"/>`,
   ),
-  // Marca d'agua: folha com faixa diagonal carimbada
+  // Marca d'agua (Minuta de Documento): gota d'agua nitida
   getMinutaWatermarkButton: svgEditor(
-    `<path d="M6 4h8l4 4v12a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 5 20V5.5A1.5 1.5 0 0 1 6 4z"/><path d="M14 4v4h4"/><path d="m7.5 16.5 9-6"/>`,
+    `<path d="M12 3.2C12 3.2 5.8 10.1 5.8 14.5a6.2 6.2 0 0 0 12.4 0C18.2 10.1 12 3.2 12 3.2z"/><path d="M9.4 14.8a2.7 2.7 0 0 0 2.6 2.6"/>`,
   ),
 
   // Conteudo, referencias, links e utilitarios
@@ -142,21 +142,28 @@ export const ICONES_EDITOR: Record<string, string> = {
 };
 
 /**
- * Icones nativos do CKEditor 5 aprimorados para maior clareza (estilo Google Docs):
- * - Cor do texto: "A" nitido com barra inferior solida
- * - Cor de fundo (destaque): caneta marca-texto com ponta chanfrada + faixa inferior
+ * Icones nativos do CKEditor 5 aprimorados (estilo Google Docs):
+ * - Cor do texto: "A" nitido com barra horizontal inferior (igual Google Docs)
+ * - Cor de fundo: caneta marca-texto chanfrada com faixa inferior (igual Google Docs)
+ * - Salvar: disquete classico
  */
 export const ICONES_NATIVOS_EDITOR: Array<{ seletor: string; svg: string }> = [
   {
-    seletor: `button[data-cke-tooltip-text*="Cor da fonte"], button[data-cke-tooltip-text*="Cor do texto"]`,
+    seletor: `button[data-cke-tooltip-text*="Cor da fonte" i], button[data-cke-tooltip-text*="Cor do texto" i], button[data-cke-tooltip-text*="Cor de fonte" i], button[aria-label*="Cor da fonte" i], button[aria-label*="Cor do texto" i], button[data-cke-tooltip-text*="Font Color" i]`,
     svg: svgEditor(
-      `<path d="M7 15 12 4.5 17 15M8.7 11.8h6.6"/><rect x="4.5" y="18" width="15" height="2.6" rx="1" fill="#000" stroke="none"/>`,
+      `<path d="M6.5 14.5 12 4 17.5 14.5M8.4 11.2h7.2" stroke-width="2"/><rect x="4" y="17.6" width="16" height="3" rx="0.8" fill="#000" stroke="none"/>`,
     ),
   },
   {
-    seletor: `button[data-cke-tooltip-text*="Cor de fundo"], button[data-cke-tooltip-text*="Cor do fundo"]`,
+    seletor: `button[data-cke-tooltip-text*="Cor de fundo" i], button[data-cke-tooltip-text*="Cor do fundo" i], button[data-cke-tooltip-text*="plano de fundo" i], button[data-cke-tooltip-text*="Realce" i], button[aria-label*="Cor de fundo" i], button[aria-label*="plano de fundo" i], button[data-cke-tooltip-text*="Font Background" i]`,
     svg: svgEditor(
-      `<path d="m14.8 4.2 5 5-8.4 8.4H6.4v-5z"/><path d="m12.3 6.7 5 5"/><rect x="4.5" y="19.5" width="15" height="2.2" rx="1" fill="#000" stroke="none"/>`,
+      `<path d="m14.2 3.8 5.2 5.2-7.6 7.6-5.2-5.2z"/><path d="m6.6 11.4-2.5 5 2.5 2.5 5-2.5"/><rect x="4" y="19" width="16" height="2.4" rx="0.7" fill="#000" stroke="none"/>`,
+    ),
+  },
+  {
+    seletor: `button[data-cke-tooltip-text*="Salvar" i], button[aria-label*="Salvar" i]`,
+    svg: svgEditor(
+      `<path d="M5 5.5A1.5 1.5 0 0 1 6.5 4h9.4a1.5 1.5 0 0 1 1.06.44l1.6 1.6A1.5 1.5 0 0 1 19 7.1V18.5A1.5 1.5 0 0 1 17.5 20h-11A1.5 1.5 0 0 1 5 18.5z"/><path d="M8 4v4.5h6.5V4"/><rect x="8" y="13.5" width="8" height="6.5" rx="0.6"/>`,
     ),
   },
 ];
