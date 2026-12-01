@@ -305,13 +305,27 @@ async function main() {
     cap.restaurar();
     assert.equal(cap.avisos.filter((a) => a.includes("abrirPainel")).length, 1);
     assert.equal(cap.avisos.length, 3);
+    const capPorta = capturarWarn();
     const porta = chrome.runtime.connect({ name: "x" });
+    chrome.runtime.connect({ name: "x" });
     porta.postMessage({ a: 1 });
+    porta.postMessage({ rpc: "pedido", id: 1, op: "listar" });
+    porta.postMessage({ rpc: "pedido", id: 2, op: "listar" });
+    porta.postMessage({ tipo: "ola" });
     porta.onMessage.addListener(() => {});
     porta.onDisconnect.addListener(() => {});
     porta.disconnect();
     assert.equal(porta.name, "x");
     assert.equal(chrome.runtime.connect().name, "");
+    capPorta.restaurar();
+    // uma linha por canal e uma por canal+op/tipo (o insumo da fase 2)
+    assert.deepEqual(capPorta.avisos, [
+      'seipro-modulo: runtime.connect("x") sem destino (sem extensao)',
+      'seipro-modulo: porta "x" postMessage("?") sem destino (sem extensao)',
+      'seipro-modulo: porta "x" postMessage("listar") sem destino (sem extensao)',
+      'seipro-modulo: porta "x" postMessage("ola") sem destino (sem extensao)',
+      'seipro-modulo: runtime.connect("") sem destino (sem extensao)',
+    ]);
     // stubs usados pelos content scripts
     chrome.runtime.onMessage.addListener(() => {});
     chrome.runtime.onConnect.addListener(() => {});

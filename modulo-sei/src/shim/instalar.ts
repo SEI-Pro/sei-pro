@@ -43,14 +43,33 @@ export function instalarShim(alvo: Qualquer, opcoes: OpcoesShim): void {
     return typeof u === "function" ? u : undefined;
   };
 
-  const criarPorta = (nome?: string) => ({
-    name: nome ?? "",
-    sender: undefined,
-    postMessage: () => {},
-    disconnect: () => {},
-    onMessage: criarEvento<[unknown]>(),
-    onDisconnect: criarEvento<[unknown]>(),
-  });
+  // Uma linha por mensagem sem destino (chave unica): e o insumo da fase 2 (o que precisa de background).
+  const avisarUmaVez = (chave: string, texto: string) => {
+    if (avisados.has(chave)) return;
+    avisados.add(chave);
+    console.warn(`seipro-modulo: ${texto} sem destino (sem extensao)`);
+  };
+  // Pedido RPC ({rpc, op}) ou mensagem com tipo; o resto vira "?".
+  const rotulo = (m: unknown): string => {
+    const o = m && typeof m === "object" ? (m as { op?: unknown; tipo?: unknown }) : {};
+    return String(o.op ?? o.tipo ?? "?");
+  };
+
+  const criarPorta = (nome?: string) => {
+    const n = nome ?? "";
+    avisarUmaVez(`connect\u0000${n}`, `runtime.connect("${n}")`);
+    return {
+      name: n,
+      sender: undefined,
+      postMessage: (m: unknown) => {
+        const r = rotulo(m);
+        avisarUmaVez(`porta\u0000${n}\u0000${r}`, `porta "${n}" postMessage("${r}")`);
+      },
+      disconnect: () => {},
+      onMessage: criarEvento<[unknown]>(),
+      onDisconnect: criarEvento<[unknown]>(),
+    };
+  };
 
   const runtime: Qualquer = {
     id: ID,
