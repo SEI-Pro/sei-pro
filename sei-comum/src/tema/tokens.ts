@@ -65,7 +65,7 @@ const TEXTOS = [
 ] as const;
 
 /**
- * SEI Pro Lab: superfícies e textos a partir de um tom de fundo. As camadas mantêm a mesma distância de
+ * Superfícies e textos a partir de um tom de fundo. As camadas mantêm a mesma distância de
  * luminosidade (OKLCH) que têm no tema original, com o matiz do tom escolhido; o texto ganha um pouco do
  * matiz e anda na luminosidade até ter contraste. O tom padrão devolve a tabela original, sem cálculo.
  */
@@ -100,13 +100,19 @@ export function superficiesDoFundo(esquema: Esquema, fundo: string | undefined):
   return saida;
 }
 
+/** Camadas de fundo de um tom escolhido, para o destaque ter contraste com todas (não só com --spro-fundo). */
+export function camadasDoTom(sup: Record<string, string>): string[] {
+  return ["--spro-fundo", "--spro-fundo-2", "--spro-fundo-3", "--spro-pagina"].map((k) => sup[k]!).filter(Boolean);
+}
+
 /** Texto de um destaque: branco, ou quase-preto no escuro (onde o destaque é claro). */
 const TEXTO_DO_DESTAQUE: Record<Esquema, string> = { claro: "#ffffff", escuro: "#0a1526" };
 
 /** Tokens do tema como pares nome/valor (sem seletor). */
 export function gerarTokens(cfg: ConfigTema, esquema: Esquema): Record<string, string> {
   const sup = superficiesDoFundo(esquema, esquema === "escuro" ? cfg.fundoEscuro : cfg.fundoClaro);
-  const b = derivarBarra(cfg.corBarra, esquema, sup["--spro-fundo"]);
+  // Tom padrão: a mesma tabela de sempre e o destaque de sempre (folha idêntica à de antes do tom de fundo).
+  const b = derivarBarra(cfg.corBarra, esquema, sup === SUPERFICIES[esquema] ? sup["--spro-fundo"] : camadasDoTom(sup));
   return {
     ...sup,
     "--spro-barra": b.barra,
@@ -142,7 +148,7 @@ export function gerarFolha(cfg: ConfigTema, esquema: Esquema, baseCss = ""): str
 }
 
 /**
- * SEI Pro Lab: componentes do SEI Pro que vivem em Shadow DOM (o Controle de Processos novo, as janelas de prazos,
+ * Componentes do SEI Pro que vivem em Shadow DOM (o Controle de Processos novo, as janelas de prazos,
  * blocos de assinatura e ordem dos painéis, o balão de projetos) definem as próprias cores no `:host` e não herdam
  * as da página. Uma regra de fora, no elemento hospedeiro, vence a do `:host`: é por ela que o tom de fundo chega
  * lá dentro. Só as superfícies, os textos e o destaque; e só com um tom escolhido (no padrão, nada muda).

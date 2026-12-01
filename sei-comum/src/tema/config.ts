@@ -6,7 +6,7 @@ export const CHAVE_TEMA_CACHE = "spro_tema_cache";
 
 export type ModoTema = "claro" | "escuro" | "auto";
 
-/** Conjunto de ícones da casca (SEI Pro Lab): o moderno do Estilo Avançado, duotom (vetorial), pastilhas coloridas ou os originais do SEI. */
+/** Conjunto de ícones da casca: o moderno do Estilo Avançado, duotom (vetorial), pastilhas coloridas ou os originais do SEI. */
 export type ConjuntoIcones = "moderno" | "duotom" | "pastilhas" | "originais";
 const CONJUNTOS: readonly ConjuntoIcones[] = ["moderno", "duotom", "pastilhas", "originais"];
 
@@ -20,13 +20,13 @@ export interface ConfigTema {
   /** #rrggbb, sempre válida. */
   corBarra: string;
   escurecerDocumentos: boolean;
-  /** SEI Pro Lab: tom do fundo no modo claro (id de FUNDOS.claro ou "livre") e a cor correspondente. */
+  /** Tom do fundo no modo claro (id de FUNDOS.claro ou "livre") e a cor correspondente. */
   tomClaro: string;
   fundoClaro: string;
-  /** SEI Pro Lab: tom do fundo no modo escuro (id de FUNDOS.escuro ou "livre") e a cor correspondente. */
+  /** Tom do fundo no modo escuro (id de FUNDOS.escuro ou "livre") e a cor correspondente. */
   tomEscuro: string;
   fundoEscuro: string;
-  /** SEI Pro Lab: quais ícones a casca usa. */
+  /** Quais ícones a casca usa. */
   icones: ConjuntoIcones;
 }
 

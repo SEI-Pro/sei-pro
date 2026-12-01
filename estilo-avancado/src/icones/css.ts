@@ -71,7 +71,7 @@ const seletor = (e: EntradaIcone) =>
     : `:root[data-spro-tema-ativo] ${ESCOPO[e.contexto]} img${e.daExtensao ? '[src^="chrome-extension"]' : ""}[src*="${e.src}"]`;
 
 /** CSS gerado: uma regra base por contexto (mesma mecânica para todos) e uma regra por ícone (só a máscara). */
-/** SEI Pro Lab: variação de desenho do conjunto (o "Duotom" usa traço mais fino e um preenchimento suave em tudo). */
+/** Variação de desenho do conjunto (o "Duotom" usa traço mais fino e um preenchimento suave em tudo). */
 export interface EstiloIcones {
   preenchido?: number;
   traco?: number;
@@ -79,7 +79,7 @@ export interface EstiloIcones {
   trocar?: Record<string, string>;
 }
 
-/** SEI Pro Lab: desenhos que só o conjunto Duotom usa (mais próximos do que o item faz). */
+/** Desenhos que só o conjunto Duotom usa (mais próximos do que o item faz). */
 const DESENHOS_DUOTOM: Record<string, Forma[]> = {
   megafoneDuo: [
     ["path", { d: "M3.5 10.5v3a1 1 0 0 0 1 1H7l7.5 4.5V5L7 9.5H4.5a1 1 0 0 0-1 1z" }],
@@ -142,7 +142,7 @@ export function gerarCssMenuPro(mapa = MAPA_MENU_PRO, estilo: EstiloIcones = {})
 }
 
 /**
- * SEI Pro Lab: conjunto "Duotom". Os mesmos desenhos vetoriais, em traço mais fino (1,5) e com um preenchimento
+ * Conjunto "Duotom". Os mesmos desenhos vetoriais, em traço mais fino (1,5) e com um preenchimento
  * suave (30%) da própria cor em cada forma fechada: o contorno continua nítido e o ícone ganha corpo, no estilo
  * da lupa da barra. Segue a cor do tema, como o moderno.
  */
@@ -152,7 +152,7 @@ export const DUOTOM: EstiloIcones = {
   trocar: { megafone: "megafoneDuo", painel: "painelDuo", planilha: "graficoDuo", retorno: "calendario" },
 };
 
-/** SEI Pro Lab: o CSS de ícones conforme o conjunto escolhido ("originais" não troca nada). */
+/** O CSS de ícones conforme o conjunto escolhido ("originais" não troca nada). */
 export function cssDosIcones(conjunto: "moderno" | "duotom" | "pastilhas" | "originais"): string {
   if (conjunto === "originais") return "";
   if (conjunto === "pastilhas") return gerarCssPastilhas();

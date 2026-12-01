@@ -1,5 +1,5 @@
 /**
- * SEI Pro Lab: conjunto de ícones "Pastilhas". Cada ícone é um quadrado de cantos arredondados, colorido
+ * Conjunto de ícones "Pastilhas". Cada ícone é um quadrado de cantos arredondados, colorido
  * pela função, com o desenho em branco por cima: a mesma linguagem dos botões nativos das barras de ações
  * do SEI. Reaproveita os desenhos de traço do conjunto moderno (mesma grade de 24 px).
  *

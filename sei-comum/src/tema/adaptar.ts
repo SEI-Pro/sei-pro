@@ -10,7 +10,7 @@ let FUNDO_ESCURO = "#1a1d21";
 let TEXTO_CLARO = "#e7e9ec";
 let PAGINA_L = paraOklch(FUNDO_ESCURO).l;
 
-/** SEI Pro Lab: o tom de fundo escuro escolhido (e o texto dele) passa a ser a referência do remapeamento. */
+/** O tom de fundo escuro escolhido (e o texto dele) passa a ser a referência do remapeamento. */
 export function definirFundoEscuro(fundo: string, texto: string): void {
   if (!lerHex(fundo) || !lerHex(texto)) return;
   FUNDO_ESCURO = fundo;

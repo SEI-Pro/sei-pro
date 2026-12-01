@@ -1,5 +1,5 @@
 import { CONFIG_PADRAO, type ConfigTema } from "@comum/tema/config";
-import { montarSecaoAparencia } from "../src/opcoes/secao";
+import { montarCorpoAparencia, montarSecaoAparencia } from "../src/opcoes/secao";
 import { checar, disparar, instalarDom, secao, tique } from "./util";
 
 export async function verificarSecao(): Promise<void> {
@@ -37,7 +37,7 @@ export async function verificarSecao(): Promise<void> {
   );
 
   const livre = el.querySelector('input[type="color"]') as HTMLInputElement;
-  // SEI Pro Lab: arrastar o seletor (varios "input") nao grava a cada movimento; grava uma vez ao soltar ("change").
+  // Arrastar o seletor (varios "input") nao grava a cada movimento; grava uma vez ao soltar ("change").
   const antes = g.vezes ?? 0;
   for (const c of ["#aa0000", "#aa1111", "#aa2222", "#aa3366"]) {
     livre.value = c;
@@ -83,4 +83,30 @@ export async function verificarSecao(): Promise<void> {
     "cor de tom medio (sem contraste nem com branco nem com preto) mostra aviso",
     (el.querySelector(".spro-ap-aviso")?.textContent ?? "").includes("Ajustamos"),
   );
+
+  // Escolher o tom de um esquema nao troca o modo do usuario (o modo esta em escuro aqui).
+  (el.querySelector('[data-modo="escuro"]') as HTMLElement).click();
+  await tique();
+  (el.querySelector('[data-fundo="sepia"]') as HTMLElement).click();
+  await tique();
+  checar("escolher tom do claro nao muda o modo", g.salvo?.modo === "escuro" && g.salvo?.tomClaro === "sepia");
+
+  // Aviso do storage chegando com uma cor ainda pendente nao desfaz a escolha local, e ela e gravada no fim.
+  {
+    const h: { salvo: ConfigTema | null } = { salvo: null };
+    const velho = { ...CONFIG_PADRAO, ativo: true, paleta: "livre", corBarra: "#111111" };
+    const corpo = await montarCorpoAparencia({
+      ler: async () => velho,
+      gravar: async (c: ConfigTema) => {
+        h.salvo = c;
+      },
+      sistemaEscuro: () => false,
+    });
+    const seletor = corpo.conteudo.querySelector('input[type="color"]') as HTMLInputElement;
+    seletor.value = "#222222";
+    disparar(seletor, "input");
+    corpo.atualizar(velho); // eco de uma gravacao anterior
+    await new Promise((r) => setTimeout(r, 800));
+    checar("cor pendente sobrevive ao aviso do storage e e gravada", h.salvo?.corBarra === "#222222");
+  }
 }

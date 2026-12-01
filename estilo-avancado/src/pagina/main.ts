@@ -61,7 +61,7 @@ if (!global.__seiProEstilo2) {
     sincronizarEditorComEstilo(localStorage, cfg.ativo);
     sincronizarInterruptor();
     const sistemaEscuro = consulta?.matches ?? false;
-    // SEI Pro Lab: o remapeamento dos documentos no escuro usa o tom de fundo escolhido; os ícones seguem o conjunto escolhido.
+    // O remapeamento dos documentos no escuro usa o tom de fundo escolhido; os ícones seguem o conjunto escolhido.
     const supEscuro = superficiesDoFundo("escuro", cfg.fundoEscuro);
     definirFundoEscuro(supEscuro["--spro-fundo"]!, supEscuro["--spro-texto"]!);
     aplicarTema(document, cfg, sistemaEscuro, `${baseCss}\n${cascaCss}\n${controlesCss}\n${cssDosIcones(cfg.icones)}`);
@@ -129,9 +129,11 @@ if (!global.__seiProEstilo2) {
   cfg = lerCache(localStorage);
   reaplicar();
 
-  // SEI Pro Lab 19/11/2026: em alguns carregamentos de quadro (ex.: Enviar Processo dentro da tela do processo), a
+  // Em alguns carregamentos de quadro (ex.: Enviar Processo dentro da tela do processo), a
   // marca do tema (data-spro-tema-ativo / data-spro-tema) sumia do <html> e o quadro ficava sem o Estilo Avançado,
-  // com a folha ainda na página. Se a marca sumir com o tema ligado, ela volta na hora.
+  // com a folha ainda na página. Se a marca sumir com o tema ligado, ela volta na hora. Observa só esses dois atributos
+  // do <html> (barato, sem laço: reaplicar devolve a marca e o disparo seguinte já a encontra); um <html> recriado por
+  // document.open/write não é coberto.
   if (typeof MutationObserver === "function" && document.documentElement) {
     new MutationObserver(() => {
       const raiz = document.documentElement;

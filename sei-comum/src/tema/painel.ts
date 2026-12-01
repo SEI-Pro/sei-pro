@@ -1,6 +1,6 @@
 import { CHAVE_TEMA, type ConfigTema, esquemaResolvido, normalizarConfig } from "./config";
 import { derivarBarra, FUNDOS } from "./paleta";
-import { superficiesDoFundo } from "./tokens";
+import { camadasDoTom, superficiesDoFundo } from "./tokens";
 
 /**
  * Tema nos painéis que são páginas da extensão (iframe embutido no Controle, painel lateral,
@@ -18,7 +18,7 @@ export interface DepsTemaPainel {
 }
 
 /**
- * SEI Pro Lab: além do destaque, as superfícies e os textos acompanham o tom de fundo escolhido no Estilo
+ * Além do destaque, as superfícies e os textos acompanham o tom de fundo escolhido no Estilo
  * Avançado. Com o tom padrão nada disso é posto (o painel fica exatamente como antes).
  */
 const SUPERFICIES_DO_TOM = [
@@ -99,7 +99,7 @@ export function acompanharTemaEstilo2(doc: Document, deps: DepsTemaPainel, opcoe
       if (comTom && sup[p]) raiz.style.setProperty(p, sup[p]);
       else raiz.style.removeProperty(p);
     }
-    raiz.style.setProperty("--spro-destaque", derivarBarra(cfg.corBarra, esquema, comTom ? sup["--spro-fundo"] : undefined).destaque);
+    raiz.style.setProperty("--spro-destaque", derivarBarra(cfg.corBarra, esquema, comTom ? camadasDoTom(sup) : undefined).destaque);
     raiz.style.setProperty("--spro-destaque-texto", TEXTO_DO_DESTAQUE[esquema]);
   };
 

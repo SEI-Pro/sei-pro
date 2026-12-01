@@ -27,7 +27,7 @@ const MODOS: { id: ModoTema; rotulo: string }[] = [
   { id: "auto", rotulo: "Automático" },
 ];
 
-/** SEI Pro Lab: conjuntos de ícones da casca. */
+/** Conjuntos de ícones da casca. */
 const CONJUNTOS: { id: ConjuntoIcones; rotulo: string }[] = [
   { id: "moderno", rotulo: "Moderno" },
   { id: "duotom", rotulo: "Duotom" },
@@ -125,7 +125,7 @@ export async function montarCorpoAparencia(deps: DepsAparencia): Promise<{ conte
   const linhaIcones = h("div", { class: "spro-ap-seg", role: "radiogroup", "aria-label": "Ícones" });
   const dicaIcones = h("span", { class: "spro-ap-dica" }, "");
 
-  /** SEI Pro Lab: grade de tons de fundo de um esquema, com a cor livre. */
+  /** Grade de tons de fundo de um esquema, com a cor livre. */
   const montarFundos = (esquema: Esquema) => {
     const gradeF = h("div", { class: "spro-ap-grade" });
     const livreF = h("input", { type: "color", "aria-label": `Outra cor de fundo do modo ${esquema}` }) as HTMLInputElement;
@@ -140,17 +140,14 @@ export async function montarCorpoAparencia(deps: DepsAparencia): Promise<{ conte
             class: "spro-ap-cor",
             "data-fundo": f.id,
             "aria-pressed": "false",
-            onclick: () => void salvar({ [campos[0]]: f.id, [campos[1]]: f.cor, ...(cfg.modo === "auto" ? {} : { modo: esquema }) }),
+            onclick: () => void salvar({ [campos[0]]: f.id, [campos[1]]: f.cor }),
           },
           h("i", { style: `background:${f.cor}` }),
           f.nome,
         ),
       );
     }
-    livreF.addEventListener(
-      "input",
-      () => void salvar({ [campos[0]]: "livre", [campos[1]]: livreF.value, ...(cfg.modo === "auto" ? {} : { modo: esquema }) }, false),
-    );
+    livreF.addEventListener("input", () => void salvar({ [campos[0]]: "livre", [campos[1]]: livreF.value }, false));
     livreF.addEventListener("change", () => void gravarJa());
     const bloco = h(
       "div",
@@ -204,7 +201,7 @@ export async function montarCorpoAparencia(deps: DepsAparencia): Promise<{ conte
     sub.toggleAttribute("data-inativo", !cfg.ativo);
   };
 
-  // SEI Pro Lab: o chrome.storage.sync aceita poucas gravações por minuto. Os seletores de cor disparam "input" a cada
+  // O chrome.storage.sync aceita poucas gravações por minuto. Os seletores de cor disparam "input" a cada
   // movimento do mouse; gravando a cada um, a cota estourava em segundos (MAX_WRITE_OPERATIONS_PER_MINUTE) e nada mais
   // gravava, nem as outras configurações. Agora a prévia muda na hora e a gravação espera o seletor parar (ou fechar),
   // e nunca regrava o que já está salvo.
@@ -235,6 +232,10 @@ export async function montarCorpoAparencia(deps: DepsAparencia): Promise<{ conte
     if (pendente) clearTimeout(pendente);
     pendente = setTimeout(() => void gravarJa(), 700);
   };
+  // Fechar a página com o seletor de cor ainda aberto não pode perder a última cor.
+  globalThis.addEventListener?.("pagehide", () => {
+    if (pendente) void gravarJa();
+  });
 
   for (const m of MODOS) {
     const b = h("button", { type: "button", role: "radio", "data-modo": m.id, onclick: () => void salvar({ modo: m.id }) }, m.rotulo);
@@ -318,7 +319,13 @@ export async function montarCorpoAparencia(deps: DepsAparencia): Promise<{ conte
   return {
     conteudo,
     atualizar: (novo: unknown) => {
-      cfg = normalizarConfig(novo);
+      const recebido = normalizarConfig(novo);
+      // O que está no storage agora: a gravação pendente compara com ele (e não com uma cópia velha).
+      gravado = JSON.stringify(recebido);
+      // Com uma cor ainda esperando para gravar, a escolha local é a mais nova: o aviso do storage (que pode ser o
+      // eco de uma gravação anterior) não a desfaz; ela segue para o storage quando o temporizador vencer.
+      if (pendente) return;
+      cfg = recebido;
       desenhar();
       const sw = conteudo.querySelectorAll<HTMLInputElement>('input[role="switch"]');
       if (sw[0]) sw[0].checked = cfg.ativo;
