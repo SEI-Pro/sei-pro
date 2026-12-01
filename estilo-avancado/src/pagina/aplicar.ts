@@ -1,3 +1,4 @@
+import { inserirAntesDoHead } from "@comum/pagina/moduloSei";
 import { type ConfigTema, esquemaResolvido } from "@comum/tema/config";
 import { gerarFolha } from "@comum/tema/tokens";
 
@@ -23,7 +24,7 @@ export function aplicarTema(doc: Document, cfg: ConfigTema, sistemaEscuro: boole
   if (!estilo) {
     estilo = doc.createElement("style");
     estilo.setAttribute(MARCA_ESTILO, "");
-    (doc.head ?? raiz).appendChild(estilo);
+    inserirAntesDoHead(doc, estilo);
   }
   const texto = gerarFolha(cfg, esquema, baseCss);
   if (estilo.textContent !== texto) estilo.textContent = texto;

@@ -1,3 +1,5 @@
+import { inserirAntesDoHead } from '../../../sei-comum/src/pagina/moduloSei';
+
 /**
  * A primeira pintura. O SEI entrega a tabela pronta no HTML, então o jeito de NÃO piscar é nunca pintar a nativa:
  * no `document_start` (antes do corpo existir) marcamos o `<html>` e injetamos um CSS que esconde as tabelas
@@ -85,7 +87,7 @@ export function ativarCedo(doc: Document, escuro: boolean): void {
     const estilo = doc.createElement('style');
     estilo.id = ID_ESTILO;
     estilo.textContent = cssPrimeiraPintura();
-    (doc.head ?? raiz).append(estilo);
+    inserirAntesDoHead(doc, estilo);
   }
 }
 

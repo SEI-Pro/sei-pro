@@ -13,11 +13,18 @@
  * e devo ceder".
  */
 
-const SELETOR_META = 'meta[name="seipro-modulo"]';
+/**
+ * A marca so vale como PRIMEIRO elemento filho de `<head>` (onde o modulo a insere): um documento de
+ * usuario exibido num quadro, com uma meta igual em outro ponto, nao desliga a extensao.
+ */
+function marcaNoInicioDoHead(doc: Document): boolean {
+  const primeiro = doc.head?.firstElementChild;
+  return !!primeiro && primeiro.localName === "meta" && primeiro.getAttribute("name") === "seipro-modulo";
+}
 
 /** true se a pagina traz a marca do modulo e esta copia e a da extensao (mundo isolado). */
 export function extensaoDeveCeder(doc: Document, win: Window): boolean {
-  if (!doc.querySelector(SELETOR_META)) return false;
+  if (!marcaNoInicioDoHead(doc)) return false;
   return (win as Window & { SEIPRO_MODULO?: unknown }).SEIPRO_MODULO === undefined;
 }
 
@@ -25,7 +32,8 @@ export function extensaoDeveCeder(doc: Document, win: Window): boolean {
  * Para pontos de entrada em `run_at: document_start`, quando o `<head>` ainda
  * pode estar vazio. Resolve assim que o 1o elemento de `<head>` existir (a meta
  * do modulo, quando houver, e sempre o primeiro) ou, no limite, no
- * `DOMContentLoaded`. `true` = ceder.
+ * `DOMContentLoaded`. Se o documento ja nao esta em `loading`, resolve na hora.
+ * `true` = ceder.
  *
  * Custo sem o modulo (uso normal da extensao): a decisao sai assim que o
  * primeiro filho de `<head>` for analisado pelo navegador, ou na hora se ele ja
@@ -35,7 +43,8 @@ export function extensaoDeveCeder(doc: Document, win: Window): boolean {
 export function aguardarDecisaoModulo(doc: Document, win: Window): Promise<boolean> {
   return new Promise<boolean>((resolve) => {
     const pronto = (): boolean => !!doc.head?.firstElementChild;
-    if (pronto()) {
+    // Documento ja analisado (ou injecao tardia): nada a esperar, e nunca fica observador pendurado.
+    if (doc.readyState !== "loading" || pronto()) {
       resolve(extensaoDeveCeder(doc, win));
       return;
     }
@@ -55,4 +64,16 @@ export function aguardarDecisaoModulo(doc: Document, win: Window): Promise<boole
     }
     doc.addEventListener("DOMContentLoaded", concluir);
   });
+}
+
+/**
+ * Insere um `<style>`/`<link>` na MESMA posicao em que, em `document_start`, ele ficava antes de a decisao do
+ * modulo adiar a partida: como filho de `<html>` logo ANTES de `<head>` (portanto antes de todas as folhas do SEI,
+ * que ganham os empates da cascata). Sem `<head>` ainda, vai para o fim de `<html>` (o parser depois cria o `<head>` apos ele).
+ */
+export function inserirAntesDoHead(doc: Document, el: Element): void {
+  const raiz = doc.documentElement;
+  const head = doc.head;
+  if (head && head.parentNode === raiz) raiz.insertBefore(el, head);
+  else (head ?? raiz).appendChild(el);
 }

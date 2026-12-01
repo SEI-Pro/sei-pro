@@ -1,14 +1,16 @@
 import { parseHTML } from "linkedom";
-import { aguardarDecisaoModulo, extensaoDeveCeder } from "../src/pagina/moduloSei";
+import { aguardarDecisaoModulo, extensaoDeveCeder, inserirAntesDoHead } from "../src/pagina/moduloSei";
 import { checar, secao, tique } from "./util";
 
 const META = '<meta name="seipro-modulo" content="3.0.0">';
 
 type Janela = Window & { SEIPRO_MODULO?: unknown };
 
-function pagina(head: string): { doc: Document; win: Janela } {
-  const { document, window } = parseHTML(`<!doctype html><html><head>${head}</head><body></body></html>`);
-  // O window do linkedom e compartilhado entre chamadas: um derivado isola o SEIPRO_MODULO de cada caso.
+/** `carregando` imita o document_start (readyState "loading"); o linkedom nao o controla sozinho. */
+function pagina(head: string, corpo = "", carregando = true): { doc: Document; win: Janela } {
+  const { document, window } = parseHTML(`<!doctype html><html><head>${head}</head><body>${corpo}</body></html>`);
+  Object.defineProperty(document, "readyState", { value: carregando ? "loading" : "complete", configurable: true });
+  // O window do linkedom e compartilhado entre chamadas: um objeto proprio isola o SEIPRO_MODULO de cada caso.
   return { doc: document as unknown as Document, win: { MutationObserver: window.MutationObserver, Event: window.Event } as unknown as Janela };
 }
 
@@ -24,6 +26,14 @@ export async function verificarModuloSei(): Promise<void> {
     win.SEIPRO_MODULO = { versao: "3.0.0" };
     checar("meta e com SEIPRO_MODULO (copia do modulo): nao cede", extensaoDeveCeder(doc, win) === false);
   }
+  {
+    const { doc, win } = pagina("<title>x</title>", META);
+    checar("meta no corpo (documento de usuario): nao cede", extensaoDeveCeder(doc, win) === false);
+  }
+  {
+    const { doc, win } = pagina(`<title>x</title>${META}`);
+    checar("meta no head mas nao como primeiro filho: nao cede", extensaoDeveCeder(doc, win) === false);
+  }
 
   secao("moduloSei: aguardarDecisaoModulo");
   {
@@ -31,8 +41,17 @@ export async function verificarModuloSei(): Promise<void> {
     checar("head ja com meta: resolve true", (await aguardarDecisaoModulo(doc, win)) === true);
   }
   {
+    const { doc, win } = pagina(META);
+    win.SEIPRO_MODULO = { versao: "3.0.0" };
+    checar("meta como 1o filho e SEIPRO_MODULO definido (copia do modulo): resolve false", (await aguardarDecisaoModulo(doc, win)) === false);
+  }
+  {
     const { doc, win } = pagina("<title>x</title>");
     checar("head ja com outro elemento: resolve false", (await aguardarDecisaoModulo(doc, win)) === false);
+  }
+  {
+    const { doc, win } = pagina("", "", false);
+    checar("documento fora de loading e head vazio: resolve na hora (false)", (await aguardarDecisaoModulo(doc, win)) === false);
   }
   {
     const { doc, win } = pagina("");
@@ -62,6 +81,23 @@ export async function verificarModuloSei(): Promise<void> {
     const Ev = (win as unknown as { Event: typeof Event }).Event;
     doc.dispatchEvent(new Ev("DOMContentLoaded"));
     checar("head nunca ganha filho: resolve false no DOMContentLoaded", (await p) === false);
+  }
+
+  secao("moduloSei: inserirAntesDoHead");
+  {
+    const { document } = parseHTML('<html><head><link rel="stylesheet" href="sei.css"><title>x</title></head><body></body></html>');
+    const doc = document as unknown as Document;
+    const estilo = doc.createElement("style");
+    inserirAntesDoHead(doc, estilo);
+    checar("com head: o style fica em <html>, antes de <head> (antes das folhas do SEI)", estilo.parentNode === doc.documentElement && estilo.nextElementSibling?.localName === "head");
+    checar("e antes de um <link> ja presente no head", !!(estilo.compareDocumentPosition(doc.querySelector("link") as Node) & 4));
+  }
+  {
+    const { document } = parseHTML("<html></html>");
+    const doc = document as unknown as Document;
+    const estilo = doc.createElement("style");
+    inserirAntesDoHead(doc, estilo);
+    checar("sem head: o style vai para o fim de <html>", estilo.parentNode === doc.documentElement);
   }
 }
 

@@ -33,7 +33,7 @@ import { criarApp, type App } from './ui/app';
 import cssGrade from './style.css';
 import cssAcoesNumero from '../../sei-comum/src/ui/acoesNumeroProcesso.css';
 import cssAltura from '../../sei-comum/src/ui/alturaRedimensionavel.css';
-import { aguardarDecisaoModulo } from '../../sei-comum/src/pagina/moduloSei';
+import { aguardarDecisaoModulo, inserirAntesDoHead } from '../../sei-comum/src/pagina/moduloSei';
 import cssPagina from './pagina.css';
 
 const OPCAO = 'gradecontrole';
@@ -256,7 +256,7 @@ function partir() {
   if (!noControle()) return;
   const estilo = document.createElement('style');
   estilo.textContent = cssPagina;
-  (document.head ?? document.documentElement).append(estilo);
+  inserirAntesDoHead(document, estilo);
   // Pré-pintura síncrona: a escolha do usuário (botão) no localStorage decide antes do storage responder.
   if (lerDica(localStorage)) {
     ligada = true;
