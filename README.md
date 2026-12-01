@@ -32,6 +32,7 @@ Loja de extensões bloqueada no computador de trabalho? Veja [como instalar pelo
 - ![Anotações no Controle de Processos](/img/icon-notaarvore.png) [Anotações no Controle de Processos](./pages/ANOTACAOCONTROLE.md)
 - ![Controle de Prazos](/img/icon-controleprazo.png) [Controle de Prazos](./pages/PRAZOS.md)
 - ![Demandas](/img/icon-projetos.png) [Demandas](./pages/DEMANDAS.md)
+- ![Base de Conhecimento em pastas](/img/icon-projetos.png) [Base de Conhecimento em pastas](./pages/BASECONHECIMENTO.md)
 - ![Ordem e visibilidade dos painéis](/img/icon-notaarvore.png) [Ordem e visibilidade dos painéis](./pages/ORDEMPAINEIS.md)
 - ![Reabertura programada de processos](/img/icon-reabrirprocessos.png) [Reabertura programada de processos](./pages/REABRIRPROCESSOS.md)
 - ![Agrupar, filtrar e ver os processos em quadro (Kanban)](/img/icon-agruparlista.png) [Agrupar, filtrar e ver os processos em quadro (Kanban)](./pages/AGRUPAR.md)
@@ -63,7 +64,7 @@ Loja de extensões bloqueada no computador de trabalho? Veja [como instalar pelo
 - ![Título da aba com o número do processo](/img/icon-titulopagina.png) [Título da aba com o número do processo](./pages/TITULOPAGINA.md)
 - ![Endereços amigáveis em processos e documentos](/img/icon-urlamigavel.png) [Endereços amigáveis em processos e documentos](./pages/URLAMIGAVEL.md)
 - ![Autopreencher senha no login e na assinatura (SEI 4 e 5)](/img/icon-autopreenchersenha.png) [Autopreencher senha no login e na assinatura (SEI 4 e 5)](./pages/AUTOPREENCHERSENHA.md)
-- [Proteger a sessão contra abas antigas do SEI ("Hash inválido")](./pages/PROTECAOSESSAO.md)
+- ![Proteger a sessão contra abas antigas do SEI ("Hash inválido")](/img/icon-autopreenchersenha.png) [Proteger a sessão contra abas antigas do SEI ("Hash inválido")](./pages/PROTECAOSESSAO.md)
 
 ### Árvore do processo
 
@@ -122,8 +123,8 @@ Loja de extensões bloqueada no computador de trabalho? Veja [como instalar pelo
 - ![Enumerar Normas (Legística)](/img/icon-legistica.png) [Enumerar Normas (Legística)](./pages/LEGISTICA.md)
 - ![Adicionar estilo à tabela, duplicar e ordenar tabelas](/img/icon-estilotabela.png) [Adicionar estilo à tabela, duplicar e ordenar tabelas](./pages/ESTILOTABELA.md)
 - ![Tabela rápida](/img/icon-tabelarapida.png) [Tabela rápida](./pages/TABELARAPIDA.md)
-- [Tabela com colunas em %](./pages/TABELACOLUNAS.md)
-- [Gerar documento com modelo limpo](./pages/MODELOLIMPO.md)
+- ![Tabela com colunas em %](/img/icon-estilotabela.png) [Tabela com colunas em %](./pages/TABELACOLUNAS.md)
+- ![Gerar documento com modelo limpo](/img/icon-inserirhtml.png) [Gerar documento com modelo limpo](./pages/MODELOLIMPO.md)
 - ![Alinhar o texto à esquerda, ao centro, à direita ou justificado](/img/icon-alinhartexto.png) [Alinhar o texto à esquerda, ao centro, à direita ou justificado](./pages/ALINHARTEXTO.md)
 - ![Aumentar ou reduzir o tamanho da fonte](/img/icon-aumentarfonte.png) [Aumentar ou reduzir o tamanho da fonte](./pages/AUMENTARFONTE.md)
 - ![Primeira letra maiúscula (exceto artigos e preposições)](/img/icon-letramaiusc.png) [Primeira letra maiúscula (exceto artigos e preposições)](./pages/LETRAMAIUSC.md)

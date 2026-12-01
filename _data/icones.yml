@@ -3,13 +3,16 @@
 # Os simbolos correspondentes ficam em _includes/icones.svg.
 ABRIRLINKS: unlink
 ACOESEMLOTE: list-checks
+AGENTEIA: bot
 AGRUPAR: kanban
 ALINHARTEXTO: align-left
 ANOTACAOCONTROLE: sticky-note
 AUMENTARFONTE: a-large-small
 AUTOPREENCHERSENHA: key-round
+AVISOATRIBUICAO: inbox
 BAIXARDOCUMENTO: download
 BARRAACOES: square-mouse-pointer
+BASECONHECIMENTO: folder-tree
 CAIXASELECAO: square-check-big
 CAPAPROCESSO: file-badge
 CERTIDAOSIGILO: file-lock
@@ -37,7 +40,6 @@ ESPECIFICACAOPROCESSO: spro-coluna
 ESTILOAVANCADO: sun-moon
 ESTILOTABELA: table-properties
 FAVORITOS: spro-alvo
-AGENTEIA: bot
 FERRAMENTASPDF: file-cog
 FLUXOS: workflow
 GRADECONTROLE: table-properties
@@ -57,6 +59,7 @@ LISTAPROCESSOS: file-spreadsheet
 MARCAMINUTA: stamp
 MENURAPIDO: zap
 MENUSUSPENSO: menu
+MODELOLIMPO: sparkles
 MOVERICONE: arrow-right-to-line
 NAOLIDO: eye-off
 NOMESUSUARIOS: users
@@ -67,11 +70,13 @@ ORDENARTABELA: arrow-up-down
 ORDERNARMENU: list-ordered
 PARAGRAFOSNUMERADOS: pilcrow
 PESQUISA: search
+PESQUISARAPIDA: search
 PLAYVIDEO: circle-play
 PRAZOS: alarm-clock
 PRESCRICOES: hourglass
 PROCESSOSEMLOTE: folders
 PROJETOS: folder-kanban
+PROTECAOSESSAO: shield-check
 QRCODE: qr-code
 QUALIDADEIMAGENS: image-down
 QUEBRAPAGINA: separator-horizontal
@@ -89,6 +94,7 @@ SALVAMENTOAUTOMATICO: save
 SIGILODOC: spro-tarja
 SUBSTITUIRSELECAO: chevrons-up-down
 SUMARIO: list-tree
+TABELACOLUNAS: spro-coluna
 TABELARAPIDA: table
 TECLASATALHO: keyboard
 TITULOPAGINA: app-window
@@ -97,4 +103,3 @@ URGENTE: siren
 URLAMIGAVEL: globe
 VALDEFAULT: wand-sparkles
 VISUALIZARZIP: file-archive
-PESQUISARAPIDA: search
