@@ -10,6 +10,7 @@ import { type Area, areaChrome } from "@comum/armazenamento/area";
 import { idDispositivo } from "@comum/armazenamento/dispositivo";
 import { hojeISO } from "@comum/datas/dias";
 import { lerOpcaoLegada } from "@comum/opcoes/legadas";
+import { aguardarDecisaoModulo } from "@comum/pagina/moduloSei";
 import { corDoTemaSei, manterTemaNoContexto, seiEscuro } from "@comum/pagina/tema";
 import { ligarPortaDoPainel } from "@comum/painel/embutido";
 import { ligarLadoAba } from "@comum/ponte/lateral";
@@ -56,8 +57,11 @@ const global = window as unknown as { __seiProFavoritos?: boolean };
 if (!global.__seiProFavoritos) {
   global.__seiProFavoritos = true;
   const iniciar = () => void principal().catch((e) => console.warn("[SEI Pro] favoritos:", e));
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar, { once: true });
-  else iniciar();
+  void aguardarDecisaoModulo(document, window).then((ceder) => {
+    if (ceder) return;
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar, { once: true });
+    else iniciar();
+  });
 }
 
 type Repos = { unidade: RepositorioFavoritos | null; pessoal: RepositorioFavoritos };

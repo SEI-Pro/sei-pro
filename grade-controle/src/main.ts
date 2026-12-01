@@ -33,6 +33,7 @@ import { criarApp, type App } from './ui/app';
 import cssGrade from './style.css';
 import cssAcoesNumero from '../../sei-comum/src/ui/acoesNumeroProcesso.css';
 import cssAltura from '../../sei-comum/src/ui/alturaRedimensionavel.css';
+import { aguardarDecisaoModulo } from '../../sei-comum/src/pagina/moduloSei';
 import cssPagina from './pagina.css';
 
 const OPCAO = 'gradecontrole';
@@ -290,4 +291,6 @@ function partir() {
   chrome.storage.sync.get('dataValues').then((i) => { if (!mudou) ler(i.dataValues); }).catch(() => { if (ligada) voltarNativa('sem preferências'); });
 }
 
-partir();
+void aguardarDecisaoModulo(document, window).then((ceder) => {
+  if (!ceder) partir();
+});

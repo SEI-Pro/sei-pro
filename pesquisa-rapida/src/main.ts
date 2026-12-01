@@ -1,10 +1,12 @@
 /** Entrada isolada, como anotacoes-controle: configuração compartilhada e atualização ao vivo. */
 import { opcaoLegadaMarcada } from '../../sei-comum/src/opcoes/legadas';
+import { extensaoDeveCeder } from '../../sei-comum/src/pagina/moduloSei';
 import { contextoDaPagina } from './leitura';
 import { iniciar } from './controle';
 import css from './style.css';
 const OPCAO = 'filtrarpaginapelapesquisarapida';
 function montar() {
+  if (extensaoDeveCeder(document, window)) return;
   const contexto = contextoDaPagina(document);
   if (!contexto) return;
   const estilo = document.createElement('style');

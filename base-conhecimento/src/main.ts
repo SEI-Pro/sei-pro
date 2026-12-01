@@ -8,6 +8,7 @@
  * (`js/base-conhecimento/pagina.js`, pagina/principal.ts).
  */
 
+import { aguardarDecisaoModulo } from "@comum/pagina/moduloSei";
 import { carregarBaseConhecimento, type PacotePagina } from "./pagina/carregador";
 import { lerOpcaoBase, opcaoNaMudanca } from "./pagina/opcao";
 import { quandoDomPronto } from "./pagina/tela";
@@ -19,17 +20,20 @@ if (!global.__seiProBaseConhecimento) {
   // O mesmo arquivo injetado duas vezes (matches que se sobrepõem) não monta duas árvores.
   global.__seiProBaseConhecimento = true;
   document.documentElement.setAttribute(MARCA, "");
-  quandoDomPronto(document, () => {
-    void carregarBaseConhecimento({
-      url: location.href,
-      opcaoLigada: () => lerOpcaoBase(chrome.storage.sync),
-      aoMudarOpcao: (cb) =>
-        chrome.storage.onChanged.addListener((m, area) => {
-          const ligada = opcaoNaMudanca(m, area);
-          if (ligada !== null) cb(ligada);
-        }),
-      // O módulo importado pelo content script roda no mesmo mundo isolado (com o chrome.*); está no WAR do Lab.
-      importar: (caminho) => import(chrome.runtime.getURL(caminho)) as Promise<PacotePagina>,
-    }).catch((e) => console.warn("[SEI Pro] base-conhecimento:", e));
+  void aguardarDecisaoModulo(document, window).then((ceder) => {
+    if (ceder) return;
+    quandoDomPronto(document, () => {
+      void carregarBaseConhecimento({
+        url: location.href,
+        opcaoLigada: () => lerOpcaoBase(chrome.storage.sync),
+        aoMudarOpcao: (cb) =>
+          chrome.storage.onChanged.addListener((m, area) => {
+            const ligada = opcaoNaMudanca(m, area);
+            if (ligada !== null) cb(ligada);
+          }),
+        // O módulo importado pelo content script roda no mesmo mundo isolado (com o chrome.*); está no WAR do Lab.
+        importar: (caminho) => import(chrome.runtime.getURL(caminho)) as Promise<PacotePagina>,
+      }).catch((e) => console.warn("[SEI Pro] base-conhecimento:", e));
+    });
   });
 }

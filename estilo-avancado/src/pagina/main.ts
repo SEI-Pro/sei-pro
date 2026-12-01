@@ -4,6 +4,7 @@
  * e acompanha mudanças (opções, esquema do sistema) sem recarregar a página.
  */
 
+import { aguardarDecisaoModulo } from "@comum/pagina/moduloSei";
 import { definirFundoEscuro } from "@comum/tema/adaptar";
 import { CHAVE_TEMA, type ConfigTema, esquemaResolvido, normalizarConfig } from "@comum/tema/config";
 import { superficiesDoFundo } from "@comum/tema/tokens";
@@ -25,7 +26,8 @@ import { iniciarRespiro } from "./respiro";
 
 const global = window as unknown as { __seiProEstilo2?: boolean };
 
-if (!global.__seiProEstilo2) {
+function iniciar(): void {
+  if (global.__seiProEstilo2) return;
   global.__seiProEstilo2 = true;
 
   // Marca que o Estilo Avancado existe neste pacote: o interruptor e a paleta da barra do SEI (sei-pro-all.js)
@@ -178,3 +180,8 @@ if (!global.__seiProEstilo2) {
     if (area === "sync" && mudancas[CHAVE_TEMA]) receber(mudancas[CHAVE_TEMA].newValue);
   });
 }
+
+// Com o modulo SEI Pro na pagina, a extensao cede (a decisao sai no 1o filho do <head>, antes da primeira pintura).
+void aguardarDecisaoModulo(document, window).then((ceder) => {
+  if (!ceder) iniciar();
+});
