@@ -1,4 +1,5 @@
-import { gerarCssIcones, gerarCssMenuPro, nomesDeIcones, svgDoIcone } from "../src/icones/css";
+import { gerarCssIcones, gerarCssIconesEditor, gerarCssMenuPro, nomesDeIcones, svgDoIcone } from "../src/icones/css";
+import { ICONES_EDITOR } from "../src/icones/editor";
 import { engrenagem } from "../src/icones/extras";
 import { MAPA_ICONES, MAPA_MENU_PRO } from "../src/icones/mapa";
 import { ICONES_PROPRIOS } from "../src/icones/proprios";
@@ -83,5 +84,21 @@ export function verificarIcones(): void {
         return true;
       }
     })(),
+  );
+
+  const entradasEditor = Object.entries(ICONES_EDITOR);
+  let editorRuins = 0;
+  for (const [, svg] of entradasEditor) {
+    const abre = (svg.match(/<(path|circle|rect|line|polyline|ellipse)\b/g) ?? []).length;
+    const fecha = (svg.match(/\/>/g) ?? []).length;
+    if (!svg.startsWith("<svg ") || !svg.endsWith("</svg>") || abre === 0 || abre !== fecha || /NaN|undefined/.test(svg)) editorRuins++;
+  }
+  checar(`icones do editor: ${entradasEditor.length} SVGs bem formados, sem NaN`, entradasEditor.length >= 30 && editorRuins === 0, editorRuins);
+  const cssEditor = gerarCssIconesEditor();
+  checar("icones do editor: so ASCII e sem recurso externo", !/[^\x00-\x7f]/.test(cssEditor) && !/url\("(?!data:)/.test(cssEditor));
+  checar(
+    "icones do editor: uma mascara por botao mapeado e tudo sob tema ativo",
+    (cssEditor.match(/-webkit-mask-image:/g) ?? []).length === entradasEditor.length &&
+      (cssEditor.match(/^:root\[data-spro-tema-ativo\]/gm) ?? []).length >= entradasEditor.length,
   );
 }

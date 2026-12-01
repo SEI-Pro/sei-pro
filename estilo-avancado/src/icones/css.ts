@@ -1,4 +1,5 @@
 import { type Forma, ICONES } from "@comum/ui/dom";
+import { ICONES_EDITOR } from "./editor";
 import { ICONES_EXTRAS } from "./extras";
 import { type ContextoIcone, type EntradaIcone, MAPA_ICONES, MAPA_MENU_PRO } from "./mapa";
 import { ICONES_PROPRIOS } from "./proprios";
@@ -106,6 +107,31 @@ export function gerarCssMenuPro(mapa = MAPA_MENU_PRO): string {
   for (const e of mapa) {
     partes.push(
       `:root[data-spro-tema-ativo] #infraMenu a#${e.id} > svg.iconMenuPro {\n  -webkit-mask-image: ${uri(svgDoIcone(e.icone))};\n}`,
+    );
+  }
+  return partes.join("\n");
+}
+
+/**
+ * Icones vetoriais editoriais dos botoes do SEI Pro na barra do editor (CK5 e CK4).
+ * No CK5 esconde o glifo FontAwesome (`font-size: 0`) e pinta a mascara SVG com
+ * `background-color: var(--spro-texto)` (ou `--spro-destaque` quando ativo), sem
+ * precisar disputar `color !important` das classes de cor legadas.
+ */
+export function gerarCssIconesEditor(icones: Record<string, string> = ICONES_EDITOR): string {
+  const baseCk5 = `:root[data-spro-tema-ativo] .ck.ck-toolbar button.cke_buttonPro > i`;
+  const baseCk4 = `:root[data-spro-tema-ativo] a.cke_buttonPro > .cke_button_icon`;
+  const partes = [
+    `${baseCk5} {\n  display: inline-block;\n  width: 17px;\n  height: 17px;\n  font-size: 0 !important;\n  line-height: 0;\n  background-color: var(--spro-texto);\n  -webkit-mask-repeat: no-repeat;\n  -webkit-mask-position: center;\n  -webkit-mask-size: contain;\n  mask-repeat: no-repeat;\n  mask-position: center;\n  mask-size: contain;\n}`,
+    `${baseCk5}::before {\n  content: "" !important;\n}`,
+    `:root[data-spro-tema-ativo] .ck.ck-toolbar button.cke_buttonPro:is(.ck-on, .cke_button_on, [aria-pressed="true"]) > i {\n  background-color: var(--spro-destaque);\n}`,
+    `${baseCk4} {\n  background-image: none !important;\n  background-color: var(--spro-texto) !important;\n  -webkit-mask-repeat: no-repeat;\n  -webkit-mask-position: center;\n  -webkit-mask-size: 16px 16px;\n  mask-repeat: no-repeat;\n  mask-position: center;\n  mask-size: 16px 16px;\n}`,
+    `:root[data-spro-tema-ativo] a.cke_buttonPro.cke_button_on > .cke_button_icon {\n  background-color: var(--spro-destaque) !important;\n}`,
+  ];
+  for (const [classe, svg] of Object.entries(icones)) {
+    const mascara = uri(svg);
+    partes.push(
+      `:root[data-spro-tema-ativo] .ck.ck-toolbar button.cke_buttonPro.${classe} > i,\n:root[data-spro-tema-ativo] a.${classe}.cke_buttonPro > .cke_button_icon {\n  -webkit-mask-image: ${mascara};\n  mask-image: ${mascara};\n}`,
     );
   }
   return partes.join("\n");

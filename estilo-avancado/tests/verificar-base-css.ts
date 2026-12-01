@@ -43,7 +43,7 @@ export function verificarBaseCss(): void {
 }
 
 export function verificarCascaCss(): void {
-  for (const arquivo of ["casca", "controles"]) verificarFolhaSemExcecoes(arquivo);
+  for (const arquivo of ["casca", "controles", "editor"]) verificarFolhaSemExcecoes(arquivo);
   const casca = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "estatico", "casca.css"), "utf8");
   checar(
     "casca: menu recolhido (.infraAreaTelaEEscondeGrande) zera border-right para offsetWidth ser 0 no infraClicarMenuBootstrap",
