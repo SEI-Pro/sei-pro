@@ -5,6 +5,7 @@
  * o que volta (progresso da coleta) vai num atributo do <html> da árvore. O cache é o `chrome.storage.local`.
  */
 import type { Area } from "@comum/armazenamento/area";
+import type { CampoEditavelDaCapa } from "../modelo/constantes";
 import {
   ATRIBUTO_COLETA,
   ATRIBUTO_CONTAGEM,
@@ -14,6 +15,7 @@ import {
   EVENTO_CAPA_CALCULAR,
   EVENTO_CAPA_CANCELAR,
   EVENTO_CAPA_CONTAR,
+  EVENTO_CAPA_EDITAR_PREFIXO,
   EVENTO_CAPA_PARAR_CONTAGEM,
   EVENTO_CAPA_PEDIR,
 } from "../modelo/constantes";
@@ -91,6 +93,7 @@ export function criarPonte(topo: Document): PonteDaArvore {
     calcular: () => disparar(EVENTO_CAPA_CALCULAR),
     cancelar: () => disparar(EVENTO_CAPA_CANCELAR),
     abrirHistorico: () => disparar(EVENTO_ABRIR_GANTT),
+    editar: (campo: CampoEditavelDaCapa) => disparar(`${EVENTO_CAPA_EDITAR_PREFIXO}${campo}`),
     contar: () => disparar(EVENTO_CAPA_CONTAR),
     pararContagem: () => disparar(EVENTO_CAPA_PARAR_CONTAGEM),
     contagem: () => lerContagem(documento()?.documentElement?.getAttribute(ATRIBUTO_CONTAGEM) ?? null),

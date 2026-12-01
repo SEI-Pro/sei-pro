@@ -34,6 +34,7 @@ import { ligarMenuDaArvore } from "./menuDoc/ligar";
 import { lerSelecao, painelLigado } from "./opcoes";
 import { ligarPaineisVivos } from "./paineisVivos";
 import { criarAbertura, ligarPersonalizar } from "./personalizar/ligar";
+import { ligarEdicaoDaCapa } from "./edicaoDaCapa";
 import { ligarPonteDaCapa } from "./ponteCapa";
 import { ligarTitulo } from "./titulo";
 
@@ -68,6 +69,8 @@ if (!global.__seiProProcessoPaineis && ehQuadroDaArvore(window) && !dentroDoVeri
   ligarPersonalizar(document, abrirPersonalizarMenu);
   // A capa (quadro do visualizador) pede as fatias e a coleta do histórico por evento: o dono da escrita é este quadro.
   ligarPonteDaCapa(document, obterContexto);
+  // O lápis dos campos da capa pede o modal de edição (o mesmo dos painéis) por evento.
+  ligarEdicaoDaCapa(document, obterContexto);
   const iniciar = () => void principal().catch((e) => console.warn("[SEI Pro] painéis do processo:", e));
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar, { once: true });
   else iniciar();

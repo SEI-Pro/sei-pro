@@ -30,6 +30,13 @@ export const ATRIBUTO_COLETA = "data-spro-capa-coleta";
 export const EVENTO_CAPA_CONTAR = "spro-processo-capa-contar";
 export const EVENTO_CAPA_PARAR_CONTAGEM = "spro-processo-capa-contar-parar";
 export const ATRIBUTO_CONTAGEM = "data-spro-capa-contagem";
+/**
+ * O lápis dos campos da capa: a capa pede ao quadro da árvore que abra o modal de edição (o mesmo dos painéis, na janela de
+ * topo). O evento é `EVENTO_CAPA_EDITAR_PREFIXO` + o campo; a capa nunca grava nada.
+ */
+export const EVENTO_CAPA_EDITAR_PREFIXO = "spro-processo-capa-editar-";
+export const CAMPOS_EDITAVEIS_DA_CAPA = ["especificacao", "tipo", "nivel", "assuntos", "interessados", "observacoes"] as const;
+export type CampoEditavelDaCapa = (typeof CAMPOS_EDITAVEIS_DA_CAPA)[number];
 /** localStorage da origem do SEI: quantos protocolos cabem numa pasta (inteiro), aprendido das pastas carregadas. */
 export const chaveTamanhoPasta = (host: string): string => `processo/pasta-tamanho/${host}`;
 

@@ -4,6 +4,7 @@
  * cartão de sugestão do Agente entra como primeiro filho). Texto vindo do SEI entra sempre como nó de texto.
  */
 import { type Filho, h, icone, type NomeIcone } from "@comum/ui/dom";
+import type { CampoEditavelDaCapa } from "../modelo/constantes";
 import type { Card } from "./cards";
 import { gerarQr } from "./qr";
 import type { VistaCapa } from "./vista";
@@ -14,6 +15,8 @@ export interface AcoesDaCapa {
   calcular(): void;
   cancelar(): void;
   abrirHistorico(): void;
+  /** Abre o modal de edição do campo (o mesmo dos painéis abaixo da árvore). */
+  editar(campo: CampoEditavelDaCapa): void;
   /** "Contar tudo" (carregar as pastas fechadas) e parar. */
   contar(): void;
   pararContagem(): void;
@@ -169,6 +172,32 @@ const copiavel = (a: AcoesDaCapa, texto: string, forte = false): HTMLElement =>
     texto,
   );
 
+const ROTULO_EDICAO: Record<CampoEditavelDaCapa, string> = {
+  especificacao: "Editar especificação",
+  tipo: "Editar tipo de processo",
+  nivel: "Editar nível de acesso",
+  assuntos: "Editar assuntos",
+  interessados: "Editar interessados",
+  observacoes: "Editar observações desta unidade",
+};
+
+/** O lápis ao lado do que se copia: abre o modal de edição do campo. Só quando o processo é editável na unidade. */
+const lapis = (a: AcoesDaCapa, v: VistaCapa, campo: CampoEditavelDaCapa): HTMLElement | null =>
+  v.editavel && !v.sigiloso
+    ? h(
+        "button",
+        {
+          type: "button",
+          class: "spro-c-icone-botao",
+          "data-editar": campo,
+          "aria-label": ROTULO_EDICAO[campo],
+          title: ROTULO_EDICAO[campo],
+          onclick: () => a.editar(campo),
+        },
+        icone("lapis", 15),
+      )
+    : null;
+
 function listaCopiavel(a: AcoesDaCapa, itens: readonly string[]): Filho[] {
   return itens.length ? itens.map((t) => copiavel(a, t)) : [h("span", { class: "spro-c-nota" }, "Nenhum")];
 }
@@ -255,7 +284,13 @@ export function desenharCampos(p: PartesDaCapa, v: VistaCapa, a: AcoesDaCapa): v
     if (dados && v.autuacao) linhas.push(campo("Data de autuação", "calendario", "autuacao", copiavel(a, v.autuacao)));
   }
   linhas.push(
-    campo("Tipo do processo", "documento", "tipo", v.tipo ? copiavel(a, v.tipo) : h("span", { class: "spro-c-nota" }, "Não informado")),
+    campo(
+      "Tipo do processo",
+      "documento",
+      "tipo",
+      v.tipo ? copiavel(a, v.tipo) : h("span", { class: "spro-c-nota" }, "Não informado"),
+      lapis(a, v, "tipo"),
+    ),
   );
   if (!v.sigiloso) {
     if (v.dados === "pronto") {
@@ -266,15 +301,16 @@ export function desenharCampos(p: PartesDaCapa, v: VistaCapa, a: AcoesDaCapa): v
           "especificacao",
           v.urgente ? h("span", { class: "spro-c-urgente" }, "URGENTE") : null,
           v.especificacao ? copiavel(a, v.especificacao) : h("span", { class: "spro-c-nota" }, "Sem especificação"),
+          lapis(a, v, "especificacao"),
         ),
-        campo("Assuntos", "etiqueta", "assuntos", ...listaCopiavel(a, v.assuntos)),
-        campo("Interessados", "pessoa", "interessados", ...listaCopiavel(a, v.interessados)),
+        campo("Assuntos", "etiqueta", "assuntos", ...listaCopiavel(a, v.assuntos), lapis(a, v, "assuntos")),
+        campo("Interessados", "pessoa", "interessados", ...listaCopiavel(a, v.interessados), lapis(a, v, "interessados")),
       );
     } else {
       linhas.push(estadoDosDados(v, a));
     }
   }
-  linhas.push(campo("Nível de acesso", v.nivel.icone, "nivel", copiavel(a, v.nivel.rotulo)));
+  linhas.push(campo("Nível de acesso", v.nivel.icone, "nivel", copiavel(a, v.nivel.rotulo), lapis(a, v, "nivel")));
   if (!v.sigiloso) {
     linhas.push(
       campo(
@@ -306,6 +342,7 @@ export function desenharCampos(p: PartesDaCapa, v: VistaCapa, a: AcoesDaCapa): v
           ...(v.observacoes.length
             ? v.observacoes.map((o) => copiavel(a, `${o.unidade}: ${o.observacao}`))
             : [h("span", { class: "spro-c-nota" }, "Sem observações")]),
+          lapis(a, v, "observacoes"),
         ),
       );
     }
