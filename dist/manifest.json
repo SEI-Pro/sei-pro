@@ -255,6 +255,21 @@
     },
     {
       "js": [
+        "js/init_aviso_atribuicao.js"
+      ],
+      "matches": [
+        "*://*.br/*controlador.php?acao=procedimento_controlar*",
+        "*://*.org/*controlador.php?acao=procedimento_controlar*",
+        "*://*.rio/*controlador.php?acao=procedimento_controlar*",
+        "*://sip-sei.ans.gov.br/controlador.php?acao=procedimento_controlar*"
+      ],
+      "exclude_matches": [
+        "*://sei.antaq1.gov.br/*"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "js": [
         "js/lib/jquery-3.4.1.min.js",
         "js/init_arvore.js"
       ],
