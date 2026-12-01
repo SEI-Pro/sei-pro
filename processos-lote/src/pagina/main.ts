@@ -5,6 +5,7 @@
  * (se o legado o desenhar) mostra um aviso em vez de sumir.
  */
 
+import { aguardarDecisaoModulo } from "@comum/pagina/moduloSei";
 import { lerOpcaoLegada } from "@comum/opcoes/legadas";
 import { corDoTemaSei, manterTemaNoContexto, seiEscuro } from "@comum/pagina/tema";
 import type { PortaRpc } from "@comum/ponte/rpc";
@@ -46,8 +47,11 @@ if (window === window.top && !global.__seiProProcessosLote) {
       console.warn("[SEI Pro] processos em lote: opcao ilegivel", e);
       semModal();
     });
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar, { once: true });
-  else iniciar();
+  void aguardarDecisaoModulo(document, window).then((ceder) => {
+    if (ceder) return;
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar, { once: true });
+    else iniciar();
+  });
 }
 
 async function principal(): Promise<void> {

@@ -5,6 +5,7 @@
  */
 import { areaChrome } from "@comum/armazenamento/area";
 import { opcaoLegadaLigada, opcaoLegadaMarcada } from "@comum/opcoes/legadas";
+import { aguardarDecisaoModulo } from "@comum/pagina/moduloSei";
 import base from "@comum/ui/base.css";
 import { criarHttp } from "@nucleo/sessao/http";
 import { documentoTopo, paginaDe } from "@nucleo/sessao/pagina";
@@ -59,29 +60,43 @@ if (ehQuadroDaArvore(window)) {
   marcarGantt(document);
 }
 
-const global = window as unknown as { __seiProProcessoPaineis?: boolean };
-if (!global.__seiProProcessoPaineis && ehQuadroDaArvore(window) && !dentroDoVerificadorOculto(window)) {
-  global.__seiProProcessoPaineis = true;
-  // O Gantt abre por pedido (o link da capa legada), com ou sem os painéis e o menu ligados: o ouvinte vale sempre que
-  // o atributo `data-seipro-processo-gantt` foi posto, senão o link ficaria morto.
-  ligarGantt(document, obterContexto);
-  // O legado (`configFlashMenuPro`) pede a tela nova por evento; vale com ou sem o menu e os painéis ligados (a tela só edita a personalização).
-  ligarPersonalizar(document, abrirPersonalizarMenu);
-  // A capa (quadro do visualizador) pede as fatias e a coleta do histórico por evento: o dono da escrita é este quadro.
-  ligarPonteDaCapa(document, obterContexto);
-  // O lápis dos campos da capa pede o modal de edição (o mesmo dos painéis) por evento.
-  ligarEdicaoDaCapa(document, obterContexto);
-  const iniciar = () => void principal().catch((e) => console.warn("[SEI Pro] painéis do processo:", e));
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar, { once: true });
-  else iniciar();
+/** Os ouvintes e as montagens deste quadro; só rodam se a extensão não cedeu ao módulo SEI Pro. */
+function iniciarQuadro(): void {
+  const global = window as unknown as { __seiProProcessoPaineis?: boolean };
+  if (!global.__seiProProcessoPaineis && ehQuadroDaArvore(window) && !dentroDoVerificadorOculto(window)) {
+    global.__seiProProcessoPaineis = true;
+    // O Gantt abre por pedido (o link da capa legada), com ou sem os painéis e o menu ligados: o ouvinte vale sempre que
+    // o atributo `data-seipro-processo-gantt` foi posto, senão o link ficaria morto.
+    ligarGantt(document, obterContexto);
+    // O legado (`configFlashMenuPro`) pede a tela nova por evento; vale com ou sem o menu e os painéis ligados (a tela só edita a personalização).
+    ligarPersonalizar(document, abrirPersonalizarMenu);
+    // A capa (quadro do visualizador) pede as fatias e a coleta do histórico por evento: o dono da escrita é este quadro.
+    ligarPonteDaCapa(document, obterContexto);
+    // O lápis dos campos da capa pede o modal de edição (o mesmo dos painéis) por evento.
+    ligarEdicaoDaCapa(document, obterContexto);
+    const iniciar = () => void principal().catch((e) => console.warn("[SEI Pro] painéis do processo:", e));
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar, { once: true });
+    else iniciar();
+  }
+
+  // A lista de blocos internos que o usuário abre ensina os nomes ao painel, sem requisição.
+  if (new URLSearchParams(window.location.search).get("acao") === "bloco_interno_listar" && !dentroDoVerificadorOculto(window)) {
+    const capturar = () => void capturarNomes().catch((e) => console.warn("[SEI Pro] nomes dos blocos internos:", e));
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", capturar, { once: true });
+    else capturar();
+  }
+
+  // O aviso de documentos não assinados mora no quadro do Enviar Processo (outro quadro, sem painéis nem loja de escrita).
+  if (ehEnviarProcesso(window) && !dentroDoVerificadorOculto(window)) {
+    const iniciarAviso = () => void ligarAviso().catch((e) => console.warn("[SEI Pro] aviso de não assinados:", e));
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciarAviso, { once: true });
+    else iniciarAviso();
+  }
 }
 
-// A lista de blocos internos que o usuário abre ensina os nomes ao painel, sem requisição.
-if (new URLSearchParams(window.location.search).get("acao") === "bloco_interno_listar" && !dentroDoVerificadorOculto(window)) {
-  const capturar = () => void capturarNomes().catch((e) => console.warn("[SEI Pro] nomes dos blocos internos:", e));
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", capturar, { once: true });
-  else capturar();
-}
+void aguardarDecisaoModulo(document, window).then((ceder) => {
+  if (!ceder) iniciarQuadro();
+});
 
 /** Só para quem ligou o painel Bloco Interno: a descrição dos blocos pode ter dado sensível. */
 async function capturarNomes(): Promise<void> {
@@ -90,13 +105,6 @@ async function capturarNomes(): Promise<void> {
   if (!opcaoLegadaLigada(dataValues, "infoarvore")) return;
   const u = lerUsuarioEUnidade(documentoTopo());
   await capturarNomesDaLista(paginaDe(document), areaChrome(chrome.storage.local, "local"), chaveNomesDeBlocos(u.host, u.unidade.id));
-}
-
-// O aviso de documentos não assinados mora no quadro do Enviar Processo (outro quadro, sem painéis nem loja de escrita).
-if (ehEnviarProcesso(window) && !dentroDoVerificadorOculto(window)) {
-  const iniciarAviso = () => void ligarAviso().catch((e) => console.warn("[SEI Pro] aviso de não assinados:", e));
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciarAviso, { once: true });
-  else iniciarAviso();
 }
 
 /** O contexto do processo, montado uma vez e só quando alguém precisa (painéis, menu ou o pedido do Gantt). */

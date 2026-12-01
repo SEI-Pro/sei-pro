@@ -6,6 +6,7 @@
  */
 import { areaChrome } from "@comum/armazenamento/area";
 import { valorOpcaoLegada } from "@comum/opcoes/legadas";
+import { extensaoDeveCeder } from "@comum/pagina/moduloSei";
 import { corDoTemaSei } from "@comum/pagina/tema";
 import { mostrarAviso } from "@comum/ui/aviso";
 import base from "@comum/ui/base.css";
@@ -27,6 +28,7 @@ let capa: Capa | null = null;
 const estado = (texto: string): void => document.documentElement?.setAttribute("data-spro-capa-estado", texto);
 
 async function principal(): Promise<void> {
+  if (extensaoDeveCeder(document, window)) return;
   if (window === window.top || !document.getElementById("divArvoreHtml") || dentroDoVerificadorOculto(window)) return;
   estado("iniciando");
   const topo = documentoTopo();
