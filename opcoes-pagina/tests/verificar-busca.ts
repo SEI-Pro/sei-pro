@@ -2,7 +2,7 @@ import { filtrar, normalizar } from "../src/busca";
 import { montarComplementos, montarGeral } from "../src/render";
 import { checar, instalarDom, secao } from "./util";
 
-const CTX = { lab: true, foraAntaq: true, homepage: "https://seipro.app" };
+const CTX = { lab: true, foraAntaq: true, idle: true, homepage: "https://seipro.app" };
 const ocultas = (r: ParentNode) => r.querySelectorAll(".opcao[data-busca-oculta]").length;
 
 export function verificarBusca(): void {

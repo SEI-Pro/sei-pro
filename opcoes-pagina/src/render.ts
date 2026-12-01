@@ -17,14 +17,17 @@ export interface Contexto {
   lab: boolean;
   /** ANTAQ Pro e ANTT Pro escondem as linhas visivelEm "fora-antaq". */
   foraAntaq: boolean;
+  /** O manifesto pede "idle" como opcional: sem ela, as linhas visivelEm "com-idle" (aviso de atribuicao) nao funcionariam. */
+  idle: boolean;
   homepage: string;
 }
 
-export function contextoDoManifesto(m: { short_name?: string; homepage_url?: string }): Contexto {
+export function contextoDoManifesto(m: { short_name?: string; homepage_url?: string; optional_permissions?: string[] }): Contexto {
   const nome = m.short_name ?? "";
   return {
     lab: nome === "SEI Pro Lab",
     foraAntaq: nome !== "ANTAQ Pro" && nome !== "ANTT Pro",
+    idle: (m.optional_permissions ?? []).includes("idle"),
     homepage: m.homepage_url || "https://seipro.app",
   };
 }
@@ -63,7 +66,11 @@ function controle(o: Opcao): HTMLElement {
 }
 
 export function montarLinha(o: Opcao, ctx: Contexto): HTMLElement {
-  const escondida = o.oculta === true || (o.visivelEm === "lab" && !ctx.lab) || (o.visivelEm === "fora-antaq" && !ctx.foraAntaq);
+  const escondida =
+    o.oculta === true ||
+    (o.visivelEm === "lab" && !ctx.lab) ||
+    (o.visivelEm === "fora-antaq" && !ctx.foraAntaq) ||
+    (o.visivelEm === "com-idle" && !ctx.idle);
   const depende = o.dependencias?.map((d) => `${d.de}:${d.quando ? 1 : 0}:${d.limparAoEsconder ? 1 : 0}`).join(",");
   return h(
     "div",

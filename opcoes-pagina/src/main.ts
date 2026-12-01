@@ -2,6 +2,8 @@
  * Cola da pagina de opcoes (html/options.html): produto, render, abas, busca,
  * restaurar e os botoes. A logica fica nos modulos; aqui so se liga.
  */
+
+import { OPCOES_AVISO } from "@comum/opcoes/avisoAtribuicao";
 import {
   type ApiSync,
   armazemSync,
@@ -12,6 +14,7 @@ import {
   normalizarArquivo,
   serializar,
 } from "./armazenamento";
+import { conferirFaixaAviso, ligarPermissaoAviso, limparDadosAviso } from "./avisoAtribuicao";
 import { filtrar } from "./busca";
 import {
   aplicarConfigGeral,
@@ -93,6 +96,12 @@ async function iniciar(): Promise<void> {
   lembrarSecoes(geral);
   ligarAbas();
 
+  ligarPermissaoAviso(
+    painel,
+    (p) => api.permissions.request({ permissions: p as chrome.runtime.ManifestPermissions[] }),
+    (msg) => void avisar("atencao", msg),
+  );
+
   const lista = $("#perfis");
   ligarLista(lista);
   $("#new").addEventListener("click", () => adicionarPerfil(lista));
@@ -134,7 +143,13 @@ async function iniciar(): Promise<void> {
   /** Grava o que a tela mostra. Devolve o texto gravado, ou null se nao coube/falhou (o aviso ja foi dado). */
   async function gravar(): Promise<string | null> {
     const { perfis, descartados } = coletarPerfis(lista);
-    const texto = serializar({ perfis, config: coletarConfigGeral(painel) });
+    const config = coletarConfigGeral(painel);
+    const erroFaixa = conferirFaixaAviso(config);
+    if (erroFaixa) {
+      await avisar("erro", erroFaixa);
+      return null;
+    }
+    const texto = serializar({ perfis, config });
     const espaco = medirEspaco(texto);
     if (espaco.estado === "estoura") {
       await avisar("erro", mensagemEstouro(espaco.tamanho));
@@ -148,6 +163,8 @@ async function iniciar(): Promise<void> {
       await avisar("erro", `Não foi possível salvar as configurações: ${(e as Error).message}`);
       return null;
     }
+    // Aviso de atribuicao desligado: nao deixa para tras a base nem a ultima carga. Sem esperar e sem falhar o salvamento.
+    if (config.find((i) => i.name === OPCOES_AVISO.ligado)?.value !== true) void limparDadosAviso(api.storage.local).catch(() => {});
     if (descartados > 0) {
       await avisar(
         "atencao",
