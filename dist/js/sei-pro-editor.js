@@ -447,9 +447,20 @@ function addButton(TimeOut = 9000) {
             var items = $('.ck.ck-toolbar__items');
             // Fallback: quando o seletor de refer\u00EAncia n\u00E3o existe (comum entre builds
             // do CK5 customizadas), caimos no append ao container principal.
+            // Sempre sobe ate o filho direto de .ck-toolbar__items para nunca injetar
+            // botoes DENTRO de .ck-dropdown ou .ck-splitbutton (o que causava sobreposicao).
             var insertAfterOrAppend = function(selector, html) {
-                var ref = $(selector);
-                if (ref.length) ref.first().after(html); else items.first().append(html);
+                var ref = $(selector).first();
+                if (!ref.length) { items.first().append(html); return; }
+                var anchor = ref;
+                while (anchor.length && anchor.parent().length && !anchor.parent().hasClass('ck-toolbar__items')) {
+                    anchor = anchor.parent();
+                }
+                if (anchor.length && anchor.parent().hasClass('ck-toolbar__items')) {
+                    anchor.after(html);
+                } else {
+                    items.first().append(html);
+                }
             };
             items.first().append(htmlButton('').default);
             insertAfterOrAppend('button[data-cke-tooltip-text="Inserir tabela"]', htmlButton('').tables);

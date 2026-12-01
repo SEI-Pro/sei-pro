@@ -289,6 +289,21 @@
             return false;
         }
 
+        // Preserva o foco dentro do mesmo .ck-dropdown antes de mover os <li>:
+        // desconectar o elemento focado dispara blur -> document.body, o que faz
+        // o FocusTracker do CKEditor 5 fechar o painel imediatamente no 1o clique.
+        var focadoAntes = doc.activeElement;
+        var focoEstavaNaLista = !!(focadoAntes && listaEl.contains(focadoAntes));
+        var dropdownPai = focoEstavaNaLista && typeof listaEl.closest === 'function'
+            ? listaEl.closest('.ck-dropdown')
+            : null;
+        var btnDropdown = dropdownPai
+            ? dropdownPai.querySelector(':scope > .ck-dropdown__button, :scope > button.ck-button')
+            : null;
+        if (focoEstavaNaLista && btnDropdown && typeof btnDropdown.focus === 'function') {
+            try { btnDropdown.focus({ preventScroll: true }); } catch (e) { btnDropdown.focus(); }
+        }
+
         for (var r = 0; r < cabecalhosAntigos.length; r++) {
             if (cabecalhosAntigos[r].parentNode) {
                 cabecalhosAntigos[r].parentNode.removeChild(cabecalhosAntigos[r]);
@@ -325,6 +340,10 @@
         }
 
         listaEl.appendChild(frag);
+
+        if (focoEstavaNaLista && focadoAntes && listaEl.contains(focadoAntes) && typeof focadoAntes.focus === 'function') {
+            try { focadoAntes.focus({ preventScroll: true }); } catch (e) { focadoAntes.focus(); }
+        }
         return true;
     }
 
@@ -503,6 +522,20 @@
                 tentarProcessarDropdownCK5(dropdown, storage, 3);
             }, 0);
         };
+
+        root.addEventListener('mousedown', function (ev) {
+            var alvo = ev.target;
+            if (!alvo || typeof alvo.closest !== 'function') return;
+            var btn = alvo.closest('.ck-dropdown__button');
+            if (!btn) return;
+            var dropdown = btn.closest('.ck-dropdown');
+            if (!dropdown) return;
+            var lista = dropdown.querySelector('.ck-dropdown__panel ul.ck-list, .ck-dropdown__panel .ck-list');
+            if (lista && lista.firstElementChild && ehDropdownEstilosCK5(dropdown)) {
+                dropdown.setAttribute(ATTR_DROPDOWN, '1');
+                vincularListaCK5(lista, storage);
+            }
+        }, true);
 
         root.addEventListener('click', function (ev) {
             var alvo = ev.target;

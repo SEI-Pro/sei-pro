@@ -27,13 +27,20 @@
   background: var(--spro-destaque-suave);
   border: 1px solid var(--spro-borda);
   border-radius: 24px;
-  padding: 4px 12px;
+  padding: 6px 12px;
   box-shadow: 0 1px 3px color-mix(in srgb, var(--spro-texto) 7%, transparent);
 }
 
 :root[data-spro-tema-ativo] .ck.ck-toolbar > .ck-toolbar__items {
-  gap: 2px;
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 4px;
+  column-gap: 2px;
   align-items: center;
+}
+
+:root[data-spro-tema-ativo] .ck.ck-toolbar > .ck-toolbar__items > * {
+  flex-shrink: 0;
 }
 
 :root[data-spro-tema-ativo] .ck.ck-toolbar .ck-toolbar__separator {
@@ -44,8 +51,11 @@
   background: var(--spro-borda-forte);
 }
 
-/* Botoes em pilula e seletores arredondados */
-:root[data-spro-tema-ativo] .ck.ck-toolbar .ck-button {
+/* Botoes da toolbar (escopo estrito: nunca afeta botoes dentro de .ck-dropdown__panel) */
+:root[data-spro-tema-ativo] .ck.ck-toolbar > .ck-toolbar__items > .ck-button,
+:root[data-spro-tema-ativo] .ck.ck-toolbar > .ck-toolbar__items > .ck-dropdown > .ck-dropdown__button,
+:root[data-spro-tema-ativo] .ck.ck-toolbar > .ck-toolbar__items > .ck-file-dialog-button > .ck-button,
+:root[data-spro-tema-ativo] .ck.ck-toolbar > .ck-toolbar__items > .ck-splitbutton > .ck-splitbutton__action {
   min-height: 30px;
   min-width: 30px;
   padding: 0 6px;
@@ -53,41 +63,95 @@
   border-radius: 999px;
   color: var(--spro-texto);
   background: transparent;
-  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+  transition: background-color 0.14s ease, color 0.14s ease;
 }
 
-:root[data-spro-tema-ativo] .ck.ck-toolbar .ck-dropdown > .ck-dropdown__button,
-:root[data-spro-tema-ativo] .ck.ck-toolbar .ck-button.ck-button_with-text {
+:root[data-spro-tema-ativo] .ck.ck-toolbar > .ck-toolbar__items > .ck-dropdown > .ck-dropdown__button,
+:root[data-spro-tema-ativo] .ck.ck-toolbar > .ck-toolbar__items > .ck-button.ck-button_with-text {
   border-radius: 14px;
-  padding: 0 9px;
+  padding: 0 8px;
 }
 
-:root[data-spro-tema-ativo] .ck.ck-toolbar .ck-button:not(.ck-disabled):hover,
-:root[data-spro-tema-ativo] .ck.ck-toolbar .ck-button:not(.ck-disabled):focus-visible {
+/* Splitbuttons (listas, etc.): acao + seta compacta formando uma pilula unica */
+:root[data-spro-tema-ativo] .ck.ck-toolbar > .ck-toolbar__items > .ck-splitbutton {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+}
+
+:root[data-spro-tema-ativo] .ck.ck-toolbar > .ck-toolbar__items > .ck-splitbutton > .ck-splitbutton__action {
+  border-radius: 999px 0 0 999px;
+  padding: 0 5px 0 7px;
+}
+
+:root[data-spro-tema-ativo] .ck.ck-toolbar > .ck-toolbar__items > .ck-splitbutton > .ck-splitbutton__arrow {
+  min-height: 30px;
+  min-width: 16px;
+  padding: 0 4px 0 2px;
+  border: 1px solid transparent;
+  border-radius: 0 999px 999px 0;
+  color: var(--spro-texto);
+  background: transparent;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+:root[data-spro-tema-ativo] .ck.ck-toolbar > .ck-toolbar__items > .ck-button:not(.ck-disabled):hover,
+:root[data-spro-tema-ativo] .ck.ck-toolbar > .ck-toolbar__items > .ck-dropdown > .ck-dropdown__button:not(.ck-disabled):hover,
+:root[data-spro-tema-ativo] .ck.ck-toolbar > .ck-toolbar__items > .ck-file-dialog-button > .ck-button:not(.ck-disabled):hover,
+:root[data-spro-tema-ativo] .ck.ck-toolbar > .ck-toolbar__items > .ck-splitbutton > .ck-button:not(.ck-disabled):hover {
   background: var(--spro-fundo-3);
   color: var(--spro-texto);
   box-shadow: none;
 }
 
-:root[data-spro-tema-ativo] .ck.ck-toolbar .ck-button.ck-on,
-:root[data-spro-tema-ativo] .ck.ck-toolbar .ck-button.cke_button_on,
-:root[data-spro-tema-ativo] .ck.ck-toolbar .ck-button[aria-pressed="true"] {
+:root[data-spro-tema-ativo] .ck.ck-toolbar > .ck-toolbar__items > .ck-button:is(.ck-on, .cke_button_on, [aria-pressed="true"]),
+:root[data-spro-tema-ativo] .ck.ck-toolbar > .ck-toolbar__items > .ck-dropdown > .ck-dropdown__button.ck-on,
+:root[data-spro-tema-ativo] .ck.ck-toolbar > .ck-toolbar__items > .ck-splitbutton > .ck-button.ck-on {
   background: var(--spro-destaque-medio);
   color: var(--spro-destaque);
 }
 
-:root[data-spro-tema-ativo] .ck.ck-toolbar .ck-button .ck-icon {
+:root[data-spro-tema-ativo] .ck.ck-toolbar > .ck-toolbar__items > .ck-button .ck-icon,
+:root[data-spro-tema-ativo] .ck.ck-toolbar > .ck-toolbar__items > .ck-dropdown > .ck-dropdown__button .ck-icon,
+:root[data-spro-tema-ativo] .ck.ck-toolbar > .ck-toolbar__items > .ck-splitbutton > .ck-button .ck-icon,
+:root[data-spro-tema-ativo] .ck.ck-toolbar > .ck-toolbar__items > .ck-file-dialog-button > .ck-button .ck-icon {
   color: inherit;
 }
 
-/* Dropdowns e paineis flutuantes do CK5 */
+/* Submenu flutuante de alinhamento do SEI Pro */
+:root[data-spro-tema-ativo] .ck.ck-toolbar .divAlignText {
+  background: var(--spro-fundo);
+  border: 1px solid var(--spro-borda);
+  border-radius: 12px;
+  padding: 4px;
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--spro-texto) 14%, transparent);
+}
+
+/* Dropdowns e paineis flutuantes (EXCLUI tooltips para nunca apagar o texto do tooltip) */
 :root[data-spro-tema-ativo] .ck.ck-dropdown__panel,
-:root[data-spro-tema-ativo] .ck.ck-balloon-panel {
+:root[data-spro-tema-ativo] .ck.ck-balloon-panel:not(.ck-tooltip):not(:has(.ck-tooltip__text)) {
   background: var(--spro-fundo);
   color: var(--spro-texto);
   border: 1px solid var(--spro-borda);
   border-radius: 12px;
   box-shadow: 0 6px 20px color-mix(in srgb, var(--spro-texto) 14%, transparent);
+}
+
+/* Tooltips do CKEditor 5: alto contraste garantido em modo claro e escuro */
+:root[data-spro-tema-ativo] .ck.ck-tooltip {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+:root[data-spro-tema-ativo] .ck.ck-tooltip .ck-tooltip__text {
+  background: var(--spro-texto);
+  color: var(--spro-fundo);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 12px;
+  line-height: 1.3;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--spro-texto) 24%, transparent);
 }
 
 :root[data-spro-tema-ativo] .ck.ck-list {

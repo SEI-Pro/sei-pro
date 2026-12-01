@@ -1,5 +1,5 @@
 import { type Forma, ICONES } from "@comum/ui/dom";
-import { ICONES_EDITOR } from "./editor";
+import { ICONES_EDITOR, ICONES_NATIVOS_EDITOR } from "./editor";
 import { ICONES_EXTRAS } from "./extras";
 import { type ContextoIcone, type EntradaIcone, MAPA_ICONES, MAPA_MENU_PRO } from "./mapa";
 import { ICONES_PROPRIOS } from "./proprios";
@@ -133,6 +133,21 @@ export function gerarCssIconesEditor(icones: Record<string, string> = ICONES_EDI
     partes.push(
       `:root[data-spro-tema-ativo] .ck.ck-toolbar button.cke_buttonPro.${classe} > i,\n:root[data-spro-tema-ativo] a.${classe}.cke_buttonPro > .cke_button_icon {\n  -webkit-mask-image: ${mascara};\n  mask-image: ${mascara};\n}`,
     );
+  }
+  for (const nativo of ICONES_NATIVOS_EDITOR) {
+    const mascara = uri(nativo.svg);
+    const alvos = nativo.seletor
+      .split(",")
+      .map((s) => `:root[data-spro-tema-ativo] .ck.ck-toolbar ${s.trim()} > svg.ck-icon`)
+      .join(",\n");
+    const filhos = nativo.seletor
+      .split(",")
+      .map((s) => `:root[data-spro-tema-ativo] .ck.ck-toolbar ${s.trim()} > svg.ck-icon > *`)
+      .join(",\n");
+    partes.push(
+      `${alvos} {\n  width: 18px;\n  height: 18px;\n  background-color: currentColor;\n  -webkit-mask-repeat: no-repeat;\n  -webkit-mask-position: center;\n  -webkit-mask-size: contain;\n  mask-repeat: no-repeat;\n  mask-position: center;\n  mask-size: contain;\n  -webkit-mask-image: ${mascara};\n  mask-image: ${mascara};\n}`,
+    );
+    partes.push(`${filhos} {\n  display: none;\n}`);
   }
   return partes.join("\n");
 }
