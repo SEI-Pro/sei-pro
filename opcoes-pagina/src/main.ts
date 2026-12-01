@@ -12,6 +12,7 @@ import {
   normalizarArquivo,
   serializar,
 } from "./armazenamento";
+import { conferirFaixaAviso, ligarPermissaoAviso } from "./avisoAtribuicao";
 import { filtrar } from "./busca";
 import {
   aplicarConfigGeral,
@@ -93,6 +94,12 @@ async function iniciar(): Promise<void> {
   lembrarSecoes(geral);
   ligarAbas();
 
+  ligarPermissaoAviso(
+    painel,
+    (p) => api.permissions.request({ permissions: p as chrome.runtime.ManifestPermissions[] }),
+    (msg) => void avisar("atencao", msg),
+  );
+
   const lista = $("#perfis");
   ligarLista(lista);
   $("#new").addEventListener("click", () => adicionarPerfil(lista));
@@ -134,7 +141,13 @@ async function iniciar(): Promise<void> {
   /** Grava o que a tela mostra. Devolve o texto gravado, ou null se nao coube/falhou (o aviso ja foi dado). */
   async function gravar(): Promise<string | null> {
     const { perfis, descartados } = coletarPerfis(lista);
-    const texto = serializar({ perfis, config: coletarConfigGeral(painel) });
+    const config = coletarConfigGeral(painel);
+    const erroFaixa = conferirFaixaAviso(config);
+    if (erroFaixa) {
+      await avisar("erro", erroFaixa);
+      return null;
+    }
+    const texto = serializar({ perfis, config });
     const espaco = medirEspaco(texto);
     if (espaco.estado === "estoura") {
       await avisar("erro", mensagemEstouro(espaco.tamanho));

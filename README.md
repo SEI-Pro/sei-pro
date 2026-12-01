@@ -81,6 +81,7 @@ Loja de extensões bloqueada no computador de trabalho? Veja [como instalar pelo
 ### Ferramentas do processo
 
 - ![Retornar bloco de assinatura disponibilizado na tela de inclusão](/img/icon-acoeslote.png) [Retornar bloco de assinatura disponibilizado na tela de inclusão](./pages/RETORNARBLOCO.md)
+- ![Avisar quando um processo for atribuído a mim](/img/icon-acoeslote.png) [Avisar quando um processo for atribuído a mim](./pages/AVISOATRIBUICAO.md)
 - ![Ações em Lote: assinar, dar ciência, excluir e alterar sigilo de vários documentos](/img/icon-acoeslote.png) [Ações em Lote: assinar, dar ciência, excluir e alterar sigilo de vários documentos](./pages/ACOESEMLOTE.md)
 - ![Documentos em Lote: criar vários documentos a partir de um modelo e uma planilha](/img/icon-acoeslote.png) [Documentos em Lote: criar vários documentos a partir de um modelo e uma planilha](./pages/DOCUMENTOSEMLOTE.md)
 - ![Comparador de Documentos](/img/icon-comparardocumentos.png) [Comparador de Documentos](./pages/COMPARARDOCUMENTOS.md)

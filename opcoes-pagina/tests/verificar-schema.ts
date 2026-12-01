@@ -12,7 +12,17 @@ const nomeDe = (el: Element) => el.getAttribute("data-name") ?? "";
 /** Opcoes que existiam na pagina legada e foram removidas de proposito (pedido do usuario em 10/10/2026). */
 export const REMOVIDAS = ["gerenciarformularios", "natjus", "sincronizarprocessos"];
 /** Opcoes novas, que nao existiam na pagina legada (Demandas, versao 2.8; alerta de processo parado da capa nova; Modelo limpo). */
-export const ADICIONADAS = ["gerenciardemandas", "gradecontrole", "processoparado", "filtroarvore", "modelolimpo"];
+export const ADICIONADAS = [
+  "gerenciardemandas",
+  "gradecontrole",
+  "processoparado",
+  "filtroarvore",
+  "modelolimpo",
+  "avisoatribuicao",
+  "avisoatribuicao_intervalo",
+  "avisoatribuicao_inicio",
+  "avisoatribuicao_fim",
+];
 
 export function verificarSchema(): void {
   secao("schema: paridade com a pagina de opcoes legada");
@@ -22,8 +32,8 @@ export function verificarSchema(): void {
   const schema = new Map(todasAsOpcoes().map((o) => [o.nome, o]));
 
   checar(
-    "73 no legado; 75 no schema (menos as 3 removidas, mais as 5 adicionadas)",
-    todosLegados.length === 73 && legados.length === 70 && schema.size === 75 && todasAsOpcoes().length === 75,
+    "73 no legado; 79 no schema (menos as 3 removidas, mais as 9 adicionadas)",
+    todosLegados.length === 73 && legados.length === 70 && schema.size === 79 && todasAsOpcoes().length === 79,
     {
       legado: todosLegados.length,
       schema: schema.size,
