@@ -1,3 +1,31 @@
+// Modulo SEI Pro (instalado no servidor do SEI). Ele poe <meta name="seipro-modulo"> como 1o filho de <head> e
+// carrega estes mesmos arquivos como scripts da pagina, onde window.SEIPRO_MODULO existe. Meta presente e
+// SEIPRO_MODULO invisivel = esta e a copia da extensao (mundo isolado), que cede. Mesma regra de
+// extensaoDeveCeder (sei-comum/src/pagina/moduloSei.ts). Sem a meta, nada muda.
+// Estas duas funcoes sao iguais em todos os pontos de entrada legados (modulo-sei/tests/verificar-legados.ts confere).
+function sproCedeAoModulo() {
+    var primeiro = document.head ? document.head.firstElementChild : null;
+    if (!primeiro || primeiro.localName !== 'meta' || primeiro.getAttribute('name') !== 'seipro-modulo') return false;
+    return typeof window.SEIPRO_MODULO === 'undefined';
+}
+// Sem o modulo: exatamente $.getScript(getUrlExtension(caminho)[, callback]), como antes.
+// Com o modulo (SEIPRO_MODULO definido): nao pede o que o modulo ja carregou nesta pagina (SEIPRO_MODULO.carregados)
+// nem o que ja foi pedido aqui; o callback roda do mesmo jeito. Devolve sempre algo com .done/.then.
+function sproGetScript(caminho, callback) {
+    if (typeof window.SEIPRO_MODULO === 'undefined') {
+        return (typeof callback === 'undefined') ? $.getScript(getUrlExtension(caminho)) : $.getScript(getUrlExtension(caminho), callback);
+    }
+    var modulo = window.SEIPRO_MODULO;
+    var carregados = (modulo && Array.isArray(modulo.carregados)) ? modulo.carregados : [];
+    var pedidos = window.sproScriptsPedidosPro || (window.sproScriptsPedidosPro = {});
+    var pedido = pedidos[caminho];
+    if (!pedido) {
+        pedido = (carregados.indexOf(caminho) !== -1) ? $.Deferred().resolve().promise() : $.getScript(getUrlExtension(caminho));
+        pedidos[caminho] = pedido;
+    }
+    if (typeof callback === 'function') pedido.done(callback);
+    return pedido;
+}
 
 function getUrlExtension(url) {
     if (typeof browser === "undefined") {
@@ -322,20 +350,22 @@ function loadScriptProDB() {
     getPathExtensionPro();
     // loadRepairPwdNewSei();
 }
-if (getManifestExtension().short_name == 'SPro') {
-    setTimeout(function(){ 
-        if (sessionStorage.getItem('new_extension') === null){
-            loadScriptProDB();
-        } else {
-            chrome.storage.sync.get({
-                dataValues: ''
-            }, function(items) {
-                var dataValues = ( items.dataValues != '' ) ? JSON.parse(items.dataValues) : [];  
-                console.log(dataValues); 
-                sessionStorage.setItem('config_transition',  JSON.stringify(dataValues));
-            });
-        }
-    }, 1000);
-} else {
-    loadScriptProDB();
+if (!sproCedeAoModulo()) {
+    if (getManifestExtension().short_name == 'SPro') {
+        setTimeout(function(){
+            if (sessionStorage.getItem('new_extension') === null){
+                loadScriptProDB();
+            } else {
+                chrome.storage.sync.get({
+                    dataValues: ''
+                }, function(items) {
+                    var dataValues = ( items.dataValues != '' ) ? JSON.parse(items.dataValues) : [];
+                    console.log(dataValues);
+                    sessionStorage.setItem('config_transition',  JSON.stringify(dataValues));
+                });
+            }
+        }, 1000);
+    } else {
+        loadScriptProDB();
+    }
 }

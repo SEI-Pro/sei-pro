@@ -43,6 +43,34 @@
  *   so a navegacao dos quadros e os cliques. Na pratica as quedas observadas
  *   vieram de navegacao de quadro (Iniciador "Outros" no DevTools).
  */
+// Modulo SEI Pro (instalado no servidor do SEI). Ele poe <meta name="seipro-modulo"> como 1o filho de <head> e
+// carrega estes mesmos arquivos como scripts da pagina, onde window.SEIPRO_MODULO existe. Meta presente e
+// SEIPRO_MODULO invisivel = esta e a copia da extensao (mundo isolado), que cede. Mesma regra de
+// extensaoDeveCeder (sei-comum/src/pagina/moduloSei.ts). Sem a meta, nada muda.
+// Estas duas funcoes sao iguais em todos os pontos de entrada legados (modulo-sei/tests/verificar-legados.ts confere).
+function sproCedeAoModulo() {
+    var primeiro = document.head ? document.head.firstElementChild : null;
+    if (!primeiro || primeiro.localName !== 'meta' || primeiro.getAttribute('name') !== 'seipro-modulo') return false;
+    return typeof window.SEIPRO_MODULO === 'undefined';
+}
+// Sem o modulo: exatamente $.getScript(getUrlExtension(caminho)[, callback]), como antes.
+// Com o modulo (SEIPRO_MODULO definido): nao pede o que o modulo ja carregou nesta pagina (SEIPRO_MODULO.carregados)
+// nem o que ja foi pedido aqui; o callback roda do mesmo jeito. Devolve sempre algo com .done/.then.
+function sproGetScript(caminho, callback) {
+    if (typeof window.SEIPRO_MODULO === 'undefined') {
+        return (typeof callback === 'undefined') ? $.getScript(getUrlExtension(caminho)) : $.getScript(getUrlExtension(caminho), callback);
+    }
+    var modulo = window.SEIPRO_MODULO;
+    var carregados = (modulo && Array.isArray(modulo.carregados)) ? modulo.carregados : [];
+    var pedidos = window.sproScriptsPedidosPro || (window.sproScriptsPedidosPro = {});
+    var pedido = pedidos[caminho];
+    if (!pedido) {
+        pedido = (carregados.indexOf(caminho) !== -1) ? $.Deferred().resolve().promise() : $.getScript(getUrlExtension(caminho));
+        pedidos[caminho] = pedido;
+    }
+    if (typeof callback === 'function') pedido.done(callback);
+    return pedido;
+}
 (function () {
     'use strict';
 
@@ -216,27 +244,61 @@
         if (link && link.href) location.replace(link.href);
     }
 
-    // 1. Esta pagina e a primeira depois do login? Marca o inicio da sessao.
-    if (opcaoLigada() && vemDoLogin()) {
-        // Grava o horario de abertura DESTA pagina (nao Date.now()), para ela mesma
-        // nunca se considerar anterior ao login, por mais que demore para carregar.
-        try { localStorage.setItem(CHAVE_INICIO, String(abertaEm)); } catch (e) {}
+    function iniciar() {
+        // 1. Esta pagina e a primeira depois do login? Marca o inicio da sessao.
+        if (opcaoLigada() && vemDoLogin()) {
+            // Grava o horario de abertura DESTA pagina (nao Date.now()), para ela mesma
+            // nunca se considerar anterior ao login, por mais que demore para carregar.
+            try { localStorage.setItem(CHAVE_INICIO, String(abertaEm)); } catch (e) {}
+        }
+
+        // 2. Esta pagina ja nasceu velha (ex.: aba restaurada do dia anterior)?
+        verificar();
+
+        // 3. Login feito em OUTRA aba depois desta abrir.
+        window.addEventListener('storage', function (ev) {
+            if (ev.key === CHAVE_INICIO) verificar();
+        });
+
+        // 5. Pagina inicial em branco: vai para o Controle de Processos.
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', irParaControleSeVazio, { once: true });
+        else irParaControleSeVazio();
+
+        // 4. Aba que ficou em segundo plano: confere de novo ao voltar a ela.
+        document.addEventListener('visibilitychange', function () {
+            if (document.visibilityState === 'visible') verificar();
+        });
     }
 
-    // 2. Esta pagina ja nasceu velha (ex.: aba restaurada do dia anterior)?
-    verificar();
-
-    // 3. Login feito em OUTRA aba depois desta abrir.
-    window.addEventListener('storage', function (ev) {
-        if (ev.key === CHAVE_INICIO) verificar();
-    });
-
-    // 5. Pagina inicial em branco: vai para o Controle de Processos.
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', irParaControleSeVazio, { once: true });
-    else irParaControleSeVazio();
-
-    // 4. Aba que ficou em segundo plano: confere de novo ao voltar a ela.
-    document.addEventListener('visibilitychange', function () {
-        if (document.visibilityState === 'visible') verificar();
-    });
+    // Este arquivo roda em document_start, quando o <head> ainda pode estar vazio e a marca do modulo SEI Pro
+    // (sempre o 1o filho de <head>) ainda nao existe. A decisao sai assim que o 1o elemento de <head> for
+    // analisado (ou na hora, se ja existir ou se o documento nao estiver mais em "loading"); no limite, no
+    // DOMContentLoaded. Mesmo criterio de aguardarDecisaoModulo (sei-comum/src/pagina/moduloSei.ts). Nada aqui
+    // precisa acontecer antes disso: o aviso so aparece com o <body> e a marca de inicio usa abertaEm, ja lido acima.
+    function headTemPrimeiroElemento() {
+        return !!(document.head && document.head.firstElementChild);
+    }
+    function decidir() {
+        if (!sproCedeAoModulo()) iniciar();
+    }
+    if (document.readyState !== 'loading' || headTemPrimeiroElemento()) {
+        decidir();
+    } else {
+        var observador = null;
+        var concluido = false;
+        var concluir = function () {
+            if (concluido) return;
+            concluido = true;
+            if (observador) { observador.disconnect(); observador = null; }
+            document.removeEventListener('DOMContentLoaded', concluir);
+            decidir();
+        };
+        if (typeof MutationObserver === 'function' && document.documentElement) {
+            observador = new MutationObserver(function () {
+                if (headTemPrimeiroElemento()) concluir();
+            });
+            observador.observe(document.documentElement, { childList: true, subtree: true });
+        }
+        document.addEventListener('DOMContentLoaded', concluir);
+    }
 })();

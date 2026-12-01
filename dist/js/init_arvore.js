@@ -1,3 +1,31 @@
+// Modulo SEI Pro (instalado no servidor do SEI). Ele poe <meta name="seipro-modulo"> como 1o filho de <head> e
+// carrega estes mesmos arquivos como scripts da pagina, onde window.SEIPRO_MODULO existe. Meta presente e
+// SEIPRO_MODULO invisivel = esta e a copia da extensao (mundo isolado), que cede. Mesma regra de
+// extensaoDeveCeder (sei-comum/src/pagina/moduloSei.ts). Sem a meta, nada muda.
+// Estas duas funcoes sao iguais em todos os pontos de entrada legados (modulo-sei/tests/verificar-legados.ts confere).
+function sproCedeAoModulo() {
+    var primeiro = document.head ? document.head.firstElementChild : null;
+    if (!primeiro || primeiro.localName !== 'meta' || primeiro.getAttribute('name') !== 'seipro-modulo') return false;
+    return typeof window.SEIPRO_MODULO === 'undefined';
+}
+// Sem o modulo: exatamente $.getScript(getUrlExtension(caminho)[, callback]), como antes.
+// Com o modulo (SEIPRO_MODULO definido): nao pede o que o modulo ja carregou nesta pagina (SEIPRO_MODULO.carregados)
+// nem o que ja foi pedido aqui; o callback roda do mesmo jeito. Devolve sempre algo com .done/.then.
+function sproGetScript(caminho, callback) {
+    if (typeof window.SEIPRO_MODULO === 'undefined') {
+        return (typeof callback === 'undefined') ? $.getScript(getUrlExtension(caminho)) : $.getScript(getUrlExtension(caminho), callback);
+    }
+    var modulo = window.SEIPRO_MODULO;
+    var carregados = (modulo && Array.isArray(modulo.carregados)) ? modulo.carregados : [];
+    var pedidos = window.sproScriptsPedidosPro || (window.sproScriptsPedidosPro = {});
+    var pedido = pedidos[caminho];
+    if (!pedido) {
+        pedido = (carregados.indexOf(caminho) !== -1) ? $.Deferred().resolve().promise() : $.getScript(getUrlExtension(caminho));
+        pedidos[caminho] = pedido;
+    }
+    if (typeof callback === 'function') pedido.done(callback);
+    return pedido;
+}
 function getUrlExtension(url) {
     if (typeof browser === "undefined") {
         return chrome.runtime.getURL(url);
@@ -73,22 +101,24 @@ function loadStyleDesign() {
         body.classList.add("newSEI");
     }
 }
-loadStyleDesign();
-loadFontIcons('head');
-if (typeof $().toolbar === 'undefined') $.getScript(getUrlExtension("js/lib/jquery.toolbar.min.js"));
-// Sem guard, de proposito. O bloco "*/sei/*" do manifest injeta jmespath.min.js e purify.min.js
-// como content script com all_frames, ou seja, no mundo ISOLADO de TODO frame do SEI - inclusive
-// deste. Logo `typeof jmespath === 'undefined'` avaliado aqui da sempre FALSO e as bibliotecas
-// nunca chegavam ao mundo da PAGINA, que e onde sei-pro-arvore.js roda.
-// Isso passava despercebido porque o sei-pro-arvore.js tem um segundo carregamento, esse com guard
-// correto, condicionado a `parent.URL_SPRO`. Na arvore visivel o parent e a pagina do processo e
-// URL_SPRO existe; mas em "Enviar documentos em processos" a arvore vive dentro do iframe oculto
-// frmCheckerProcessoPro, onde o SEI Pro nao roda no mundo da pagina - o fallback nao disparava e
-// sendUploadArvore() estourava com "jmespath is not defined" ao soltar o arquivo.
-$.getScript(getUrlExtension("js/lib/jmespath.min.js"));
-$.getScript(getUrlExtension("js/lib/purify.min.js"));
-if (typeof Dropzone === 'undefined') $.getScript(getUrlExtension("js/lib/dropzone.min.js"));
-if (typeof moment === 'undefined') $.getScript(getUrlExtension("js/lib/moment.min.js"));
-if (typeof loadFunctionsPro === 'undefined') $.getScript(getUrlExtension("js/sei-functions-pro.js"));
-if (typeof loadSEIProArvore === 'undefined') $.getScript(getUrlExtension("js/sei-pro-arvore.js"));
+if (!sproCedeAoModulo()) {
+    loadStyleDesign();
+    loadFontIcons('head');
+    if (typeof $().toolbar === 'undefined') sproGetScript("js/lib/jquery.toolbar.min.js");
+    // Sem guard, de proposito. O bloco "*/sei/*" do manifest injeta jmespath.min.js e purify.min.js
+    // como content script com all_frames, ou seja, no mundo ISOLADO de TODO frame do SEI - inclusive
+    // deste. Logo `typeof jmespath === 'undefined'` avaliado aqui da sempre FALSO e as bibliotecas
+    // nunca chegavam ao mundo da PAGINA, que e onde sei-pro-arvore.js roda.
+    // Isso passava despercebido porque o sei-pro-arvore.js tem um segundo carregamento, esse com guard
+    // correto, condicionado a `parent.URL_SPRO`. Na arvore visivel o parent e a pagina do processo e
+    // URL_SPRO existe; mas em "Enviar documentos em processos" a arvore vive dentro do iframe oculto
+    // frmCheckerProcessoPro, onde o SEI Pro nao roda no mundo da pagina - o fallback nao disparava e
+    // sendUploadArvore() estourava com "jmespath is not defined" ao soltar o arquivo.
+    sproGetScript("js/lib/jmespath.min.js");
+    sproGetScript("js/lib/purify.min.js");
+    if (typeof Dropzone === 'undefined') sproGetScript("js/lib/dropzone.min.js");
+    if (typeof moment === 'undefined') sproGetScript("js/lib/moment.min.js");
+    if (typeof loadFunctionsPro === 'undefined') sproGetScript("js/sei-functions-pro.js");
+    if (typeof loadSEIProArvore === 'undefined') sproGetScript("js/sei-pro-arvore.js");
+}
 

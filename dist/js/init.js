@@ -1,3 +1,31 @@
+// Modulo SEI Pro (instalado no servidor do SEI). Ele poe <meta name="seipro-modulo"> como 1o filho de <head> e
+// carrega estes mesmos arquivos como scripts da pagina, onde window.SEIPRO_MODULO existe. Meta presente e
+// SEIPRO_MODULO invisivel = esta e a copia da extensao (mundo isolado), que cede. Mesma regra de
+// extensaoDeveCeder (sei-comum/src/pagina/moduloSei.ts). Sem a meta, nada muda.
+// Estas duas funcoes sao iguais em todos os pontos de entrada legados (modulo-sei/tests/verificar-legados.ts confere).
+function sproCedeAoModulo() {
+    var primeiro = document.head ? document.head.firstElementChild : null;
+    if (!primeiro || primeiro.localName !== 'meta' || primeiro.getAttribute('name') !== 'seipro-modulo') return false;
+    return typeof window.SEIPRO_MODULO === 'undefined';
+}
+// Sem o modulo: exatamente $.getScript(getUrlExtension(caminho)[, callback]), como antes.
+// Com o modulo (SEIPRO_MODULO definido): nao pede o que o modulo ja carregou nesta pagina (SEIPRO_MODULO.carregados)
+// nem o que ja foi pedido aqui; o callback roda do mesmo jeito. Devolve sempre algo com .done/.then.
+function sproGetScript(caminho, callback) {
+    if (typeof window.SEIPRO_MODULO === 'undefined') {
+        return (typeof callback === 'undefined') ? $.getScript(getUrlExtension(caminho)) : $.getScript(getUrlExtension(caminho), callback);
+    }
+    var modulo = window.SEIPRO_MODULO;
+    var carregados = (modulo && Array.isArray(modulo.carregados)) ? modulo.carregados : [];
+    var pedidos = window.sproScriptsPedidosPro || (window.sproScriptsPedidosPro = {});
+    var pedido = pedidos[caminho];
+    if (!pedido) {
+        pedido = (carregados.indexOf(caminho) !== -1) ? $.Deferred().resolve().promise() : $.getScript(getUrlExtension(caminho));
+        pedidos[caminho] = pedido;
+    }
+    if (typeof callback === 'function') pedido.done(callback);
+    return pedido;
+}
 const compareVersionNumbers_init = (v1, v2) => /^\d+(\.\d+)*$/.test(v1) && /^\d+(\.\d+)*$/.test(v2) ? ((a, b) => { for (let i = 0; i < Math.max(a.length, b.length); i++) { const n1 = +a[i] || 0, n2 = +b[i] || 0; if (n1 !== n2) return n1 > n2 ? 1 : -1; } return 0; })(v1.split('.'), v2.split('.')) : NaN;
 var isNewSEI = $('#divInfraSidebarMenu ul#infraMenu').length ? true : false;
 var isSEI_5 = isNewSEI && sessionStorage.getItem('versaoSei') && compareVersionNumbers_init(sessionStorage.getItem('versaoSei'),'5') >= 0 ? true : false;
@@ -35,17 +63,19 @@ Array.prototype.slice.call(document.querySelectorAll('script[src*="jquery"]')).s
     if (m) { versaoJqueryPaginaPro = m[1]; return true; }
     return false;
 });
-if (!versaoJqueryPaginaPro || compareVersionNumbers_init(versaoJqueryPaginaPro, '3.4.1') < 0) {
-    $.getScript(getUrlExtension("js/lib/jquery-3.4.1.min.js"), function () {
-        $.getScript(getUrlExtension("js/lib/jquery-ui.min.js"));
+if (!sproCedeAoModulo()) {
+    if (!versaoJqueryPaginaPro || compareVersionNumbers_init(versaoJqueryPaginaPro, '3.4.1') < 0) {
+        sproGetScript("js/lib/jquery-3.4.1.min.js", function () {
+            sproGetScript("js/lib/jquery-ui.min.js");
+        });
+    }
+    sproGetScript("js/lib/jmespath.min.js");
+    sproGetScript("js/lib/purify.min.js");
+    sproGetScript("js/lib/moment.min.js", function () {
+        sproGetScript("js/lib/moment-duration-format.min.js");
     });
+    sproGetScript("js/lib/crypto-js.min.js");
 }
-$.getScript(getUrlExtension("js/lib/jmespath.min.js"));
-$.getScript(getUrlExtension("js/lib/purify.min.js"));
-$.getScript(getUrlExtension("js/lib/moment.min.js"), function () {
-    $.getScript(getUrlExtension("js/lib/moment-duration-format.min.js"));
-});
-$.getScript(getUrlExtension("js/lib/crypto-js.min.js"));
 // O teste de window.name serve as janelas e iframes nomeados (editor, iframes internos), onde o init_all.js
 // nao injeta o arquivo no mundo da pagina. Mas o jquery.modalLink (do SEI e o nosso) faz window.name = idModal
 // na janela principal ao abrir qualquer modal - Assinar Documento, por exemplo - e o nome dura enquanto a aba
@@ -57,7 +87,9 @@ $.getScript(getUrlExtension("js/lib/crypto-js.min.js"));
 // nos dois sentidos - quem pede primeiro marca, e o init_all.js tambem a respeita. Sem nenhum dos dois pedidos,
 // tudo segue como antes.
 var sfpEmCursoPro = !!window.sfpPedidoPaginaPro || !!document.querySelector('script[src*="/js/sei-functions-pro.js"]');
-if ((typeof loadFunctionsPro === 'undefined' || window.name != '') && !sfpEmCursoPro) { window.sfpPedidoPaginaPro = true; $.getScript(getUrlExtension("js/sei-functions-pro.js")); }
+if (!sproCedeAoModulo()) {
+    if ((typeof loadFunctionsPro === 'undefined' || window.name != '') && !sfpEmCursoPro) { window.sfpPedidoPaginaPro = true; sproGetScript("js/sei-functions-pro.js"); }
+}
 
 // O tooltip do SEI (infraTooltipMostrar) e funcao NATIVA da pagina e so existe no mundo da
 // PAGINA. Este arquivo e content script, roda no mundo ISOLADO: uma clausura daqui que
@@ -175,7 +207,7 @@ function ouvirConfigSyncPro() {
         cacheConfigPaginaPro(mudancas.dataValues.newValue || '');
     });
 }
-ouvirConfigSyncPro();
+if (!sproCedeAoModulo()) ouvirConfigSyncPro();
 function loadScriptDataBasePro(dataValues) { 
     /* As bases vem por PARAMETRO e ficam so aqui, no mundo isolado do content
        script: nao passam mais pelo localStorage da pagina (ver
@@ -318,7 +350,7 @@ function loadStylePro(url, elementTo) {
     }
 }
 function loadFilesUI() {
-    if (typeof jQuery.ui === 'undefined') $.getScript(getUrlExtension('js/lib/jquery-ui.min.js'));
+    if (typeof jQuery.ui === 'undefined') sproGetScript('js/lib/jquery-ui.min.js');
     loadStylePro(getUrlExtension('css/jquery-ui.css'), 'head');
 }
 function loadStyleDesign(body = $('body'), secondClass = false) {
@@ -330,7 +362,7 @@ function loadStyleDesign(body = $('body'), secondClass = false) {
         }
     }
 }
-loadStyleDesign();
+if (!sproCedeAoModulo()) loadStyleDesign();
 function pathExtensionSEIPro() {
     var URL_SPRO = getUrlExtension("js/sei-pro.js");
         URL_SPRO = URL_SPRO.toString().replace('js/sei-pro.js', '');
@@ -356,8 +388,8 @@ function loadScriptPro() {
         setTimeout(function () {
         	$(document).ready(function () {
                 loadConfigPro();
-                $.getScript(getUrlExtension("js/lib/moment.min.js"));
-                $.getScript(getUrlExtension("js/lib/jquery-qrcode-0.18.0.min.js"));
+                sproGetScript("js/lib/moment.min.js");
+                sproGetScript("js/lib/jquery-qrcode-0.18.0.min.js");
                 // O adapter precisa estar em place antes do editor, pois o editor
                 // passa a depender de SeiProEditorAdapter para operar em CK4 e CK5
                 // de forma transparente.
@@ -366,10 +398,10 @@ function loadScriptPro() {
                 // garantimos a ordem adapter -> editor. NAO chamar loadModules
                 // daqui: init.js roda no mundo isolado e nao enxerga o
                 // window.SeiProEditorAdapter (definido no mundo da pagina).
-                $.getScript(getUrlExtension("js/sei-pro-editor-adapter.js"), function () {
-                    $.getScript(getUrlExtension("js/sei-pro-editor.js"));
+                sproGetScript("js/sei-pro-editor-adapter.js", function () {
+                    sproGetScript("js/sei-pro-editor.js");
                 });
-                $.getScript(getUrlExtension("js/sei-legis.js"));
+                sproGetScript("js/sei-legis.js");
                 console.log('loadScriptPro-Editor');
                 loadFilesUI();
         	});
@@ -378,20 +410,20 @@ function loadScriptPro() {
         classBodyPro();
         loadFilesUI();
         loadFontIcons('head');
-        $.getScript(getUrlExtension("js/sei-pro.js"));
+        sproGetScript("js/sei-pro.js");
 
         $(document).ready(function () {
             loadConfigPro();
-            if (typeof moment !== 'undefined' && typeof moment().isoAddWeekdaysFromSet === 'undefined') $.getScript(getUrlExtension("js/lib/moment-weekday-calc.js"));
+            if (typeof moment !== 'undefined' && typeof moment().isoAddWeekdaysFromSet === 'undefined') sproGetScript("js/lib/moment-weekday-calc.js");
             // $.getScript(getUrlExtension("js/lib/moment-duration-format.min.js"));
-            if (typeof loadAtividadesPro === 'undefined') $.getScript(getUrlExtension("js/sei-pro-atividades.js"));
+            if (typeof loadAtividadesPro === 'undefined') sproGetScript("js/sei-pro-atividades.js");
             // Projetos novos (js/init_projetos.js, pacote Lab) marcam o <html>: o legado so carrega sem eles ou
             // com servidor do Atividades configurado (os dois convivem; o legado vira "Projetos (Atividades)").
             function servidorAtividadesConfiguradoPro() {
                 try { var c = JSON.parse(localStorage.getItem('configBasePro_atividades')); return !!(c && typeof c === 'object' && typeof c.URL_API === 'string' && c.URL_API !== ''); } catch (e) { return false; }
             }
-            if (typeof loadProjetosPro === 'undefined' && (!document.documentElement.hasAttribute('data-seipro-projetos') || servidorAtividadesConfiguradoPro())) $.getScript(getUrlExtension("js/sei-pro-projetos.js"));
-            if (typeof loadPrescricoesPro === 'undefined') $.getScript(getUrlExtension("js/sei-pro-prescricoes.js"));
+            if (typeof loadProjetosPro === 'undefined' && (!document.documentElement.hasAttribute('data-seipro-projetos') || servidorAtividadesConfiguradoPro())) sproGetScript("js/sei-pro-projetos.js");
+            if (typeof loadPrescricoesPro === 'undefined') sproGetScript("js/sei-pro-prescricoes.js");
             // Ferramentas de PDF: so o lado que atende os pedidos da pagina.
             // A ferramenta em si (pdf.js, Tesseract, os motores) vive na pagina
             // da extensao e NAO entra na pagina do SEI -- se entrasse, um
@@ -400,31 +432,33 @@ function loadScriptPro() {
             // O par deste arquivo e js/init_ferramentaspdf.js, que roda no mundo
             // ISOLADO (declarado no manifest) porque e o unico lado com acesso a
             // chrome.runtime. Os dois conversam por postMessage no documento.
-            if (typeof window.loadFerramentasPdfPro === 'undefined') $.getScript(getUrlExtension("js/sei-pro-ferramentaspdf.js"));
-            if (typeof Gantt === 'undefined') $.getScript(getUrlExtension("js/lib/frappe-gantt.js"));
-            if (typeof jKanban === 'undefined') $.getScript(getUrlExtension("js/lib/jkanban.min.js"));
-            if (typeof $().toolbar === 'undefined') $.getScript(getUrlExtension("js/lib/jquery.toolbar.min.js"));
-            if (typeof $().tagsInput === 'undefined') $.getScript(getUrlExtension("js/lib/jquery.tagsinput-revisited.js"));
-            if (typeof $.tablesorter === 'undefined') $.getScript(getUrlExtension("js/lib/jquery.tablesorter.combined.min.js"));
-            if (typeof Chart === 'undefined') $.getScript(getUrlExtension("js/lib/chart.min.js"));
-            if (typeof $().visible === 'undefined') $.getScript(getUrlExtension("js/lib/jquery-visible.min.js"));
+            if (typeof window.loadFerramentasPdfPro === 'undefined') sproGetScript("js/sei-pro-ferramentaspdf.js");
+            if (typeof Gantt === 'undefined') sproGetScript("js/lib/frappe-gantt.js");
+            if (typeof jKanban === 'undefined') sproGetScript("js/lib/jkanban.min.js");
+            if (typeof $().toolbar === 'undefined') sproGetScript("js/lib/jquery.toolbar.min.js");
+            if (typeof $().tagsInput === 'undefined') sproGetScript("js/lib/jquery.tagsinput-revisited.js");
+            if (typeof $.tablesorter === 'undefined') sproGetScript("js/lib/jquery.tablesorter.combined.min.js");
+            if (typeof Chart === 'undefined') sproGetScript("js/lib/chart.min.js");
+            if (typeof $().visible === 'undefined') sproGetScript("js/lib/jquery-visible.min.js");
         });
     }
 }
-if (getManifestExtension().short_name == 'SPro') {
-    setTimeout(function(){ 
-        if (sessionStorage.getItem('new_extension') === null){
-            loadScriptPro();
-            // console.log('@@@ LOADING SPRO');
-        } else {
-            // console.log('&&&&&&& RECUSE SPRO');
-            var URL_SPRO = pathExtensionSEIPro();
-            var manifest = getManifestExtension();
-            var VERSION_SPRO = manifest.version;
-            var NAMESPACE_SPRO = manifest.short_name;
-            setSessionNameSpace({URL_SPRO: URL_SPRO, NAMESPACE_SPRO: NAMESPACE_SPRO, VERSION_SPRO: VERSION_SPRO, ICON_SPRO: manifest.icons});
-        }
-    }, 1000);
-} else {
-    loadScriptPro();
+if (!sproCedeAoModulo()) {
+    if (getManifestExtension().short_name == 'SPro') {
+        setTimeout(function(){
+            if (sessionStorage.getItem('new_extension') === null){
+                loadScriptPro();
+                // console.log('@@@ LOADING SPRO');
+            } else {
+                // console.log('&&&&&&& RECUSE SPRO');
+                var URL_SPRO = pathExtensionSEIPro();
+                var manifest = getManifestExtension();
+                var VERSION_SPRO = manifest.version;
+                var NAMESPACE_SPRO = manifest.short_name;
+                setSessionNameSpace({URL_SPRO: URL_SPRO, NAMESPACE_SPRO: NAMESPACE_SPRO, VERSION_SPRO: VERSION_SPRO, ICON_SPRO: manifest.icons});
+            }
+        }, 1000);
+    } else {
+        loadScriptPro();
+    }
 }
