@@ -3,7 +3,7 @@
 ## ![SEI Pro Histórico de Versões](../img/icon-historico.png) Histórico de versões
 
 ### Versão 3.9.5
-Em preparação
+01/12/2026
 
 - **Novo — [Aviso de processo atribuído](../pages/AVISOATRIBUICAO.md)** (Chrome e Edge, desligado de fábrica). Nas opções da extensão, seção Controle de Processos, a chave "Avisar quando um processo for atribuído a mim" faz o navegador mostrar uma notificação na área de trabalho quando um processo passa a estar atribuído a você. Com a aba do Controle aberta, mesmo em segundo plano, o SEI Pro atualiza a tela a cada 30 minutos (ou 15 ou 60), de segunda a sexta, numa faixa de horário que você escolhe, de até 10 horas. A notificação mostra o número e o tipo do processo (no sigiloso, só o número), e um clique nela traz a aba do Controle para a frente. A atualização não acontece com o computador ocioso ou bloqueado, para a sessão do SEI expirar normalmente, nem quando há algo em andamento na tela, como um lote, uma janela aberta ou um processo marcado. Com duas abas do Controle, só uma atualiza. Ao ligar a chave, o navegador pede permissão para notificações e para saber se o computador está em uso. Pedido feito no grupo SEI Lab.
 - **Melhorado — o painel [Bloco Interno](../pages/INFOARVORE.md#bloco-interno) da árvore mostra o nome do bloco** (*SEI Pro Lab*, Chrome e Edge; o painel vem desligado). Serve para conferir, antes de concluir um processo, se ele já está guardado num bloco. Ao clicar em **Carregar do histórico**, a leitura para no bloco mais recente e mostra o número e o nome (*148 · CERTIDÕES 2026*), com menos consultas ao SEI do que antes. **Ver todos** lista todos os blocos e **Atualizar** consulta de novo. O painel só consulta o SEI quando você clica.
@@ -33,6 +33,17 @@ Em preparação
 - **Corrigido — alguns botões do SEI Pro na barra do editor do SEI 5 apareciam vazios, sem ícone.** Contribuição de [@cainaogg](https://github.com/cainaogg).
 - **Corrigido — com o computador no modo escuro, campos do SEI (como "Unidades", no Enviar Processo) ficavam com letra branca sobre fundo claro.** Contribuição de [@cainaogg](https://github.com/cainaogg).
 - **Corrigido — com "Autopreencher senha" ligado, o campo de senha do login e da assinatura aparecia com letra enorme.** Contribuição de [@cainaogg](https://github.com/cainaogg).
+- **Melhorado — [Estilo Avançado](../pages/ESTILOAVANCADO.md): a barra do editor do SEI 5 fica em cartões por grupo**, como no SEI 4, com os ícones do SEI Pro do mesmo tamanho dos nativos. As seções do documento ficam numa única folha de papel, que escurece junto com o tema escuro (antes ficava branca, com o texto branco por cima). O editor aberto acompanha o interruptor do Estilo Avançado.
+- **Corrigido — no editor do SEI 5, o menu do botão direito do SEI Pro fechava antes do clique**, e nenhum item funcionava com o mouse. "Classificar" passou a gravar a nova ordem no documento, e "Duplicar Tabela" não põe mais a cópia dentro de uma célula.
+- **Corrigido — no modo escuro do editor, alguns trechos ficavam com texto branco sobre fundo claro**: citação de legislação, parágrafo bloqueado, marca de sigilo e caixas de alerta. "Copiar formatação" também deixou de levar a cor do tema escuro para o documento.
+- **Melhorado — as funções do SEI Pro no editor foram reescritas**, com várias correções pequenas:
+  - numa seção somente leitura, a função avisa em vez de dizer que deu certo;
+  - "Adicionar link de legislação" avisa quando o serviço está fora do ar;
+  - os links que funcionam como botão respondem a Enter e Espaço;
+  - o QR Code só fecha a janela depois de inserido;
+  - no SEI 5, sumário e referência interna não disputam mais a mesma âncora;
+  - o estilo de tabela não se acumula a cada aplicação.
+- **Corrigido — [Ações em lote](../pages/ACOESEMLOTE.md) mostrava "A aba do SEI não respondeu a tempo (árvore)"** em processos grandes num servidor lento. A leitura da árvore passou a ter até 2 minutos.
 - **Novo — [Base de Conhecimento em pastas](../pages/BASECONHECIMENTO.md)** (*SEI Pro Lab*, desligada de fábrica). A lista da Base de Conhecimento ganha uma árvore de pastas e subpastas ao lado, a coluna "Pasta" com filtro, busca, arrastar e soltar e o "Nova" que já cria o item dentro da pasta selecionada. A organização é da unidade e fica num Texto Padrão, como em Projetos e Demandas; os itens continuam sendo criados e editados nas telas do SEI. Contribuição de Kauã Amado ([@kwamado](https://github.com/kwamado)), da equipe do SINST-INMETRO, veja os [Créditos](../CREDITOS.md).
 
 ### Versão 3.9.4
