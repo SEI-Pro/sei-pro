@@ -11,6 +11,8 @@
  * marcadas. `data-label` mantém a tabela responsiva legível.
  */
 
+import { linhaDoCabecalho } from "../nucleo/tabela";
+
 export const ATRIBUTO_AGRUPADOR = "data-spro-agrupador";
 export const ATRIBUTO_CELULA = "data-spro-cel-pasta";
 export const ATRIBUTO_TH = "data-spro-th-pasta";
@@ -21,7 +23,7 @@ export function prepararTabela(doc: Document, agrupadorDaLinha: (tr: HTMLTableRo
   const tabela = tabelaDe(doc);
   if (!tabela) return;
 
-  const cabecalho = tabela.querySelector("thead tr");
+  const cabecalho = linhaDoCabecalho(tabela);
   const primeiroTh = cabecalho?.querySelector("th");
   if (cabecalho && primeiroTh && !tabela.querySelector(`[${ATRIBUTO_TH}]`)) {
     const th = doc.createElement("th");

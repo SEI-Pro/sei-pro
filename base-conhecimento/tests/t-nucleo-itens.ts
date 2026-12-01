@@ -16,6 +16,18 @@ await teste("itensDaPagina le os tres procedimentos da tela real", () => {
   checar("link de visualizar preenchido", (itens[0]?.visualizar ?? "").includes("base_conhecimento_visualizar"));
 });
 
+await teste("itensDaPagina le as colunas tambem com o cabecalho fora do thead (tela antes do tablesorter)", () => {
+  const p = paginaFixture("base_conhecimento_listar.html");
+  const tabela = p.doc.querySelector("table.infraTable")!;
+  const thead = tabela.querySelector("thead")!;
+  const corpo = tabela.querySelector("tbody") ?? tabela;
+  corpo.insertBefore(thead.querySelector("tr")!, corpo.firstChild);
+  thead.remove();
+  const itens = itensDaPagina(p);
+  checar("gerador lido", itens[0]?.gerador === "usuario.teste");
+  checar("liberacao lida", itens[0]?.liberado === true && itens[2]?.liberado === false);
+});
+
 await teste("entidades HTML do titulo sao decodificadas", () => {
   const itens = itensDaPagina(paginaFixture("base_conhecimento_listar_p0.html"));
   checar("decodifica &amp;", itens[1]?.titulo === "PROCEDIMENTO DE EXEMPLO P2 & TESTE");

@@ -25,6 +25,22 @@ await teste("prepararTabela insere a coluna Pasta e marca as linhas", () => {
   checar("celula da pasta", linhas[0]?.querySelector("td.spro-cel-pasta") !== null);
 });
 
+await teste("prepararTabela poe o titulo Pasta tambem no cabecalho sem thead (antes do tablesorter)", () => {
+  const doc = docFixture("base_conhecimento_listar.html");
+  // Como o SEI entrega a tabela: a linha de <th> e uma linha comum; o <thead> so vem depois, pelo tablesorter.
+  const tabela = doc.querySelector("table.infraTable")!;
+  const thead = tabela.querySelector("thead")!;
+  const linhaTh = thead.querySelector("tr")!;
+  const corpo = tabela.querySelector("tbody") ?? tabela;
+  corpo.insertBefore(linhaTh, corpo.firstChild);
+  thead.remove();
+  prepararTabela(doc, agrupadorDoTr);
+  const ths = [...linhaTh.querySelectorAll("th")].map((t) => (t.textContent ?? "").trim());
+  checar("titulo Pasta depois do checkbox", ths[1] === "Pasta");
+  const linha = doc.querySelector("tr[data-spro-agrupador]")!;
+  checar("mesmo numero de colunas no cabecalho e na linha", linhaTh.children.length === linha.children.length);
+});
+
 await teste("prepararTabela e idempotente", () => {
   const doc = docFixture("base_conhecimento_listar.html");
   prepararTabela(doc, agrupadorDoTr);

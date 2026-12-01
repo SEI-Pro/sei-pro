@@ -17,6 +17,7 @@
 import { Formulario } from "@nucleo/formulario/formulario";
 import { ErroSei } from "@nucleo/sessao/erros";
 import type { Http, OpcoesHttp, Pagina } from "@nucleo/sessao/http";
+import { linhaDoCabecalho } from "./tabela";
 import type { ItemBase } from "./tipos";
 
 export type { ItemBase } from "./tipos";
@@ -35,8 +36,11 @@ export interface FonteDosItens {
 const desfazerAmp = (s: string | null | undefined) => (s ?? "").replace(/&amp;/g, "&");
 const texto = (el: Element | null | undefined) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
 
+/** Índice da coluna pelo rótulo, na linha do cabeçalho (com ou sem `<thead>`: ver `linhaDoCabecalho`). */
 function indiceDaColuna(doc: Document, rotulo: string): number {
-  const ths = [...doc.querySelectorAll("table.infraTable thead th")];
+  const tabela = doc.querySelector("table.infraTable");
+  const cabecalho = tabela ? linhaDoCabecalho(tabela) : null;
+  const ths = cabecalho ? [...cabecalho.querySelectorAll("th")] : [];
   return ths.findIndex((th) => texto(th) === rotulo);
 }
 
