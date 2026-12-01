@@ -1,6 +1,6 @@
 // Armazenamento do shim chrome.storage: Storage do navegador + copia em memoria.
 
-export const CAMPOS_SENSIVEIS = /^(KEY_USER|API_KEY)$|api[_-]?key|secret|senha|password|token/i;
+export const CAMPOS_SENSIVEIS = /^(KEY_USER|API_KEY)$|api[_-]?key|secret|(?<!de)senha|password|token(?!s)/i;
 
 export const PREFIXO = "seipro-modulo/";
 
@@ -12,6 +12,18 @@ type Qualquer = any;
 /** Copia profunda sem os campos cujo nome casa CAMPOS_SENSIVEIS (qualquer profundidade). */
 export function semSensiveis(valor: unknown): unknown {
   if (Array.isArray(valor)) return valor.map(semSensiveis);
+  if (typeof valor === "string") {
+    // dataValues da extensao e um JSON em string: higieniza por dentro
+    const t = valor.trim();
+    if (t.startsWith("{") || t.startsWith("[")) {
+      try {
+        return JSON.stringify(semSensiveis(JSON.parse(t)));
+      } catch {
+        return valor;
+      }
+    }
+    return valor;
+  }
   if (valor !== null && typeof valor === "object") {
     const saida: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(valor as Record<string, unknown>)) {
@@ -84,12 +96,18 @@ export function executar<T>(ctx: ContextoErro, fn: () => T, callback: unknown, a
     aoFalhar?.(e);
   }
   if (typeof callback === "function") {
-    if (falhou) ctx.atual = { message: mensagem(erro) };
-    try {
-      callback(resultado);
-    } finally {
-      ctx.atual = undefined;
-    }
+    // como o Chrome: o callback roda em outra tarefa, nunca dentro da chamada
+    const msg = falhou ? mensagem(erro) : undefined;
+    queueMicrotask(() => {
+      ctx.atual = msg === undefined ? undefined : { message: msg };
+      try {
+        callback(resultado);
+      } catch (e) {
+        console.error("seipro-modulo: erro em callback", e);
+      } finally {
+        ctx.atual = undefined;
+      }
+    });
     return undefined;
   }
   return falhou ? Promise.reject(new Error(mensagem(erro))) : Promise.resolve(resultado as T);
@@ -173,8 +191,11 @@ export function criarArmazenamento(opcoes: OpcoesArmazenamento): ArmazenamentoCr
 
   function emitir(a: NomeArea, mudancas: Mudancas) {
     if (Object.keys(mudancas).length === 0) return;
-    eventos[a].dispatch(copiar(mudancas));
-    global.dispatch(copiar(mudancas), a);
+    const copia = copiar(mudancas);
+    queueMicrotask(() => {
+      eventos[a].dispatch(copiar(copia));
+      global.dispatch(copiar(copia), a);
+    });
   }
 
   function persistir(a: NomeArea, chave: string, valor: unknown) {

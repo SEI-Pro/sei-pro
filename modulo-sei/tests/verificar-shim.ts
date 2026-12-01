@@ -66,7 +66,7 @@ const pc = <T>(fn: (cb: (r: T) => void) => void) => new Promise<T>((res) => fn(r
 
 async function main() {
   // --- regex e semSensiveis
-  assert.equal(String(CAMPOS_SENSIVEIS), String(/^(KEY_USER|API_KEY)$|api[_-]?key|secret|senha|password|token/i));
+  assert.equal(String(CAMPOS_SENSIVEIS), String(/^(KEY_USER|API_KEY)$|api[_-]?key|secret|(?<!de)senha|password|token(?!s)/i));
   assert.deepEqual(semSensiveis({ a: [{ KEY_USER: "x", ok: 1, n: { apiKey: 1, Senha: 2, b: 3 } }], token: "t" }), {
     a: [{ ok: 1, n: { b: 3 } }],
   });
@@ -123,7 +123,7 @@ async function main() {
     const r = await st.get("b");
     r.b.x.push(99);
     assert.deepEqual((await st.get("b")).b.x, [1, 2]);
-    // persistencia entre instancias (mesmo Storage) e areas separadas
+    // areas separadas
     assert.deepEqual(await chrome.storage.sync.get("a"), {});
     assert.equal(chrome.storage.local.getBytesInUse === undefined, false);
     assert.equal(await st.getBytesInUse(null), 0);
@@ -176,10 +176,13 @@ async function main() {
     assert.deepEqual(globais[2], [{ k: { oldValue: 2 } }, "local"]);
     // outra aba
     alvo.dispatch("storage", { key: "seipro-modulo/sync/k", oldValue: '"a"', newValue: '"b"' });
+    assert.equal(globais.length, 3); // assincrono: ainda nao disparou
+    await Promise.resolve();
     assert.deepEqual(globais[3], [{ k: { oldValue: "a", newValue: "b" } }, "sync"]);
     assert.equal(daArea.length, 3); // area local nao foi notificada
     assert.deepEqual(await chrome.storage.sync.get("k"), { k: "b" });
     alvo.dispatch("storage", { key: "outra", oldValue: null, newValue: "1" });
+    await Promise.resolve();
     assert.equal(globais.length, 4);
     chrome.storage.onChanged.removeListener(g);
     assert.equal(chrome.storage.onChanged.hasListener(g), false);
@@ -207,6 +210,63 @@ async function main() {
     const r = await chrome.storage.local.get(["dataValues", "API_KEY"]);
     assert.equal(r.dataValues[0].KEY_USER, "x");
     assert.equal(r.API_KEY, "z");
+  }
+
+  // --- dataValues como STRING JSON (formato real da extensao) e recarga
+  {
+    const { chrome, local, sessao } = montar();
+    const original = JSON.stringify([{ KEY_USER: "x", configGeral: { a: 1 } }]);
+    await chrome.storage.sync.set({ dataValues: original });
+    const bruto = local.getItem("seipro-modulo/sync/dataValues") ?? "";
+    assert.equal(bruto.includes("KEY_USER"), false);
+    assert.equal(bruto.includes('\\"x\\"'), false);
+    assert.equal(bruto.includes("configGeral"), true);
+    assert.equal((await chrome.storage.sync.get("dataValues")).dataValues, original);
+    // segunda instancia sobre o mesmo Storage (recarga da pagina)
+    const alvo2 = criarAlvo();
+    instalarShim(alvo2, { base: "/b/", manifesto, local: local as Qualquer, sessao: sessao as Qualquer });
+    const recarregado = (await alvo2.chrome.storage.sync.get("dataValues")).dataValues;
+    assert.equal(recarregado.includes("KEY_USER"), false);
+    assert.equal(recarregado.includes("configGeral"), true);
+    // strings comuns ou JSON invalido ficam intactas
+    assert.equal(semSensiveis("texto"), "texto");
+    assert.equal(semSensiveis("{quebrado"), "{quebrado");
+    // nomes: sobrevivem / nao sobrevivem
+    await chrome.storage.local.set({
+      v: { desenhar: 1, tokensUsados: 2, novaSenha: 3, tokenColetaHistorico: 4, apiKey: 5, KEY_USER: 6 },
+    });
+    const gravado = JSON.parse(local.getItem("seipro-modulo/local/v") ?? "{}");
+    assert.deepEqual(gravado, { desenhar: 1, tokensUsados: 2 });
+  }
+
+  // --- callbacks e ouvintes sao assincronos; excecao no callback nao vaza
+  {
+    const { chrome } = montar();
+    let rodou = false;
+    chrome.storage.local.get("a", () => {
+      rodou = true;
+    });
+    assert.equal(rodou, false);
+    await Promise.resolve();
+    assert.equal(rodou, true);
+    const ouvidos: unknown[] = [];
+    chrome.storage.onChanged.addListener((m: unknown) => void ouvidos.push(m));
+    chrome.storage.local.set({ z: 1 });
+    assert.equal(ouvidos.length, 0);
+    await Promise.resolve();
+    assert.equal(ouvidos.length, 1);
+    const erro = console.error;
+    const erros: unknown[] = [];
+    console.error = (...a: unknown[]) => void erros.push(a);
+    assert.doesNotThrow(() => {
+      chrome.storage.local.get("z", () => {
+        throw new Error("boom");
+      });
+    });
+    await new Promise((r) => setTimeout(r, 0));
+    console.error = erro;
+    assert.equal(erros.length, 1);
+    assert.equal(chrome.runtime.lastError, undefined);
   }
 
   // --- Storage que lanca no setItem
