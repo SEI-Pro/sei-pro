@@ -7,6 +7,7 @@
   "scripts": {
     "tipos": "tsc --noEmit",
     "verificar": "tsx tests/verificar.ts && php tests/php/testar-injetor.php",
+    "build": "tsx build.mjs",
     "checar": "biome check src tests"
   },
   "devDependencies": {
