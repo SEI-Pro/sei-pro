@@ -2,6 +2,8 @@
  * Cola da pagina de opcoes (html/options.html): produto, render, abas, busca,
  * restaurar e os botoes. A logica fica nos modulos; aqui so se liga.
  */
+
+import { OPCOES_AVISO } from "@comum/opcoes/avisoAtribuicao";
 import {
   type ApiSync,
   armazemSync,
@@ -12,7 +14,7 @@ import {
   normalizarArquivo,
   serializar,
 } from "./armazenamento";
-import { conferirFaixaAviso, ligarPermissaoAviso } from "./avisoAtribuicao";
+import { conferirFaixaAviso, ligarPermissaoAviso, limparDadosAviso } from "./avisoAtribuicao";
 import { filtrar } from "./busca";
 import {
   aplicarConfigGeral,
@@ -161,6 +163,8 @@ async function iniciar(): Promise<void> {
       await avisar("erro", `Não foi possível salvar as configurações: ${(e as Error).message}`);
       return null;
     }
+    // Aviso de atribuicao desligado: nao deixa para tras a base nem a ultima carga. Sem esperar e sem falhar o salvamento.
+    if (config.find((i) => i.name === OPCOES_AVISO.ligado)?.value !== true) void limparDadosAviso(api.storage.local).catch(() => {});
     if (descartados > 0) {
       await avisar(
         "atencao",

@@ -1,5 +1,6 @@
 /**
- * Aviso de processo atribuido: pede as permissoes opcionais ao ligar a chave e confere a faixa de horario ao salvar.
+ * Aviso de processo atribuido: pede as permissoes opcionais ao ligar a chave, confere a faixa de horario ao salvar
+ * e, desligado, apaga o que o aviso gravou no storage.local.
  * A leitura e o aviso em si ficam no content script e no background.
  */
 import { faixaValida, OPCOES_AVISO } from "@comum/opcoes/avisoAtribuicao";
@@ -41,4 +42,17 @@ export function conferirFaixaAviso(itens: Array<{ name: string; value: unknown }
     return v === undefined || v === "" ? padrao : Number(v);
   };
   return faixaValida(hora(OPCOES_AVISO.inicio, 8), hora(OPCOES_AVISO.fim, 18)) ? null : MSG_FAIXA;
+}
+
+/** Prefixo das chaves que o aviso grava em chrome.storage.local (base por unidade/login e ultima carga por host). */
+const PREFIXO_LOCAL = "avisoAtribuicao:";
+
+/** Apaga do storage.local tudo o que o aviso gravou. Devolve quantas chaves saíram. */
+export async function limparDadosAviso(local: {
+  get(k: null): Promise<Record<string, unknown>>;
+  remove(k: string[]): Promise<void>;
+}): Promise<number> {
+  const chaves = Object.keys((await local.get(null)) ?? {}).filter((k) => k.startsWith(PREFIXO_LOCAL));
+  if (chaves.length) await local.remove(chaves);
+  return chaves.length;
 }

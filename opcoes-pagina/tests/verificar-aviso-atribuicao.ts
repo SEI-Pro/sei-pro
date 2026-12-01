@@ -1,4 +1,5 @@
-import { conferirFaixaAviso, ligarPermissaoAviso } from "../src/avisoAtribuicao";
+import { conferirFaixaAviso, ligarPermissaoAviso, limparDadosAviso } from "../src/avisoAtribuicao";
+import { contextoDoManifesto, montarGeral } from "../src/render";
 import { todasAsOpcoes } from "../src/schema";
 import { checar, disparar, instalarDom, secao } from "./util";
 
@@ -88,7 +89,74 @@ export async function verificarAvisoAtribuicaoAsync(): Promise<void> {
   }
 }
 
+/** chrome.storage.local falso: so o que limparDadosAviso usa. */
+function localFalso(dados: Record<string, unknown>, falhar = false) {
+  const removidas: string[][] = [];
+  return {
+    removidas,
+    dados,
+    get: async (k: null) => {
+      if (falhar) throw new Error("x");
+      return k === null ? { ...dados } : {};
+    },
+    remove: async (k: string[]) => {
+      removidas.push(k);
+      for (const c of k) delete dados[c];
+    },
+  };
+}
+
+export async function verificarLimpezaAviso(): Promise<void> {
+  secao("aviso de atribuicao: limpeza ao desligar");
+  {
+    const l = localFalso({
+      "avisoAtribuicao:base:sei.x:110:teste01": { ids: {} },
+      "avisoAtribuicao:ultimaCarga:sei.x": 1,
+      "favoritos:algo": 2,
+      avisoAtribuicaoSemDoisPontos: 3,
+    });
+    const n = await limparDadosAviso(l);
+    checar("remove as duas chaves do aviso", n === 2 && l.removidas.length === 1);
+    checar(
+      "deixa as outras",
+      JSON.stringify(Object.keys(l.dados).sort()) === JSON.stringify(["avisoAtribuicaoSemDoisPontos", "favoritos:algo"]),
+    );
+  }
+  {
+    const l = localFalso({ "favoritos:algo": 2 });
+    checar("sem chave do aviso: nao chama remove", (await limparDadosAviso(l)) === 0 && l.removidas.length === 0);
+  }
+  {
+    let erro = false;
+    await limparDadosAviso(localFalso({}, true)).catch(() => {
+      erro = true;
+    });
+    checar("falha na leitura: rejeita (quem chama ignora)", erro);
+  }
+}
+
 export function verificarAvisoAtribuicao(): void {
+  secao("aviso de atribuicao: sem a permissao idle no manifesto (whitelabel)");
+  {
+    instalarDom();
+    const NOMES = ["avisoatribuicao", "avisoatribuicao_intervalo", "avisoatribuicao_inicio", "avisoatribuicao_fim"];
+    const escondidas = (m: Parameters<typeof contextoDoManifesto>[0]) => {
+      const g = montarGeral(contextoDoManifesto(m));
+      return NOMES.map((n) => g.querySelector(`.opcao[data-opcao="${n}"]`)?.hasAttribute("hidden"));
+    };
+    checar("contexto le idle do manifesto", contextoDoManifesto({ optional_permissions: ["notifications", "idle"] }).idle === true);
+    checar("manifesto sem idle: contexto sem idle", contextoDoManifesto({ optional_permissions: ["notifications"] }).idle === false);
+    checar("manifesto sem optional_permissions: sem idle", contextoDoManifesto({}).idle === false);
+    checar(
+      "sem idle: as 4 linhas escondidas",
+      escondidas({ short_name: "ANTT Pro", optional_permissions: ["notifications", "downloads"] }).every((h) => h === true),
+    );
+    checar(
+      "com idle: as 4 linhas aparecem",
+      escondidas({ short_name: "SEI Pro", optional_permissions: ["notifications", "downloads", "idle"] }).every((h) => h === false),
+    );
+  }
+
   secao("aviso de atribuicao: faixa e schema");
   checar("ligada 8-18: sem erro", conferirFaixaAviso(itens(true, "8", "18")) === null);
   checar("ligada 7-18: mensagem", conferirFaixaAviso(itens(true, "7", "18")) === MSG_FAIXA);

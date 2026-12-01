@@ -57,6 +57,7 @@ export const SECOES_GERAL: Secao[] = [
         icone: "fa fa-bell",
         manual: "AVISOATRIBUICAO",
         padrao: false,
+        visivelEm: "com-idle",
       },
       {
         nome: "avisoatribuicao_intervalo",
@@ -70,6 +71,7 @@ export const SECOES_GERAL: Secao[] = [
           { valor: "60", rotulo: "A cada 60 minutos" },
         ],
         padrao: "30",
+        visivelEm: "com-idle",
         dependencias: [
           {
             de: "avisoatribuicao",
@@ -95,6 +97,7 @@ export const SECOES_GERAL: Secao[] = [
           { valor: "14", rotulo: "14h" },
         ],
         padrao: "8",
+        visivelEm: "com-idle",
         dependencias: [
           {
             de: "avisoatribuicao",
@@ -124,6 +127,7 @@ export const SECOES_GERAL: Secao[] = [
           { valor: "22", rotulo: "22h" },
         ],
         padrao: "18",
+        visivelEm: "com-idle",
         dependencias: [
           {
             de: "avisoatribuicao",

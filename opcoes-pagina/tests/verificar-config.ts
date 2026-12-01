@@ -40,7 +40,7 @@ function esperadoDoLegado(): ItemConfig[] {
 
 function montarMinimo(c: { lab: boolean; foraAntaq: boolean }): HTMLElement {
   const raiz = document.createElement("div");
-  const ctx = { ...c, homepage: "https://seipro.app" };
+  const ctx = { ...c, idle: true, homepage: "https://seipro.app" };
   raiz.append(montarGeral(ctx), montarComplementos(ctx));
   document.body.append(raiz);
   return raiz;

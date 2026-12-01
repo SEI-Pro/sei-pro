@@ -3,7 +3,7 @@ import { contextoDoManifesto, montarComplementos, montarGeral, montarLinha } fro
 import { SECOES_GERAL, todasAsOpcoes } from "../src/schema";
 import { checar, instalarDom, secao } from "./util";
 
-const CTX = { lab: true, foraAntaq: true, homepage: "https://seipro.app" };
+const CTX = { lab: true, foraAntaq: true, idle: true, homepage: "https://seipro.app" };
 const opcao = (nome: string) => todasAsOpcoes().find((o) => o.nome === nome) as ReturnType<typeof todasAsOpcoes>[number];
 
 export function verificarRender(): void {
