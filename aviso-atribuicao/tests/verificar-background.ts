@@ -109,4 +109,21 @@ for (const [estado, esperado] of [["active", true], ["idle", false], ["locked", 
   await enviar(reg, { tipo: "avisoAtribuicao:notificar", titulo: "t", mensagem: "m" }, OK);
   assert.equal(reg.cliques.length, 1);
 }
+// create devolvendo promessa rejeitada (API de promessa, permissao revogada): nada de rejeicao sem tratamento
+{
+  const soltas: unknown[] = [];
+  const pegar = (e: unknown) => void soltas.push(e);
+  process.on("unhandledRejection", pegar);
+  try {
+    const { api, reg, notifications } = montar({ notif: true });
+    api.notifications = { ...notifications, create: () => Promise.reject(new Error("sem permissao")) };
+    ligarServicoAviso(api);
+    assert.deepEqual(await enviar(reg, { tipo: "avisoAtribuicao:notificar", titulo: "t", mensagem: "m" }, OK), { ok: true });
+    await tick();
+    await tick();
+  } finally {
+    process.off("unhandledRejection", pegar);
+  }
+  assert.deepEqual(soltas, [], "create rejeitado nao vira unhandledRejection");
+}
 console.log("  background: ok");

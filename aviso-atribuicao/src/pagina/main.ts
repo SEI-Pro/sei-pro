@@ -11,7 +11,12 @@ function pegar(k: string): Promise<unknown> {
   return new Promise((ok) => chrome.storage.local.get(k, (r) => ok(chrome.runtime.lastError ? undefined : r?.[k])));
 }
 function gravar(k: string, v: unknown): Promise<void> {
-  return new Promise((ok) => chrome.storage.local.set({ [k]: v }, () => ok()));
+  return new Promise((ok) =>
+    chrome.storage.local.set({ [k]: v }, () => {
+      void chrome.runtime.lastError;
+      ok();
+    }),
+  );
 }
 function configuracao() {
   return new Promise<unknown>((ok) =>

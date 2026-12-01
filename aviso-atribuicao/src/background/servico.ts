@@ -79,12 +79,15 @@ export function ligarServicoAviso(api: ApiBg): void {
       if (api.notifications) {
         registrarClique();
         try {
-          api.notifications.create(`${PREFIXO}${sender.tab.id}:${Date.now()}`, {
-            type: "basic",
-            iconUrl: api.runtime.getURL("icons/icon-128.png"),
-            title: String(m.titulo ?? "").slice(0, LIMITE_TEXTO),
-            message: String(m.mensagem ?? "").slice(0, LIMITE_TEXTO),
-          });
+          // Chrome com callback lanca na hora; API de promessa (Firefox, Chrome MV3) rejeita depois.
+          Promise.resolve(
+            api.notifications.create(`${PREFIXO}${sender.tab.id}:${Date.now()}`, {
+              type: "basic",
+              iconUrl: api.runtime.getURL("icons/icon-128.png"),
+              title: String(m.titulo ?? "").slice(0, LIMITE_TEXTO),
+              message: String(m.mensagem ?? "").slice(0, LIMITE_TEXTO),
+            }),
+          ).catch(() => {});
         } catch {
           // ignora
         }

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chaveBase, chaveUltimaCarga } from "@aviso/modelo/base";
 import { aoCarregar, type DepsAviso, type MensagemAviso, tentarRecarga } from "@aviso/pagina/controle";
-import { meusNaTela, urlDeRecarga } from "@aviso/pagina/leitura";
+import { leituraCompletaDosMeus, meusNaTela, telaOcupada, urlDeRecarga } from "@aviso/pagina/leitura";
 import type { ConfigAviso } from "@comum/opcoes/avisoAtribuicao";
 import { parseHTML } from "linkedom";
 
@@ -144,6 +144,164 @@ function criar(doc: Document, over: Partial<DepsAviso> = {}, cfg: Partial<Config
   assert.equal(marcado.enviadas.length, 0);
 }
 
+// Tela ocupada: nunca recarrega por cima do que o usuario esta fazendo
+{
+  const bloqueia = (nome: string, preparar: (doc: Document) => void) => {
+    const doc = abrir();
+    preparar(doc);
+    assert.equal(telaOcupada(doc), true, `${nome}: tela ocupada`);
+    return criar(doc);
+  };
+  const casos: Array<[string, (doc: Document) => void]> = [
+    [
+      "modal de modulo (Processos em Lote, mesmo minimizado)",
+      (doc) => {
+        const f = doc.createElement("iframe");
+        f.setAttribute("data-spro-processos-lote-modal", "1");
+        doc.body.append(f);
+      },
+    ],
+    [
+      "modal de outro modulo (marcador generico)",
+      (doc) => {
+        const f = doc.createElement("iframe");
+        f.setAttribute("data-spro-comparador-modal", "1");
+        doc.body.append(f);
+      },
+    ],
+    [
+      "dialog aberto",
+      (doc) => {
+        const dl = doc.createElement("dialog");
+        dl.setAttribute("open", "");
+        doc.body.append(dl);
+      },
+    ],
+    [
+      "dialogo jQuery UI visivel",
+      (doc) => {
+        const dl = doc.createElement("div");
+        dl.className = "ui-dialog ui-widget";
+        dl.setAttribute("style", "display: block;");
+        doc.body.append(dl);
+      },
+    ],
+    [
+      "checkbox marcado na Grade (shadow root)",
+      (doc) => {
+        const host = doc.createElement("div");
+        host.id = "spro-grade";
+        doc.body.append(host);
+        const sombra = host.attachShadow({ mode: "open" });
+        const cb = doc.createElement("input");
+        cb.type = "checkbox";
+        cb.className = "spro-cb";
+        sombra.append(cb);
+        cb.checked = true;
+      },
+    ],
+    [
+      "checkbox marcado na visualizacao detalhada",
+      (doc) => {
+        const t = doc.createElement("table");
+        t.id = "tblProcessosDetalhado";
+        const cb = doc.createElement("input");
+        cb.type = "checkbox";
+        t.append(cb);
+        doc.body.append(t);
+        cb.checked = true;
+      },
+    ],
+  ];
+  for (const [nome, preparar] of casos) {
+    const c = bloqueia(nome, preparar);
+    assert.equal(await tentarRecarga(c.deps), false, `${nome}: nao recarrega`);
+    assert.equal(c.estado.recargas, 0, `${nome}: sem recarga`);
+    assert.equal(c.enviadas.length, 0, `${nome}: sem mensagem`);
+  }
+
+  // O que nao bloqueia: dialogo jQuery UI fechado, dialog fechado, iframe qualquer, configuracao da Grade marcada
+  const livre = abrir();
+  const fechado = livre.createElement("div");
+  fechado.className = "ui-dialog";
+  fechado.setAttribute("style", "display: none;");
+  const dl = livre.createElement("dialog");
+  const qualquer = livre.createElement("iframe");
+  qualquer.setAttribute("data-spro-outra-coisa", "1");
+  const host = livre.createElement("div");
+  host.id = "spro-grade";
+  livre.body.append(fechado, dl, qualquer, host);
+  const cfgGrade = livre.createElement("input");
+  cfgGrade.type = "checkbox";
+  host.attachShadow({ mode: "open" }).append(cfgGrade);
+  cfgGrade.checked = true;
+  assert.equal(telaOcupada(livre), false, "nada aberto");
+  const c = criar(livre);
+  assert.equal(await tentarRecarga(c.deps), true, "nada aberto: recarrega");
+  assert.equal(c.estado.recargas, 1);
+}
+
+// Caixa paginada x leitura completa dos "atribuidos a mim"
+{
+  /** A caixa do fixture com as duas areas e o titulo batendo com as linhas (o que o SEI mostra com o recorte inteiro na tela). */
+  const caixaCompleta = () => {
+    const doc = abrir();
+    for (const id of ["divRecebidos", "divGerados"]) {
+      const d = doc.createElement("div");
+      d.id = id;
+      doc.body.append(d);
+    }
+    for (const id of ["#tblProcessosRecebidos", "#tblProcessosGerados"]) {
+      const t = doc.querySelector(id);
+      assert.ok(t);
+      const cap = t.querySelector("caption");
+      assert.ok(cap);
+      cap.textContent = `Processos (${t.querySelectorAll("tr[id^='P']").length} registros):`;
+    }
+    return doc;
+  };
+  const meus = (doc: Document, v: string) => doc.getElementById("hdnMeusProcessos")?.setAttribute("value", v);
+
+  assert.equal(leituraCompletaDosMeus(caixaCompleta()), false, "sem filtro: nao e o caso dos meus");
+  const so = caixaCompleta();
+  meus(so, "M");
+  assert.equal(leituraCompletaDosMeus(so), true, "so 'atribuidos a mim' com o recorte inteiro: completa");
+  // O SEI mostra a caixinha do filtro com o X (ancLiberarMeusProcessos): nao conta como outro filtro.
+  so.body.insertAdjacentHTML(
+    "afterbegin",
+    '<div id="divFiltroMeusProcessos" class="caixaFiltroControle"><p>Atribuídos a mim</p><a id="ancLiberarMeusProcessos"></a></div>',
+  );
+  assert.equal(leituraCompletaDosMeus(so), true, "com a caixinha do proprio filtro: completa");
+  assert.equal(so.getElementById("divFiltroMeusProcessos")?.className, "caixaFiltroControle", "nao mexe na tela viva");
+  assert.equal(so.getElementById("hdnMeusProcessos")?.getAttribute("value"), "M", "nao mexe na tela viva");
+
+  const comMarcador = caixaCompleta();
+  meus(comMarcador, "M");
+  comMarcador.getElementById("hdnIdMarcador110000001")?.setAttribute("value", "12");
+  assert.equal(leituraCompletaDosMeus(comMarcador), false, "meus + marcador: nao completa");
+
+  const paginada = abrir();
+  meus(paginada, "M");
+  assert.equal(leituraCompletaDosMeus(paginada), false, "meus, mas paginada: nao completa");
+
+  // aoCarregar: com a leitura completa dos meus, quem saiu da base sai na hora (sem esperar a retencao)
+  const doc = caixaCompleta();
+  meus(doc, "M");
+  const chave = chaveBase(HOST, "110000001", "teste01");
+  const local = new Map<string, unknown>([[chave, { ids: { "999999": T - 1000 } }]]);
+  const c = criar(doc, {}, {}, local);
+  await aoCarregar(c.deps);
+  const base = c.local.get(chave) as { ids: Record<string, number> };
+  assert.equal("999999" in base.ids, false, "leitura completa: o ausente sai da base");
+
+  const pag = abrir();
+  meus(pag, "M");
+  const local2 = new Map<string, unknown>([[chave, { ids: { "999999": T - 1000 } }]]);
+  const c2 = criar(pag, {}, {}, local2);
+  await aoCarregar(c2.deps);
+  assert.equal("999999" in (c2.local.get(chave) as { ids: Record<string, number> }).ids, true, "paginada: fica ate a retencao");
+}
+
 // URL de recarga por GET
 {
   const doc = abrir();
@@ -163,5 +321,27 @@ function criar(doc: Document, over: Partial<DepsAviso> = {}, cfg: Partial<Config
     urlDeRecarga(menu("https://outro.exemplo.gov.br/sei/controlador.php?acao=procedimento_controlar"), URL_CONTROLE),
     URL_CONTROLE,
     "outra origem e ignorada",
+  );
+
+  // O link do menu do SEI vence um link qualquer que venha antes no DOM
+  const d = abrir();
+  const solto = d.createElement("a");
+  solto.setAttribute("href", "controlador.php?acao=procedimento_controlar&acao_origem=arvore_visualizar&infra_hash=solto");
+  const sidebar = d.createElement("div");
+  sidebar.id = "divInfraSidebarMenu";
+  const ul = d.createElement("ul");
+  ul.id = "infraMenu";
+  const li = d.createElement("li");
+  const doMenu = d.createElement("a");
+  doMenu.setAttribute("href", "controlador.php?acao=procedimento_controlar&acao_origem=principal&infra_hash=menu");
+  li.append(doMenu);
+  ul.append(li);
+  sidebar.append(ul);
+  d.body.prepend(solto);
+  d.body.append(sidebar);
+  assert.equal(
+    urlDeRecarga(d, URL_CONTROLE),
+    "https://sei.exemplo.gov.br/sei/controlador.php?acao=procedimento_controlar&acao_origem=principal&infra_hash=menu",
+    "o menu vence",
   );
 }

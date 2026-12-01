@@ -5,7 +5,7 @@ import { paginaDe } from "@nucleo/sessao/pagina";
 import { type BaseAtribuicao, chaveBase, chaveUltimaCarga, compararBase } from "../modelo/base";
 import { podeRecarregarAgora } from "../modelo/janela";
 import { montarNotificacao } from "../modelo/mensagem";
-import { meusNaTela } from "./leitura";
+import { leituraCompletaDosMeus, meusNaTela, telaOcupada } from "./leitura";
 
 export type MensagemAviso =
   | { tipo: "avisoAtribuicao:notificar"; titulo: string; mensagem: string }
@@ -34,7 +34,7 @@ export async function aoCarregar(d: DepsAviso): Promise<string[]> {
   if (!login || !unidadeId) return [];
 
   await d.local.set(chaveUltimaCarga(ctx.host), d.agora());
-  const inteira = caixaInteira(d.doc) && !filtroAtivoNaCaixa(d.doc);
+  const inteira = (caixaInteira(d.doc) && !filtroAtivoNaCaixa(d.doc)) || leituraCompletaDosMeus(d.doc);
   const meus = meusNaTela(d.doc, d.url, login);
   const chave = chaveBase(ctx.host, unidadeId, login);
   const base = (await d.local.get(chave)) as BaseAtribuicao | undefined;
@@ -52,16 +52,10 @@ export async function aoCarregar(d: DepsAviso): Promise<string[]> {
   return r.novos;
 }
 
-function haSelecao(doc: Document): boolean {
-  return [
-    ...doc.querySelectorAll<HTMLInputElement>("#tblProcessosRecebidos input[type=checkbox], #tblProcessosGerados input[type=checkbox]"),
-  ].some((c) => c.checked);
-}
-
 /** Recarrega a aba oculta do Controle se tudo permitir. Devolve se recarregou. */
 export async function tentarRecarga(d: DepsAviso): Promise<boolean> {
   const cfg = await d.config();
-  if (!cfg.ligado || !d.oculto() || haSelecao(d.doc)) return false;
+  if (!cfg.ligado || !d.oculto() || telaOcupada(d.doc)) return false;
   const chave = chaveUltimaCarga(new URL(d.url).host);
   const ultima = (await d.local.get(chave)) as number | undefined;
   if (!podeRecarregarAgora(cfg, new Date(d.agora()), ultima)) return false;
