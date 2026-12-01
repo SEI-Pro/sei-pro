@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chaveBase, chaveUltimaCarga } from "@aviso/modelo/base";
 import { aoCarregar, type DepsAviso, type MensagemAviso, tentarRecarga } from "@aviso/pagina/controle";
-import { meusNaTela } from "@aviso/pagina/leitura";
+import { meusNaTela, urlDeRecarga } from "@aviso/pagina/leitura";
 import type { ConfigAviso } from "@comum/opcoes/avisoAtribuicao";
 import { parseHTML } from "linkedom";
 
@@ -142,4 +142,26 @@ function criar(doc: Document, over: Partial<DepsAviso> = {}, cfg: Partial<Config
   assert.equal(await tentarRecarga(marcado.deps), false);
   assert.equal(marcado.estado.recargas, 0);
   assert.equal(marcado.enviadas.length, 0);
+}
+
+// URL de recarga por GET
+{
+  const doc = abrir();
+  assert.equal(urlDeRecarga(doc, URL_CONTROLE), URL_CONTROLE, "sem link de menu: a atual");
+  const menu = (href: string) => {
+    const d = abrir();
+    const a = d.createElement("a");
+    a.setAttribute("href", href);
+    d.body.append(a);
+    return d;
+  };
+  assert.equal(
+    urlDeRecarga(menu("controlador.php?acao=procedimento_controlar&acao_origem=principal&infra_hash=abc"), URL_CONTROLE),
+    "https://sei.exemplo.gov.br/sei/controlador.php?acao=procedimento_controlar&acao_origem=principal&infra_hash=abc",
+  );
+  assert.equal(
+    urlDeRecarga(menu("https://outro.exemplo.gov.br/sei/controlador.php?acao=procedimento_controlar"), URL_CONTROLE),
+    URL_CONTROLE,
+    "outra origem e ignorada",
+  );
 }

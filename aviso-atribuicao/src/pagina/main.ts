@@ -5,6 +5,7 @@
  */
 import { lerConfigAviso } from "@comum/opcoes/avisoAtribuicao";
 import { aoCarregar, type DepsAviso, type MensagemAviso, tentarRecarga } from "./controle";
+import { urlDeRecarga } from "./leitura";
 
 function pegar(k: string): Promise<unknown> {
   return new Promise((ok) => chrome.storage.local.get(k, (r) => ok(chrome.runtime.lastError ? undefined : r?.[k])));
@@ -33,7 +34,7 @@ const deps: DepsAviso = {
   local: { get: pegar, set: gravar },
   config: configuracao,
   enviar,
-  recarregar: () => location.reload(),
+  recarregar: () => location.replace(urlDeRecarga(document, location.href)),
   oculto: () => document.hidden,
   esperar: (ms) => new Promise((ok) => setTimeout(ok, ms)),
   sorteio: () => Math.random(),
