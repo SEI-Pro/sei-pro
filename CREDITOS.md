@@ -27,3 +27,7 @@ mantenedor quiser.
 ### Contribuição de @willmedina87
 
 Melhorias no Quadro da Grade do Controle (colunas reordenáveis e recolhíveis, largura ajustável, último marcador, cartões com anotação e checklist), prazos nos cartões do Quadro, correção do botão "Exibir Menu do Sistema" do Estilo Avançado e tratamento de contexto de extensão invalidado, CSV completo na Grade do Controle, correções no envio de PDF ao processo, enviadas no PR [#193](https://github.com/SEI-Pro/sei-pro/pull/193) por [willmedina87](https://github.com/willmedina87).
+
+### Contribuição de @cainaogg
+
+Tom do fundo e conjuntos de ícones no Estilo Avançado, proteção contra abas de sessões anteriores do SEI ("Hash inválido") e correções no editor do SEI 5 (texto sobre o rodapé, cursor preso no Cabeçalho somente leitura, ícones vazios na barra), no campo "Número" do documento no SEI 5.0.6, nos campos com letra branca no modo escuro e no campo de senha do "Autopreencher senha", enviadas nos PRs [#195](https://github.com/SEI-Pro/sei-pro/pull/195) a [#202](https://github.com/SEI-Pro/sei-pro/pull/202) por [cainaogg](https://github.com/cainaogg), a partir do uso no SEI 5.0.6 da Prefeitura de Porto Alegre.

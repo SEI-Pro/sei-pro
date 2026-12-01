@@ -26,6 +26,8 @@ As mesmas opções estão nas **Configurações do SEI Pro**, na seção **Apar�
 | **Ativar o Estilo Avançado** | Liga e desliga o visual novo |
 | **Modo** | **Claro**, **Escuro** ou **Automático** (segue o tema do seu sistema operacional) |
 | **Cor da barra superior** | 18 cores prontas (SEI Pro, Oceano, Floresta, Esmeralda, Grafite, Vinho, Roxo, Âmbar, Ardósia, Preto, Rosa, Magenta, Índigo, Turquesa, Terracota, Oliva, Cobre e Azul-petróleo) ou **Outra cor**, a que você quiser. Se a cor escolhida deixar o texto difícil de ler, o SEI Pro ajusta o tom e avisa |
+| **Tom do fundo** | Um para cada modo: no claro, **Branco**, **Gelo**, **Creme** ou **Sépia**; no escuro, **Grafite**, **Azul-noite**, **Preto**, **Sépia escuro** ou **Musgo**; ou **Outra cor**. Cartões, bordas, letra e links acompanham o tom e continuam legíveis |
+| **Ícones** | **Moderno** (o padrão), **Duotom**, **Pastilhas** ou **Originais** (os do próprio SEI) |
 | **Escurecer o conteúdo dos documentos** | No modo escuro, o texto dos documentos é adaptado para não ofuscar. Um botão **Ver original** mostra o documento com as cores originais, como será assinado |
 | **Restaurar padrão** | Volta modo e cores ao começo (mantém ligado ou desligado) |
 
