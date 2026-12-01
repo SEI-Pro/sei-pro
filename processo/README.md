@@ -314,7 +314,7 @@ Spec: `docs/superpowers/specs/2026-11-25-bloco-interno-sob-demanda-design.md`.
   consultada. Só `completo` pode dizer
   “Nenhum bloco localizado”. Uma consulta parcial mais nova que o histórico guardado não é sobrescrita por ele.
 
-**Teste ao vivo (25/11/2026, SEI SP de treinamento 4.1.5, unidade TESTE; SEI 5 não testado):**
+**Teste ao vivo (25/11/2026, SEI SP de treinamento 4.1.5, unidade TESTE):**
 
 - Andamentos: `Processo inserido no bloco N` / `Processo retirado do bloco N`; N é o número da lista de blocos internos.
 - Abrir a lista de blocos internos guardou os nomes sem requisição a mais.
@@ -329,6 +329,26 @@ Spec: `docs/superpowers/specs/2026-11-25-bloco-interno-sob-demanda-design.md`.
   parte, e o “Consultar Andamento” voltou ao resumido, página 0.
 - Abrir o processo não dispara consulta do painel. O legado (`getDadosAndamentoPro`, em `sei-functions-pro.js`) já lê o
   histórico ao abrir, independentemente deste painel.
+
+**Teste ao vivo no SEI 5.0.4 (01/12/2026, base de produção, só leitura: nenhum bloco criado ou alterado):**
+
+- A frase do andamento é a mesma do 4.1.5 (`Processo inserido no bloco N`). Documento incluído em bloco
+  (`Documento … inserido no bloco N`) e bloco disponibilizado ou retornado não contam, como esperado.
+- Bloco interno da unidade: número e nome na 1ª página, 4 requisições; “Ver todos” num histórico de 3 páginas, 6.
+- Bloco de reunião da unidade: “Nenhum bloco interno confirmado” e o número à parte. Histórico de 481 andamentos lido até o
+  fim: 9 requisições, uma delas `bloco_interno_listar`, no meio da leitura. **O custo cresce com o histórico** quando só há
+  bloco não confirmado.
+- Bloco de reunião de outra unidade, só disponibilizado à unidade atual: não aparece (o andamento é de quem incluiu).
+- Abrir a lista de blocos internos guardou os 29 nomes sem requisição a mais. A capa mostrou o bloco confirmado com o nome e
+  omitiu o não confirmado.
+- Tipo e página do histórico na sessão iguais antes e depois; nenhuma exceção no console da aba.
+- Não exercitado na produção; coberto no SEI 5.0.0 local (01/12/2026, Docker): reunião mais recente que o interno (interno com
+  nome, reunião à parte); dois internos e retirada de um (o outro continua); lista sem o estado “Gerado” (“Nenhum bloco interno
+  confirmado” + os números, sem afirmar que não são internos); reaberta a lista sem filtro, o resultado já guardado passa a
+  mostrar o nome. No 5.0.0 o campo da descrição do bloco é `txaDescricao`.
+- Ainda não exercitado: lista de blocos com mais de uma página.
+- A extensão não injeta em `localhost`: para testar no SEI local, usar uma cópia de `dist/` com `http://localhost/` somado aos
+  `matches` do manifesto.
 
 ### Resultado do teste ao vivo (Task 4, 24/10/2026, SEI SP de treinamento 4.1.5, unidade TESTE)
 
