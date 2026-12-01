@@ -278,6 +278,21 @@ ob_end_flush();
 $real = ob_get_clean();
 afirmar(strpos($real, 'LIXO') === false && substr_count($real, 'seipro-modulo') === 1 && strpos($real, '<html><head lang="x"><meta') === 0, 'integracao: ob_clean + html injeta uma vez sem lixo');
 
+// flush antes do clean: o que ja foi liberado pela pagina nao se perde
+ob_start();
+$o = new MdSeiProInjetor(tabela(), contexto(), config());
+ob_start(array($o, 'processarPedaco'));
+echo "<html><head>";
+ob_flush();
+echo "LIXO";
+ob_clean();
+echo "</head><body>x</body></html>";
+ob_end_flush();
+$real = ob_get_clean();
+afirmar(strpos($real, 'LIXO') === false, 'flush+clean: sem lixo');
+afirmar(strpos($real, '<html><head><meta name="seipro-modulo"') === 0, 'flush+clean: <html><head> preservado e injecao');
+afirmar(substr($real, -strlen('</head><body>x</body></html>')) === '</head><body>x</body></html>' && substr_count($real, 'seipro-modulo"') === 1, 'flush+clean: cauda e uma injecao');
+
 // --- o fonte do injetor: ASCII e sem mb_/iconv
 $fonte = file_get_contents(__DIR__ . '/../../php/MdSeiProInjetor.php');
 afirmar(!preg_match('/[^\x00-\x7F]/', $fonte), 'fonte ASCII');
