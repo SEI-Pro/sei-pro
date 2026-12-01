@@ -75,6 +75,23 @@ await cp(distDir, join(pacote, "ext"), {
   },
 });
 
+// 4b. As paginas da extensao (ext/html) ficam sob /sei/ quando servidas pelo SEI (paineis embutidos no Controle,
+// janelas), onde os content scripts da extensao casam. A marca do modulo como 1a <meta> do <head> faz a extensao
+// instalada ceder tambem nelas (ali nao ha SEIPRO_MODULO); para as proprias paginas ela nao muda nada.
+const dirHtml = join(pacote, "ext", "html");
+for (const nome of await readdir(dirHtml)) {
+  if (!nome.endsWith(".html")) continue;
+  const caminho = join(dirHtml, nome);
+  const html = await readFile(caminho, "utf8");
+  const m = /<head(\s[^>]*)?>/i.exec(html);
+  if (!m) {
+    console.error(`ERRO: ext/html/${nome} sem <head>`);
+    process.exit(1);
+  }
+  const fim = m.index + m[0].length;
+  await writeFile(caminho, `${html.slice(0, fim)}<meta name="seipro-modulo" content="${versao}">${html.slice(fim)}`);
+}
+
 // 5. Zip (pasta raiz seipro/)
 const zip = join(saida, `mod-sei-pro-${versao}.zip`);
 await rm(zip, { force: true });

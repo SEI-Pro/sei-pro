@@ -37,6 +37,23 @@ const todos = listar(join(pacote, "ext"));
 assert.ok(!todos.some((f) => f.endsWith(".map")), "*.map nao deve ir no pacote");
 assert.ok(!todos.some((f) => /\/manifest_[^/]*\.json$/.test(f)), "manifest_*.json nao deve ir no pacote");
 
+// Paginas da extensao servidas pelo SEI (ext/html, sob /sei/, onde os content scripts da extensao casam): a marca
+// do modulo como 1a <meta> do <head>, para a extensao instalada ceder tambem nelas. O dist/ nao muda.
+const paginas = readdirSync(join(pacote, "ext", "html")).filter((n) => n.endsWith(".html"));
+assert.ok(paginas.includes("favoritos.html") && paginas.length > 5, "ext/html sem as paginas da extensao");
+for (const nome of paginas) {
+  const html = readFileSync(join(pacote, "ext", "html", nome), "utf8");
+  assert.match(
+    html,
+    new RegExp(`<head(\\s[^>]*)?><meta name="seipro-modulo" content="${versao.replace(/\./g, "\\.")}">`, "i"),
+    `${nome}: sem a marca`,
+  );
+  assert.equal(html.split('name="seipro-modulo"').length, 2, `${nome}: marca repetida`);
+  const original = readFileSync(resolve(RAIZ, "..", "dist", "html", nome), "utf8");
+  assert.ok(!original.includes("seipro-modulo"), `dist/html/${nome} nao pode ser alterado`);
+  assert.equal(html.replace(/<meta name="seipro-modulo"[^>]*>/, ""), original, `${nome}: resto da pagina alterado`);
+}
+
 // shim: ASCII puro e com o manifesto embutido (traz a versao)
 const shim = readFileSync(join(pacote, "compat/chrome-shim.js"));
 assert.ok(!shim.some((b) => b > 0x7f), "chrome-shim.js deve ser ASCII");
