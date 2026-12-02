@@ -72,6 +72,7 @@ export function instalarShim(alvo: Qualquer, opcoes: OpcoesShim): void {
 
   const storage = { ...arm.areas, onChanged: arm.onChanged };
   const base = opcoes.base.endsWith("/") ? opcoes.base : `${opcoes.base}/`;
+  if (papelDoQuadro(alvo, base) === "pagina") esconderEntradasDoAgente(alvo.document);
 
   const ultimoCallback = (args: unknown[]): unknown => {
     const u = args[args.length - 1];
@@ -248,6 +249,26 @@ function ligarPonte(
     return ligarQuadro({ janela: alvo, central, papel, url, topo: ehTopo, erro, avisar });
   } catch {
     return undefined;
+  }
+}
+
+/**
+ * O Agente de IA fica fora do modo modulo (fase 3; js/init_agente.js nao vem no pacote). As entradas visiveis dele no
+ * legado -- icone da barra do processo (.iconPro_agenteia), icone da arvore (#iconAIActions) e botao do editor
+ * (.getPlataformAIButtom) -- fazem postMessage ao topo que so o init_agente.js ouvia: clicar nao faria nada. Esconde
+ * por CSS, sem mudar os apps. So nos quadros "pagina" do modo modulo (o shim nao roda com a extensao).
+ */
+export const ID_ESTILO_SEM_AGENTE = "seipro-modulo-sem-agente";
+const CSS_SEM_AGENTE = ".iconPro_agenteia,#iconAIActions,.getPlataformAIButtom{display:none!important}";
+function esconderEntradasDoAgente(doc: Qualquer): void {
+  try {
+    if (!doc || typeof doc.createElement !== "function" || doc.getElementById(ID_ESTILO_SEM_AGENTE)) return;
+    const st = doc.createElement("style");
+    st.id = ID_ESTILO_SEM_AGENTE;
+    st.textContent = CSS_SEM_AGENTE;
+    (doc.head ?? doc.documentElement)?.appendChild(st);
+  } catch {
+    // documento sem DOM utilizavel: os icones ficam (e o clique segue sem efeito)
   }
 }
 
