@@ -16,7 +16,7 @@ Passe o mouse sobre o **número do processo**, no alto da árvore. Aparece um me
 * Atribuir Processo;
 * Adicionar/Remover Urgência (veja [Destacar processos urgentes](../pages/URGENTE.md)).
 
-Qualquer ação da barra de botões do processo pode ser incluída no menu.
+Pela tela [Personalizar](#personalizar), dá para incluir outras ações nativas da barra do processo, como Enviar Processo, Gerenciar Marcador, Concluir Processo e Gerar Arquivo PDF do Processo. Os botões que vêm de módulos instalados no SEI do órgão não entram na lista.
 
 ### Menu rápido dos documentos
 
