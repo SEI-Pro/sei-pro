@@ -8,8 +8,9 @@
  * <saida>/mod-sei-pro-<versao>.zip. JS gerado so com ASCII.
  */
 import { execFileSync } from "node:child_process";
-import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
-import { basename, dirname, join, resolve } from "node:path";
+import { existsSync } from "node:fs";
+import { copyFile, cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import { gerarTabela, tabelaParaPhp } from "./src/tabela/gerarTabela.ts";
@@ -64,16 +65,62 @@ if (i >= 0) {
   process.exit(1);
 }
 
-// 4. Copia da extensao, sem o service worker, manifestos extras e mapas
-await cp(distDir, join(pacote, "ext"), {
-  recursive: true,
-  filter: (origem) => {
-    const nome = basename(origem);
-    if (origem === join(distDir, "background.js")) return false;
-    if (/^manifest_.*\.json$/.test(nome)) return false;
-    return !nome.endsWith(".map");
-  },
-});
+// 4. Copia da extensao: so o que esta versionado no git (lixo local do dist/ -- .vscode, .DS_Store, arquivos nao
+// rastreados -- nao vai para o Apache do orgao), sem o service worker, manifestos extras e mapas e, por defesa, sem
+// dotfiles, PHP, .htaccess e jsconfig.json.
+function arquivosVersionados(dir) {
+  let lista;
+  try {
+    lista = execFileSync("git", ["-C", dir, "ls-files", "-z", "--", "."], { stdio: ["ignore", "pipe", "pipe"] });
+  } catch {
+    console.error(`ERRO: ${dir} precisa estar num repositorio git (o pacote leva so arquivos versionados)`);
+    process.exit(1);
+  }
+  return lista.toString("utf8").split("\0").filter(Boolean);
+}
+function foraDoPacote(rel) {
+  const partes = rel.split("/");
+  const nome = partes[partes.length - 1];
+  if (rel === "background.js") return true;
+  if (/^manifest_.*\.json$/.test(nome)) return true;
+  if (nome.endsWith(".map")) return true;
+  if (partes.some((p) => p.startsWith("."))) return true;
+  if (/\.(php\d?|phtml|phar)$/i.test(nome)) return true;
+  return nome === "jsconfig.json";
+}
+const extDir = join(pacote, "ext");
+let copiados = 0;
+for (const rel of arquivosVersionados(distDir)) {
+  if (foraDoPacote(rel)) continue;
+  const origem = join(distDir, rel);
+  if (!existsSync(origem)) continue; // apagado na copia de trabalho e ainda nao no commit
+  await mkdir(dirname(join(extDir, rel)), { recursive: true });
+  await copyFile(origem, join(extDir, rel));
+  copiados++;
+}
+if (!existsSync(join(extDir, "manifest.json"))) {
+  console.error(`ERRO: ${manifestoCaminho} nao esta versionado no git`);
+  process.exit(1);
+}
+
+// 4a. CSS com url("chrome-extension://__MSG_@@extension_id__/...") (FontAwesome, sei-slim): no modulo esse esquema
+// nao existe; vira caminho relativo dentro de ext/ (so na copia do pacote; o dist/ nao muda). Bytes preservados.
+const PREFIXO_EXT = "chrome-extension://__MSG_@@extension_id__/";
+async function listarArquivos(dir) {
+  const saidaLista = [];
+  for (const e of await readdir(dir, { withFileTypes: true })) {
+    const c = join(dir, e.name);
+    if (e.isDirectory()) saidaLista.push(...(await listarArquivos(c)));
+    else saidaLista.push(c);
+  }
+  return saidaLista;
+}
+for (const arq of (await listarArquivos(extDir)).filter((f) => f.endsWith(".css"))) {
+  const css = await readFile(arq, "latin1");
+  if (!css.includes(PREFIXO_EXT)) continue;
+  const ate = relative(dirname(arq), extDir).split(sep).join("/");
+  await writeFile(arq, css.split(PREFIXO_EXT).join(ate === "" ? "" : `${ate}/`), "latin1");
+}
 
 // 4b. As paginas da extensao (ext/html) ficam sob /sei/ quando servidas pelo SEI (paineis embutidos no Controle,
 // janelas), onde os content scripts da extensao casam. A marca do modulo como 1a <meta> do <head> faz a extensao
@@ -97,4 +144,4 @@ const zip = join(saida, `mod-sei-pro-${versao}.zip`);
 await rm(zip, { force: true });
 execFileSync("zip", ["-qr", zip, "seipro"], { cwd: saida });
 
-console.log(`modulo-sei ${versao}: ${pacote}\n  ${zip}`);
+console.log(`modulo-sei ${versao}: ${pacote} (${copiados} arquivos da extensao)\n  ${zip}`);

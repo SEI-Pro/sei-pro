@@ -27,7 +27,7 @@ function unicos(lista: string[]): string[] {
   return [...new Set(lista)];
 }
 
-// Padrao amarrado a um host concreto (sem '*'), p.ex. "*://sei.antaq1.gov.br/*": o modulo roda dentro
+// Padrao amarrado a um host concreto (sem '*'), p.ex. "*://sei.exemplo.gov.br/*": o modulo roda dentro
 // do proprio SEI e a tabela nao carrega host, entao ele viraria '^/.*$' (casaria tudo; como excluir,
 // anularia o bloco inteiro). Padroes de host concreto sao regras de whitelabel da extensao e saem.
 function hostConcreto(padrao: string): boolean {
