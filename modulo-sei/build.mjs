@@ -103,9 +103,10 @@ if (!existsSync(join(extDir, "manifest.json"))) {
   process.exit(1);
 }
 
-// 4a. CSS com url("chrome-extension://__MSG_@@extension_id__/...") (FontAwesome, sei-slim): no modulo esse esquema
-// nao existe; vira caminho relativo dentro de ext/ (so na copia do pacote; o dist/ nao muda). Bytes preservados.
-const PREFIXO_EXT = "chrome-extension://__MSG_@@extension_id__/";
+// 4a. CSS com url("chrome-extension://__MSG_@@extension_id__/...") (FontAwesome, sei-slim; e o moz-extension:// do
+// ramo @supports do Firefox): no modulo esses esquemas nao existem; viram caminho relativo dentro de ext/ (so na
+// copia do pacote; o dist/ nao muda). Bytes preservados.
+const PREFIXO_EXT = /(?:chrome|moz)-extension:\/\/__MSG_@@extension_id__\//g;
 async function listarArquivos(dir) {
   const saidaLista = [];
   for (const e of await readdir(dir, { withFileTypes: true })) {
@@ -117,9 +118,9 @@ async function listarArquivos(dir) {
 }
 for (const arq of (await listarArquivos(extDir)).filter((f) => f.endsWith(".css"))) {
   const css = await readFile(arq, "latin1");
-  if (!css.includes(PREFIXO_EXT)) continue;
+  if (!css.match(PREFIXO_EXT)) continue;
   const ate = relative(dirname(arq), extDir).split(sep).join("/");
-  await writeFile(arq, css.split(PREFIXO_EXT).join(ate === "" ? "" : `${ate}/`), "latin1");
+  await writeFile(arq, css.replace(PREFIXO_EXT, ate === "" ? "" : `${ate}/`), "latin1");
 }
 
 // 4b. As paginas da extensao (ext/html) ficam sob /sei/ quando servidas pelo SEI (paineis embutidos no Controle,

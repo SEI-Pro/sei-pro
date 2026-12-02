@@ -47,23 +47,23 @@ for (const f of todos) {
   assert.ok(!/(^|\/)jsconfig\.json$/.test(rel) && !/\.php$/.test(rel), `arquivo de desenvolvimento/servidor no pacote: ${rel}`);
 }
 
-// CSS: nada de chrome-extension:// (no modulo o esquema nao existe); os alvos reescritos existem dentro de ext/.
+// CSS: nada de chrome-extension:// nem moz-extension:// (no modulo os esquemas nao existem); os alvos reescritos
+// existem dentro de ext/.
 const PREFIXO_EXT = "chrome-extension://__MSG_@@extension_id__/";
+const PREFIXOS = /(?:chrome|moz)-extension:\/\/__MSG_@@extension_id__\//g;
 let reescritos = 0;
 for (const f of todos.filter((x) => x.endsWith(".css"))) {
   const css = readFileSync(f, "latin1");
-  assert.ok(!css.includes("chrome-extension://"), `${relative(pacote, f)}: sobrou chrome-extension://`);
+  assert.ok(!/(chrome|moz)-extension:\/\//.test(css), `${relative(pacote, f)}: sobrou chrome-/moz-extension://`);
   const rel = relative(join(pacote, "ext"), f);
   const original = readFileSync(resolve(RAIZ, "..", "dist", rel), "latin1");
-  for (const m of original.matchAll(/chrome-extension:\/\/__MSG_@@extension_id__\/([^"')?#]+)/g)) {
+  for (const m of original.matchAll(/(?:chrome|moz)-extension:\/\/__MSG_@@extension_id__\/([^"')?#]+)/g)) {
     assert.ok(existsSync(join(pacote, "ext", m[1])), `${rel}: alvo ${m[1]} nao esta no pacote`);
     reescritos++;
   }
-  if (original.includes(PREFIXO_EXT)) {
-    assert.equal(css, original.split(PREFIXO_EXT).join("../"), `${rel}: so o prefixo deveria mudar`);
-  }
+  assert.equal(css, original.replace(PREFIXOS, "../"), `${rel}: so o prefixo deveria mudar`);
 }
-assert.ok(reescritos >= 40, `poucos url() reescritos no CSS (${reescritos})`);
+assert.ok(reescritos >= 60, `poucos url() reescritos no CSS (${reescritos})`);
 assert.ok(
   readFileSync(resolve(RAIZ, "..", "dist", "css", "sei-slim.css"), "latin1").includes(PREFIXO_EXT),
   "dist/css nao pode ser alterado",
@@ -256,7 +256,7 @@ assert.ok(execFileSync("unzip", ["-l", zip]).toString().includes("seipro/MdSeiPr
     "js/a.js": "//a",
     "js/a.js.map": "{}",
     "js/x.php": "<?php",
-    "css/a.css": `@font-face{src:url("${PREFIXO_EXT}webfonts/f.woff2")}`,
+    "css/a.css": `@font-face{src:url("${PREFIXO_EXT}webfonts/f.woff2")}@supports (-moz-appearance:none){a{content:url("moz-extension://__MSG_@@extension_id__/webfonts/f.woff2")}}`,
     "webfonts/f.woff2": "w",
     "html/p.html": "<html><head><title>p</title></head><body></body></html>",
     "manifest_x.json": "{}",
@@ -288,7 +288,11 @@ assert.ok(execFileSync("unzip", ["-l", zip]).toString().includes("seipro/MdSeiPr
     ["css/a.css", "html/p.html", "js/a.js", "manifest.json", "webfonts/f.woff2"],
     "fonte de teste: so o versionado e permitido chega a ext/",
   );
-  assert.equal(readFileSync(join(ext, "css/a.css"), "utf8"), '@font-face{src:url("../webfonts/f.woff2")}', "fonte de teste: CSS reescrito");
+  assert.equal(
+    readFileSync(join(ext, "css/a.css"), "utf8"),
+    '@font-face{src:url("../webfonts/f.woff2")}@supports (-moz-appearance:none){a{content:url("../webfonts/f.woff2")}}',
+    "fonte de teste: CSS reescrito",
+  );
   // fora de um repositorio git o build recusa (nao ha como saber o que e versionado)
   const solto = join(saida, "solto");
   execFileSync("cp", ["-R", d, solto]);
