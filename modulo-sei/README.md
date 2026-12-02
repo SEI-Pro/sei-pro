@@ -34,6 +34,14 @@ motivo no maximo uma vez por hora (marca `seipro-modulo-falha.marca` no diretori
 O pacote leva so os arquivos do `dist/` versionados no git (o build recusa um `dist/` fora de repositorio), sem
 `background.js`, `manifest_*.json`, `*.map`, dotfiles, PHP, `.htaccess` e `jsconfig.json`.
 
+## Limites do modo modulo
+
+- O Agente de IA fica fora do modulo ate a fase 3: `js/init_agente.js` nao entra na tabela de injecao nem no
+  manifesto embutido no shim (a pagina `ext/html/agente.html` continua no pacote, mas sem o Agente nao faz nada).
+- SEI servido em HTTP sem TLS (fora de `localhost`): o navegador nao oferece contexto seguro, entao nao ha
+  notificacoes, seletor de arquivo nem area de transferencia. `crypto.randomUUID`, que tambem some nesse caso, o
+  modulo fornece.
+
 ## Cache e atualizacao
 
 Os arquivos que o injetor poe na pagina levam `?v<versao>` e mudam de URL a cada versao. Ja os arquivos que os

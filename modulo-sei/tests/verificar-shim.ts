@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { CAMPOS_SENSIVEIS, semSensiveis } from "../src/shim/armazenamento";
+import { configuracaoDoSrc } from "../src/shim/configuracao";
 import { instalarShim } from "../src/shim/instalar";
 
 // biome-ignore lint/suspicious/noExplicitAny: fakes de teste
@@ -509,6 +510,12 @@ async function main() {
     instalarShim(a3, { base: "/b/", manifesto: m, local: new StorageFalso() as Qualquer, sessao: quebrada as Qualquer });
     assert.equal(a3.chrome.runtime.id, "seipro-modulo");
   }
+}
+
+// sem SEIPRO_MODULO (paginas ext/html) a base sai do src do shim: <base>compat/chrome-shim.js
+{
+  const cfg = configuracaoDoSrc("https://sei.exemplo.gov.br/sei/modulos/seipro/compat/chrome-shim.js?v1", "9.9.9");
+  assert.deepEqual(cfg, { versao: "9.9.9", base: "/sei/modulos/seipro/", carregados: [] });
 }
 
 await main();

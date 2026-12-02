@@ -83,13 +83,27 @@ for (const nome of paginas) {
   assert.equal(html.split('name="seipro-modulo"').length, 2, `${nome}: marca repetida`);
   const original = readFileSync(resolve(RAIZ, "..", "dist", "html", nome), "utf8");
   assert.ok(!original.includes("seipro-modulo"), `dist/html/${nome} nao pode ser alterado`);
-  assert.equal(html.replace(/<meta name="seipro-modulo"[^>]*>/, ""), original, `${nome}: resto da pagina alterado`);
+  const TAG_SHIM = '<script src="../../compat/chrome-shim.js"></script>';
+  assert.ok(html.includes(`content="${versao}">${TAG_SHIM}`), `${nome}: shim deve vir logo apos a marca`);
+  assert.equal(html.split("chrome-shim.js").length, 2, `${nome}: shim repetido`);
+  const primeiroScript = html.search(/<script/i);
+  assert.equal(primeiroScript, html.indexOf(TAG_SHIM), `${nome}: outro <script> antes do shim`);
+  assert.equal(html.replace(/<meta name="seipro-modulo"[^>]*>/, "").replace(TAG_SHIM, ""), original, `${nome}: resto da pagina alterado`);
 }
+assert.ok(paginas.includes("agente.html"), "ext/html/agente.html deve continuar no pacote");
+assert.ok(existsSync(join(pacote, "compat", "chrome-shim.js")), "o shim apontado pelas paginas existe");
 
 // shim: ASCII puro e com o manifesto embutido (traz a versao)
 const shim = readFileSync(join(pacote, "compat/chrome-shim.js"));
 assert.ok(!shim.some((b) => b > 0x7f), "chrome-shim.js deve ser ASCII");
 assert.ok(shim.toString("latin1").includes(versao), "chrome-shim.js deve conter a versao do manifesto");
+assert.ok(!shim.toString("latin1").includes("init_agente"), "manifesto embutido no chrome-shim.js sem init_agente.js");
+assert.ok(shim.toString("latin1").includes("init_all.js"), "manifesto embutido ainda traz os demais scripts");
+assert.ok(
+  readFileSync(join(pacote, "ext", "manifest.json"), "utf8").includes("init_agente.js"),
+  "ext/manifest.json copiado continua o original",
+);
+assert.ok(existsSync(join(pacote, "ext", "js", "init_agente.js")), "init_agente.js continua no pacote (so sai da tabela)");
 
 // php -l em todos os .php do pacote
 for (const arq of listar(pacote).filter((f) => f.endsWith(".php"))) {
@@ -101,6 +115,8 @@ const json = execFileSync("php", ["-r", `echo json_encode(require '${join(pacote
 const tabela = JSON.parse(json);
 assert.equal(tabela.versao, versao);
 assert.ok(!json.includes("jquery-3.4.1.min.js"), "jquery deve ser removido da tabela");
+assert.ok(!json.includes("init_agente.js"), "injecao.php sem init_agente.js");
+assert.ok(json.includes("init_all.js"), "injecao.php ainda traz os demais scripts");
 
 // Injetor contra a tabela REAL gerada: a Controle de Processos tem de receber os scripts da extensao
 // (regressao: excluir de host concreto virava '^/.*$' e anulava todos os blocos).

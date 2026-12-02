@@ -13,7 +13,7 @@ import { copyFile, cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/p
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
-import { gerarTabela, tabelaParaPhp } from "./src/tabela/gerarTabela.ts";
+import { gerarTabela, semArquivos, tabelaParaPhp } from "./src/tabela/gerarTabela.ts";
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
 
@@ -28,6 +28,9 @@ const distDir = dirname(manifestoCaminho);
 const manifesto = JSON.parse(await readFile(manifestoCaminho, "utf8"));
 const versao = manifesto.version;
 const pacote = join(saida, "seipro");
+// O Agente de IA fica fora do modo modulo ate a fase 3: sai da tabela e do manifesto embutido no shim.
+// (O ext/manifest.json copiado para o pacote continua o original.)
+const manifestoModulo = semArquivos(manifesto, ["js/init_agente.js"]);
 
 // Esvazia saida/seipro SEM recria-la: o bind mount do Docker segue o inode da pasta.
 await mkdir(pacote, { recursive: true });
@@ -35,7 +38,7 @@ for (const nome of await readdir(pacote)) await rm(join(pacote, nome), { recursi
 await mkdir(join(pacote, "compat"), { recursive: true });
 
 // 1. Tabela de injecao (jQuery fica de fora: a pagina do SEI ja carrega a dela)
-const tabela = gerarTabela(manifesto, { removerJs: ["js/lib/jquery-3.4.1.min.js", "js/lib/jquery-ui.min.js"] });
+const tabela = gerarTabela(manifestoModulo, { removerJs: ["js/lib/jquery-3.4.1.min.js", "js/lib/jquery-ui.min.js"] });
 await writeFile(join(pacote, "injecao.php"), tabelaParaPhp(tabela, versao));
 
 // 2. Cola de PHP (por ultimo entre os PHP: a classe so e valida com a tabela ja no lugar)
@@ -55,7 +58,7 @@ await build({
   charset: "ascii",
   logLevel: "warning",
   legalComments: "none",
-  define: { __SEIPRO_MANIFESTO__: JSON.stringify(manifesto) },
+  define: { __SEIPRO_MANIFESTO__: JSON.stringify(manifestoModulo) },
   banner: { js: "/* GERADO por modulo-sei/build.mjs. NAO EDITE ESTE ARQUIVO. Rode: npm run build */" },
 });
 const bytes = await readFile(arquivoShim);
@@ -126,6 +129,7 @@ for (const arq of (await listarArquivos(extDir)).filter((f) => f.endsWith(".css"
 // 4b. As paginas da extensao (ext/html) ficam sob /sei/ quando servidas pelo SEI (paineis embutidos no Controle,
 // janelas), onde os content scripts da extensao casam. A marca do modulo como 1a <meta> do <head> faz a extensao
 // instalada ceder tambem nelas (ali nao ha SEIPRO_MODULO); para as proprias paginas ela nao muda nada.
+// Logo apos a marca vem o shim chrome.* (antes de qualquer outro script; deriva a base do proprio src).
 const dirHtml = join(pacote, "ext", "html");
 for (const nome of await readdir(dirHtml)) {
   if (!nome.endsWith(".html")) continue;
@@ -137,7 +141,7 @@ for (const nome of await readdir(dirHtml)) {
     process.exit(1);
   }
   const fim = m.index + m[0].length;
-  await writeFile(caminho, `${html.slice(0, fim)}<meta name="seipro-modulo" content="${versao}">${html.slice(fim)}`);
+  await writeFile(caminho, `${html.slice(0, fim)}<meta name="seipro-modulo" content="${versao}"><script src="../../compat/chrome-shim.js"></script>${html.slice(fim)}`);
 }
 
 // 5. Zip (pasta raiz seipro/)

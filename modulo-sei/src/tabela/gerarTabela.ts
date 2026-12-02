@@ -39,6 +39,21 @@ function regexes(padroes: string[] | undefined): string[] {
   return unicos((padroes ?? []).filter((p) => !hostConcreto(p)).map(padraoParaRegex));
 }
 
+// Copia do manifesto sem os arquivos dados nas listas js/css de cada content_scripts; entrada que fica sem js e
+// sem css sai. Nao muda o original.
+export function semArquivos<M extends { content_scripts: any[] }>(manifesto: M, arquivos: string[]): M {
+  const fora = (lista: string[]) => lista.filter((a) => !arquivos.includes(a));
+  const content_scripts = manifesto.content_scripts
+    .map((bloco) => {
+      const novo = { ...bloco };
+      if (bloco.js) novo.js = fora(bloco.js);
+      if (bloco.css) novo.css = fora(bloco.css);
+      return novo;
+    })
+    .filter((bloco) => (bloco.js?.length ?? 0) + (bloco.css?.length ?? 0) > 0);
+  return { ...manifesto, content_scripts };
+}
+
 export function gerarTabela(manifesto: { content_scripts: any[] }, opcoes: { removerJs: string[] }): BlocoInjecao[] {
   return manifesto.content_scripts.map((bloco) => ({
     incluir: regexes(bloco.matches),
