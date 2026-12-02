@@ -129,7 +129,8 @@ for (const arq of (await listarArquivos(extDir)).filter((f) => f.endsWith(".css"
 // 4b. As paginas da extensao (ext/html) ficam sob /sei/ quando servidas pelo SEI (paineis embutidos no Controle,
 // janelas), onde os content scripts da extensao casam. A marca do modulo como 1a <meta> do <head> faz a extensao
 // instalada ceder tambem nelas (ali nao ha SEIPRO_MODULO); para as proprias paginas ela nao muda nada.
-// Logo apos a marca vem o shim chrome.* (antes de qualquer outro script; deriva a base do proprio src).
+// Logo apos a marca vem o shim chrome.* (antes de qualquer outro script; deriva a base do proprio src, sem a query).
+// ?v<versao>, como o injetor faz no topo: uma versao nova do modulo nao reaproveita o shim antigo do cache.
 const dirHtml = join(pacote, "ext", "html");
 for (const nome of await readdir(dirHtml)) {
   if (!nome.endsWith(".html")) continue;
@@ -141,7 +142,7 @@ for (const nome of await readdir(dirHtml)) {
     process.exit(1);
   }
   const fim = m.index + m[0].length;
-  await writeFile(caminho, `${html.slice(0, fim)}<meta name="seipro-modulo" content="${versao}"><script src="../../compat/chrome-shim.js"></script>${html.slice(fim)}`);
+  await writeFile(caminho, `${html.slice(0, fim)}<meta name="seipro-modulo" content="${versao}"><script src="../../compat/chrome-shim.js?v${encodeURIComponent(versao)}"></script>${html.slice(fim)}`);
 }
 
 // 5. Zip (pasta raiz seipro/)

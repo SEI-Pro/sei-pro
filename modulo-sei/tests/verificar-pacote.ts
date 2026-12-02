@@ -83,7 +83,8 @@ for (const nome of paginas) {
   assert.equal(html.split('name="seipro-modulo"').length, 2, `${nome}: marca repetida`);
   const original = readFileSync(resolve(RAIZ, "..", "dist", "html", nome), "utf8");
   assert.ok(!original.includes("seipro-modulo"), `dist/html/${nome} nao pode ser alterado`);
-  const TAG_SHIM = '<script src="../../compat/chrome-shim.js"></script>';
+  // versionado como o do topo (o injetor poe ?v<versao>): sem isso o cache do navegador guardava o shim antigo
+  const TAG_SHIM = `<script src="../../compat/chrome-shim.js?v${versao}"></script>`;
   assert.ok(html.includes(`content="${versao}">${TAG_SHIM}`), `${nome}: shim deve vir logo apos a marca`);
   assert.equal(html.split("chrome-shim.js").length, 2, `${nome}: shim repetido`);
   const primeiroScript = html.search(/<script/i);
