@@ -1,10 +1,17 @@
 const loadFunctionsPro = true;
+// Modulo SEI Pro: quando o modulo (instalado no servidor do SEI) esta na pagina, a copia da extensao (mundo isolado) cede.
+// Mesma funcao de init_all.js (modulo-sei/tests/verificar-sfp.ts confere). Sem a meta do modulo, nada muda.
+function sproCedeAoModulo() {
+    var meta = document.head ? document.head.querySelector(':scope > meta') : null;
+    if (!meta || meta.getAttribute('name') !== 'seipro-modulo') return false;
+    return typeof window.SEIPRO_MODULO === 'undefined';
+}
 // Chrome com o evento "unload" desativado (Permissions-Policy): o jQuery do SEI (3.7) registra um "unload" na janela do
 // iframe toda vez que a consulta alterna entre o documento da pagina e o de um iframe, o que o SEI Pro faz o tempo todo
 // (arvore, visualizacao, atividades) e enche o console de "Permissions policy violation: unload is not allowed".
 // Aqui so se descarta esse registro especifico (handler minusculo que apenas chama uma funcao, o `setDocument` do jQuery);
 // "unload" de qualquer outro codigo, inclusive do proprio SEI, segue intacto.
-(function silenciarUnloadDoJqueryPro() {
+if (!sproCedeAoModulo()) { (function silenciarUnloadDoJqueryPro() {
     var ehHandlerDoJquery = function (fn) {
         try { return /^function\s*\w*\s*\(\s*\)\s*\{\s*\w+\(\s*\)\s*;?\s*\}$/.test(Function.prototype.toString.call(fn)); } catch (e) { return false; }
     };
@@ -42,7 +49,7 @@ const loadFunctionsPro = true;
             if (novoFrame) { tratarJanela(window, 0); }
         }).observe(document.documentElement, { childList: true, subtree: true });
     } catch (e) { /* sem DOM ainda */ }
-})();
+})(); }
 var dadosProcessoPro = {};
 var dadosProjetosObj = [];
 var dadosEtapasObj = [];
@@ -72,14 +79,14 @@ var filesystem = null;
 var FileError = null;
 var delayCrash = false;
 var isProcUrgente = false;
-var isNewSEI = getIsNewSEI();
+var isNewSEI = sproCedeAoModulo() ? false : getIsNewSEI(); // getIsNewSEI grava em optionsPro: na copia que cede nao grava nada
 // As globais abaixo (isSEI_5, divComandos, ifrVisualizacao_, targetIframeVisualizacao_...) dependem da
 // versao do SEI guardada no sessionStorage, que so era gravada pelo initSeiPro do Controle de Processos.
 // Numa aba que abre o processo sem passar por ele (link colado, favorito, pesquisa em aba nova), a versao
 // ainda nao existia e as globais congelavam no valor do SEI 3: no SEI 4.1 a arvore ficava sem "Dividir em
 // duas linhas" e sem os paineis de dados do processo. O logo da barra do sistema traz a versao no title
 // (SEI 3, 4 e 5): quando ele esta na pagina, grava a versao antes de calcular as globais.
-if (!getSeiVersionPro() && $('img[title*="Sistema Eletr\u00F4nico de Informa\u00E7\u00F5es - Vers\u00E3o"]').length) setSeiVersionPro();
+if (!sproCedeAoModulo()) { if (!getSeiVersionPro() && $('img[title*="Sistema Eletr\u00F4nico de Informa\u00E7\u00F5es - Vers\u00E3o"]').length) setSeiVersionPro(); }
 var isSEI_5 = isNewSEI && getSeiVersionPro() && compareVersionNumbers(getSeiVersionPro(),'5') >= 0 ? true : false;
 const lnkInfraUnidade = $('#lnkInfraUnidade').attr('onclick');
 const infra_unidade_atual = lnkInfraUnidade ? getParamsUrlPro(lnkInfraUnidade.split("'")[1]).infra_unidade_atual : null;
@@ -213,7 +220,7 @@ function restaurarBotaoJqueryUIPro(jq) {
         }
     } catch (e) {}
 }
-restaurarBotaoJqueryUIPro(window.jQuery);
+if (!sproCedeAoModulo()) { restaurarBotaoJqueryUIPro(window.jQuery); }
 // Mais de uma instalacao do SEI Pro ativa no navegador (ex.: o SEI Pro Lab da Chrome Web Store e uma copia carregada
 // sem compactacao, ou uma versao institucional). As copias disputam os mesmos nomes no mundo da pagina e o mesmo
 // sessionStorage ('new_extension'), o que gera falhas dificeis de diagnosticar: icones que nao carregam, "Identifier
@@ -347,7 +354,7 @@ function mostrarAlertaCopiasSeiPro(copias) {
     });
     barra.appendChild(fechar);
 }
-initAlertaCopiasSeiPro();
+if (!sproCedeAoModulo()) { initAlertaCopiasSeiPro(); }
 // Janela auxiliar: pop-up nomeado que o SEI ou o SEI Pro abrem por infraAbrirJanela/window.open (janelaEditor_*,
 // janelaAssinatura e as de selecao do SEI 3.x, 'Pesquisa de Processos' do SEI Pro...). Nela as funcoes de tela
 // cheia (rolagem infinita, substituir selecao, URL amigavel, painel da arvore...) ficam desligadas. O teste era so
@@ -529,7 +536,7 @@ var listIconsFontAwesome = ["ad","address-book","address-card","adjust","air-fre
 var invisibleCharacters = /[\0-\x1F\x7F-\x9F\xAD\u0378\u0379\u037F-\u0383\u038B\u038D\u03A2\u0528-\u0530\u0557\u0558\u0560\u0588\u058B-\u058E\u0590\u05C8-\u05CF\u05EB-\u05EF\u05F5-\u0605\u061C\u061D\u06DD\u070E\u070F\u074B\u074C\u07B2-\u07BF\u07FB-\u07FF\u082E\u082F\u083F\u085C\u085D\u085F-\u089F\u08A1\u08AD-\u08E3\u08FF\u0978\u0980\u0984\u098D\u098E\u0991\u0992\u09A9\u09B1\u09B3-\u09B5\u09BA\u09BB\u09C5\u09C6\u09C9\u09CA\u09CF-\u09D6\u09D8-\u09DB\u09DE\u09E4\u09E5\u09FC-\u0A00\u0A04\u0A0B-\u0A0E\u0A11\u0A12\u0A29\u0A31\u0A34\u0A37\u0A3A\u0A3B\u0A3D\u0A43-\u0A46\u0A49\u0A4A\u0A4E-\u0A50\u0A52-\u0A58\u0A5D\u0A5F-\u0A65\u0A76-\u0A80\u0A84\u0A8E\u0A92\u0AA9\u0AB1\u0AB4\u0ABA\u0ABB\u0AC6\u0ACA\u0ACE\u0ACF\u0AD1-\u0ADF\u0AE4\u0AE5\u0AF2-\u0B00\u0B04\u0B0D\u0B0E\u0B11\u0B12\u0B29\u0B31\u0B34\u0B3A\u0B3B\u0B45\u0B46\u0B49\u0B4A\u0B4E-\u0B55\u0B58-\u0B5B\u0B5E\u0B64\u0B65\u0B78-\u0B81\u0B84\u0B8B-\u0B8D\u0B91\u0B96-\u0B98\u0B9B\u0B9D\u0BA0-\u0BA2\u0BA5-\u0BA7\u0BAB-\u0BAD\u0BBA-\u0BBD\u0BC3-\u0BC5\u0BC9\u0BCE\u0BCF\u0BD1-\u0BD6\u0BD8-\u0BE5\u0BFB-\u0C00\u0C04\u0C0D\u0C11\u0C29\u0C34\u0C3A-\u0C3C\u0C45\u0C49\u0C4E-\u0C54\u0C57\u0C5A-\u0C5F\u0C64\u0C65\u0C70-\u0C77\u0C80\u0C81\u0C84\u0C8D\u0C91\u0CA9\u0CB4\u0CBA\u0CBB\u0CC5\u0CC9\u0CCE-\u0CD4\u0CD7-\u0CDD\u0CDF\u0CE4\u0CE5\u0CF0\u0CF3-\u0D01\u0D04\u0D0D\u0D11\u0D3B\u0D3C\u0D45\u0D49\u0D4F-\u0D56\u0D58-\u0D5F\u0D64\u0D65\u0D76-\u0D78\u0D80\u0D81\u0D84\u0D97-\u0D99\u0DB2\u0DBC\u0DBE\u0DBF\u0DC7-\u0DC9\u0DCB-\u0DCE\u0DD5\u0DD7\u0DE0-\u0DF1\u0DF5-\u0E00\u0E3B-\u0E3E\u0E5C-\u0E80\u0E83\u0E85\u0E86\u0E89\u0E8B\u0E8C\u0E8E-\u0E93\u0E98\u0EA0\u0EA4\u0EA6\u0EA8\u0EA9\u0EAC\u0EBA\u0EBE\u0EBF\u0EC5\u0EC7\u0ECE\u0ECF\u0EDA\u0EDB\u0EE0-\u0EFF\u0F48\u0F6D-\u0F70\u0F98\u0FBD\u0FCD\u0FDB-\u0FFF\u10C6\u10C8-\u10CC\u10CE\u10CF\u1249\u124E\u124F\u1257\u1259\u125E\u125F\u1289\u128E\u128F\u12B1\u12B6\u12B7\u12BF\u12C1\u12C6\u12C7\u12D7\u1311\u1316\u1317\u135B\u135C\u137D-\u137F\u139A-\u139F\u13F5-\u13FF\u169D-\u169F\u16F1-\u16FF\u170D\u1715-\u171F\u1737-\u173F\u1754-\u175F\u176D\u1771\u1774-\u177F\u17DE\u17DF\u17EA-\u17EF\u17FA-\u17FF\u180F\u181A-\u181F\u1878-\u187F\u18AB-\u18AF\u18F6-\u18FF\u191D-\u191F\u192C-\u192F\u193C-\u193F\u1941-\u1943\u196E\u196F\u1975-\u197F\u19AC-\u19AF\u19CA-\u19CF\u19DB-\u19DD\u1A1C\u1A1D\u1A5F\u1A7D\u1A7E\u1A8A-\u1A8F\u1A9A-\u1A9F\u1AAE-\u1AFF\u1B4C-\u1B4F\u1B7D-\u1B7F\u1BF4-\u1BFB\u1C38-\u1C3A\u1C4A-\u1C4C\u1C80-\u1CBF\u1CC8-\u1CCF\u1CF7-\u1CFF\u1DE7-\u1DFB\u1F16\u1F17\u1F1E\u1F1F\u1F46\u1F47\u1F4E\u1F4F\u1F58\u1F5A\u1F5C\u1F5E\u1F7E\u1F7F\u1FB5\u1FC5\u1FD4\u1FD5\u1FDC\u1FF0\u1FF1\u1FF5\u1FFF\u200B-\u200F\u202A-\u202E\u2060-\u206F\u2072\u2073\u208F\u209D-\u209F\u20BB-\u20CF\u20F1-\u20FF\u218A-\u218F\u23F4-\u23FF\u2427-\u243F\u244B-\u245F\u2700\u2B4D-\u2B4F\u2B5A-\u2BFF\u2C2F\u2C5F\u2CF4-\u2CF8\u2D26\u2D28-\u2D2C\u2D2E\u2D2F\u2D68-\u2D6E\u2D71-\u2D7E\u2D97-\u2D9F\u2DA7\u2DAF\u2DB7\u2DBF\u2DC7\u2DCF\u2DD7\u2DDF\u2E3C-\u2E7F\u2E9A\u2EF4-\u2EFF\u2FD6-\u2FEF\u2FFC-\u2FFF\u3040\u3097\u3098\u3100-\u3104\u312E-\u3130\u318F\u31BB-\u31BF\u31E4-\u31EF\u321F\u32FF\u4DB6-\u4DBF\u9FCD-\u9FFF\uA48D-\uA48F\uA4C7-\uA4CF\uA62C-\uA63F\uA698-\uA69E\uA6F8-\uA6FF\uA78F\uA794-\uA79F\uA7AB-\uA7F7\uA82C-\uA82F\uA83A-\uA83F\uA878-\uA87F\uA8C5-\uA8CD\uA8DA-\uA8DF\uA8FC-\uA8FF\uA954-\uA95E\uA97D-\uA97F\uA9CE\uA9DA-\uA9DD\uA9E0-\uA9FF\uAA37-\uAA3F\uAA4E\uAA4F\uAA5A\uAA5B\uAA7C-\uAA7F\uAAC3-\uAADA\uAAF7-\uAB00\uAB07\uAB08\uAB0F\uAB10\uAB17-\uAB1F\uAB27\uAB2F-\uABBF\uABEE\uABEF\uABFA-\uABFF\uD7A4-\uD7AF\uD7C7-\uD7CA\uD7FC-\uF8FF\uFA6E\uFA6F\uFADA-\uFAFF\uFB07-\uFB12\uFB18-\uFB1C\uFB37\uFB3D\uFB3F\uFB42\uFB45\uFBC2-\uFBD2\uFD40-\uFD4F\uFD90\uFD91\uFDC8-\uFDEF\uFDFE\uFDFF\uFE1A-\uFE1F\uFE27-\uFE2F\uFE53\uFE67\uFE6C-\uFE6F\uFE75\uFEFD-\uFF00\uFFBF-\uFFC1\uFFC8\uFFC9\uFFD0\uFFD1\uFFD8\uFFD9\uFFDD-\uFFDF\uFFE7\uFFEF-\uFFFB\uFFFE\uFFFF]/g;
 
 var html_initContentPro = '<div class="sheetsUpdate seiProForm" id="sheetsCompleteEtapaForm" style="display:none"></div>';
-if ( $('#sheetsCompleteEtapaForm').length == 0 ) { $(isNewSEI ? '#divInfraBarraSistemaPadrao' : '#divInfraBarraSistema').append(html_initContentPro) }
+if (!sproCedeAoModulo()) { if ( $('#sheetsCompleteEtapaForm').length == 0 ) { $(isNewSEI ? '#divInfraBarraSistemaPadrao' : '#divInfraBarraSistema').append(html_initContentPro) } }
 
 function setSeiVersionPro() {
     var version = $('img[title*="Sistema Eletr\u00F4nico de Informa\u00E7\u00F5es - Vers\u00E3o"]').attr('title');
@@ -943,9 +950,9 @@ function installActionsPro(doc) {
 
 // O despachante do documento principal sobe junto com o arquivo, para que marcacao
 // inserida pela copia isolada tambem encontre quem a atenda.
-if (typeof isCopiaIsoladaPro === 'function' && !isCopiaIsoladaPro()) {
+if (!sproCedeAoModulo()) { if (typeof isCopiaIsoladaPro === 'function' && !isCopiaIsoladaPro()) {
     try { installActionsPro(document); } catch (e) {}
-}
+} }
 
 // Varre o DOM e diz se todo data-spro-* aponta para funcao que existe. E o que substitui
 // "clicar em tudo para ver se ligou": roda no console da pagina depois de abrir cada tela.
@@ -1569,10 +1576,10 @@ function goToTextInDoc(pesquisaTexto) {
         urlDoc = (urlDoc.indexOf('#') !== -1) ? urlDoc.split('#')[0] : urlDoc;
         ifrArvoreHtml.attr('src', urlDoc+'#:~:text='+encodeURIComponent(pesquisaTexto));
 }
-String.prototype.repeat = function( num )
+if (!sproCedeAoModulo()) { String.prototype.repeat = function( num )
 {
     return new Array( num + 1 ).join( this );
-}
+} }
 function extractEmails(text) {
     return text.match(/([a-zA-Z0-9._+-]+@[a-zA-Z0-9._-]+\.[a-zA-Z0-9._-]+)/gi);
 }
@@ -11147,7 +11154,7 @@ function Resizer(editor, cfg) {
 	this.init();
 }
 
-Resizer.prototype = {
+if (!sproCedeAoModulo()) { Resizer.prototype = {
 init: function() {
   var container = this.container = this.document.createElement('div');
   container.id = 'ckimgrsz';
@@ -11325,7 +11332,7 @@ initDrag: function(e) {
 	resizeComplete: function() {
 	  resizeElement(this.el, this.result.width, this.result.height);
 	}
-};
+}; }
 
 function DragEvent(window, document) {
 	this.window = window;
@@ -11337,7 +11344,7 @@ function DragEvent(window, document) {
 	};
 }
 
-DragEvent.prototype = {
+if (!sproCedeAoModulo()) { DragEvent.prototype = {
 	start: function(e) {
 	  e.preventDefault();
 	  e.stopPropagation();
@@ -11384,7 +11391,7 @@ DragEvent.prototype = {
 	  this.document.removeEventListener('mouseup', events.mouseup, false);
 	  this.onRelease && this.onRelease();
 	}
-};
+}; }
 
 //helper functions
 function toArray(obj) {
@@ -11470,7 +11477,7 @@ function setMomentPtBr() {
 }
 
 // SINCRONIZA COM GOOGLE DOCS
-var CSSJSON=new function(){var e=this;e.init=function(){String.prototype.trim=function(){return this.replace(/^\s+|\s+$/g,"")},String.prototype.repeat=function(e){return new Array(1+e).join(this)}},e.init();var t=/\/\*[\s\S]*?\*\//g,r=/([^\:]+):([^\;]*);/,n=/(\/\*[\s\S]*?\*\/)|([^\s\;\{\}][^\;\{\}]*(?=\{))|(\})|([^\;\{\}]+\;(?!\s*\*\/))/gim,o=function(e){return void 0===e||0==e.length||null==e};e.toJSON=function(i,a){var s={children:{},attributes:{}},u=null,l=0;if(void 0===a)a={ordered:!1,comments:!1,stripComments:!1,split:!1};for(a.stripComments&&(a.comments=!1,i=i.replace(t,""));null!=(u=n.exec(i));)if(!o(u[1])&&a.comments){var f=u[1].trim();s[l++]=f}else if(o(u[2])){if(!o(u[3]))return s;if(!o(u[4])){var c=u[4].trim(),d=r.exec(c);if(d){p=d[1].trim();var m=d[2].trim();if(a.ordered)(S={}).name=p,S.value=m,S.type="attr",s[l++]=S;else if(p in s.attributes){var v=s.attributes[p];v instanceof Array||(s.attributes[p]=[v]),s.attributes[p].push(m)}else s.attributes[p]=m}else s[l++]=c}}else{var p=u[2].trim(),h=e.toJSON(i,a);if(a.ordered){var S;(S={}).name=p,S.value=h,S.type="rule",s[l++]=S}else{if(a.split)var y=p.split(",");else y=[p];for(var b=0;b<y.length;b++){var g=y[b].trim();if(g in s.children)for(var C in h.attributes)s.children[g].attributes[C]=h.attributes[C];else s.children[g]=h}}}return s},e.toCSS=function(e,t,r){var n="";if(void 0===t&&(t=0),void 0===r&&(r=!1),e.attributes)for(i in e.attributes){var o=e.attributes[i];if(o instanceof Array)for(var a=0;a<o.length;a++)n+=u(i,o[a],t);else n+=u(i,o,t)}if(e.children){var s=!0;for(i in e.children)r&&!s?n+="\n":s=!1,n+=l(i,e.children[i],t)}return n},e.toHEAD=function(t,r,i){var n=document.getElementsByTagName("head")[0],u=document.getElementById(r),l=null!==u&&u instanceof HTMLStyleElement;if(!o(t)&&n instanceof HTMLHeadElement){if(l){if(!0!==i&&!o(i))return;u.removeAttribute("id")}(function(e){return!o(e)&&e.attributes&&e.children})(t)&&(t=e.toCSS(t));var f=document.createElement("style");if(f.type="text/css",o(r)?f.id="cssjson_"+s():f.id=r,f.styleSheet?f.styleSheet.cssText=t:f.appendChild(document.createTextNode(t)),n.appendChild(f),a(f))l&&u.parentNode.removeChild(u);else{if(f.parentNode.removeChild(f),!l)return;u.setAttribute("id",r),f=u}return f}},"undefined"!=typeof window&&(window.createCSS=e.toHEAD);var a=function(e){return e instanceof HTMLStyleElement&&e.sheet.cssRules.length>0},s=function(){return Date.now()||+new Date},u=function(e,t,r){return"\t".repeat(r)+e+": "+t+";\n"},l=function(t,r,i){var n="\t".repeat(i)+t+" {\n";return n+=e.toCSS(r,i+1),n+="\t".repeat(i)+"}\n"}};"object"==typeof module&&(module.exports=CSSJSON);
+var CSSJSON=new function(){var e=this;e.init=function(){String.prototype.trim=function(){return this.replace(/^\s+|\s+$/g,"")},String.prototype.repeat=function(e){return new Array(1+e).join(this)}},e.init();var t=/\/\*[\s\S]*?\*\//g,r=/([^\:]+):([^\;]*);/,n=/(\/\*[\s\S]*?\*\/)|([^\s\;\{\}][^\;\{\}]*(?=\{))|(\})|([^\;\{\}]+\;(?!\s*\*\/))/gim,o=function(e){return void 0===e||0==e.length||null==e};e.toJSON=function(i,a){var s={children:{},attributes:{}},u=null,l=0;if(void 0===a)a={ordered:!1,comments:!1,stripComments:!1,split:!1};for(a.stripComments&&(a.comments=!1,i=i.replace(t,""));null!=(u=n.exec(i));)if(!o(u[1])&&a.comments){var f=u[1].trim();s[l++]=f}else if(o(u[2])){if(!o(u[3]))return s;if(!o(u[4])){var c=u[4].trim(),d=r.exec(c);if(d){p=d[1].trim();var m=d[2].trim();if(a.ordered)(S={}).name=p,S.value=m,S.type="attr",s[l++]=S;else if(p in s.attributes){var v=s.attributes[p];v instanceof Array||(s.attributes[p]=[v]),s.attributes[p].push(m)}else s.attributes[p]=m}else s[l++]=c}}else{var p=u[2].trim(),h=e.toJSON(i,a);if(a.ordered){var S;(S={}).name=p,S.value=h,S.type="rule",s[l++]=S}else{if(a.split)var y=p.split(",");else y=[p];for(var b=0;b<y.length;b++){var g=y[b].trim();if(g in s.children)for(var C in h.attributes)s.children[g].attributes[C]=h.attributes[C];else s.children[g]=h}}}return s},e.toCSS=function(e,t,r){var n="";if(void 0===t&&(t=0),void 0===r&&(r=!1),e.attributes)for(i in e.attributes){var o=e.attributes[i];if(o instanceof Array)for(var a=0;a<o.length;a++)n+=u(i,o[a],t);else n+=u(i,o,t)}if(e.children){var s=!0;for(i in e.children)r&&!s?n+="\n":s=!1,n+=l(i,e.children[i],t)}return n},e.toHEAD=function(t,r,i){var n=document.getElementsByTagName("head")[0],u=document.getElementById(r),l=null!==u&&u instanceof HTMLStyleElement;if(!o(t)&&n instanceof HTMLHeadElement){if(l){if(!0!==i&&!o(i))return;u.removeAttribute("id")}(function(e){return!o(e)&&e.attributes&&e.children})(t)&&(t=e.toCSS(t));var f=document.createElement("style");if(f.type="text/css",o(r)?f.id="cssjson_"+s():f.id=r,f.styleSheet?f.styleSheet.cssText=t:f.appendChild(document.createTextNode(t)),n.appendChild(f),a(f))l&&u.parentNode.removeChild(u);else{if(f.parentNode.removeChild(f),!l)return;u.setAttribute("id",r),f=u}return f}},"undefined"!=typeof window&&(window.createCSS=e.toHEAD);var a=function(e){return e instanceof HTMLStyleElement&&e.sheet.cssRules.length>0},s=function(){return Date.now()||+new Date},u=function(e,t,r){return"\t".repeat(r)+e+": "+t+";\n"},l=function(t,r,i){var n="\t".repeat(i)+t+" {\n";return n+=e.toCSS(r,i+1),n+="\t".repeat(i)+"}\n"}};if (!sproCedeAoModulo()) { "object"==typeof module&&(module.exports=CSSJSON); }
 
 function loadGoogleDocs(url, iframeDoc, mode) {
     $.ajax({
@@ -14429,7 +14436,7 @@ function fnJqueryPro() {
     if (isSEI_5) $('body').addClass('isSEI_5');
     initModalNewSEISigiloso();
 }
-$(document).ready(function () { fnJqueryPro() });
+if (!sproCedeAoModulo()) { $(document).ready(function () { fnJqueryPro() }); }
 
 
 function loadStyleDesign(body = $('body'), secondClass = false) {
@@ -14493,7 +14500,7 @@ function initLoadSeiProArvore(TimeOut = 1000) {
     }
 }
 // Subscreve funcao nativa do SEI
-if (localStorage.getItem('seiSlim') && !isNewSEI) {
+if (!sproCedeAoModulo()) { if (localStorage.getItem('seiSlim') && !isNewSEI) {
     function movemouse(e) { 
         if (e == null) { e = window.event } 
         if (e.button <= 1 && isdrag){
@@ -14525,7 +14532,7 @@ if (localStorage.getItem('seiSlim') && !isNewSEI) {
     }
 } else if (localStorage.getItem('seiSlim') && isNewSEI && typeof $().resizable === 'function') {
     loadResizeIframeArvoreNewSEI();
-}
+} }
 function loadResizeIframeArvoreNewSEI() {
     if ($("#divIframeArvore").length) {
         setTimeout(() => {
@@ -14569,4 +14576,4 @@ function loadScriptPro() {
         });
     }
 }
-loadScriptPro();
+if (!sproCedeAoModulo()) { loadScriptPro(); }

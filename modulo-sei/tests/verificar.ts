@@ -2,5 +2,6 @@ import "./verificar-tabela";
 import "./verificar-shim";
 import "./verificar-pacote";
 import "./verificar-legados";
+import "./verificar-sfp";
 
 console.log("modulo-sei: todas as verificacoes passaram");
