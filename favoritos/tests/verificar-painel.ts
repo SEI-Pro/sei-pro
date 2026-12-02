@@ -67,16 +67,17 @@ export async function verificarPainel(): Promise<void> {
   const tituloP2 = docT.createElement("div");
   copiarLetraDoTitulo(docT, tituloP2);
   checar("titulo da tela ainda com letra de texto (13 px): nao copia", tituloP2.style.fontSize === "", tituloP2.getAttribute("style"));
-  // Modo modulo (SEI Pro no servidor, sem service worker): o painel embutido nao e montado (sei-comum).
+  // Modo modulo (SEI Pro no servidor, sem service worker): o painel embutido monta, com o iframe em getURL (ext/html do modulo).
   {
     const docMod = instalarDom('<html><body><form id="frmProcedimentoControlar"></form></body></html>');
     const janela = docMod.defaultView as unknown as { SEIPRO_MODULO?: unknown };
     janela.SEIPRO_MODULO = { versao: "9.9.9", base: "/sei/modulos/seipro/", carregados: [] };
+    const URL_MOD = "https://sei.exemplo/sei/modulos/seipro/ext/html/painel.html#modo=embutido"; // o que chrome.runtime.getURL devolve no modo modulo
     try {
       checar(
-        "modo modulo: painel nao e montado",
-        montarPainel(docMod, { urlApp: "x", recolhido: false, ordem: null, aoRecolher: () => undefined }) === null &&
-          docMod.querySelector("#favoritesPro, iframe") === null,
+        "modo modulo: painel monta, com o iframe em getURL",
+        montarPainel(docMod, { urlApp: URL_MOD, recolhido: false, ordem: null, aoRecolher: () => undefined }) !== null &&
+          docMod.querySelector("#favoritesPro iframe")?.getAttribute("src") === URL_MOD,
       );
     } finally {
       delete janela.SEIPRO_MODULO;

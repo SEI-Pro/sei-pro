@@ -10,7 +10,6 @@
  * painel atende (`altura`, `sobrepor`, `aviso`) e a porta nova a cada carga do iframe.
  */
 
-import { emModoModulo } from "../pagina/moduloSei";
 import { aoMudarEsquemaSei, seiEscuro } from "../pagina/tema";
 import { criarRpc, type PortaRpc, type Rpc, type Tratador } from "../ponte/rpc";
 import { h, icone } from "../ui/dom";
@@ -140,9 +139,6 @@ export interface PainelMontado {
 }
 
 export function montarPainelEmbutido(doc: Document, o: OpcoesPainelEmbutido): PainelMontado | null {
-  // Modo modulo (SEI Pro instalado no servidor, sem a extensao): o app do painel (pagina da extensao) fala com o
-  // service worker, que ali nao existe; melhor ausente que com "chrome is not defined" na tela de todos.
-  if (emModoModulo(doc.defaultView)) return null;
   const form = doc.querySelector("#frmProcedimentoControlar");
   // #tblMarcadores: caixa filtrada por marcador, onde o legado também não punha painéis.
   if (!form || doc.querySelector("#tblMarcadores") || doc.getElementById(o.id)) return null;

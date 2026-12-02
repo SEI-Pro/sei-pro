@@ -1,5 +1,5 @@
 import { parseHTML } from "linkedom";
-import { aguardarDecisaoModulo, emModoModulo, extensaoDeveCeder, inserirAntesDoHead } from "../src/pagina/moduloSei";
+import { aguardarDecisaoModulo, extensaoDeveCeder, inserirAntesDoHead } from "../src/pagina/moduloSei";
 import { checar, secao, tique } from "./util";
 
 const META = '<meta name="seipro-modulo" content="3.0.0">';
@@ -15,14 +15,6 @@ function pagina(head: string, corpo = "", carregando = true): { doc: Document; w
 }
 
 export async function verificarModuloSei(): Promise<void> {
-  secao("moduloSei: emModoModulo");
-  {
-    const { win } = pagina(META);
-    checar("sem SEIPRO_MODULO (extensao, mundo isolado): false", emModoModulo(win) === false);
-    checar("sem janela: false", emModoModulo(null) === false);
-    win.SEIPRO_MODULO = { versao: "3.0.0" };
-    checar("com SEIPRO_MODULO (copia do modulo): true", emModoModulo(win) === true);
-  }
   secao("moduloSei: extensaoDeveCeder");
   {
     const { doc, win } = pagina("<title>x</title>");

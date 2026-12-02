@@ -109,20 +109,22 @@ export async function verificarEmbutido(): Promise<void> {
     "caixa filtrada por marcador, ou sem a caixa: nao monta",
     montarPainelEmbutido(docM, opcoes()) === null && montarPainelEmbutido(instalarDom(), opcoes()) === null,
   );
-  // Modo modulo (SEIPRO_MODULO na janela: copia do modulo no mundo da pagina): sem service worker, nao monta.
+  // Modo modulo (SEIPRO_MODULO na janela): monta; o shim faz a ponte e a urlApp (getURL) aponta para ext/html do modulo.
   {
+    const URL_MOD = "https://sei.exemplo/sei/modulos/seipro/ext/html/painel.html#modo=embutido"; // o que chrome.runtime.getURL devolve no modo modulo
+
     const docMod = instalarDom('<html><body><form id="frmProcedimentoControlar"></form></body></html>');
     const janela = docMod.defaultView as unknown as { SEIPRO_MODULO?: unknown };
     janela.SEIPRO_MODULO = { versao: "9.9.9", base: "/sei/modulos/seipro/", carregados: [] };
     try {
       checar(
-        "modo modulo: painel embutido nao e montado",
-        montarPainelEmbutido(docMod, opcoes()) === null && docMod.querySelector("#panelHomePro, iframe") === null,
+        "modo modulo: painel embutido monta, com o iframe em getURL",
+        montarPainelEmbutido(docMod, opcoes({ urlApp: URL_MOD })) !== null &&
+          docMod.querySelector("#panelHomePro iframe")?.getAttribute("src") === URL_MOD,
       );
     } finally {
       delete janela.SEIPRO_MODULO;
     }
-    checar("sem SEIPRO_MODULO (extensao): monta", montarPainelEmbutido(docMod, opcoes()) !== null);
   }
   checar(
     "prefixo invalido e recusado",

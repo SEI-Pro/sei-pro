@@ -228,16 +228,17 @@ export async function verificarPagina(): Promise<void> {
   );
 
   secao("pagina: painel no Controle de Processos");
-  // Modo modulo (SEI Pro no servidor, sem service worker): o painel embutido nao e montado (sei-comum).
+  // Modo modulo (SEI Pro no servidor, sem service worker): o painel embutido monta, com o iframe em getURL (ext/html do modulo).
   {
     const { doc: docMod } = telaSei("sei41/caixa.html");
     const janela = docMod.defaultView as unknown as { SEIPRO_MODULO?: unknown };
     janela.SEIPRO_MODULO = { versao: "9.9.9", base: "/sei/modulos/seipro/", carregados: [] };
+    const URL_MOD = "https://sei.exemplo/sei/modulos/seipro/ext/html/painel.html#modo=embutido"; // o que chrome.runtime.getURL devolve no modo modulo
     try {
       checar(
-        "modo modulo: painel nao e montado",
-        montarPainelDemandas(docMod, { urlApp: "x", recolhido: false, ordem: null, aoRecolher: () => undefined }) === null &&
-          docMod.querySelector("#demandasPro") === null,
+        "modo modulo: painel monta, com o iframe em getURL",
+        montarPainelDemandas(docMod, { urlApp: URL_MOD, recolhido: false, ordem: null, aoRecolher: () => undefined }) !== null &&
+          docMod.querySelector("#demandasPro iframe")?.getAttribute("src") === URL_MOD,
       );
     } finally {
       delete janela.SEIPRO_MODULO;

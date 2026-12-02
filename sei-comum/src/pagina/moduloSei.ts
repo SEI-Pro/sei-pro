@@ -24,15 +24,6 @@ function marcaNoInicioDoHead(doc: Document): boolean {
   return !!meta && meta.getAttribute("name") === "seipro-modulo";
 }
 
-/**
- * true se esta copia e a do modulo (mundo da pagina, `window.SEIPRO_MODULO` definido). No modo modulo nao ha
- * service worker (fase 1): o que depende dele (paineis embutidos com porta ao background) nao deve ser montado.
- * Na extensao (mundo isolado) e sempre false.
- */
-export function emModoModulo(win: Window | null | undefined): boolean {
-  return !!win && typeof (win as Window & { SEIPRO_MODULO?: unknown }).SEIPRO_MODULO !== "undefined";
-}
-
 /** true se a pagina traz a marca do modulo e esta copia e a da extensao (mundo isolado). */
 export function extensaoDeveCeder(doc: Document, win: Window): boolean {
   if (!marcaNoInicioDoHead(doc)) return false;
