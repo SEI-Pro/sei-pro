@@ -9,7 +9,7 @@ Data: 02/12/2026 · Ambiente: SEI 5.0.0 local (`sei5-local`, `teste`/`teste`), p
 Três defeitos achados ao vivo foram corrigidos nesta etapa (gaveta cobrindo o SEI 5, Esc dentro da gaveta, Aviso de
 atribuição impossível de ligar nas opções).
 
-Testes: `cd modulo-sei && npm run build && npx playwright test -c tests/e2e` → **5 passaram (4,7 min)**: `fase2.spec.ts` (módulo sem extensão, 1,8 min; convivência, 1,8 min), `modulo.spec.ts` (fase 1: módulo e convivência) e `guarda.spec.ts`. Verificação do módulo: `npm run verificar && npm run tipos && npm run checar` verdes. Os testes da fase 2
+Testes (depois das correções da revisão final): `cd modulo-sei && npm run build && npx playwright test -c tests/e2e` → **6 passaram (5,2 min)**: os 5 de antes e `gaveta-janelas.spec.ts` (27 s). Rodada anterior: 5 passaram (4,7 min): `fase2.spec.ts` (módulo sem extensão, 1,8 min; convivência, 1,8 min), `modulo.spec.ts` (fase 1: módulo e convivência) e `guarda.spec.ts`. Verificação do módulo: `npm run verificar && npm run tipos && npm run checar` verdes. Os testes da fase 2
 estão em `tests/e2e/fase2.spec.ts`, com o roteiro em `tests/e2e/roteiro-fase2.ts` (as mesmas ações do usuário nos
 dois modos). A referência da extensão sozinha é `tests/e2e/pedidos-extensao.json`, gerada por
 `npx tsx tests/e2e/gerar-pedidos-extensao.ts` com o módulo desligado pelo interruptor
@@ -65,6 +65,34 @@ Testes (e2e) desta etapa: `fase2.spec.ts`, `roteiro-fase2.ts`, `gerar-pedidos-ex
 `modulo.spec.ts` deixou de aceitar os painéis ausentes (Ruling 17 desfeita) e a exceção `pendenteSfp` da convivência,
 e aceita por desenho só a falta de `#seiProAgenteMenu` (Agente fora do módulo).
 
+## Correções da revisão final (onda única)
+
+| Commit | O quê |
+|---|---|
+| `8c31b545` | **Gaveta em janelas abertas pelo SEI e sob os diálogos.** O Chrome copia o `sessionStorage` do opener para janelas abertas por `window.open` sem `noopener`: com a gaveta aberta, ela remontava no popup do editor, na aba de opções e no `painel.html` aberto como janela. Agora só o topo "página" liga a gaveta (topo de app não, nem por `abrirPainel`), e ele só restaura quando `window.opener` é nulo ou de outra origem (o pedido explícito na própria janela ainda abre). `z-index` da gaveta de 2147483000 para **1030**: acima da barra do SEI 5 (`#divInfraBarraSistemaPadrao` 1000, `div.infraBotaoMenu` 1001, alertas 1020) e abaixo dos modais do Bootstrap (1040+), dos diálogos jQuery UI do SEI Pro (`.ui-dialog.ui-front` 99999/999999) e do `modalLink` do SEI (~1e9). O fundo `.ui-widget-overlay` (100) fica por baixo da gaveta, como o painel lateral fica fora da página na extensão. |
+| `22d057dd` | **Entradas do Agente escondidas.** O shim injeta, só nos quadros "página" do modo módulo, `.iconPro_agenteia,#iconAIActions,.getPlataformAIButtom{display:none!important}` (ícone da barra do processo, ícone da árvore, botão do editor): o clique fazia `postMessage` ao topo que só o `init_agente.js` ouvia. |
+| `aa9aa022` | Shim das páginas `ext/html` com `?v<versao>` (como o do topo). |
+| `924cc93d` | Com a ponte ativa, o aviso passa a "sem receptor" (`runtime.connect("x") sem receptor`, `porta "x" postMessage("op") sem receptor`, `runtime.sendMessage("t") sem receptor`); "sem destino/efeito (sem extensao)" só no caminho inerte. O e2e casa as três formas. |
+| `5c6ca821` | Desistência do injetor no LogSEI: `sem </head> nos primeiros 512 KB` (número de `LIMITE_RETIDO`), em `MdSeiProInjetor::mensagemDesistencia`. |
+| `f54ba5b9` | `openOptionsPage` abre a janela `seiProOpcoes` (reaproveita a aba). |
+| `3c3efc41` | Carimbo de atividade no futuro conta como inativo e não impede gravar um novo (relógio que voltou). |
+| `9fbae442` | README: CSP recomendada para `modulos/seipro/ext/` — `script-src 'self' 'wasm-unsafe-eval'; object-src 'none'` (o `'wasm-unsafe-eval'` é o que o manifesto já permite: OCR e Ferramentas de PDF compilam WebAssembly). |
+| `bfe551b6` | `tests/e2e/gaveta-janelas.spec.ts` (abaixo). |
+
+**Conferência ao vivo (`gaveta-janelas.spec.ts`, Chrome sem extensão, 1366×768, gaveta de 400 px aberta no Controle):**
+
+- Popup por `window.open(location.href, "janelaEditor_e2e")`: herda `seipro-modulo/gaveta` na sessão (o caso do
+  achado) e **não** monta a gaveta. Aba de opções por `chrome.runtime.openOptionsPage()`: sem gaveta; o 2º pedido
+  não abre outra aba. `ext/html/painel.html` aberto como janela: sem gaveta. A gaveta continua na aba do SEI.
+- Diálogo "Ícones" do SEI Pro (`openBoxIconsFA`, jQuery UI, 800 px, centralizado na janela): ocupa x = 283…1083, a
+  gaveta começa em x = 966. Com a correção (`z-index` 1030 × diálogo 999999), o X do diálogo e o canto direito do
+  conteúdo são o elemento no ponto (`elementFromPoint`) — clicáveis. Captura em
+  `modulo-sei/saida/e2e-resultados/gaveta-dialogo-1366.png`.
+- Barra do processo e árvore: o estilo do modo módulo está presente e nenhuma entrada do Agente fica visível (o
+  `.iconPro_agenteia` existe no DOM, com `display:none`).
+- Com as correções desfeitas (z-index antigo, restauração incondicional, sem o estilo), o mesmo teste falha em todos
+  esses pontos (popup, opções e painel com gaveta; X e canto do diálogo sob a gaveta; ícone do Agente visível).
+
 ## Ressalvas e pendências
 
 1. **"Opções pelo ícone" no SEI 5.** O ícone de configurações da barra do SEI 5 leva a `acao=usuario_configurar`
@@ -77,14 +105,17 @@ e aceita por desenho só a falta de `#seiProAgenteMenu` (Agente fora do módulo)
 2. **Esc em quadros do SEI** (árvore, visualização) continua sem fechar a gaveta — por escolha: o Esc ali é dos
    diálogos do próprio SEI. Ao abrir um processo o SEI põe o foco na árvore, então o Esc logo depois de navegar não
    fecha; o X sempre fecha.
-3. **"Sem destino" que é só "sem receptor".** O shim ainda escreve `runtime.connect("seipro-{favoritos,historico,projetos}-lateral") sem destino (sem extensao)`
-   e `runtime.connect("seipro-ferramentas-pdf") …` quando a gaveta ou a aba do PDF estão **fechadas**: a aba conecta
-   pelo anúncio que o painel deixou no storage e ninguém atende — no Chrome é o mesmo `onDisconnect` silencioso. O
-   teste confere que esses canais **não** aparecem nos passos em que o app está aberto. Sugestão (não feita): com a
-   ponte ativa, trocar o texto para "sem receptor" ou não avisar, para não sujar o console dos usuários em produção
-   (até 6 linhas por carga de página depois que a gaveta foi usada).
-4. **Ícone do Agente na barra do processo** (`.iconPro_agenteia`, do legado `sei-pro.js`) continua desenhado no modo
-   módulo; o menu `#seiProAgenteMenu` não. O clique manda `abrirAgente`, sem destino (fase 3).
+3. **"Sem receptor" com o app fechado** (resolvido o texto em `924cc93d`). O shim escreve
+   `runtime.connect("seipro-{favoritos,historico,projetos}-lateral") sem receptor` e
+   `runtime.connect("seipro-ferramentas-pdf") sem receptor` quando a gaveta ou a aba do PDF estão **fechadas**: a aba
+   conecta pelo anúncio que o painel deixou no storage e ninguém atende — no Chrome é o mesmo `onDisconnect`
+   silencioso. O teste confere que esses canais **não** aparecem nos passos em que o app está aberto. Continuam até 6
+   linhas `console.warn` por carga de página depois que a gaveta foi usada (não silenciadas, por desenho: são o
+   insumo do que falta).
+4. **Agente de IA** (resolvido em `22d057dd`): o ícone da barra do processo, o da árvore e o botão do editor ficam
+   escondidos por CSS no modo módulo. Resta o item "Inteligência artificial" do **menu de contexto do CKEditor 4**
+   (com texto selecionado): o CK4 desenha esse menu num iframe próprio, fora do alcance do estilo; o clique faz o
+   mesmo `postMessage` sem efeito. Fase 3 (o Agente volta) ou um ajuste no legado.
 5. **Receitas do teste (não do produto).** Com a extensão (janela visível), o viewport emulado do Playwright deixava
    os modais em iframe da extensão fora da tela: os testes com extensão usam o tamanho da janela
    (`--window-size=1400,900`, `viewport: null`). O teste sem extensão usa o headless novo (`channel: "chromium"`):
@@ -100,7 +131,7 @@ e aceita por desenho só a falta de `#seiProAgenteMenu` (Agente fora do módulo)
 
 ## O que segue sem destino (registro do shim, roteiro inteiro)
 
-Só os canais ponto a ponto da ressalva 3, e só com o app fechado:
+Só os canais ponto a ponto da ressalva 3 (agora "sem receptor"), e só com o app fechado:
 `runtime.connect` + `postMessage("ola")` de `seipro-favoritos-lateral`, `seipro-historico-lateral`,
 `seipro-projetos-lateral`; `runtime.connect("seipro-ferramentas-pdf")`. Nenhuma `runtime.sendMessage` sem efeito
 (`abrirPainel`, `openOptionsPage`, `avisoAtribuicao:*` atendidos). Não exercitados pelo roteiro e sabidamente sem
@@ -113,7 +144,8 @@ desenho, spec item 5).
   `chrome.downloads`, `chrome.alarms` (rotinas), `chrome.notifications`, `chrome.permissions` de host
   (`optional_host_permissions: https://*/*`, `http://localhost/*`, `http://127.0.0.1/*` para MCP e provedores),
   `chrome.tabs.*`, `chrome.sidePanel` — só em `agente-ia/` (busca em todo o repositório fora de `agente-ia/` não achou
-  outro usuário dessas APIs). O ícone legado do Agente ainda aparece (ressalva 4).
+  outro usuário dessas APIs). As entradas legadas do Agente ficam escondidas pelo shim (`ID_ESTILO_SEM_AGENTE` em
+  `instalar.ts`): ao trazer o Agente, tirar esse estilo (ressalva 4).
 - **CORS de serviços externos**: as chamadas aos provedores de IA e aos MCP remotos saem hoje do service worker
   (sem CORS); no modo módulo precisam de repasse no servidor. Fora do Agente, `permissions.request` de origens de
   host responde "não" no shim (`background/permissoes.ts`): o que depender delas (Google Sheets etc.) fica registrado
@@ -122,7 +154,8 @@ desenho, spec item 5).
 
 ## Arquivos
 
-- `modulo-sei/tests/e2e/fase2.spec.ts`, `roteiro-fase2.ts`, `gerar-pedidos-extensao.ts`, `pedidos-extensao.json`;
+- `modulo-sei/tests/e2e/fase2.spec.ts`, `roteiro-fase2.ts`, `gerar-pedidos-extensao.ts`, `pedidos-extensao.json`,
+  `gaveta-janelas.spec.ts` (revisão final; `medidas-gaveta-janelas.json`, `gaveta-dialogo-1366.png`);
   alterados `helpers.ts`, `modulo.spec.ts`. Resultados em `modulo-sei/saida/e2e-resultados/` (fora do git):
   `medidas-fase2.json` (observações, eventos, pedidos por passo, sem destino), `medidas-fase2-convivencia.json`,
   `medidas-modulo.json`, `medidas-convivencia.json`, `relatorio.json`; `falha-<modo>-<passo>.png` quando um passo falha.
