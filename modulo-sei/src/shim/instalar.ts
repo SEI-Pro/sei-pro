@@ -3,6 +3,7 @@
 
 import { type ContextoErro, criarArmazenamento, criarEvento, executar } from "./armazenamento";
 import { ligarCarimbo } from "./background/atividade";
+import { criarGaveta, registrarGaveta } from "./background/gaveta";
 import { registrarTratadores } from "./background/tratadores";
 import { criarCentral } from "./ponte/central";
 import { NOME_CANAL } from "./ponte/entreAbas";
@@ -84,7 +85,7 @@ export function instalarShim(alvo: Qualquer, opcoes: OpcoesShim): void {
   };
 
   // Ponte entre os quadros da aba (central no topo). Sem acesso ao topo (outra origem): inerte, como na fase 1.
-  const ponte = ligarPonte(alvo, base, opcoes, erro, avisarUmaVez);
+  const ponte = ligarPonte(alvo, base, opcoes, erro, avisarUmaVez, storage.session);
 
   /** Promessa no formato do chrome.*: com callback, devolve undefined e chama-o (lastError se falhou). */
   const comCallback = <T>(p: Promise<T>, cb: unknown): Promise<T> | undefined => {
@@ -203,6 +204,7 @@ function ligarPonte(
   opcoes: OpcoesShim,
   erro: ContextoErro,
   avisar: (chave: string, linha: string) => void,
+  areaSessao: { set(itens: object): Promise<void> },
 ): ApiPonte | undefined {
   let central: Central | undefined;
   let ehTopo: boolean;
@@ -219,6 +221,7 @@ function ligarPonte(
         urlIcone: `${base}ext/icons/icon-128.png`,
         focar: () => alvo.focus?.(),
       });
+      ligarGaveta(alvo, base, opcoes.sessao, central, areaSessao);
       Object.defineProperty(alvo, NOME_CENTRAL, { value: central, configurable: true });
     }
   } catch {
@@ -239,6 +242,26 @@ function ligarPonte(
   } catch {
     return undefined;
   }
+}
+
+/** Gaveta no lugar do painel lateral: abrirPainel (de qualquer quadro) chega aqui, no topo; remonta a cada carga. */
+function ligarGaveta(
+  alvo: Qualquer,
+  base: string,
+  sessao: Storage,
+  central: Central,
+  areaSessao: { set(itens: object): Promise<void> },
+): void {
+  const doc = alvo.document;
+  if (!doc || typeof doc.createElement !== "function") return;
+  const gaveta = criarGaveta({
+    doc,
+    sessao,
+    urlPainel: (aba) => `${base}ext/html/painel.html#aba=${aba}`,
+    gravarAbaDoPainel: (aba) => areaSessao.set({ painelAba: { aba, janela: central.aba.windowId, t: Date.now() } }),
+  });
+  registrarGaveta(central, gaveta);
+  gaveta.restaurar();
 }
 
 /** BroadcastChannel entre as abas, da propria janela (o do Node, nos testes com janela falsa, fica de fora). */

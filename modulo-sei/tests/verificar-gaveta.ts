@@ -1,0 +1,234 @@
+/** Gaveta no lugar do painel lateral: DOM do linkedom, sessionStorage falso e a central real para o pedido de um quadro. */
+import assert from "node:assert/strict";
+import { parseHTML } from "linkedom";
+import { CHAVE_GAVETA, criarGaveta, ID_GAVETA, registrarGaveta } from "../src/shim/background/gaveta";
+import { criarCentral } from "../src/shim/ponte/central";
+import { ligarQuadro } from "../src/shim/ponte/quadro";
+import { JanelaFalsa, type Qualquer, StorageFalso } from "./apoio-ponte";
+
+function montar(o: { sessao?: Qualquer; html?: string; largura?: number } = {}) {
+  const { document, window } = parseHTML(o.html ?? "<!doctype html><html><head></head><body><p>SEI</p></body></html>");
+  (window as Qualquer).innerWidth = o.largura ?? 1000;
+  const sessao = o.sessao ?? new StorageFalso();
+  const gravadas: string[] = [];
+  const g = criarGaveta({
+    doc: document as Qualquer,
+    sessao,
+    urlPainel: (aba) => `chrome-extension://x/html/painel.html#aba=${aba}`,
+    gravarAbaDoPainel: async (aba) => void gravadas.push(aba),
+  });
+  const gaveta = () => document.getElementById(ID_GAVETA) as Qualquer;
+  const tecla = (alvo: Qualquer, key: string) => alvo.dispatchEvent(Object.assign(new (window as Qualquer).Event("keydown"), { key }));
+  return { document, window: window as Qualquer, sessao, gravadas, g, gaveta, tecla };
+}
+
+const estado = (s: Qualquer) => JSON.parse(s.getItem(CHAVE_GAVETA));
+const casos: Array<[string, () => void | Promise<void>]> = [];
+const caso = (nome: string, fn: () => void | Promise<void>) => void casos.push([nome, fn]);
+
+caso("abrir cria a gaveta com o iframe da aba", () => {
+  const t = montar();
+  t.g.abrir("projetos");
+  const gav = t.gaveta();
+  assert.ok(gav);
+  assert.equal(t.document.querySelectorAll(`#${ID_GAVETA}`).length, 1);
+  const quadros = gav.querySelectorAll("iframe");
+  assert.equal(quadros.length, 1);
+  assert.equal(quadros[0].getAttribute("src"), "chrome-extension://x/html/painel.html#aba=projetos");
+  assert.equal(gav.querySelector(".seipro-gaveta-titulo").textContent, "SEI Pro");
+  assert.equal(gav.querySelector("button").getAttribute("aria-label"), "Fechar");
+  assert.equal(t.document.documentElement.style.marginRight, "400px");
+  assert.deepEqual(estado(t.sessao), { aberta: true, aba: "projetos", largura: 400 });
+  assert.deepEqual(t.gravadas, ["projetos"]);
+});
+
+caso("abrir de novo troca a aba sem recriar o iframe", () => {
+  const t = montar();
+  t.g.abrir("favoritos");
+  const quadro = t.gaveta().querySelector("iframe");
+  t.g.abrir("historico");
+  assert.equal(t.document.querySelectorAll(`#${ID_GAVETA}`).length, 1);
+  assert.equal(t.gaveta().querySelector("iframe"), quadro);
+  assert.equal(quadro.getAttribute("src"), "chrome-extension://x/html/painel.html#aba=favoritos");
+  assert.deepEqual(t.gravadas, ["favoritos", "historico"]);
+  assert.equal(estado(t.sessao).aba, "historico");
+});
+
+caso("aba desconhecida vira favoritos", () => {
+  const t = montar();
+  t.g.abrir("agente");
+  assert.match(t.gaveta().querySelector("iframe").getAttribute("src"), /#aba=favoritos$/);
+  assert.deepEqual(t.gravadas, ["favoritos"]);
+});
+
+caso("X fecha e apaga o estado", () => {
+  const t = montar();
+  t.g.abrir("favoritos");
+  t.gaveta().querySelector("button").click();
+  assert.equal(t.gaveta(), null);
+  assert.equal(t.sessao.getItem(CHAVE_GAVETA), null);
+  assert.equal(t.document.documentElement.style.marginRight, "");
+});
+
+caso("Esc no documento de topo fecha e solta o ouvinte", () => {
+  const t = montar();
+  t.g.abrir("favoritos");
+  t.tecla(t.document, "a");
+  assert.ok(t.gaveta());
+  t.tecla(t.document, "Escape");
+  assert.equal(t.gaveta(), null);
+  assert.equal(t.sessao.getItem(CHAVE_GAVETA), null);
+  // ouvinte removido: reabrir e fechar de novo nao acumula nem lanca
+  t.g.abrir("favoritos");
+  t.tecla(t.document, "Escape");
+  assert.equal(t.gaveta(), null);
+});
+
+caso("Esc no documento do iframe da gaveta fecha; ao fechar o ouvinte sai", () => {
+  const t = montar();
+  t.g.abrir("favoritos");
+  const interno = parseHTML("<html><body></body></html>");
+  let removidos = 0;
+  const original = interno.document.removeEventListener.bind(interno.document);
+  interno.document.removeEventListener = ((...a: Qualquer[]) => {
+    removidos++;
+    return (original as Qualquer)(...a);
+  }) as Qualquer;
+  const quadro = t.gaveta().querySelector("iframe");
+  Object.defineProperty(quadro, "contentDocument", { value: interno.document, configurable: true });
+  quadro.dispatchEvent(new t.window.Event("load"));
+  interno.document.dispatchEvent(Object.assign(new interno.window.Event("keydown"), { key: "Escape" }));
+  assert.equal(t.gaveta(), null);
+  assert.equal(removidos, 1);
+});
+
+caso("restaurar remonta com aba e largura salvas", () => {
+  const t1 = montar();
+  t1.g.abrir("demandas");
+  const t2 = montar({ sessao: t1.sessao });
+  t2.g.restaurar();
+  assert.ok(t2.gaveta());
+  assert.match(t2.gaveta().querySelector("iframe").getAttribute("src"), /#aba=demandas$/);
+  assert.equal(t2.document.documentElement.style.marginRight, "400px");
+  assert.deepEqual(t2.gravadas, []);
+  // sem estado: nada
+  const t3 = montar();
+  t3.g.restaurar();
+  assert.equal(t3.gaveta(), null);
+  // estado fechado ou ilegivel: nada
+  const lixo = montar();
+  lixo.sessao.setItem(CHAVE_GAVETA, "{nao e json");
+  lixo.g.restaurar();
+  assert.equal(lixo.gaveta(), null);
+});
+
+caso("restaurar espera o body existir e monta sem animacao", () => {
+  const sessao = new StorageFalso();
+  sessao.setItem(CHAVE_GAVETA, JSON.stringify({ aberta: true, aba: "historico", largura: 450 }));
+  const t = montar({ sessao, html: "<!doctype html><html><head></head></html>" });
+  Object.defineProperty(t.document, "body", { value: null, configurable: true });
+  t.g.restaurar();
+  assert.equal(t.gaveta(), null);
+  const body = t.document.createElement("body");
+  Object.defineProperty(t.document, "body", { value: body, configurable: true });
+  t.document.documentElement.appendChild(body);
+  t.document.dispatchEvent(new t.window.Event("DOMContentLoaded"));
+  assert.ok(t.gaveta());
+  assert.equal(t.gaveta().parentNode, body);
+  assert.equal(t.document.documentElement.style.marginRight, "450px");
+  assert.doesNotMatch(t.document.getElementById("seipro-gaveta-estilo")?.textContent ?? "", /transition|animation/);
+});
+
+caso("largura limitada a [320, 60%]", () => {
+  const largo = montar({ largura: 1000 });
+  largo.sessao.setItem(CHAVE_GAVETA, JSON.stringify({ aberta: true, aba: "favoritos", largura: 900 }));
+  largo.g.restaurar();
+  assert.equal(largo.document.documentElement.style.marginRight, "600px");
+  const fino = montar({ largura: 1000 });
+  fino.sessao.setItem(CHAVE_GAVETA, JSON.stringify({ aberta: true, aba: "favoritos", largura: 100 }));
+  fino.g.restaurar();
+  assert.equal(fino.document.documentElement.style.marginRight, "320px");
+  // janela estreita: o minimo vence os 60% (400 * 0,6 = 240 < 320)
+  const estreita = montar({ largura: 400 });
+  estreita.g.abrir("favoritos");
+  assert.equal(estreita.document.documentElement.style.marginRight, "320px");
+  const minima = montar({ largura: 300 });
+  minima.g.abrir("favoritos");
+  assert.equal(minima.document.documentElement.style.marginRight, "320px");
+});
+
+caso("arrastar a alca muda a largura dentro dos limites e grava ao soltar", () => {
+  const t = montar({ largura: 1000 });
+  t.g.abrir("favoritos");
+  const alca = t.gaveta().querySelector(".seipro-gaveta-alca");
+  alca.dispatchEvent(Object.assign(new t.window.Event("mousedown"), { clientX: 600 }));
+  assert.ok(t.gaveta().classList.contains("seipro-arrastando"));
+  t.document.dispatchEvent(Object.assign(new t.window.Event("mousemove"), { clientX: 500 }));
+  assert.equal(t.document.documentElement.style.marginRight, "500px");
+  t.document.dispatchEvent(Object.assign(new t.window.Event("mousemove"), { clientX: 0 }));
+  assert.equal(t.document.documentElement.style.marginRight, "600px");
+  t.document.dispatchEvent(Object.assign(new t.window.Event("mouseup"), {}));
+  assert.ok(!t.gaveta().classList.contains("seipro-arrastando"));
+  assert.equal(estado(t.sessao).largura, 600);
+});
+
+caso("pedido vindo de um quadro iframe abre no topo", async () => {
+  const t = montar();
+  const sessaoCentral = new StorageFalso() as Qualquer;
+  const central = criarCentral({ sessao: sessaoCentral, windowId: 7, canal: null });
+  registrarGaveta(central, t.g);
+  const topo = new JanelaFalsa();
+  const filho = new JanelaFalsa();
+  const erro = { atual: undefined };
+  ligarQuadro({ janela: topo, central, papel: "pagina", url: "https://sei/topo", topo: true, erro });
+  const api = ligarQuadro({ janela: filho, central, papel: "pagina", url: "https://sei/filho", topo: false, erro });
+  const r = await api.sendMessage({ tipo: "abrirPainel", aba: "historico" });
+  assert.deepEqual(r, { ok: true });
+  assert.ok(t.gaveta());
+  assert.match(t.gaveta().querySelector("iframe").getAttribute("src"), /#aba=historico$/);
+  assert.deepEqual(t.gravadas, ["historico"]);
+  // aba fora da lista pelo mesmo caminho
+  await api.sendMessage({ tipo: "abrirPainel", aba: "xyz" });
+  assert.deepEqual(t.gravadas, ["historico", "favoritos"]);
+  topo.disparar("pagehide", { persisted: false });
+  filho.disparar("pagehide", { persisted: false });
+});
+
+caso("sessionStorage que lanca: abre sem persistir, sem excecao", () => {
+  const lanca = {
+    getItem() {
+      throw new Error("bloqueado");
+    },
+    setItem() {
+      throw new Error("bloqueado");
+    },
+    removeItem() {
+      throw new Error("bloqueado");
+    },
+  };
+  const t = montar({ sessao: lanca });
+  t.g.restaurar();
+  assert.equal(t.gaveta(), null);
+  t.g.abrir("projetos");
+  assert.ok(t.gaveta());
+  t.g.fechar();
+  assert.equal(t.gaveta(), null);
+});
+
+caso("gravarAbaDoPainel que rejeita nao lanca", async () => {
+  const { document } = parseHTML("<html><head></head><body></body></html>");
+  const g = criarGaveta({
+    doc: document as Qualquer,
+    sessao: new StorageFalso() as Qualquer,
+    urlPainel: (a) => a,
+    gravarAbaDoPainel: () => Promise.reject(new Error("sem sessao")),
+  });
+  g.abrir("favoritos");
+  await new Promise((r) => setTimeout(r, 5));
+  assert.ok(document.getElementById(ID_GAVETA));
+});
+
+for (const [nome, fn] of casos) {
+  await fn();
+  console.log(`ok: ${nome}`);
+}
