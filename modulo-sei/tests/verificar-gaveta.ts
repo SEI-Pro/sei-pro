@@ -18,7 +18,8 @@ function montar(o: { sessao?: Qualquer; html?: string; largura?: number } = {}) 
     gravarAbaDoPainel: async (aba) => void gravadas.push(aba),
   });
   const gaveta = () => document.getElementById(ID_GAVETA) as Qualquer;
-  const tecla = (alvo: Qualquer, key: string) => alvo.dispatchEvent(Object.assign(new (window as Qualquer).Event("keydown"), { key }));
+  const tecla = (alvo: Qualquer, key: string, impedido = false) =>
+    alvo.dispatchEvent(Object.assign(new (window as Qualquer).Event("keydown"), { key, defaultPrevented: impedido }));
   return { document, window: window as Qualquer, sessao, gravadas, g, gaveta, tecla };
 }
 
@@ -157,19 +158,61 @@ caso("largura limitada a [320, 60%]", () => {
   assert.equal(minima.document.documentElement.style.marginRight, "320px");
 });
 
-caso("arrastar a alca muda a largura dentro dos limites e grava ao soltar", () => {
+caso("arrastar a alca captura o ponteiro, ignora o documento e grava ao soltar", () => {
   const t = montar({ largura: 1000 });
   t.g.abrir("favoritos");
   const alca = t.gaveta().querySelector(".seipro-gaveta-alca");
-  alca.dispatchEvent(Object.assign(new t.window.Event("mousedown"), { clientX: 600 }));
+  const capturas: string[] = [];
+  alca.setPointerCapture = (id: number) => void capturas.push(`captura:${id}`);
+  alca.releasePointerCapture = (id: number) => void capturas.push(`solta:${id}`);
+  const ev = (tipo: string, p: object) => Object.assign(new t.window.Event(tipo), p);
+  alca.dispatchEvent(ev("pointerdown", { clientX: 600, pointerId: 3 }));
+  assert.deepEqual(capturas, ["captura:3"]);
   assert.ok(t.gaveta().classList.contains("seipro-arrastando"));
-  t.document.dispatchEvent(Object.assign(new t.window.Event("mousemove"), { clientX: 500 }));
+  // evento no documento (sem captura) nao move: o que vale e o que chega a alca
+  t.document.dispatchEvent(ev("pointermove", { clientX: 100 }));
+  assert.equal(t.document.documentElement.style.marginRight, "400px");
+  alca.dispatchEvent(ev("pointermove", { clientX: 500 }));
   assert.equal(t.document.documentElement.style.marginRight, "500px");
-  t.document.dispatchEvent(Object.assign(new t.window.Event("mousemove"), { clientX: 0 }));
+  alca.dispatchEvent(ev("pointermove", { clientX: 0 }));
   assert.equal(t.document.documentElement.style.marginRight, "600px");
-  t.document.dispatchEvent(Object.assign(new t.window.Event("mouseup"), {}));
+  alca.dispatchEvent(ev("pointerup", {}));
+  assert.deepEqual(capturas, ["captura:3", "solta:3"]);
   assert.ok(!t.gaveta().classList.contains("seipro-arrastando"));
   assert.equal(estado(t.sessao).largura, 600);
+  // depois de soltar, mover nao muda mais
+  alca.dispatchEvent(ev("pointermove", { clientX: 800 }));
+  assert.equal(t.document.documentElement.style.marginRight, "600px");
+  // pointercancel tambem encerra e grava
+  alca.dispatchEvent(ev("pointerdown", { pointerId: 4 }));
+  alca.dispatchEvent(ev("pointermove", { clientX: 700 }));
+  alca.dispatchEvent(ev("pointercancel", {}));
+  assert.ok(!t.gaveta().classList.contains("seipro-arrastando"));
+  assert.equal(estado(t.sessao).largura, 320);
+});
+
+caso("redimensionar a janela reaplica os limites; fechar solta o ouvinte", () => {
+  const t = montar({ largura: 1000 });
+  t.g.abrir("favoritos");
+  t.g.abrir("favoritos");
+  t.window.innerWidth = 500; // 60% = 300 < 320: fica no minimo
+  t.window.dispatchEvent(new t.window.Event("resize"));
+  assert.equal(t.document.documentElement.style.marginRight, "320px");
+  assert.equal(estado(t.sessao).largura, 320);
+  t.g.fechar();
+  t.window.innerWidth = 2000;
+  t.window.dispatchEvent(new t.window.Event("resize"));
+  assert.equal(t.document.documentElement.style.marginRight, "");
+  assert.equal(t.sessao.getItem(CHAVE_GAVETA), null);
+});
+
+caso("Esc ja tratado (defaultPrevented) nao fecha", () => {
+  const t = montar();
+  t.g.abrir("favoritos");
+  t.tecla(t.document, "Escape", true);
+  assert.ok(t.gaveta());
+  t.tecla(t.document, "Escape");
+  assert.equal(t.gaveta(), null);
 });
 
 caso("pedido vindo de um quadro iframe abre no topo", async () => {

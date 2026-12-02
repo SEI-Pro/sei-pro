@@ -93,8 +93,17 @@ export function criarGaveta(d: DepsGaveta): Gaveta {
     doc.documentElement.style.marginRight = `${estado.largura}px`;
   };
 
-  const aoTeclar = (e: { key?: string }) => {
-    if (e.key === "Escape") fechar();
+  const aoTeclar = (e: { key?: string; defaultPrevented?: boolean }) => {
+    // defaultPrevented: um dialogo ou campo ja tratou o Esc
+    if (e.key === "Escape" && !e.defaultPrevented) fechar();
+  };
+
+  // Janela redimensionada: a largura continua dentro de [minimo, 60%].
+  const aoRedimensionar = () => {
+    if (!no) return;
+    estado = { ...estado, largura: limitar(estado.largura) };
+    aplicarLargura();
+    gravar();
   };
 
   const desligarTeclaNoQuadro = () => {
@@ -133,7 +142,7 @@ export function criarGaveta(d: DepsGaveta): Gaveta {
 
     const alca = doc.createElement("div");
     alca.className = "seipro-gaveta-alca";
-    alca.addEventListener("mousedown", iniciarArraste as EventListener);
+    alca.addEventListener("pointerdown", iniciarArraste as EventListener);
 
     const cab = doc.createElement("div");
     cab.className = "seipro-gaveta-cabecalho";
@@ -156,14 +165,27 @@ export function criarGaveta(d: DepsGaveta): Gaveta {
     no.append(alca, cab, quadro);
     (doc.body ?? doc.documentElement).appendChild(no);
     doc.addEventListener("keydown", aoTeclar);
+    doc.defaultView?.addEventListener("resize", aoRedimensionar);
     aplicarLargura();
   };
 
-  function iniciarArraste(ev: { preventDefault?: () => void }) {
+  /**
+   * Arraste com captura de ponteiro na alca: depois do setPointerCapture, move/up chegam a alca mesmo com o
+   * cursor sobre os iframes do SEI (que de outro modo engoliriam os eventos e perderiam o pointerup).
+   */
+  function iniciarArraste(ev: { preventDefault?: () => void; pointerId?: number }) {
     if (!no) return;
     ev.preventDefault?.();
     soltarArraste?.();
     const alvo = no;
+    const alca = alvo.querySelector(".seipro-gaveta-alca") as HTMLElement | null;
+    if (!alca) return;
+    const id = ev.pointerId;
+    try {
+      if (id !== undefined) alca.setPointerCapture?.(id);
+    } catch {
+      // ponteiro ja solto
+    }
     alvo.classList.add("seipro-arrastando");
     const mover = (e: { clientX?: number }) => {
       const total = larguraJanela();
@@ -171,14 +193,23 @@ export function criarGaveta(d: DepsGaveta): Gaveta {
       aplicarLargura();
     };
     const soltar = () => {
-      doc.removeEventListener("mousemove", mover as EventListener);
-      doc.removeEventListener("mouseup", soltar);
+      alca.removeEventListener("pointermove", mover as EventListener);
+      alca.removeEventListener("pointerup", soltar);
+      alca.removeEventListener("pointercancel", soltar);
+      alca.removeEventListener("lostpointercapture", soltar);
+      try {
+        if (id !== undefined) alca.releasePointerCapture?.(id);
+      } catch {
+        // captura ja liberada
+      }
       alvo.classList.remove("seipro-arrastando");
       soltarArraste = null;
-      gravar();
+      if (no === alvo) gravar();
     };
-    doc.addEventListener("mousemove", mover as EventListener);
-    doc.addEventListener("mouseup", soltar);
+    alca.addEventListener("pointermove", mover as EventListener);
+    alca.addEventListener("pointerup", soltar);
+    alca.addEventListener("pointercancel", soltar);
+    alca.addEventListener("lostpointercapture", soltar);
     soltarArraste = soltar;
   }
 
@@ -186,6 +217,7 @@ export function criarGaveta(d: DepsGaveta): Gaveta {
     soltarArraste?.();
     desligarTeclaNoQuadro();
     doc.removeEventListener("keydown", aoTeclar);
+    doc.defaultView?.removeEventListener("resize", aoRedimensionar);
     no?.remove();
     no = null;
     quadro = null;
