@@ -356,6 +356,9 @@ async function main() {
     assert.equal(await pc((cb) => chrome.tabs.getCurrent(cb)), undefined);
     assert.equal(await chrome.permissions.contains({ origins: ["https://x/*"] }), false);
     assert.equal(await chrome.permissions.request({ permissions: ["downloads"] }), false);
+    // idle: o carimbo de atividade substitui o chrome.idle; com callback, como o chrome.*
+    assert.equal(await chrome.permissions.request({ permissions: ["idle"] }), true);
+    assert.equal(await pc((cb) => chrome.permissions.contains({ permissions: ["idle"] }, cb)), true);
     assert.deepEqual(await chrome.alarms.getAll(), []);
     await chrome.alarms.create("a", { periodInMinutes: 1 });
     await chrome.alarms.clear("a");

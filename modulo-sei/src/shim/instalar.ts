@@ -4,6 +4,7 @@
 import { type ContextoErro, criarArmazenamento, criarEvento, executar } from "./armazenamento";
 import { ligarCarimbo } from "./background/atividade";
 import { criarGaveta, registrarGaveta } from "./background/gaveta";
+import { criarPermissoes } from "./background/permissoes";
 import { registrarTratadores } from "./background/tratadores";
 import { criarCentral } from "./ponte/central";
 import { NOME_CANAL } from "./ponte/entreAbas";
@@ -149,6 +150,14 @@ export function instalarShim(alvo: Qualquer, opcoes: OpcoesShim): void {
   };
   Object.defineProperty(runtime, "lastError", { get: () => erro.atual, enumerable: true });
 
+  let notificacao: Qualquer;
+  try {
+    notificacao = alvo.Notification;
+  } catch {
+    notificacao = undefined;
+  }
+  const permissoes = criarPermissoes(typeof notificacao === "function" ? notificacao : undefined);
+
   const resolver =
     <T>(valor: T) =>
     (...args: unknown[]) =>
@@ -162,7 +171,11 @@ export function instalarShim(alvo: Qualquer, opcoes: OpcoesShim): void {
     windows: {
       getCurrent: ponte ? (...args: unknown[]) => comCallback(ponte.windowsGetCurrent(), ultimoCallback(args)) : resolver({ id: -1 }),
     },
-    permissions: { contains: resolver(false), request: resolver(false) },
+    // So "idle" e "notifications" (Notification da Web, pedida no clique do usuario): ver background/permissoes.ts.
+    permissions: {
+      contains: (...args: unknown[]) => comCallback(permissoes.contem(args[0]), ultimoCallback(args.slice(1))),
+      request: (...args: unknown[]) => comCallback(permissoes.pedir(args[0]), ultimoCallback(args.slice(1))),
+    },
     alarms: { getAll: resolver([]), create: resolver(undefined), clear: resolver(true) },
     notifications: { create: resolver("") },
   };
