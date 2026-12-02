@@ -117,6 +117,26 @@ function montar(permission: string, local: Storage = new StorageFalso() as Qualq
   console.log("ok: carimbo grava no máximo a cada 30 s");
 }
 
+// carimbo no futuro (relogio que voltou): conta como inativo e nao impede gravar um novo
+{
+  const local = new StorageFalso();
+  local.setItem(CHAVE_ATIVIDADE, "5000");
+  assert.equal(ativoNosUltimos(local as Qualquer, 4999), false, "carimbo no futuro = inativo");
+  assert.equal(ativoNosUltimos(local as Qualquer, 5000), true);
+  assert.equal(ativoNosUltimos(local as Qualquer, 5000 + 900000), true);
+  assert.equal(ativoNosUltimos(local as Qualquer, 5000 + 900001), false);
+  let agora = 100000;
+  const ouvintes = new Map<string, () => void>();
+  ligarCarimbo({ addEventListener: (tipo, fn) => void ouvintes.set(tipo, fn) }, local as Qualquer, () => agora);
+  ouvintes.get("keydown")?.();
+  assert.equal(local.getItem(CHAVE_ATIVIDADE), "100000");
+  agora = 40000; // o relogio voltou: a ultima gravacao ficou no futuro
+  ouvintes.get("keydown")?.();
+  assert.equal(local.getItem(CHAVE_ATIVIDADE), "40000");
+  assert.equal(ativoNosUltimos(local as Qualquer, 40000), true);
+  console.log("ok: carimbo no futuro conta como inativo e nao impede gravar um novo");
+}
+
 // randomUUID
 {
   const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;

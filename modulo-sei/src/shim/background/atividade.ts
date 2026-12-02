@@ -10,12 +10,15 @@ export interface WindowLike {
   addEventListener(tipo: string, fn: () => void, opcoes?: { capture?: boolean; passive?: boolean }): void;
 }
 
-/** Grava `agora()` no carimbo a cada gesto do usuario, no maximo uma vez a cada 30 s. Storage que lanca: ignora. */
+/**
+ * Grava `agora()` no carimbo a cada gesto do usuario, no maximo uma vez a cada 30 s. Storage que lanca: ignora.
+ * Relogio que voltou (ultima gravacao no futuro): grava de novo, senao o carimbo ficaria parado ate o relogio alcancar.
+ */
 export function ligarCarimbo(janela: WindowLike, local: Storage, agora: () => number): void {
   let ultima = Number.NEGATIVE_INFINITY;
   const aoGesto = () => {
     const t = agora();
-    if (t - ultima < INTERVALO_GRAVACAO_MS) return;
+    if (t >= ultima && t - ultima < INTERVALO_GRAVACAO_MS) return;
     ultima = t;
     try {
       local.setItem(CHAVE_ATIVIDADE, String(t));
@@ -26,13 +29,13 @@ export function ligarCarimbo(janela: WindowLike, local: Storage, agora: () => nu
   for (const tipo of EVENTOS) janela.addEventListener(tipo, aoGesto, { capture: true, passive: true });
 }
 
-/** O carimbo e de ate `janelaMs` atras? Sem carimbo, ilegivel ou storage que lanca: false. */
+/** O carimbo e de ate `janelaMs` atras? Sem carimbo, ilegivel, no futuro ou storage que lanca: false. */
 export function ativoNosUltimos(local: Storage, agora: number, janelaMs = JANELA_ATIVIDADE_MS): boolean {
   try {
     const bruto = local.getItem(CHAVE_ATIVIDADE);
     if (bruto === null) return false;
     const t = Number(bruto);
-    return Number.isFinite(t) && agora - t <= janelaMs;
+    return Number.isFinite(t) && t <= agora && agora - t <= janelaMs;
   } catch {
     return false;
   }
