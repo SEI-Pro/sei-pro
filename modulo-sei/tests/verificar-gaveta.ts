@@ -2,9 +2,10 @@
 import assert from "node:assert/strict";
 import { parseHTML } from "linkedom";
 import { CHAVE_GAVETA, criarGaveta, ID_GAVETA, registrarGaveta } from "../src/shim/background/gaveta";
+import { instalarShim } from "../src/shim/instalar";
 import { criarCentral } from "../src/shim/ponte/central";
 import { ligarQuadro } from "../src/shim/ponte/quadro";
-import { JanelaFalsa, type Qualquer, StorageFalso } from "./apoio-ponte";
+import { capturarWarn, JanelaFalsa, type Qualquer, StorageFalso } from "./apoio-ponte";
 
 function montar(o: { sessao?: Qualquer; html?: string; largura?: number } = {}) {
   const { document, window } = parseHTML(o.html ?? "<!doctype html><html><head></head><body><p>SEI</p></body></html>");
@@ -324,6 +325,81 @@ caso("restaurar tambem marca o <html> como aberto", () => {
   const t = montar({ sessao });
   t.g.restaurar();
   assert.ok(t.document.documentElement.classList.contains("seipro-gaveta-aberta"));
+});
+
+// Dialogos do legado (jQuery UI, centralizados na janela inteira) e modais do SEI ficam por cima da gaveta; a barra
+// do SEI 5 (#divInfraBarraSistemaPadrao, 1000) e o menu (div.infraBotaoMenu, 1001) ficam por baixo.
+caso("z-index da gaveta: acima da barra do SEI, abaixo dos dialogos do SEI Pro e dos modais", () => {
+  const t = montar();
+  t.g.abrir("favoritos");
+  const css = t.document.getElementById("seipro-gaveta-estilo")?.textContent ?? "";
+  const z = Number(/#seipro-gaveta\{[^}]*z-index:(\d+)/.exec(css)?.[1]);
+  assert.ok(z > 1001, `z-index ${z} deve ficar acima da barra e do menu do SEI`);
+  assert.ok(z < 1040, `z-index ${z} deve ficar abaixo dos modais do Bootstrap (1040+), de .ui-dialog (99999) e do modalLink do SEI`);
+});
+
+// Quadro de topo com o shim de verdade (instalarShim), para ver onde a gaveta e ligada e restaurada.
+const BASE = "/sei/modulos/seipro/";
+function topoComShim(o: { caminho?: string; opener?: unknown; gavetaSalva?: boolean } = {}) {
+  const { document } = parseHTML("<!doctype html><html><head></head><body><p>SEI</p></body></html>");
+  const caminho = o.caminho ?? "/sei/controlador.php";
+  const janela = new JanelaFalsa();
+  const alvo: Qualquer = Object.assign(janela, {
+    document,
+    location: { href: `https://sei.gov${caminho}?acao=x`, pathname: caminho, origin: "https://sei.gov" },
+    opener: o.opener ?? null,
+  });
+  const sessao = new StorageFalso();
+  if (o.gavetaSalva !== false) sessao.setItem(CHAVE_GAVETA, JSON.stringify({ aberta: true, aba: "historico", largura: 400 }));
+  instalarShim(alvo, { base: BASE, manifesto: { version: "9.9.9" }, local: new StorageFalso() as Qualquer, sessao: sessao as Qualquer });
+  // pagehide fecha a caixa (MessageChannel) do quadro; sem isso o processo do teste nao termina
+  const sair = () => janela.disparar("pagehide", { persisted: false });
+  return { alvo, document, sessao, sair, gaveta: () => document.getElementById(ID_GAVETA) };
+}
+
+caso("topo pagina sem opener restaura a gaveta salva", () => {
+  const t = topoComShim();
+  assert.ok(t.gaveta());
+  t.sair();
+});
+
+// O Chrome copia o sessionStorage do opener para a janela aberta por window.open (editor do SEI, opcoes): a gaveta
+// aberta na aba do SEI reaparecia ali.
+caso("topo pagina aberto por janela do mesmo site nao restaura a gaveta", async () => {
+  const t = topoComShim({ opener: { location: { origin: "https://sei.gov" } } });
+  assert.equal(t.gaveta(), null);
+  assert.equal(estado(t.sessao).aberta, true); // a copia da sessao fica como veio
+  // pedido explicito do usuario na propria janela ainda abre
+  assert.deepEqual(await t.alvo.chrome.runtime.sendMessage({ tipo: "abrirPainel", aba: "favoritos" }), { ok: true });
+  assert.ok(t.gaveta());
+  t.sair();
+});
+
+caso("topo pagina aberto por janela de outra origem restaura", () => {
+  const outra = {
+    location: {
+      get origin() {
+        throw new Error("SecurityError");
+      },
+    },
+  };
+  const t = topoComShim({ opener: outra });
+  assert.ok(t.gaveta());
+  t.sair();
+});
+
+caso("topo de app (ext/html) nao liga a gaveta: nem restaura nem abre por abrirPainel", async () => {
+  const t = topoComShim({ caminho: `${BASE}ext/html/painel.html` });
+  assert.equal(t.gaveta(), null);
+  const cap = capturarWarn();
+  try {
+    assert.equal(await t.alvo.chrome.runtime.sendMessage({ tipo: "abrirPainel", aba: "favoritos" }), undefined);
+  } finally {
+    cap.restaurar();
+  }
+  assert.equal(t.gaveta(), null);
+  assert.equal(t.document.getElementById("seipro-gaveta-estilo"), null);
+  t.sair();
 });
 
 caso("gravarAbaDoPainel que rejeita nao lanca", async () => {

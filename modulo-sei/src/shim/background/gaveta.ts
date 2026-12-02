@@ -13,6 +13,13 @@ const ABAS = ["favoritos", "historico", "projetos", "demandas"];
  * cobria a direita da barra do SEI (unidade, usuario, sair) e do conteudo.
  */
 const CLASSE_ABERTA = "seipro-gaveta-aberta";
+/**
+ * Acima do conteudo do SEI 5 (barra #divInfraBarraSistemaPadrao 1000, div.infraBotaoMenu 1001, alertas 1020) e abaixo
+ * do que abre por cima da pagina: modais do Bootstrap (1040+), dialogos jQuery UI do SEI Pro (.ui-dialog.ui-front
+ * 99999, centralizados na janela inteira, que a gaveta cobria em parte) e o modalLink do SEI (~1e9).
+ * O fundo .ui-widget-overlay (100) fica por baixo da gaveta, como o painel lateral fica fora da pagina na extensao.
+ */
+const Z_GAVETA = 1030;
 const LARGURA_PADRAO = 400;
 const LARGURA_MINIMA = 320;
 const FRACAO_MAXIMA = 0.6;
@@ -42,7 +49,7 @@ export function abaConhecida(aba: unknown): string {
 }
 
 const CSS = `
-#${ID_GAVETA}{position:fixed;top:0;right:0;bottom:0;z-index:2147483000;display:flex;flex-direction:column;box-sizing:border-box;background:#fff;color:#1f2d3d;border-left:1px solid #c9d3df;box-shadow:-2px 0 8px rgba(0,0,0,.12);font:14px/1.4 -apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+#${ID_GAVETA}{position:fixed;top:0;right:0;bottom:0;z-index:${Z_GAVETA};display:flex;flex-direction:column;box-sizing:border-box;background:#fff;color:#1f2d3d;border-left:1px solid #c9d3df;box-shadow:-2px 0 8px rgba(0,0,0,.12);font:14px/1.4 -apple-system,"Segoe UI",Roboto,Arial,sans-serif}
 #${ID_GAVETA} .seipro-gaveta-alca{position:absolute;left:-4px;top:0;bottom:0;width:8px;cursor:col-resize;z-index:1}
 #${ID_GAVETA} .seipro-gaveta-alca:hover{background:rgba(0,95,163,.25)}
 #${ID_GAVETA} .seipro-gaveta-cabecalho{display:flex;align-items:center;justify-content:space-between;flex:none;padding:6px 10px;background:#005fa3;color:#fff}

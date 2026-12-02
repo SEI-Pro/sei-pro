@@ -209,7 +209,7 @@ export const NOME_CENTRAL = "__seiproPonte";
 /**
  * Liga este quadro a central da aba. O topo cria a central se ainda nao houver; quadro sem acesso ao topo
  * (outra origem) ou sem central no topo fica sem ponte (undefined: stubs inertes da fase 1).
- * Papel: "app" quando o documento esta sob <base>ext/; senao "pagina".
+ * Papel: ver papelDoQuadro.
  */
 function ligarPonte(
   alvo: Qualquer,
@@ -221,6 +221,7 @@ function ligarPonte(
 ): ApiPonte | undefined {
   let central: Central | undefined;
   let ehTopo: boolean;
+  const papel = papelDoQuadro(alvo, base);
   try {
     const topo = alvo.top ?? alvo;
     ehTopo = topo === alvo;
@@ -234,7 +235,8 @@ function ligarPonte(
         urlIcone: `${base}ext/icons/icon-128.png`,
         focar: () => alvo.focus?.(),
       });
-      ligarGaveta(alvo, base, opcoes.sessao, central, areaSessao);
+      // App de topo (painel.html, opcoes, Ferramentas de PDF numa aba) nao tem gaveta: seria o painel dentro do painel.
+      if (papel === "pagina") ligarGaveta(alvo, base, opcoes.sessao, central, areaSessao, !abertaPeloMesmoSite(alvo));
       Object.defineProperty(alvo, NOME_CENTRAL, { value: central, configurable: true });
     }
   } catch {
@@ -242,14 +244,6 @@ function ligarPonte(
   }
   if (!central) return undefined;
   const url = String(alvo.location?.href ?? "");
-  let caminhoBase = base;
-  try {
-    caminhoBase = new URL(base, url || undefined).pathname;
-  } catch {
-    // base ja e um caminho
-  }
-  const caminho = String(alvo.location?.pathname ?? "");
-  const papel = caminho.startsWith(`${caminhoBase.replace(/\/?$/, "/")}ext/`) ? "app" : "pagina";
   try {
     return ligarQuadro({ janela: alvo, central, papel, url, topo: ehTopo, erro, avisar });
   } catch {
@@ -257,13 +251,49 @@ function ligarPonte(
   }
 }
 
-/** Gaveta no lugar do painel lateral: abrirPainel (de qualquer quadro) chega aqui, no topo; remonta a cada carga. */
+/** "app" quando o documento esta sob <base>ext/ (paginas da extensao servidas pelo modulo); senao "pagina". */
+function papelDoQuadro(alvo: Qualquer, base: string): "app" | "pagina" {
+  try {
+    const url = String(alvo.location?.href ?? "");
+    let caminhoBase = base;
+    try {
+      caminhoBase = new URL(base, url || undefined).pathname;
+    } catch {
+      // base ja e um caminho
+    }
+    const caminho = String(alvo.location?.pathname ?? "");
+    return caminho.startsWith(`${caminhoBase.replace(/\/?$/, "/")}ext/`) ? "app" : "pagina";
+  } catch {
+    return "pagina";
+  }
+}
+
+/**
+ * Janela aberta por window.open de uma pagina do mesmo site (editor do SEI, opcoes, links sem noopener)? O Chrome
+ * copia o sessionStorage do opener para ela, entao o estado da gaveta da aba do SEI chegaria junto. Opener de outra
+ * origem (acesso negado) ou ausente: false.
+ */
+function abertaPeloMesmoSite(alvo: Qualquer): boolean {
+  try {
+    const op = alvo.opener;
+    if (!op) return false;
+    return String(op.location.origin) === String(alvo.location?.origin);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Gaveta no lugar do painel lateral: abrirPainel (de qualquer quadro) chega aqui, no topo; remonta a cada carga
+ * (`restaurar`), menos nas janelas abertas pelo proprio SEI, que herdam a sessao da aba que as abriu.
+ */
 function ligarGaveta(
   alvo: Qualquer,
   base: string,
   sessao: Storage,
   central: Central,
   areaSessao: { set(itens: object): Promise<void> },
+  restaurar: boolean,
 ): void {
   const doc = alvo.document;
   if (!doc || typeof doc.createElement !== "function") return;
@@ -274,7 +304,7 @@ function ligarGaveta(
     gravarAbaDoPainel: (aba) => areaSessao.set({ painelAba: { aba, janela: central.aba.windowId, t: Date.now() } }),
   });
   registrarGaveta(central, gaveta);
-  gaveta.restaurar();
+  if (restaurar) gaveta.restaurar();
 }
 
 /** BroadcastChannel entre as abas, da propria janela (o do Node, nos testes com janela falsa, fica de fora). */
