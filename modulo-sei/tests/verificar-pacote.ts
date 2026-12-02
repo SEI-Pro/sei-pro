@@ -265,7 +265,7 @@ const novas = linhasLog().slice(antesLimite);
 assert.equal(novas.length, 1, "web: desistencia por limite registrada uma vez por intervalo");
 assert.match(
   novas[0],
-  /^SEIPRO\{injetor\}: <head> maior que 512 KB; pagina sem SEI Pro \(\/sei\/controlador\.php\?p=seipro&h=600\)$/,
+  /^SEIPRO\{injetor\}: sem <\/head> nos primeiros 512 KB; pagina sem SEI Pro \(\/sei\/controlador\.php\?p=seipro&h=600\)$/,
   "web: mensagem da desistencia traz a URI",
 );
 servidor.kill();

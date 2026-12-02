@@ -168,10 +168,7 @@ class MdSeiProIntegracao extends SeiIntegracao
             }
             if (self::$objInjetor->desistiuPorLimite()) {
                 $strUri = isset($_SERVER['REQUEST_URI']) ? substr((string) $_SERVER['REQUEST_URI'], 0, 200) : '';
-                self::registrarComIntervalo(
-                    'SEIPRO{injetor}: <head> maior que 512 KB; pagina sem SEI Pro (' . $strUri . ')',
-                    'seipro-modulo-limite.marca'
-                );
+                self::registrarComIntervalo(MdSeiProInjetor::mensagemDesistencia($strUri), 'seipro-modulo-limite.marca');
             }
         } catch (Throwable $e) {
             // nunca lanca

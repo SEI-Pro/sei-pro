@@ -222,6 +222,10 @@ afirmar($s === $esperado, '600 KB sem </head> libera tudo intacto');
 afirmar($o->desistiuPorLimite() === true, '600 KB sem </head> marca desistencia por limite');
 afirmar($o->processarPedaco("<head></head>", PHP_OUTPUT_HANDLER_FINAL) === "<head></head>", 'depois de desistir nao injeta mais');
 afirmar($o->desistiuPorLimite() === true, 'desistencia permanece marcada');
+// mensagem do LogSEI: o numero sai de LIMITE_RETIDO e cobre pagina sem <head> (o que falta e o </head>)
+$strMsg = MdSeiProInjetor::mensagemDesistencia('/sei/controlador.php?acao=x');
+afirmar($strMsg === 'SEIPRO{injetor}: sem </head> nos primeiros ' . (MdSeiProInjetor::LIMITE_RETIDO / 1024) . ' KB; pagina sem SEI Pro (/sei/controlador.php?acao=x)', 'mensagem de desistencia: ' . $strMsg);
+afirmar(strpos($strMsg, '512 KB') !== false, 'mensagem de desistencia com 512 KB');
 // resposta filtrada: passa direto, sem reter
 $o = new MdSeiProInjetor(tabela(), contexto(array('script' => '/sei/controlador_ajax.php')), config());
 afirmar($o->processarPedaco("<html><he", PHP_OUTPUT_HANDLER_START) === "<html><he", 'filtrada nao retem');

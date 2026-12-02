@@ -130,6 +130,16 @@ class MdSeiProInjetor
         return self::deveInjetar($arrCtx);
     }
 
+    /**
+     * Linha do LogSEI para a desistencia por limite: o numero sai de LIMITE_RETIDO e o texto cobre tambem a pagina
+     * sem <head> (o que o injetor procura e o </head>).
+     */
+    public static function mensagemDesistencia($strUri)
+    {
+        return 'SEIPRO{injetor}: sem </head> nos primeiros ' . (int) (self::LIMITE_RETIDO / 1024) . ' KB; pagina sem SEI Pro ('
+            . $strUri . ')';
+    }
+
     /** True so quando liberou a saida por atingir LIMITE_RETIDO sem achar </head>. */
     public function desistiuPorLimite()
     {
