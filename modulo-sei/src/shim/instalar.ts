@@ -1,6 +1,9 @@
 // Instala chrome.* / browser.* falsos na pagina, para os scripts da extensao
 // rodarem como scripts comuns. So o que os content scripts alcancam.
 import { type ContextoErro, criarArmazenamento, criarEvento, executar } from "./armazenamento";
+import { criarCentral } from "./ponte/central";
+import { ligarQuadro, rotulo } from "./ponte/quadro";
+import type { ApiPonte, Central } from "./ponte/tipos";
 
 export { CAMPOS_SENSIVEIS, semSensiveis } from "./armazenamento";
 
@@ -43,27 +46,42 @@ export function instalarShim(alvo: Qualquer, opcoes: OpcoesShim): void {
     return typeof u === "function" ? u : undefined;
   };
 
-  // Uma linha por mensagem sem destino (chave unica): e o insumo da fase 2 (o que precisa de background).
-  const avisarUmaVez = (chave: string, texto: string) => {
+  // Uma linha por chave no console: o que fica sem destino e o insumo do que ainda falta no modo modulo.
+  const avisarUmaVez = (chave: string, linha: string) => {
     if (avisados.has(chave)) return;
     avisados.add(chave);
-    console.warn(`seipro-modulo: ${texto} sem destino (sem extensao)`);
-  };
-  // Pedido RPC ({rpc, op}) ou mensagem com tipo; o resto vira "?".
-  const rotulo = (m: unknown): string => {
-    const o = m && typeof m === "object" ? (m as { op?: unknown; tipo?: unknown }) : {};
-    return String(o.op ?? o.tipo ?? "?");
+    console.warn(`seipro-modulo: ${linha}`);
   };
 
-  const criarPorta = (nome?: string) => {
+  // Ponte entre os quadros da aba (central no topo). Sem acesso ao topo (outra origem): inerte, como na fase 1.
+  const ponte = ligarPonte(alvo, base, opcoes.sessao, erro, avisarUmaVez);
+
+  /** Promessa no formato do chrome.*: com callback, devolve undefined e chama-o (lastError se falhou). */
+  const comCallback = <T>(p: Promise<T>, cb: unknown): Promise<T> | undefined => {
+    if (typeof cb !== "function") return p;
+    p.then(
+      (v) => executar(erro, () => v, cb),
+      (e) =>
+        executar(
+          erro,
+          () => {
+            throw e;
+          },
+          cb,
+        ),
+    );
+    return undefined;
+  };
+
+  const criarPortaInerte = (nome?: string) => {
     const n = nome ?? "";
-    avisarUmaVez(`connect\u0000${n}`, `runtime.connect("${n}")`);
+    avisarUmaVez(`connect\u0000${n}`, `runtime.connect("${n}") sem destino (sem extensao)`);
     return {
       name: n,
       sender: undefined,
       postMessage: (m: unknown) => {
         const r = rotulo(m);
-        avisarUmaVez(`porta\u0000${n}\u0000${r}`, `porta "${n}" postMessage("${r}")`);
+        avisarUmaVez(`porta\u0000${n}\u0000${r}`, `porta "${n}" postMessage("${r}") sem destino (sem extensao)`);
       },
       disconnect: () => {},
       onMessage: criarEvento<[unknown]>(),
@@ -76,21 +94,23 @@ export function instalarShim(alvo: Qualquer, opcoes: OpcoesShim): void {
     getURL: (caminho: string) => `${base}ext/${String(caminho).replace(/^\/+/, "")}`,
     getManifest: () => opcoes.manifesto,
     sendMessage(...args: unknown[]) {
+      const cb = ultimoCallback(args.slice(1));
+      if (ponte) {
+        const p = ponte.sendMessage(args[0], cb as ((r: unknown) => void) | undefined);
+        return cb ? undefined : p;
+      }
       const msg = args[0] as { tipo?: unknown } | undefined;
       const tipo = String(msg && typeof msg === "object" && msg.tipo !== undefined ? msg.tipo : "?");
-      if (!avisados.has(tipo)) {
-        avisados.add(tipo);
-        console.warn(`seipro-modulo: runtime.sendMessage("${tipo}") sem efeito (sem extensao)`);
-      }
-      return executar(erro, () => undefined, ultimoCallback(args.slice(1)));
+      avisarUmaVez(`mensagem\u0000${tipo}`, `runtime.sendMessage("${tipo}") sem efeito (sem extensao)`);
+      return executar(erro, () => undefined, cb);
     },
-    connect: (info?: { name?: string }) => criarPorta(info?.name),
+    connect: (info?: { name?: string }) => (ponte ? ponte.connect(info) : criarPortaInerte(info?.name)),
     openOptionsPage: (cb?: unknown) =>
       typeof cb === "function"
         ? executar(erro, () => undefined, cb)
         : Promise.reject(new Error("openOptionsPage indisponivel sem a extensao")),
-    onMessage: criarEvento<unknown[]>(),
-    onConnect: criarEvento<[unknown]>(),
+    onMessage: ponte ? ponte.onMessage : criarEvento<unknown[]>(),
+    onConnect: ponte ? ponte.onConnect : criarEvento<[unknown]>(),
   };
   Object.defineProperty(runtime, "lastError", { get: () => erro.atual, enumerable: true });
 
@@ -99,12 +119,14 @@ export function instalarShim(alvo: Qualquer, opcoes: OpcoesShim): void {
     (...args: unknown[]) =>
       executar(erro, () => valor, ultimoCallback(args));
 
-  // Stubs inertes: o painel do agente e as janelas laterais os consultam.
+  // tabs/windows pela ponte (conexaoDaAba.ts e lateral.ts comparam a aba e a janela); o resto, stubs inertes.
   const chrome: Qualquer = {
     runtime,
     storage,
-    tabs: { getCurrent: resolver(undefined) },
-    windows: { getCurrent: resolver({ id: -1 }) },
+    tabs: { getCurrent: ponte ? (...args: unknown[]) => comCallback(ponte.tabsGetCurrent(), ultimoCallback(args)) : resolver(undefined) },
+    windows: {
+      getCurrent: ponte ? (...args: unknown[]) => comCallback(ponte.windowsGetCurrent(), ultimoCallback(args)) : resolver({ id: -1 }),
+    },
     permissions: { contains: resolver(false), request: resolver(false) },
     alarms: { getAll: resolver([]), create: resolver(undefined), clear: resolver(true) },
     notifications: { create: resolver("") },
@@ -131,6 +153,51 @@ export function instalarShim(alvo: Qualquer, opcoes: OpcoesShim): void {
   }
   alvo.browser = alvo.chrome;
   gravarNamespace(opcoes.sessao, opcoes.manifesto as Manifesto, runtime.getURL("js/sei-pro.js").replace("js/sei-pro.js", ""));
+}
+
+/** Nome da central no quadro de topo; os outros quadros da aba a procuram em window.top. */
+export const NOME_CENTRAL = "__seiproPonte";
+
+/**
+ * Liga este quadro a central da aba. O topo cria a central se ainda nao houver; quadro sem acesso ao topo
+ * (outra origem) ou sem central no topo fica sem ponte (undefined: stubs inertes da fase 1).
+ * Papel: "app" quando o documento esta sob <base>ext/; senao "pagina".
+ */
+function ligarPonte(
+  alvo: Qualquer,
+  base: string,
+  sessao: Storage,
+  erro: ContextoErro,
+  avisar: (chave: string, linha: string) => void,
+): ApiPonte | undefined {
+  let central: Central | undefined;
+  let ehTopo: boolean;
+  try {
+    const topo = alvo.top ?? alvo;
+    ehTopo = topo === alvo;
+    central = topo[NOME_CENTRAL];
+    if (!central && ehTopo) {
+      central = criarCentral({ sessao });
+      Object.defineProperty(alvo, NOME_CENTRAL, { value: central, configurable: true });
+    }
+  } catch {
+    return undefined; // topo de outra origem
+  }
+  if (!central) return undefined;
+  const url = String(alvo.location?.href ?? "");
+  let caminhoBase = base;
+  try {
+    caminhoBase = new URL(base, url || undefined).pathname;
+  } catch {
+    // base ja e um caminho
+  }
+  const caminho = String(alvo.location?.pathname ?? "");
+  const papel = caminho.startsWith(`${caminhoBase.replace(/\/?$/, "/")}ext/`) ? "app" : "pagina";
+  try {
+    return ligarQuadro({ janela: alvo, central, papel, url, topo: ehTopo, erro, avisar });
+  } catch {
+    return undefined;
+  }
 }
 
 interface Manifesto {

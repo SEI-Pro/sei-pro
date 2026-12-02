@@ -64,6 +64,14 @@ function capturarWarn(): { avisos: string[]; restaurar: () => void } {
 
 const pc = <T>(fn: (cb: (r: T) => void) => void) => new Promise<T>((res) => fn(res));
 
+/** Espera a condicao (a ponte entrega em outra tarefa). Conta voltas: outros testes dividem o processo. */
+async function ate(cond: () => boolean, voltas = 2000): Promise<void> {
+  for (let i = 0; !cond(); i++) {
+    if (i >= voltas) throw new Error("tempo esgotado");
+    await new Promise((r) => setTimeout(r, 1));
+  }
+}
+
 async function main() {
   // --- regex e semSensiveis
   assert.equal(String(CAMPOS_SENSIVEIS), String(/^(KEY_USER|API_KEY)$|api[_-]?key|secret|(?<!de)senha|password|token(?!s)/i));
@@ -294,31 +302,39 @@ async function main() {
     assert.equal(await pc((res) => chrome.storage.local.set({ k: 5 }, () => res(chrome.runtime.lastError))), undefined);
   }
 
-  // --- sendMessage / connect inertes
+  // --- sendMessage / connect sem ninguem que atenda (ponte ligada: o alvo e o proprio topo)
   {
-    const { chrome } = montar();
+    const { alvo, chrome } = montar();
+    assert.ok(alvo.__seiproPonte, "o topo cria a central");
     const cap = capturarWarn();
     assert.equal(await chrome.runtime.sendMessage({ tipo: "abrirPainel" }), undefined);
     await chrome.runtime.sendMessage({ tipo: "abrirPainel" });
     await chrome.runtime.sendMessage({ tipo: "outro" });
     assert.equal(await pc((cb) => chrome.runtime.sendMessage({ tipo: "cb" }, cb)), undefined);
+    assert.equal(
+      chrome.runtime.sendMessage({ tipo: "cb" }, () => {}),
+      undefined,
+    ); // com callback, como no Chrome
     cap.restaurar();
     assert.equal(cap.avisos.filter((a) => a.includes("abrirPainel")).length, 1);
     assert.equal(cap.avisos.length, 3);
     const capPorta = capturarWarn();
+    const quedas: Array<string | undefined> = [];
     const porta = chrome.runtime.connect({ name: "x" });
+    porta.onDisconnect.addListener(() => void quedas.push(chrome.runtime.lastError?.message));
     chrome.runtime.connect({ name: "x" });
     porta.postMessage({ a: 1 });
     porta.postMessage({ rpc: "pedido", id: 1, op: "listar" });
     porta.postMessage({ rpc: "pedido", id: 2, op: "listar" });
     porta.postMessage({ tipo: "ola" });
     porta.onMessage.addListener(() => {});
-    porta.onDisconnect.addListener(() => {});
-    porta.disconnect();
     assert.equal(porta.name, "x");
-    assert.equal(chrome.runtime.connect().name, "");
+    const vazia = chrome.runtime.connect();
+    assert.equal(vazia.name, "");
+    assert.deepEqual(quedas, []); // a queda "sem receptor" e assincrona
+    await ate(() => capPorta.avisos.length === 5);
     capPorta.restaurar();
-    // uma linha por canal e uma por canal+op/tipo (o insumo da fase 2)
+    // uma linha por canal e uma por canal+op/tipo (o insumo do que ainda falta)
     assert.deepEqual(capPorta.avisos, [
       'seipro-modulo: runtime.connect("x") sem destino (sem extensao)',
       'seipro-modulo: porta "x" postMessage("?") sem destino (sem extensao)',
@@ -326,11 +342,17 @@ async function main() {
       'seipro-modulo: porta "x" postMessage("ola") sem destino (sem extensao)',
       'seipro-modulo: runtime.connect("") sem destino (sem extensao)',
     ]);
-    // stubs usados pelos content scripts
+    assert.deepEqual(quedas, ["Could not establish connection. Receiving end does not exist."]);
+    assert.equal(chrome.runtime.lastError, undefined);
+    porta.disconnect(); // ja caida: nada
+    assert.throws(() => porta.postMessage(1), /disconnected port/);
+    // stubs e ponte usados pelos content scripts
     chrome.runtime.onMessage.addListener(() => {});
     chrome.runtime.onConnect.addListener(() => {});
-    assert.deepEqual(await chrome.windows.getCurrent(), { id: -1 });
-    assert.equal(await chrome.tabs.getCurrent(), undefined);
+    assert.deepEqual(await chrome.windows.getCurrent(), { id: 1 });
+    assert.deepEqual(await pc((cb) => chrome.windows.getCurrent({}, cb)), { id: 1 });
+    assert.equal(await chrome.tabs.getCurrent(), undefined); // pagina, como no content script
+    assert.equal(await pc((cb) => chrome.tabs.getCurrent(cb)), undefined);
     assert.equal(await chrome.permissions.contains({ origins: ["https://x/*"] }), false);
     assert.equal(await chrome.permissions.request({ permissions: ["downloads"] }), false);
     assert.deepEqual(await chrome.alarms.getAll(), []);
@@ -338,6 +360,83 @@ async function main() {
     await chrome.alarms.clear("a");
     assert.equal(await chrome.notifications.create({}), "");
     await assert.rejects(chrome.runtime.openOptionsPage());
+  }
+
+  // --- quadro sem acesso ao topo (outra origem): inerte, como na fase 1
+  {
+    const alvo = criarAlvo();
+    alvo.top = {
+      get __seiproPonte() {
+        throw new Error("SecurityError");
+      },
+    };
+    instalarShim(alvo, { base: "/b/", manifesto, local: new StorageFalso() as Qualquer, sessao: new StorageFalso() as Qualquer });
+    const chrome = alvo.chrome as Qualquer;
+    const capPorta = capturarWarn();
+    const porta = chrome.runtime.connect({ name: "x" });
+    chrome.runtime.connect({ name: "x" });
+    porta.postMessage({ a: 1 });
+    porta.postMessage({ rpc: "pedido", id: 1, op: "listar" });
+    porta.postMessage({ tipo: "ola" });
+    porta.disconnect();
+    assert.equal(chrome.runtime.connect().name, "");
+    assert.equal(await chrome.runtime.sendMessage({ tipo: "t" }), undefined);
+    capPorta.restaurar();
+    assert.deepEqual(capPorta.avisos, [
+      'seipro-modulo: runtime.connect("x") sem destino (sem extensao)',
+      'seipro-modulo: porta "x" postMessage("?") sem destino (sem extensao)',
+      'seipro-modulo: porta "x" postMessage("listar") sem destino (sem extensao)',
+      'seipro-modulo: porta "x" postMessage("ola") sem destino (sem extensao)',
+      'seipro-modulo: runtime.connect("") sem destino (sem extensao)',
+      'seipro-modulo: runtime.sendMessage("t") sem efeito (sem extensao)',
+    ]);
+    assert.deepEqual(await chrome.windows.getCurrent(), { id: -1 });
+    assert.equal(await chrome.tabs.getCurrent(), undefined);
+    // iframe cujo topo nao tem central (topo sem o shim): tambem inerte
+    const semCentral = criarAlvo();
+    semCentral.top = {};
+    instalarShim(semCentral, { base: "/b/", manifesto, local: new StorageFalso() as Qualquer, sessao: new StorageFalso() as Qualquer });
+    assert.deepEqual(await semCentral.chrome.windows.getCurrent(), { id: -1 });
+  }
+
+  // --- pagina no topo conecta; app em iframe (sob <base>ext/) aceita como conexaoDaAba.ts
+  {
+    const base = "/sei/modulos/seipro/";
+    const topo = criarAlvo();
+    topo.location = { href: "https://sei.gov/sei/controlador.php?acao=procedimento_controlar", pathname: "/sei/controlador.php" };
+    instalarShim(topo, { base, manifesto, local: new StorageFalso() as Qualquer, sessao: new StorageFalso() as Qualquer });
+    const app = criarAlvo();
+    app.top = topo;
+    app.location = { href: `https://sei.gov${base}ext/html/favoritos.html`, pathname: `${base}ext/html/favoritos.html` };
+    instalarShim(app, { base, manifesto, local: new StorageFalso() as Qualquer, sessao: new StorageFalso() as Qualquer });
+    assert.equal(app.__seiproPonte, undefined); // so o topo guarda a central
+    const minhaAba = await app.chrome.tabs.getCurrent();
+    assert.equal(minhaAba.id, topo.__seiproPonte.aba.id);
+    assert.equal(minhaAba.windowId, 1);
+    const recebidas: Qualquer[] = [];
+    app.chrome.runtime.onConnect.addListener((p: Qualquer) => {
+      if (p.name !== "favoritos" || p.sender?.tab?.id !== minhaAba.id || p.sender?.frameId !== 0) return p.disconnect();
+      recebidas.push(p);
+      p.onMessage.addListener((m: Qualquer) => p.postMessage({ rpc: "resposta", id: m.id, ok: true, valor: "oi" }));
+    });
+    const porta = topo.chrome.runtime.connect({ name: "favoritos" });
+    const respostas: unknown[] = [];
+    porta.onMessage.addListener((m: unknown) => void respostas.push(m));
+    porta.postMessage({ rpc: "pedido", id: 1, op: "ola" });
+    await ate(() => respostas.length === 1);
+    assert.deepEqual(respostas[0], { rpc: "resposta", id: 1, ok: true, valor: "oi" });
+    assert.equal(recebidas[0].sender.url, "https://sei.gov/sei/controlador.php?acao=procedimento_controlar");
+    // o app manda mensagem; a pagina nao e destino de sendMessage (como content script), entao sem destino
+    const cap = capturarWarn();
+    assert.equal(await app.chrome.runtime.sendMessage({ tipo: "abrirPainel" }), undefined);
+    cap.restaurar();
+    assert.equal(cap.avisos.length, 1);
+    // o topo troca de documento: o app (que morre junto) sai e a porta cai
+    let caiu = 0;
+    porta.onDisconnect.addListener(() => void caiu++);
+    app.dispatch("pagehide", { persisted: false });
+    await ate(() => caiu === 1);
+    topo.dispatch("pagehide", { persisted: false });
   }
 
   // --- namespace na sessao ('new_extension'), como getPathExtensionPro() de init_all.js grava.

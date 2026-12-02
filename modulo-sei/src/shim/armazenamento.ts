@@ -49,11 +49,13 @@ export interface Evento<A extends unknown[]> {
   addListener(fn: (...args: A) => void): void;
   removeListener(fn: (...args: A) => void): void;
   hasListener(fn: (...args: A) => void): boolean;
-  dispatch(...args: A): void;
+  hasListeners(): boolean;
+  /** Chama os ouvintes; devolve o que cada um devolveu (o onMessage usa o `return true`). */
+  dispatch(...args: A): unknown[];
 }
 
 export function criarEvento<A extends unknown[]>(): Evento<A> {
-  const ouvintes: Array<(...args: A) => void> = [];
+  const ouvintes: Array<(...args: A) => unknown> = [];
   return {
     addListener(fn) {
       if (typeof fn === "function" && !ouvintes.includes(fn)) ouvintes.push(fn);
@@ -63,14 +65,17 @@ export function criarEvento<A extends unknown[]>(): Evento<A> {
       if (i >= 0) ouvintes.splice(i, 1);
     },
     hasListener: (fn) => ouvintes.includes(fn),
+    hasListeners: () => ouvintes.length > 0,
     dispatch(...args) {
+      const devolvidos: unknown[] = [];
       for (const fn of ouvintes.slice()) {
         try {
-          fn(...args);
+          devolvidos.push(fn(...args));
         } catch (e) {
           console.error("seipro-modulo: erro em ouvinte", e);
         }
       }
+      return devolvidos;
     },
   };
 }
