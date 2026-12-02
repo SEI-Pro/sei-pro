@@ -50,7 +50,7 @@ function contexto($mod = array())
         'script' => '/sei/controlador.php',
         'uri' => '/sei/controlador.php?acao=procedimento_trabalhar&id=1',
         'cabecalhos' => array('Content-Type: text/html; charset=ISO-8859-1'),
-        'destino' => '',
+        'destino' => 'document', // navegador moderno em origem segura (HTTPS/localhost)
     ), $mod);
 }
 
@@ -321,6 +321,101 @@ $numDepois = count($arrSaiu);
 afirmar($numDepois > $numAntes, 'chunk 1: escrita apos </head> sai sem esperar o fim');
 ob_end_flush();
 ob_end_flush();
+
+// --- sem Sec-Fetch-Dest (SEI em HTTP sem TLS): blocos all_frames=false so na janela de topo, por guarda no navegador
+$tabTopo = array(
+    'versao' => '9.9.9',
+    'blocos' => array(
+        array('incluir' => array('^/sei/.*$'), 'excluir' => array(), 'js' => array('js/topo-ini.js'),
+            'css' => array('css/topo.css'), 'run_at' => 'document_start', 'all_frames' => false),
+        array('incluir' => array('^/sei/.*$'), 'excluir' => array(), 'js' => array('js/todos.js'),
+            'css' => array('css/todos.css'), 'run_at' => 'document_start', 'all_frames' => true),
+        array('incluir' => array('^/sei/.*$'), 'excluir' => array(), 'js' => array('js/topo-fim.js', 'js/todos.js'),
+            'css' => array(), 'run_at' => 'document_idle', 'all_frames' => false),
+    ),
+);
+function guarda($strTag, $strArq)
+{
+    $strJs = $strArq === null ? '' : 'window.SEIPRO_MODULO.carregados.push("' . $strArq . '");';
+    // < > " viram \uXXXX (escape JSON), como no injetor
+    $strEsc = preg_replace_callback('/[<>"]/', function ($m) {
+        return sprintf('\\u%04X', ord($m[0]));
+    }, $strTag);
+    return '<script>if(window===window.top){' . $strJs . 'document.write("' . $strEsc . '");}</script>';
+}
+$B = '/sei/modulos/seipro/ext/';
+$tagIni = '<script src="' . $B . 'js/topo-ini.js?v9.9.9"></script>';
+$tagFim = '<script defer src="' . $B . 'js/topo-fim.js?v9.9.9"></script>';
+$tagCss = '<link rel="stylesheet" href="' . $B . 'css/topo.css?v9.9.9">';
+$tagTodos = '<script src="' . $B . 'js/todos.js?v9.9.9"></script>';
+$tagTodosCss = '<link rel="stylesheet" href="' . $B . 'css/todos.css?v9.9.9">';
+
+$r = injetar($html, contexto(array('destino' => '')), $tabTopo);
+afirmar(strpos($r, $tagIni) === false && strpos($r, $tagFim) === false && strpos($r, $tagCss) === false, 'sem destino: so-topo nunca como tag direto');
+$gIni = strpos($r, guarda($tagIni, 'js/topo-ini.js'));
+$gFim = strpos($r, guarda($tagFim, 'js/topo-fim.js'));
+$gCss = strpos($r, guarda($tagCss, null));
+afirmar($gIni !== false && $gFim !== false && $gCss !== false, 'sem destino: so-topo dentro da guarda com document.write: ' . $r);
+afirmar(substr_count($r, 'topo-ini.js') === 2 && substr_count($r, 'topo-fim.js') === 2 && substr_count($r, 'css/topo.css') === 1, 'sem destino: cada so-topo uma vez (push + write)');
+afirmar(strpos($r, $tagTodos) !== false && strpos($r, $tagTodosCss) !== false, 'sem destino: arquivos de todos os quadros como tag direto');
+afirmar($gCss < strpos($r, $tagTodosCss) && $gIni > strpos($r, $tagTodosCss) && $gIni < strpos($r, $tagTodos), 'sem destino: ordem do manifesto (css, depois js sincrono)');
+afirmar($gFim > strpos($r, '<title>t</title>') && $gFim < strpos($r, '</head>'), 'sem destino: grupo defer guardado antes de </head>');
+afirmar(strpos($r, '"carregados":["js/todos.js"]') !== false, 'sem destino: carregados so com o que carrega em qualquer quadro');
+afirmar(!preg_match('/[^\x00-\x7F]/', $r), 'sem destino: ASCII');
+afirmar(preg_match_all('#<script>if\(window===window\.top\)\{[^<]*\}</script>#', $r) === 3, 'sem destino: guarda sem < cru (nao fecha o script antes da hora)');
+$r = injetar($html, contexto(array('destino' => 'document')), $tabTopo);
+afirmar(strpos($r, $tagIni) !== false && strpos($r, $tagFim) !== false && strpos($r, $tagCss) !== false, 'destino document: so-topo como tag direto');
+afirmar(strpos($r, 'document.write') === false && strpos($r, 'window.top') === false, 'destino document: sem guarda');
+afirmar(strpos($r, '"carregados":["js/topo-ini.js","js/todos.js","js/topo-fim.js"]') !== false, 'destino document: carregados completos');
+$r = injetar($html, contexto(array('destino' => 'iframe')), $tabTopo);
+afirmar(strpos($r, 'topo-ini.js') === false && strpos($r, 'topo-fim.js') === false && strpos($r, 'css/topo.css') === false, 'destino iframe: so-topo ausente');
+afirmar(strpos($r, $tagTodos) !== false && strpos($r, 'document.write') === false, 'destino iframe: so o de todos os quadros, sem guarda');
+
+// --- Content-Type trocado depois do 1o echo (saida ainda retida): reavaliado antes de injetar
+$tipo = 'text/html';
+$cabVivo = function () use (&$tipo) {
+    return array('Content-Type: ' . $tipo);
+};
+$o = new MdSeiProInjetor(tabela(), contexto(array('cabecalhos' => $cabVivo)), config());
+$s = $o->processarPedaco("<html><head><title>", PHP_OUTPUT_HANDLER_START);
+afirmar($s === '', 'html no 1o pedaco: retem');
+$tipo = 'application/json';
+$s .= $o->processarPedaco("x</title></head><body>", PHP_OUTPUT_HANDLER_FINAL);
+afirmar($s === "<html><head><title>x</title></head><body>", 'Content-Type trocado depois do 1o echo: libera intacto');
+$tipo = 'text/html';
+$o = new MdSeiProInjetor(tabela(), contexto(array('cabecalhos' => $cabVivo)), config());
+$s = $o->processarPedaco("<html><head><title>", PHP_OUTPUT_HANDLER_START);
+$s .= $o->processarPedaco("x</title></head><body>", PHP_OUTPUT_HANDLER_FINAL);
+afirmar(substr_count($s, 'seipro-modulo"') === 1, 'Content-Type mantido: injeta');
+
+// --- XHR/fetch ao controlador.php (Sec-Fetch-Mode/Dest): nao injeta
+afirmar(!MdSeiProInjetor::deveInjetar(contexto(array('modo' => 'cors', 'destino' => 'empty'))), 'fetch cors nao injeta');
+afirmar(!MdSeiProInjetor::deveInjetar(contexto(array('modo' => 'same-origin'))), 'XHR same-origin nao injeta');
+afirmar(!MdSeiProInjetor::deveInjetar(contexto(array('modo' => 'no-cors'))), 'no-cors nao injeta');
+afirmar(!MdSeiProInjetor::deveInjetar(contexto(array('modo' => '', 'destino' => 'empty'))), 'destino empty nao injeta');
+afirmar(MdSeiProInjetor::deveInjetar(contexto(array('modo' => 'navigate', 'destino' => 'document'))), 'navegacao injeta');
+afirmar(MdSeiProInjetor::deveInjetar(contexto(array('modo' => 'navigate', 'destino' => 'iframe'))), 'navegacao em iframe injeta');
+afirmar(MdSeiProInjetor::deveInjetar(contexto(array('modo' => 'nested-navigate', 'destino' => 'iframe'))), 'nested-navigate (Chrome antigo) injeta');
+afirmar(MdSeiProInjetor::deveInjetar(contexto(array('modo' => '', 'destino' => ''))), 'sem Sec-Fetch-* (HTTP) injeta');
+afirmar(injetar($html, contexto(array('modo' => 'cors', 'destino' => 'empty'))) === $html, 'resposta a fetch volta identica');
+
+// --- falha de regex: limite do PCRE (uri enorme) distinto de expressao invalida
+$tab = tabela();
+$tab['blocos'][1]['incluir'] = array('^(a+)+$');
+$numLimite = ini_get('pcre.backtrack_limit');
+$strJit = ini_get('pcre.jit');
+ini_set('pcre.backtrack_limit', '100');
+ini_set('pcre.jit', '0');
+$o = new MdSeiProInjetor($tab, contexto(array('uri' => str_repeat('a', 40) . 'b')), config());
+$r = $o->processarPedaco($html, PHP_OUTPUT_HANDLER_START | PHP_OUTPUT_HANDLER_FINAL);
+ini_set('pcre.backtrack_limit', $numLimite);
+ini_set('pcre.jit', $strJit);
+afirmar($r === $html, 'limite do PCRE: intacto');
+afirmar(strpos((string) $o->ultimoErro(), 'limite do PCRE') === 0 && strpos((string) $o->ultimoErro(), 'uri de 41 bytes') !== false, 'limite do PCRE no log: ' . $o->ultimoErro());
+$tab['blocos'][1]['incluir'] = array('^(abc$');
+$o = new MdSeiProInjetor($tab, contexto(), config());
+$o->processarPedaco($html, PHP_OUTPUT_HANDLER_START | PHP_OUTPUT_HANDLER_FINAL);
+afirmar(strpos((string) $o->ultimoErro(), 'expressao invalida na tabela') === 0, 'regex invalida no log: ' . $o->ultimoErro());
 
 // --- o fonte do injetor: ASCII e sem mb_/iconv
 $fonte = file_get_contents(__DIR__ . '/../../php/MdSeiProInjetor.php');

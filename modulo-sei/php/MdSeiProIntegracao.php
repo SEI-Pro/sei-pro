@@ -4,8 +4,6 @@
  * modulos/seipro/MdSeiProIntegracao.php (chave 'MdSeiProIntegracao' => 'seipro'
  * em SEI > Modulos) e chama inicializar() em todo pedido.
  */
-require_once dirname(__FILE__) . '/MdSeiProInjetor.php';
-
 // Acesso HTTP direto a este arquivo (fora do SEI): nao ha SeiIntegracao; sai quieto, sem fatal.
 if (!class_exists('SeiIntegracao')) {
     return;
@@ -15,6 +13,10 @@ class MdSeiProIntegracao extends SeiIntegracao
 {
     private static $objInjetor = null;
     private static $arrTabela = false; // false = ainda nao carregada; null = indisponivel
+    private static $strFalha = null; // por que o modulo esta inerte (vai ao LogSEI so em pagina do controlador)
+    private static $bolFalhaRegistrada = false;
+    /** Com o modulo quebrado, no maximo um registro por intervalo (s) em todo o servidor, nao um por pagina. */
+    const INTERVALO_LOG_FALHA = 3600;
 
     public function getNome()
     {
@@ -34,7 +36,7 @@ class MdSeiProIntegracao extends SeiIntegracao
 
     /**
      * Carrega injecao.php uma unica vez. Arquivo ausente ou quebrado nunca e fatal:
-     * devolve null (modulo inerte) e registra no LogSEI uma vez.
+     * devolve null (modulo inerte) e guarda o motivo para registrarFalha().
      */
     private static function tabela()
     {
@@ -53,9 +55,51 @@ class MdSeiProIntegracao extends SeiIntegracao
             }
             self::$arrTabela = $arrTabela;
         } catch (Throwable $e) {
-            self::gravarLog('SEIPRO{tabela}: ' . $e->getMessage());
+            self::$strFalha = 'SEIPRO{tabela}: ' . $e->getMessage();
         }
         return self::$arrTabela;
+    }
+
+    /** Carrega a classe do injetor. Arquivo ausente ou quebrado nunca e fatal: false (modulo inerte). */
+    private static function carregarInjetor()
+    {
+        if (class_exists('MdSeiProInjetor', false)) {
+            return true;
+        }
+        try {
+            $strArq = dirname(__FILE__) . '/MdSeiProInjetor.php';
+            if (!is_file($strArq)) {
+                throw new Exception('MdSeiProInjetor.php ausente');
+            }
+            include_once $strArq;
+            if (!class_exists('MdSeiProInjetor', false)) {
+                throw new Exception('MdSeiProInjetor.php sem a classe MdSeiProInjetor');
+            }
+            return true;
+        } catch (Throwable $e) {
+            self::$strFalha = 'SEIPRO{injetor}: ' . $e->getMessage();
+            return false;
+        }
+    }
+
+    /**
+     * Leva ao LogSEI o motivo de o modulo estar inerte: uma vez por pedido e, entre pedidos, no maximo uma vez por
+     * INTERVALO_LOG_FALHA (marca com a data no diretorio temporario). Sem conseguir gravar a marca, registra assim mesmo.
+     */
+    private static function registrarFalha()
+    {
+        if (self::$strFalha === null || self::$bolFalhaRegistrada) {
+            return;
+        }
+        self::$bolFalhaRegistrada = true;
+        $strMarca = rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . 'seipro-modulo-falha.marca';
+        $numAgora = time();
+        $numUltimo = @filemtime($strMarca);
+        if ($numUltimo !== false && $numAgora - $numUltimo >= 0 && $numAgora - $numUltimo < self::INTERVALO_LOG_FALHA) {
+            return;
+        }
+        @touch($strMarca, $numAgora);
+        self::gravarLog(self::$strFalha);
     }
 
     public function inicializar($strVersaoSEI)
@@ -76,7 +120,8 @@ class MdSeiProIntegracao extends SeiIntegracao
                 return;
             }
             $arrTabela = self::tabela();
-            if ($arrTabela === null) {
+            if ($arrTabela === null || !self::carregarInjetor()) {
+                self::registrarFalha();
                 return;
             }
 
@@ -85,6 +130,7 @@ class MdSeiProIntegracao extends SeiIntegracao
                 'uri' => isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : '',
                 'cabecalhos' => 'headers_list',
                 'destino' => isset($_SERVER['HTTP_SEC_FETCH_DEST']) ? $_SERVER['HTTP_SEC_FETCH_DEST'] : '',
+                'modo' => isset($_SERVER['HTTP_SEC_FETCH_MODE']) ? $_SERVER['HTTP_SEC_FETCH_MODE'] : '',
             );
             $arrConfig = array(
                 'versao' => isset($arrTabela['versao']) ? $arrTabela['versao'] : '',

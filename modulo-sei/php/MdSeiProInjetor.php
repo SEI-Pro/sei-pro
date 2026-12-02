@@ -11,6 +11,7 @@ class MdSeiProInjetor
 {
     const LIMITE_RETIDO = 65536;
     const RE_ABRE_HEAD = '/<head(\s[^>]*)?>/i';
+    const JSON_SEGURO = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES;
 
     private $arrTabela;
     private $arrContexto;
@@ -66,6 +67,13 @@ class MdSeiProInjetor
                 && preg_match(self::RE_ABRE_HEAD, $strBuffer, $arrM, PREG_OFFSET_CAPTURE)
                 && $arrM[0][1] + strlen($arrM[0][0]) <= $numFecha
             ) {
+                // Cabecalhos de novo: enquanto a saida esta retida a pagina ainda pode trocar o Content-Type
+                // (ou mandar um download) depois do primeiro echo.
+                if (!$this->cabecalhosAindaPermitem()) {
+                    $this->bolConcluido = true;
+                    $this->strRetido = '';
+                    return $strBuffer;
+                }
                 $numFimAbre = $arrM[0][1] + strlen($arrM[0][0]);
                 $arrHtml = $this->montar();
                 $this->bolConcluido = true;
@@ -108,19 +116,39 @@ class MdSeiProInjetor
         }
     }
 
+    /** Reavalia o filtro de resposta quando os cabecalhos vem de uma fonte viva (headers_list). */
+    private function cabecalhosAindaPermitem()
+    {
+        $arrCtx = $this->arrContexto;
+        if (!isset($arrCtx['cabecalhos']) || !is_callable($arrCtx['cabecalhos'])) {
+            return true;
+        }
+        $arrCtx['cabecalhos'] = call_user_func($arrCtx['cabecalhos']);
+        return self::deveInjetar($arrCtx);
+    }
+
     public function ultimoErro()
     {
         return $this->strErro;
     }
 
     /**
-     * Filtro de resposta: so controlador.php, HTML e sem download.
+     * Filtro de resposta: so controlador.php, navegacao (nao XHR/fetch), HTML e sem download.
      * $arrContexto['cabecalhos'] ja deve ser um array (formato de headers_list()).
+     * 'modo'/'destino' sao Sec-Fetch-Mode/Sec-Fetch-Dest; ausentes (origem HTTP sem TLS) nao filtram.
      */
     public static function deveInjetar(array $arrContexto)
     {
         $strScript = isset($arrContexto['script']) ? (string) $arrContexto['script'] : '';
         if (basename(str_replace('\\', '/', $strScript)) !== 'controlador.php') {
+            return false;
+        }
+        $strModo = isset($arrContexto['modo']) ? strtolower((string) $arrContexto['modo']) : '';
+        if ($strModo !== '' && $strModo !== 'navigate' && $strModo !== 'nested-navigate') {
+            return false;
+        }
+        $strDestino = isset($arrContexto['destino']) ? strtolower((string) $arrContexto['destino']) : '';
+        if ($strDestino === 'empty') {
             return false;
         }
         $arrCab = isset($arrContexto['cabecalhos']) && is_array($arrContexto['cabecalhos'])
@@ -147,9 +175,10 @@ class MdSeiProInjetor
             throw new Exception('tabela de injecao sem blocos');
         }
         $strUri = isset($this->arrContexto['uri']) ? (string) $this->arrContexto['uri'] : '';
-        $strDestino = isset($this->arrContexto['destino']) ? strtolower((string) $this->arrContexto['destino']) : '';
-        // Sem Sec-Fetch-Dest (vazio) conta como janela de topo.
-        $bolQuadro = in_array($strDestino, array('iframe', 'frame', 'embed', 'object'), true);
+        // Sem Sec-Fetch-Dest (SEI em HTTP sem TLS: o navegador so manda Sec-Fetch-* a origens seguras) o servidor
+        // nao sabe se e quadro: todos os blocos entram e montar() poe os de all_frames=false atras de uma guarda
+        // no navegador (so na janela de topo).
+        $bolQuadro = in_array($this->destino(), array('iframe', 'frame', 'embed', 'object'), true);
 
         $arrSaida = array();
         foreach ($this->arrTabela['blocos'] as $arrBloco) {
@@ -170,6 +199,11 @@ class MdSeiProInjetor
         return $arrSaida;
     }
 
+    private function destino()
+    {
+        return isset($this->arrContexto['destino']) ? strtolower((string) $this->arrContexto['destino']) : '';
+    }
+
     private function casaAlgum($arrRegex, $strUri)
     {
         if (!is_array($arrRegex)) {
@@ -178,6 +212,13 @@ class MdSeiProInjetor
         foreach ($arrRegex as $strRe) {
             $numR = @preg_match('#' . $strRe . '#', $strUri);
             if ($numR === false) {
+                $numErro = preg_last_error();
+                if ($numErro === PREG_BACKTRACK_LIMIT_ERROR || $numErro === PREG_RECURSION_LIMIT_ERROR
+                    || $numErro === PREG_JIT_STACKLIMIT_ERROR
+                ) {
+                    throw new Exception('limite do PCRE (erro ' . $numErro . ') com uri de ' . strlen($strUri)
+                        . ' bytes na expressao: ' . $strRe);
+                }
                 throw new Exception('expressao invalida na tabela: ' . $strRe);
             }
             if ($numR === 1) {
@@ -201,11 +242,29 @@ class MdSeiProInjetor
         $strBase = $this->ascii(isset($this->arrConfig['base']) ? $this->arrConfig['base'] : '');
         $strV = '?v' . rawurlencode($strVersao);
 
+        // Sem Sec-Fetch-Dest, arquivo que so vem de blocos all_frames=false so carrega na janela de topo
+        // (guarda no navegador); com Sec-Fetch-Dest, blocosDaPagina() ja decidiu e nada e guardado.
+        $bolGuardar = $this->destino() === '';
+        $arrBlocos = $this->blocosDaPagina();
+        $arrEmQuadros = array();
+        foreach ($arrBlocos as $arrBloco) {
+            if (!empty($arrBloco['all_frames'])) {
+                foreach (array('js', 'css') as $strTipo) {
+                    if (isset($arrBloco[$strTipo]) && is_array($arrBloco[$strTipo])) {
+                        foreach ($arrBloco[$strTipo] as $strArq) {
+                            $arrEmQuadros[$strTipo . ':' . $this->ascii($strArq)] = true;
+                        }
+                    }
+                }
+            }
+        }
+
         $arrCarregados = array();
         $arrCss = array();
         $arrSincronos = array();
         $arrAdiados = array();
-        foreach ($this->blocosDaPagina() as $arrBloco) {
+        $arrSoTopo = array();
+        foreach ($arrBlocos as $arrBloco) {
             $bolInicio = isset($arrBloco['run_at']) && $arrBloco['run_at'] === 'document_start';
             $arrJs = isset($arrBloco['js']) && is_array($arrBloco['js']) ? $arrBloco['js'] : array();
             $arrCs = isset($arrBloco['css']) && is_array($arrBloco['css']) ? $arrBloco['css'] : array();
@@ -217,10 +276,14 @@ class MdSeiProInjetor
             }
             foreach ($arrJs as $strArq) {
                 $strArq = $this->ascii($strArq);
-                if (in_array($strArq, $arrCarregados, true)) {
+                if (in_array($strArq, $arrCarregados, true) || isset($arrSoTopo['js:' . $strArq])) {
                     continue;
                 }
-                $arrCarregados[] = $strArq;
+                if ($bolGuardar && !isset($arrEmQuadros['js:' . $strArq])) {
+                    $arrSoTopo['js:' . $strArq] = true;
+                } else {
+                    $arrCarregados[] = $strArq;
+                }
                 if ($bolInicio) {
                     $arrSincronos[] = $strArq;
                 } else {
@@ -228,10 +291,15 @@ class MdSeiProInjetor
                 }
             }
         }
+        foreach ($arrCss as $strArq) {
+            if ($bolGuardar && !isset($arrEmQuadros['css:' . $strArq])) {
+                $arrSoTopo['css:' . $strArq] = true;
+            }
+        }
 
         $strObj = json_encode(
             array('versao' => $strVersao, 'base' => $strBase, 'carregados' => $arrCarregados),
-            JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES
+            self::JSON_SEGURO
         );
         if ($strObj === false) {
             throw new Exception('json_encode falhou');
@@ -241,16 +309,34 @@ class MdSeiProInjetor
             . '<script>window.SEIPRO_MODULO=' . $strObj . ';</script>'
             . '<script src="' . $this->attr($strBase . 'compat/chrome-shim.js' . $strV) . '"></script>';
         foreach ($arrCss as $strArq) {
-            $strTopo .= '<link rel="stylesheet" href="' . $this->attr($strBase . 'ext/' . $strArq . $strV) . '">';
+            $strTag = '<link rel="stylesheet" href="' . $this->attr($strBase . 'ext/' . $strArq . $strV) . '">';
+            $strTopo .= isset($arrSoTopo['css:' . $strArq]) ? $this->soNoTopo($strTag, null) : $strTag;
         }
         foreach ($arrSincronos as $strArq) {
-            $strTopo .= '<script src="' . $this->attr($strBase . 'ext/' . $strArq . $strV) . '"></script>';
+            $strTag = '<script src="' . $this->attr($strBase . 'ext/' . $strArq . $strV) . '"></script>';
+            $strTopo .= isset($arrSoTopo['js:' . $strArq]) ? $this->soNoTopo($strTag, $strArq) : $strTag;
         }
         $strFim = '';
         foreach ($arrAdiados as $strArq) {
-            $strFim .= '<script defer src="' . $this->attr($strBase . 'ext/' . $strArq . $strV) . '"></script>';
+            $strTag = '<script defer src="' . $this->attr($strBase . 'ext/' . $strArq . $strV) . '"></script>';
+            $strFim .= isset($arrSoTopo['js:' . $strArq]) ? $this->soNoTopo($strTag, $strArq) : $strTag;
         }
         return array('topo' => $strTopo, 'fim' => $strFim);
+    }
+
+    /**
+     * O tag so entra na janela de topo (all_frames=false sem Sec-Fetch-Dest). document.write durante a analise
+     * insere o tag logo apos este script: a ordem e o defer/sincrono sao os do tag direto. O JS registra o arquivo
+     * em SEIPRO_MODULO.carregados so quando de fato o carrega. Saida ASCII (JSON com < > & ' " escapados).
+     */
+    private function soNoTopo($strTag, $strArqJs)
+    {
+        $strJs = '';
+        if ($strArqJs !== null) {
+            $strJs .= 'window.SEIPRO_MODULO.carregados.push(' . json_encode($strArqJs, self::JSON_SEGURO) . ');';
+        }
+        $strJs .= 'document.write(' . json_encode($strTag, self::JSON_SEGURO) . ');';
+        return '<script>if(window===window.top){' . $strJs . '}</script>';
     }
 
     private function ascii($strValor)
