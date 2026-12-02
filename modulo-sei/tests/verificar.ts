@@ -2,6 +2,7 @@ import "./verificar-tabela";
 import "./verificar-shim";
 import "./verificar-ponte";
 import "./verificar-ponte-abas";
+import "./verificar-tratadores";
 import "./verificar-pacote";
 import "./verificar-legados";
 import "./verificar-sfp";

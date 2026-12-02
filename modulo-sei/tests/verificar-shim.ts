@@ -359,7 +359,7 @@ async function main() {
     await chrome.alarms.create("a", { periodInMinutes: 1 });
     await chrome.alarms.clear("a");
     assert.equal(await chrome.notifications.create({}), "");
-    await assert.rejects(chrome.runtime.openOptionsPage());
+    assert.equal(await chrome.runtime.openOptionsPage(), undefined); // sem window.open no fake: nao lanca
   }
 
   // --- quadro sem acesso ao topo (outra origem): inerte, como na fase 1

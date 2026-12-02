@@ -1,6 +1,9 @@
 // Instala chrome.* / browser.* falsos na pagina, para os scripts da extensao
 // rodarem como scripts comuns. So o que os content scripts alcancam.
+
 import { type ContextoErro, criarArmazenamento, criarEvento, executar } from "./armazenamento";
+import { ligarCarimbo } from "./background/atividade";
+import { registrarTratadores } from "./background/tratadores";
 import { criarCentral } from "./ponte/central";
 import { NOME_CANAL } from "./ponte/entreAbas";
 import { ligarQuadro, rotulo } from "./ponte/quadro";
@@ -20,8 +23,34 @@ type Qualquer = any;
 
 const ID = "seipro-modulo";
 
+const HEX = (n: number) => n.toString(16).padStart(2, "0");
+
+/** crypto.randomUUID so existe em contexto seguro (HTTPS); em HTTP o SEI ficaria sem ele. Define so quando falta. */
+export function instalarRandomUUID(alvo: Qualquer): void {
+  try {
+    const c = alvo.crypto;
+    if (!c || typeof c.getRandomValues !== "function" || typeof c.randomUUID === "function") return;
+    const randomUUID = (): string => {
+      const b: Uint8Array = c.getRandomValues(new Uint8Array(16));
+      b[6] = (b[6] & 0x0f) | 0x40;
+      b[8] = (b[8] & 0x3f) | 0x80;
+      const h = Array.from(b, HEX).join("");
+      return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+    };
+    Object.defineProperty(c, "randomUUID", { value: randomUUID, configurable: true, writable: true });
+  } catch {
+    // crypto protegido: quem pede randomUUID falha como falharia sem o polyfill
+  }
+}
+
 export function instalarShim(alvo: Qualquer, opcoes: OpcoesShim): void {
   if (alvo.chrome?.runtime?.id) return;
+  instalarRandomUUID(alvo);
+  try {
+    ligarCarimbo(alvo, opcoes.local, () => Date.now());
+  } catch {
+    // janela sem addEventListener
+  }
 
   const erro: ContextoErro = { atual: undefined };
   let avisouStorage = false;
@@ -55,7 +84,7 @@ export function instalarShim(alvo: Qualquer, opcoes: OpcoesShim): void {
   };
 
   // Ponte entre os quadros da aba (central no topo). Sem acesso ao topo (outra origem): inerte, como na fase 1.
-  const ponte = ligarPonte(alvo, base, opcoes.sessao, erro, avisarUmaVez);
+  const ponte = ligarPonte(alvo, base, opcoes, erro, avisarUmaVez);
 
   /** Promessa no formato do chrome.*: com callback, devolve undefined e chama-o (lastError se falhou). */
   const comCallback = <T>(p: Promise<T>, cb: unknown): Promise<T> | undefined => {
@@ -106,10 +135,14 @@ export function instalarShim(alvo: Qualquer, opcoes: OpcoesShim): void {
       return executar(erro, () => undefined, cb);
     },
     connect: (info?: { name?: string }) => (ponte ? ponte.connect(info) : criarPortaInerte(info?.name)),
-    openOptionsPage: (cb?: unknown) =>
-      typeof cb === "function"
-        ? executar(erro, () => undefined, cb)
-        : Promise.reject(new Error("openOptionsPage indisponivel sem a extensao")),
+    openOptionsPage(cb?: unknown) {
+      try {
+        alvo.open?.(runtime.getURL("html/options.html"), "_blank");
+      } catch {
+        // popup bloqueado: nada a fazer
+      }
+      return typeof cb === "function" ? executar(erro, () => undefined, cb) : Promise.resolve();
+    },
     onMessage: ponte ? ponte.onMessage : criarEvento<unknown[]>(),
     onConnect: ponte ? ponte.onConnect : criarEvento<[unknown]>(),
   };
@@ -167,7 +200,7 @@ export const NOME_CENTRAL = "__seiproPonte";
 function ligarPonte(
   alvo: Qualquer,
   base: string,
-  sessao: Storage,
+  opcoes: OpcoesShim,
   erro: ContextoErro,
   avisar: (chave: string, linha: string) => void,
 ): ApiPonte | undefined {
@@ -178,7 +211,14 @@ function ligarPonte(
     ehTopo = topo === alvo;
     central = topo[NOME_CENTRAL];
     if (!central && ehTopo) {
-      central = criarCentral({ sessao, canal: abrirCanal(alvo) });
+      central = criarCentral({ sessao: opcoes.sessao, canal: abrirCanal(alvo) });
+      registrarTratadores(central, {
+        local: opcoes.local,
+        agora: () => Date.now(),
+        notificacao: alvo.Notification,
+        urlIcone: `${base}ext/icons/icon-128.png`,
+        focar: () => alvo.focus?.(),
+      });
       Object.defineProperty(alvo, NOME_CENTRAL, { value: central, configurable: true });
     }
   } catch {
