@@ -24,6 +24,32 @@ const linhaDeBase = JSON.parse(readFileSync(join(AQUI, "linha-de-base.json"), "u
   telas: Record<Tela, Record<string, Record<string, number>>>;
 };
 
+/**
+ * Ruling 17 (revisao final da fase 1): no modo modulo os paineis embutidos do Controle que dependem do service worker
+ * (Monitorados, Demandas, Projetos) nao sao montados. Saem da comparacao com a linha de base so os elementos deles e o
+ * botao de ordenar paineis (ordem-paineis, que so aparece com 2 ou mais paineis).
+ */
+const SEM_PAINEIS_NO_MODO_MODULO = new Set([
+  "#favoritesPro",
+  ".spro-fav-corpo",
+  ".spro-fav-titulo",
+  "#demandasPro",
+  "#spro-dem-alertas-estilo",
+  "#spro-dem-painel-estilo",
+  ".spro-dem-alertas",
+  ".spro-dem-corpo",
+  ".spro-dem-recolher",
+  ".spro-dem-titulo",
+  "#projetosPro",
+  "#spro-prj-alertas-estilo",
+  "#spro-prj-painel-estilo",
+  ".spro-prj-alertas",
+  ".spro-prj-corpo",
+  ".spro-prj-recolher",
+  ".spro-prj-titulo",
+  ".spro-pnl-botao",
+]);
+
 /** Ruido do proprio SEI/Chrome, que existe com ou sem o SEI Pro. */
 const RUIDO = /Permissions policy violation: unload is not allowed/;
 
@@ -108,9 +134,18 @@ test("modulo ligado, Chrome sem a extensao: marca nas quatro telas, barra do SEI
   expect(Object.keys(telas).sort()).toEqual(["controle", "documento", "editor", "processo"]);
 
   // Controle de Processos com o SEI Pro funcionando: tudo o que a extensao acrescenta, o modulo acrescenta.
-  const faltando = Object.keys(linhaDeBase.telas.controle.topo).filter((k) => !(k in (telas.controle?.topo.elementos ?? {})));
+  // (Menos os paineis embutidos que dependem do service worker: no modo modulo eles nao sao montados -- Ruling 17.)
+  const noControle = telas.controle?.topo.elementos ?? {};
+  const faltando = Object.keys(linhaDeBase.telas.controle.topo).filter((k) => !(k in noControle));
   anotar("linha-de-base:controle:faltando", faltando);
-  expect(faltando, "elementos da linha de base ausentes no Controle de Processos").toEqual([]);
+  expect(
+    faltando.filter((k) => !SEM_PAINEIS_NO_MODO_MODULO.has(k)),
+    "elementos da linha de base ausentes no Controle de Processos",
+  ).toEqual([]);
+  expect(
+    ["#favoritesPro", "#demandasPro", "#projetosPro"].filter((k) => k in noControle),
+    "paineis embutidos montados no modo modulo",
+  ).toEqual([]);
   // Nas outras telas, o mesmo (anotado por quadro; falta = expect.soft, para o relatorio ver tudo de uma vez).
   for (const [tela, quadros] of Object.entries(linhaDeBase.telas) as [Tela, Record<string, Record<string, number>>][]) {
     if (tela === "controle") continue;
@@ -163,7 +198,7 @@ test("convivencia: extensao instalada e modulo ligado, a extensao cede", async (
         for (const [k, n] of Object.entries(base)) {
           const agora = q.elementos[k] ?? 0;
           if (agora > n) duplicados.push(`${tela}/${nome} ${k}: ${agora} (extensao sozinha: ${n})`);
-          if (tela === "controle" && agora === 0) ausentesControle.push(k);
+          if (tela === "controle" && agora === 0 && !SEM_PAINEIS_NO_MODO_MODULO.has(k)) ausentesControle.push(k);
         }
       }
       anotar(`erros:${tela}`, resumoEventos(coletor, tela));
