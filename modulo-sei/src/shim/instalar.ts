@@ -24,6 +24,7 @@ export interface OpcoesShim {
 type Qualquer = any;
 
 const ID = "seipro-modulo";
+const JANELA_OPCOES = "seiProOpcoes";
 
 const HEX = (n: number) => n.toString(16).padStart(2, "0");
 
@@ -141,7 +142,8 @@ export function instalarShim(alvo: Qualquer, opcoes: OpcoesShim): void {
     connect: (info?: { name?: string }) => (ponte ? ponte.connect(info) : criarPortaInerte(info?.name)),
     openOptionsPage(cb?: unknown) {
       try {
-        alvo.open?.(runtime.getURL("html/options.html"), "_blank");
+        // nome fixo: um segundo pedido reaproveita a aba de opcoes ja aberta (como a extensao, que foca a existente)
+        alvo.open?.(runtime.getURL("html/options.html"), JANELA_OPCOES);
       } catch {
         // popup bloqueado: nada a fazer
       }

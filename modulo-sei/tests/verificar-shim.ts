@@ -366,6 +366,20 @@ async function main() {
     assert.equal(await chrome.runtime.openOptionsPage(), undefined); // sem window.open no fake: nao lanca
   }
 
+  // --- openOptionsPage: janela com nome fixo, para reaproveitar a aba de opcoes ja aberta
+  {
+    const { alvo, chrome } = montar();
+    const abertas: unknown[][] = [];
+    alvo.open = (...a: unknown[]) => void abertas.push(a);
+    await chrome.runtime.openOptionsPage();
+    await pc((cb) => chrome.runtime.openOptionsPage(cb));
+    assert.deepEqual(abertas, [
+      ["/sei/modulos/seipro/ext/html/options.html", "seiProOpcoes"],
+      ["/sei/modulos/seipro/ext/html/options.html", "seiProOpcoes"],
+    ]);
+    alvo.dispatch("pagehide", { persisted: false });
+  }
+
   // --- quadro sem acesso ao topo (outra origem): inerte, como na fase 1
   {
     const alvo = criarAlvo();

@@ -168,7 +168,7 @@ function montar(permission: string, local: Storage = new StorageFalso() as Qualq
   instalarShim(alvo, { base: "/sei/modulos/seipro/", manifesto: {}, local: local as Qualquer, sessao: new StorageFalso() as Qualquer });
   const rt = alvo.chrome.runtime;
   await rt.openOptionsPage();
-  assert.deepEqual(abertas[0], ["/sei/modulos/seipro/ext/html/options.html", "_blank"]);
+  assert.deepEqual(abertas[0], ["/sei/modulos/seipro/ext/html/options.html", "seiProOpcoes"]);
   let cbChamado = false;
   assert.equal(
     rt.openOptionsPage(() => {
