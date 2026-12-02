@@ -1,0 +1,357 @@
+<?php
+/**
+ * Regras puras do repasse de IA do modulo SEI Pro (usadas por ia.php e pela
+ * integracao). Sem dependencias do SEI.
+ *
+ * Contrato de bytes: este arquivo e ASCII puro (seguro em ISO-8859-1). As
+ * mensagens ao usuario sao devolvidas em UTF-8 (escapes "\xC3\xA3" etc.),
+ * porque o ia.php responde JSON UTF-8. Nada aqui usa recursos so do PHP 8.
+ *
+ * Segredo: a Chave (e os valores de Cabecalhos) do orgao nunca sai daqui:
+ * redigir() a tira de qualquer texto vindo do provedor, modelosParaNavegador()
+ * nao a conhece e linhaDeUso() so aceita colunas fixas, nunca conteudo.
+ */
+class MdSeiProIA
+{
+    const TEMPO_MAXIMO = 300;
+    const TAMANHO_MAXIMO = 20;
+    const MAX_SIMULTANEAS = 10;
+    const MAX_SIMULTANEAS_POR_USUARIO = 2;
+    const LIMITE_ERRO = 16384;
+    const MAX_ID_MODELO_NA_MENSAGEM = 100;
+
+    /**
+     * Lista branca dos campos do corpo chat/completions. Conferida contra
+     * agente-ia/src/motor/provedor.ts (criarProvedor, parametrosDoModelo,
+     * montar), servicos que nao sao o OpenRouter:
+     *  - model, messages, tools, stream: sempre enviados -> DENTRO.
+     *    (cache_control, quando houver, vai DENTRO de messages, nao e campo do corpo.)
+     *  - stream_options ({include_usage:true}): enviado fora do OpenRouter -> DENTRO.
+     *  - temperature, top_p, max_tokens, frequency_penalty, presence_penalty:
+     *    ajustes do usuario (parametrosDoModelo) -> DENTRO.
+     *  - max_completion_tokens: o provedor renomeia max_tokens para ele no 400 da
+     *    OpenAI -> DENTRO.
+     *  - reasoning_effort: o provedor o acrescenta ("none") para modelos de
+     *    raciocinio que recusam ferramentas -> DENTRO.
+     *  - tool_choice: o Agente nao envia hoje, mas e do contrato OpenAI -> DENTRO
+     *    (pedido do desenho).
+     *  - parallel_tool_calls, usage ({include:true}), provider ({data_collection}):
+     *    so enviados quando o servico e OpenRouter -> FORA (um servidor
+     *    compativel pode recusa-los; e o orgao decide o provedor, nao o navegador).
+     *  - HTTP-Referer / X-Title: cabecalhos so do OpenRouter, nao sao do corpo -> FORA.
+     * Qualquer outro campo (plugins, user, metadata, n, logit_bias...) -> FORA.
+     */
+    private static $arrListaBranca = array(
+        'model', 'messages', 'tools', 'tool_choice', 'stream', 'stream_options',
+        'temperature', 'top_p', 'max_tokens', 'max_completion_tokens',
+        'reasoning_effort', 'frequency_penalty', 'presence_penalty',
+    );
+
+    /**
+     * Valida a configuracao IA do orgao e aplica os padroes. Devolve [] se
+     * Url, Chave ou Modelos faltarem ou forem invalidos.
+     * Modelos: ['id' => ['nome' => '...', 'imagem' => true], ...].
+     */
+    public static function configuracao($arrIA)
+    {
+        if (!is_array($arrIA)) {
+            return array();
+        }
+        $strUrl = isset($arrIA['Url']) && is_string($arrIA['Url']) ? rtrim(trim($arrIA['Url']), '/') : '';
+        if (!preg_match('#^https?://[^\s/]#i', $strUrl)) {
+            return array();
+        }
+        $strChave = isset($arrIA['Chave']) && is_string($arrIA['Chave']) ? trim($arrIA['Chave']) : '';
+        if ($strChave === '') {
+            return array();
+        }
+        $arrModelos = array();
+        if (isset($arrIA['Modelos']) && is_array($arrIA['Modelos'])) {
+            foreach ($arrIA['Modelos'] as $strId => $arrM) {
+                $strId = (string) $strId;
+                if ($strId === '') {
+                    continue;
+                }
+                $arrM = is_array($arrM) ? $arrM : array();
+                $arrModelos[$strId] = array(
+                    'nome' => isset($arrM['nome']) && is_string($arrM['nome']) && $arrM['nome'] !== '' ? $arrM['nome'] : $strId,
+                    'imagem' => !empty($arrM['imagem']),
+                );
+            }
+        }
+        if (!$arrModelos) {
+            return array();
+        }
+        $arrIds = array_map('strval', array_keys($arrModelos));
+        if (isset($arrIA['ModeloPadrao']) && $arrIA['ModeloPadrao'] !== '') {
+            $strPadrao = (string) $arrIA['ModeloPadrao'];
+            if (!isset($arrModelos[$strPadrao])) {
+                return array();
+            }
+        } else {
+            $strPadrao = $arrIds[0];
+        }
+        $strAux = '';
+        if (isset($arrIA['ModeloAuxiliar']) && is_scalar($arrIA['ModeloAuxiliar']) && isset($arrModelos[(string) $arrIA['ModeloAuxiliar']])) {
+            $strAux = (string) $arrIA['ModeloAuxiliar'];
+        }
+        $arrCab = array();
+        if (isset($arrIA['Cabecalhos']) && is_array($arrIA['Cabecalhos'])) {
+            foreach ($arrIA['Cabecalhos'] as $strN => $strV) {
+                if (is_string($strN) && $strN !== '' && is_scalar($strV)) {
+                    $arrCab[$strN] = (string) $strV;
+                }
+            }
+        }
+        return array(
+            'Url' => $strUrl,
+            'Chave' => $strChave,
+            'Modelos' => $arrModelos,
+            'ModeloPadrao' => $strPadrao,
+            'ModeloAuxiliar' => $strAux,
+            'Cabecalhos' => $arrCab,
+            'Autenticacao' => isset($arrIA['Autenticacao']) && $arrIA['Autenticacao'] === 'api-key' ? 'api-key' : 'bearer',
+            'ParametrosUrl' => isset($arrIA['ParametrosUrl']) && is_array($arrIA['ParametrosUrl']) ? $arrIA['ParametrosUrl'] : array(),
+            'Proxy' => isset($arrIA['Proxy']) && is_string($arrIA['Proxy']) ? trim($arrIA['Proxy']) : '',
+            'TempoMaximo' => self::inteiroPositivo($arrIA, 'TempoMaximo', self::TEMPO_MAXIMO),
+            'TamanhoMaximo' => self::inteiroPositivo($arrIA, 'TamanhoMaximo', self::TAMANHO_MAXIMO),
+            'MaxSimultaneas' => self::inteiroPositivo($arrIA, 'MaxSimultaneas', self::MAX_SIMULTANEAS),
+            'MaxSimultaneasPorUsuario' => self::inteiroPositivo($arrIA, 'MaxSimultaneasPorUsuario', self::MAX_SIMULTANEAS_POR_USUARIO),
+            'LogUso' => isset($arrIA['LogUso']) && is_string($arrIA['LogUso']) ? trim($arrIA['LogUso']) : '',
+        );
+    }
+
+    private static function inteiroPositivo($arrIA, $strChave, $numPadrao)
+    {
+        if (isset($arrIA[$strChave]) && is_numeric($arrIA[$strChave]) && (int) $arrIA[$strChave] > 0) {
+            return (int) $arrIA[$strChave];
+        }
+        return $numPadrao;
+    }
+
+    /**
+     * Confere o modelo e deixa so os campos da lista branca. Devolve
+     * ['corpo' => array] ou ['erro' => ['status' => int, 'mensagem' => string]].
+     */
+    public static function sanearCorpo($arrCorpo, $arrCfg)
+    {
+        $arrSaida = array();
+        foreach (self::$arrListaBranca as $strCampo) {
+            if (is_array($arrCorpo) && array_key_exists($strCampo, $arrCorpo)) {
+                $arrSaida[$strCampo] = $arrCorpo[$strCampo];
+            }
+        }
+        $mixModelo = isset($arrSaida['model']) ? $arrSaida['model'] : '';
+        if ($mixModelo === '' || $mixModelo === null) {
+            $arrSaida['model'] = $arrCfg['ModeloPadrao'];
+        } elseif (!is_string($mixModelo) || !isset($arrCfg['Modelos'][$mixModelo])) {
+            // O id vem do navegador: so ASCII visivel e curto, para a mensagem
+            // ser sempre JSON valido e nao carregar lixo.
+            $strId = is_string($mixModelo) ? $mixModelo : '';
+            $strId = substr(preg_replace('/[^\x20-\x7E]/', '?', $strId), 0, self::MAX_ID_MODELO_NA_MENSAGEM);
+            return array('erro' => array(
+                'status' => 400,
+                'mensagem' => "Modelo n\xC3\xA3o permitido pelo \xC3\xB3rg\xC3\xA3o: " . $strId,
+            ));
+        }
+        $arrSaida['stream'] = true;
+        if (isset($arrSaida['stream_options']) && !is_array($arrSaida['stream_options'])) {
+            unset($arrSaida['stream_options']);
+        }
+        return array('corpo' => $arrSaida);
+    }
+
+    /**
+     * Tira de um texto do provedor toda ocorrencia da Chave (crua, escapada em
+     * JSON, em URL) e dos valores de Cabecalhos; corta em 16384 bytes. A troca
+     * vem ANTES do corte, para o corte nao deixar meia chave.
+     */
+    public static function redigir($strTexto, $arrCfg)
+    {
+        $strTexto = (string) $strTexto;
+        $strMarca = "[chave do \xC3\xB3rg\xC3\xA3o]";
+        $arrSegredos = array();
+        $arrOrigens = array();
+        if (isset($arrCfg['Chave'])) {
+            $arrOrigens[] = (string) $arrCfg['Chave'];
+        }
+        if (isset($arrCfg['Cabecalhos']) && is_array($arrCfg['Cabecalhos'])) {
+            foreach ($arrCfg['Cabecalhos'] as $strV) {
+                $arrOrigens[] = (string) $strV;
+            }
+        }
+        foreach ($arrOrigens as $strS) {
+            if ($strS === '') {
+                continue;
+            }
+            $arrSegredos[] = $strS;
+            $arrSegredos[] = rawurlencode($strS);
+            $arrSegredos[] = urlencode($strS);
+            $strJson = json_encode($strS);
+            if (is_string($strJson)) {
+                $arrSegredos[] = substr($strJson, 1, -1);
+            }
+            $strJson = json_encode($strS, JSON_UNESCAPED_SLASHES);
+            if (is_string($strJson)) {
+                $arrSegredos[] = substr($strJson, 1, -1);
+            }
+        }
+        // Mais longos primeiro: uma forma curta nao pode quebrar uma longa.
+        $arrSegredos = array_values(array_unique($arrSegredos));
+        usort($arrSegredos, array('MdSeiProIA', 'maisLongoPrimeiro'));
+        $bolUtf8 = preg_match('//u', $strTexto) === 1;
+        foreach ($arrSegredos as $strS) {
+            $strTexto = str_replace($strS, $strMarca, $strTexto);
+        }
+        if (strlen($strTexto) > self::LIMITE_ERRO) {
+            $strTexto = substr($strTexto, 0, self::LIMITE_ERRO);
+            // Nao deixar meio caractere UTF-8 no fim (quebraria o json_encode).
+            for ($i = 0; $bolUtf8 && $i < 3 && preg_match('//u', $strTexto) !== 1; $i++) {
+                $strTexto = substr($strTexto, 0, -1);
+            }
+        }
+        return $strTexto;
+    }
+
+    public static function maisLongoPrimeiro($strA, $strB)
+    {
+        return strlen($strB) - strlen($strA);
+    }
+
+    /**
+     * Resposta de GET /models: so o que o navegador precisa. Nunca Url/Chave.
+     */
+    public static function modelosParaNavegador($arrCfg)
+    {
+        $arrData = array();
+        $strAux = isset($arrCfg['ModeloAuxiliar']) ? (string) $arrCfg['ModeloAuxiliar'] : '';
+        foreach ($arrCfg['Modelos'] as $strId => $arrM) {
+            $strId = (string) $strId;
+            $arrData[] = array(
+                'id' => $strId,
+                'name' => (string) $arrM['nome'],
+                'imagem' => !empty($arrM['imagem']),
+                'padrao' => $strId === (string) $arrCfg['ModeloPadrao'],
+                'auxiliar' => $strAux !== '' && $strId === $strAux,
+            );
+        }
+        return array('data' => $arrData);
+    }
+
+    /**
+     * Uma linha TSV (com "\n" no fim) por chamada: data, usuario, unidade,
+     * modelo, tokens de entrada, tokens de saida, duracao (s), status. So estas
+     * colunas, lidas por nome: qualquer outra coisa em $arrDados (mensagens,
+     * chave...) e ignorada. Tabs e quebras nos valores viram espaco.
+     */
+    public static function linhaDeUso($arrDados)
+    {
+        $arrCampos = array('data', 'usuario', 'unidade', 'modelo', 'entrada', 'saida', 'duracao', 'status');
+        $arrCol = array();
+        foreach ($arrCampos as $strC) {
+            $mix = isset($arrDados[$strC]) ? $arrDados[$strC] : '';
+            if ($strC === 'data' && $mix === '') {
+                $mix = date('Y-m-d H:i:s');
+            }
+            $str = is_scalar($mix) ? (string) $mix : '';
+            $arrCol[] = trim(preg_replace('/[\x00-\x1F\x7F]+/', ' ', $str));
+        }
+        return implode("\t", $arrCol) . "\n";
+    }
+
+    /**
+     * Le o consumo de tokens de um pedaco SSE ("data: {...}"). Devolve
+     * ['prompt_tokens' => int, 'completion_tokens' => int] ou null.
+     */
+    public static function usoDoPedaco($strLinhaSse)
+    {
+        $str = trim((string) $strLinhaSse);
+        if (strpos($str, 'data:') !== 0 || strpos($str, '"usage"') === false) {
+            return null;
+        }
+        $arr = json_decode(trim(substr($str, 5)), true);
+        if (!is_array($arr) || !isset($arr['usage']) || !is_array($arr['usage'])) {
+            return null;
+        }
+        $arrU = $arr['usage'];
+        return array(
+            'prompt_tokens' => isset($arrU['prompt_tokens']) ? (int) $arrU['prompt_tokens'] : 0,
+            'completion_tokens' => isset($arrU['completion_tokens']) ? (int) $arrU['completion_tokens'] : 0,
+        );
+    }
+}
+
+/**
+ * Vagas de chamadas simultaneas: um arquivo por vaga, com flock. Se o
+ * processo morrer, o SO solta o bloqueio (nada de contador preso). O nome do
+ * arquivo por usuario usa hash, nunca o login.
+ */
+class MdSeiProIAVagas
+{
+    private $strDir;
+    private $numGlobal;
+    private $numPorUsuario;
+
+    public function __construct($strDir, $numGlobal, $numPorUsuario)
+    {
+        $this->strDir = rtrim((string) $strDir, '/\\');
+        $this->numGlobal = max(1, (int) $numGlobal);
+        $this->numPorUsuario = max(1, (int) $numPorUsuario);
+    }
+
+    /**
+     * Ocupa uma vaga do usuario e uma global. Devolve o liberador (callable,
+     * pode ser chamado mais de uma vez) ou null se lotado (ou se o diretorio
+     * nao puder ser usado: na duvida, nao deixa passar).
+     */
+    public function ocupar($strUsuario)
+    {
+        if (!is_dir($this->strDir) && !@mkdir($this->strDir, 0700, true) && !is_dir($this->strDir)) {
+            return null;
+        }
+        $strHash = substr(hash('sha256', (string) $strUsuario), 0, 16);
+        $resUsuario = $this->tentar('u-' . $strHash . '-', $this->numPorUsuario);
+        if ($resUsuario === null) {
+            return null;
+        }
+        $resGlobal = $this->tentar('g-', $this->numGlobal);
+        if ($resGlobal === null) {
+            self::soltar($resUsuario);
+            return null;
+        }
+        $arrRes = array($resUsuario, $resGlobal);
+        $bolFeito = false;
+        return function () use (&$arrRes, &$bolFeito) {
+            if ($bolFeito) {
+                return;
+            }
+            $bolFeito = true;
+            foreach ($arrRes as $res) {
+                MdSeiProIAVagas::soltar($res);
+            }
+        };
+    }
+
+    private function tentar($strPrefixo, $numVagas)
+    {
+        for ($i = 0; $i < $numVagas; $i++) {
+            $res = @fopen($this->strDir . '/' . $strPrefixo . $i . '.lock', 'c');
+            if (!$res) {
+                continue;
+            }
+            if (flock($res, LOCK_EX | LOCK_NB)) {
+                return $res;
+            }
+            fclose($res);
+        }
+        return null;
+    }
+
+    public static function soltar($res)
+    {
+        if (is_resource($res)) {
+            flock($res, LOCK_UN);
+            fclose($res);
+        }
+    }
+}
