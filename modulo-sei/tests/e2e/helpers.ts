@@ -26,9 +26,9 @@ export async function entrar(page: Page): Promise<void> {
   await Promise.all([page.waitForURL(/acao=procedimento_controlar/, { timeout: 30_000 }), page.click("#sbmAcessar")]);
 }
 
-/** Pesquisa rapida pelo processo de teste; devolve ao fim da espera da tela. */
-export async function irParaProcesso(page: Page): Promise<void> {
-  await page.fill("#txtPesquisaRapida", PROCESSO);
+/** Pesquisa rapida pelo processo (o de teste, por padrao); devolve quando a tela do processo carrega. */
+export async function irParaProcesso(page: Page, numero = PROCESSO): Promise<void> {
+  await page.fill("#txtPesquisaRapida", numero);
   await Promise.all([page.waitForURL(/acao=procedimento_trabalhar/, { timeout: 30_000 }), page.press("#txtPesquisaRapida", "Enter")]);
 }
 
@@ -120,6 +120,29 @@ export interface Evento {
   url: string;
 }
 
+/** Pedido a um .php do SEI/SIP (o que a pagina, os apps ou o background pediram ao servidor). */
+export interface PedidoSei {
+  /** O passo do roteiro (Coletor.tela) em que o pedido saiu. */
+  passo: string;
+  metodo: string;
+  /** Parametro acao da URL; sem ele, o caminho (ex.: /sei/controlador_ajax.php). */
+  acao: string;
+  /** resourceType do Playwright: document, xhr, fetch, script... */
+  tipo: string;
+  /** Quadro que pediu (pathname + acao), "sw" para o service worker da extensao. */
+  quadro: string;
+}
+
+/** acao de uma URL do SEI (ou o caminho, se nao houver). */
+export function acaoDe(url: string): string {
+  try {
+    const u = new URL(url);
+    return u.searchParams.get("acao") ?? u.pathname;
+  } catch {
+    return url;
+  }
+}
+
 export interface Cabeca {
   url: string;
   /** Bytes antes de </head> na resposta recebida. */
@@ -146,6 +169,7 @@ export class Coletor {
   tela = "inicio";
   eventos: Evento[] = [];
   pedidosExtensao: { tela: string; url: string; quadro: string; urlQuadro: string }[] = [];
+  pedidosSei: PedidoSei[] = [];
   ajax: { url: string; status: number; marca: boolean }[] = [];
   cabecas: Cabeca[] = [];
   private pendentes: Promise<unknown>[] = [];
@@ -154,6 +178,17 @@ export class Coletor {
     for (const p of ctx.pages()) this.ligarPagina(p);
     ctx.on("page", (p) => this.ligarPagina(p));
     ctx.on("request", (r: Request) => {
+      if (/^https?:\/\/[^/]+\/(sei|sip)\/[^?#]*\.php/.test(r.url())) {
+        let quadro = "sw";
+        try {
+          const u = new URL(r.frame().url());
+          quadro = `${u.pathname}${u.searchParams.get("acao") ? `?acao=${u.searchParams.get("acao")}` : ""}`;
+        } catch {
+          // service worker / sem quadro
+        }
+        this.pedidosSei.push({ passo: this.tela, metodo: r.method(), acao: acaoDe(r.url()), tipo: r.resourceType(), quadro });
+        return;
+      }
       if (!r.url().startsWith("chrome-extension://")) return;
       let quadro = "?";
       let urlQuadro = "";

@@ -25,30 +25,11 @@ const linhaDeBase = JSON.parse(readFileSync(join(AQUI, "linha-de-base.json"), "u
 };
 
 /**
- * Ruling 17 (revisao final da fase 1): no modo modulo os paineis embutidos do Controle que dependem do service worker
- * (Monitorados, Demandas, Projetos) nao sao montados. Saem da comparacao com a linha de base so os elementos deles e o
- * botao de ordenar paineis (ordem-paineis, que so aparece com 2 ou mais paineis).
+ * Fase 2 (spec, Objetivos item 6): o Agente de IA fica fora do modo modulo ate a fase 3 -- init_agente.js saiu da
+ * tabela de injecao e do manifesto embutido, entao o menu do Agente (seiProAgenteMenu) nao aparece. Unico elemento
+ * da linha de base que falta por desenho.
  */
-const SEM_PAINEIS_NO_MODO_MODULO = new Set([
-  "#favoritesPro",
-  ".spro-fav-corpo",
-  ".spro-fav-titulo",
-  "#demandasPro",
-  "#spro-dem-alertas-estilo",
-  "#spro-dem-painel-estilo",
-  ".spro-dem-alertas",
-  ".spro-dem-corpo",
-  ".spro-dem-recolher",
-  ".spro-dem-titulo",
-  "#projetosPro",
-  "#spro-prj-alertas-estilo",
-  "#spro-prj-painel-estilo",
-  ".spro-prj-alertas",
-  ".spro-prj-corpo",
-  ".spro-prj-recolher",
-  ".spro-prj-titulo",
-  ".spro-pnl-botao",
-]);
+const AGENTE_FORA_DO_MODULO = new Set(["#seiProAgenteMenu"]);
 
 /** Ruido do proprio SEI/Chrome, que existe com ou sem o SEI Pro. */
 const RUIDO = /Permissions policy violation: unload is not allowed/;
@@ -134,24 +115,22 @@ test("modulo ligado, Chrome sem a extensao: marca nas quatro telas, barra do SEI
   expect(Object.keys(telas).sort()).toEqual(["controle", "documento", "editor", "processo"]);
 
   // Controle de Processos com o SEI Pro funcionando: tudo o que a extensao acrescenta, o modulo acrescenta.
-  // (Menos os paineis embutidos que dependem do service worker: no modo modulo eles nao sao montados -- Ruling 17.)
+  // Fase 2: a Ruling 17 foi desfeita -- os paineis embutidos (Monitorados, Demandas, Projetos) e o botao de ordenar
+  // paineis voltam no modo modulo; nada da linha de base fica de fora.
   const noControle = telas.controle?.topo.elementos ?? {};
-  const faltando = Object.keys(linhaDeBase.telas.controle.topo).filter((k) => !(k in noControle));
+  const faltando = Object.keys(linhaDeBase.telas.controle.topo).filter((k) => !(k in noControle) && !AGENTE_FORA_DO_MODULO.has(k));
   anotar("linha-de-base:controle:faltando", faltando);
+  expect(faltando, "elementos da linha de base ausentes no Controle de Processos").toEqual([]);
   expect(
-    faltando.filter((k) => !SEM_PAINEIS_NO_MODO_MODULO.has(k)),
-    "elementos da linha de base ausentes no Controle de Processos",
-  ).toEqual([]);
-  expect(
-    ["#favoritesPro", "#demandasPro", "#projetosPro"].filter((k) => k in noControle),
-    "paineis embutidos montados no modo modulo",
-  ).toEqual([]);
+    ["#favoritesPro", "#demandasPro", "#projetosPro"].map((k) => noControle[k] ?? 0),
+    "paineis embutidos montados no modo modulo (um de cada)",
+  ).toEqual([1, 1, 1]);
   // Nas outras telas, o mesmo (anotado por quadro; falta = expect.soft, para o relatorio ver tudo de uma vez).
   for (const [tela, quadros] of Object.entries(linhaDeBase.telas) as [Tela, Record<string, Record<string, number>>][]) {
     if (tela === "controle") continue;
     for (const [nome, elementos] of Object.entries(quadros)) {
       const tem = telas[tela]?.[nome]?.elementos ?? {};
-      const falta = Object.keys(elementos).filter((k) => !(k in tem));
+      const falta = Object.keys(elementos).filter((k) => !(k in tem) && !AGENTE_FORA_DO_MODULO.has(k));
       anotar(`linha-de-base:${tela}/${nome}:faltando`, falta);
       expect.soft(falta, `elementos da linha de base ausentes em ${tela}/${nome}`).toEqual([]);
     }
@@ -198,7 +177,7 @@ test("convivencia: extensao instalada e modulo ligado, a extensao cede", async (
         for (const [k, n] of Object.entries(base)) {
           const agora = q.elementos[k] ?? 0;
           if (agora > n) duplicados.push(`${tela}/${nome} ${k}: ${agora} (extensao sozinha: ${n})`);
-          if (tela === "controle" && agora === 0 && !SEM_PAINEIS_NO_MODO_MODULO.has(k)) ausentesControle.push(k);
+          if (tela === "controle" && agora === 0 && !AGENTE_FORA_DO_MODULO.has(k)) ausentesControle.push(k);
         }
       }
       anotar(`erros:${tela}`, resumoEventos(coletor, tela));
@@ -209,22 +188,11 @@ test("convivencia: extensao instalada e modulo ligado, a extensao cede", async (
     expect(ausentesControle, "elementos da linha de base ausentes no Controle").toEqual([]);
 
     // Nas paginas com o modulo (controlador.php e as paginas da extensao servidas pelo SEI) a pagina nao pede nada a
-    // chrome-extension:// (a extensao cedeu). Excecao conhecida, registrada no relatorio da fase 1: o
-    // sei-functions-pro.js do manifesto roda no mundo isolado da extensao sem porta de saida (nao e ponto de entrada)
-    // e, no processo, poe o Chosen e a fonte de icones nos quadros da visualizacao com a URL da extensao.
+    // chrome-extension:// (a extensao cedeu). Fase 2: a excecao da fase 1 (Chosen e fonte de icones que o
+    // sei-functions-pro.js do mundo isolado punha nos quadros da visualizacao) sumiu -- ele tambem cede ao modulo.
     const doModulo = coletor.pedidosExtensao.filter((p) => /\/sei\/(controlador\.php|modulos\/seipro\/)/.test(p.urlQuadro));
-    const pendenteSfp = (p: { url: string; quadro: string }) =>
-      /^(ifrConteudoVisualizacao|ifrVisualizacao)$/.test(p.quadro) &&
-      /\/(js\/lib\/chosen\.jquery\.min\.js|js\/sei-pro-visualizacao-chosen\.js|css\/fontawesome\.pro\.min\.css)(\?|$)/.test(p.url);
-    anotar("convivencia:pedidos-chrome-extension:pendente-sei-functions-pro", doModulo.filter(pendenteSfp));
-    anotar(
-      "convivencia:pedidos-chrome-extension",
-      doModulo.filter((p) => !pendenteSfp(p)),
-    );
-    expect(
-      doModulo.filter((p) => !pendenteSfp(p)),
-      "pedidos chrome-extension:// em paginas com o modulo",
-    ).toEqual([]);
+    anotar("convivencia:pedidos-chrome-extension", doModulo);
+    expect(doModulo, "pedidos chrome-extension:// em paginas com o modulo").toEqual([]);
 
     // Nenhum erro por carga dupla. Fora da conta so o artefato da receita local (Task 6, igual sem o modulo): o
     // padrao amplo *://localhost/*controlador*.php?acao=* casa o init.js da extensao em mais de um bloco e a 2a copia
