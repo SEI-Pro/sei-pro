@@ -23,7 +23,7 @@ const REFERENCIA = join(AQUI, "pedidos-extensao.json");
 
 /**
  * Canais e mensagens que a fase 2 atende e que tem sempre quem receba (o app abre junto com o pedido, ou o tratador
- * vive no topo): nenhum pode aparecer como "sem destino" em passo nenhum.
+ * vive no topo): nenhum pode aparecer sem destino (aviso "sem receptor" da ponte) em passo nenhum.
  */
 const SEMPRE_ATENDIDOS =
   /"(spro-acoes-lote|seipro-documentos-lote|seipro-processos-lote|seipro-comparador|seipro-link-permanente|seipro-(favoritos|historico|projetos|demandas)|abrirPainel|openOptionsPage|avisoAtribuicao:notificar|avisoAtribuicao:podeRecarregar)"/;

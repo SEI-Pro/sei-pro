@@ -27,7 +27,10 @@ export interface OpcoesQuadro {
   topo: boolean;
   /** runtime.lastError do shim (preenchido durante o onDisconnect "sem receptor" e callbacks com falha). */
   erro?: ContextoErro;
-  /** Uma linha por chave no console (o shim passa o seu, comum as outras linhas "sem destino"). */
+  /**
+   * Uma linha por chave no console (o shim passa o seu, comum as linhas "sem destino (sem extensao)" do caminho
+   * inerte). Com a ponte, quem nao acha ninguem e "sem receptor": a ponte existe, so ninguem atendeu.
+   */
   avisar?: (chave: string, linha: string) => void;
 }
 
@@ -51,7 +54,7 @@ function avisarUmaVezNoConsole(): (chave: string, linha: string) => void {
   };
 }
 
-/** Rotulos guardados por porta enquanto nao se sabe se alguem a recebeu (insumo do aviso "sem destino"). */
+/** Rotulos guardados por porta enquanto nao se sabe se alguem a recebeu (insumo do aviso "sem receptor"). */
 const MAX_ROTULOS = 50;
 
 let sequencia = 0;
@@ -129,9 +132,9 @@ export function ligarQuadro(o: OpcoesQuadro): ApiPonte {
         fecharLocal();
         porta.close();
         if (e.semReceptor) {
-          avisar(`connect\u0000${nome}`, `runtime.connect("${nome}") sem destino (sem extensao)`);
+          avisar(`connect\u0000${nome}`, `runtime.connect("${nome}") sem receptor`);
           for (const r of rotulos ?? []) {
-            avisar(`porta\u0000${nome}\u0000${r}`, `porta "${nome}" postMessage("${r}") sem destino (sem extensao)`);
+            avisar(`porta\u0000${nome}\u0000${r}`, `porta "${nome}" postMessage("${r}") sem receptor`);
           }
         }
         comErro(e.semReceptor ? ERRO_SEM_RECEPTOR : undefined, () => api.onDisconnect.dispatch(api));
@@ -253,7 +256,7 @@ export function ligarQuadro(o: OpcoesQuadro): ApiPonte {
         promessa = Promise.resolve(central.enviar(id, copia)).then((r) => {
           if (!r?.atendida) {
             const t = tipoDe(msg);
-            avisar(`mensagem\u0000${t}`, `runtime.sendMessage("${t}") sem efeito (sem extensao)`);
+            avisar(`mensagem\u0000${t}`, `runtime.sendMessage("${t}") sem receptor`);
             return undefined;
           }
           return clonar(r.resposta);

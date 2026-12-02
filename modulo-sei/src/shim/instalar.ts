@@ -79,7 +79,8 @@ export function instalarShim(alvo: Qualquer, opcoes: OpcoesShim): void {
     return typeof u === "function" ? u : undefined;
   };
 
-  // Uma linha por chave no console: o que fica sem destino e o insumo do que ainda falta no modo modulo.
+  // Uma linha por chave no console: o que fica sem destino e o insumo do que ainda falta no modo modulo. Aqui, so o
+  // caminho inerte (sem central): "sem destino (sem extensao)"; com a ponte, ponte/quadro.ts diz "sem receptor".
   const avisarUmaVez = (chave: string, linha: string) => {
     if (avisados.has(chave)) return;
     avisados.add(chave);

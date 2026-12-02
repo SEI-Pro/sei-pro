@@ -196,7 +196,7 @@ caso("saída do quadro desconecta", async () => {
   p2.onDisconnect.addListener(() => void caiu2++);
   await ate(() => caiu2 === 1, "sem receptor apos a saida");
   cap.restaurar();
-  assert.deepEqual(cap.avisos, ['seipro-modulo: runtime.connect("c") sem destino (sem extensao)']);
+  assert.deepEqual(cap.avisos, ['seipro-modulo: runtime.connect("c") sem receptor']);
   assert.equal(recebeu, 1);
 
   // o outro sentido: a pagina sai e o app sabe
@@ -303,8 +303,8 @@ caso("sem receptor desconecta", async () => {
   cap.restaurar();
   // uma linha por canal e uma por canal+op
   assert.deepEqual(cap.avisos, [
-    'seipro-modulo: runtime.connect("sozinho") sem destino (sem extensao)',
-    'seipro-modulo: porta "sozinho" postMessage("ola") sem destino (sem extensao)',
+    'seipro-modulo: runtime.connect("sozinho") sem receptor',
+    'seipro-modulo: porta "sozinho" postMessage("ola") sem receptor',
   ]);
   aba.fechar();
 });
@@ -361,7 +361,7 @@ caso("sendMessage com tratador responde", async () => {
   assert.equal(await app.api.sendMessage({ tipo: "sync" }), undefined);
   capProprio.restaurar();
   assert.equal(ouvidosNoApp.length, ouvidosAntes);
-  assert.deepEqual(capProprio.avisos, ['seipro-modulo: runtime.sendMessage("sync") sem efeito (sem extensao)']);
+  assert.deepEqual(capProprio.avisos, ['seipro-modulo: runtime.sendMessage("sync") sem receptor']);
   // tratador que lanca nao derruba ninguem
   const erroOriginal = console.error;
   console.error = () => {};
@@ -388,9 +388,9 @@ caso("sendMessage sem destino devolve undefined", async () => {
   assert.equal(await pagina.api.sendMessage("solta"), undefined);
   cap.restaurar();
   assert.deepEqual(cap.avisos, [
-    'seipro-modulo: runtime.sendMessage("naoEComigo") sem efeito (sem extensao)',
-    'seipro-modulo: runtime.sendMessage("outro") sem efeito (sem extensao)',
-    'seipro-modulo: runtime.sendMessage("?") sem efeito (sem extensao)',
+    'seipro-modulo: runtime.sendMessage("naoEComigo") sem receptor',
+    'seipro-modulo: runtime.sendMessage("outro") sem receptor',
+    'seipro-modulo: runtime.sendMessage("?") sem receptor',
   ]);
   // nao clonavel rejeita
   await assert.rejects(pagina.api.sendMessage({ f() {} }));

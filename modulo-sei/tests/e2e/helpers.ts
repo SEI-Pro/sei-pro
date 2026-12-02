@@ -265,15 +265,18 @@ export class Coletor {
 
 /** Erro que pesa contra o modulo: vindo do shim ou de identificador declarado duas vezes. */
 export function erroDoModulo(e: Evento): boolean {
-  if (e.tipo === "console.warning") return false; // avisos do shim ("sem efeito") sao esperados
+  if (e.tipo === "console.warning") return false; // avisos do shim ("sem efeito", "sem receptor") sao esperados
   return /compat\/chrome-shim\.js/.test(`${e.url} ${e.texto}`) || /Identifier '.*' has already been declared/.test(e.texto);
 }
 
-/** Avisos do shim: mensagens sem destino (sendMessage por tipo, connect por nome, postMessage por op). */
+/**
+ * Avisos do shim: mensagens sem destino (sendMessage por tipo, connect por nome, postMessage por op). Sem a ponte:
+ * "sem efeito/destino (sem extensao)"; com a ponte: "sem receptor".
+ */
 export function mensagensSemDestino(eventos: Evento[]): string[] {
   const r = new Set<string>();
   for (const e of eventos) {
-    const m = /^seipro-modulo: (.*) sem (?:efeito|destino)/.exec(e.texto);
+    const m = /^seipro-modulo: (.*) sem (?:efeito|destino|receptor)/.exec(e.texto);
     if (m) r.add(m[1]);
   }
   return [...r].sort();

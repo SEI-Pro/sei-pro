@@ -337,11 +337,11 @@ async function main() {
     capPorta.restaurar();
     // uma linha por canal e uma por canal+op/tipo (o insumo do que ainda falta)
     assert.deepEqual(capPorta.avisos, [
-      'seipro-modulo: runtime.connect("x") sem destino (sem extensao)',
-      'seipro-modulo: porta "x" postMessage("?") sem destino (sem extensao)',
-      'seipro-modulo: porta "x" postMessage("listar") sem destino (sem extensao)',
-      'seipro-modulo: porta "x" postMessage("ola") sem destino (sem extensao)',
-      'seipro-modulo: runtime.connect("") sem destino (sem extensao)',
+      'seipro-modulo: runtime.connect("x") sem receptor',
+      'seipro-modulo: porta "x" postMessage("?") sem receptor',
+      'seipro-modulo: porta "x" postMessage("listar") sem receptor',
+      'seipro-modulo: porta "x" postMessage("ola") sem receptor',
+      'seipro-modulo: runtime.connect("") sem receptor',
     ]);
     assert.deepEqual(quedas, ["Could not establish connection. Receiving end does not exist."]);
     assert.equal(chrome.runtime.lastError, undefined);
