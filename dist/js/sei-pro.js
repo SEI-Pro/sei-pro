@@ -803,6 +803,30 @@ function urgenteProMoveOnTop() {
 function checkLoadedTableSorter() {
     return typeof tableHomePro !== 'undefined' && typeof tableHomePro[0] !== 'undefined' && typeof tableHomePro[0].data('tablesorter') !== 'undefined' && typeof tableHomePro[0].data('tablesorter').$filters !== 'undefined';
 }
+// O filtro do Controle (tablesorter) so alcanca as linhas da pagina que esta na tela, e e reaplicado
+// sozinho ao trocar de pagina: "Atribuidos a X" mostrava "0 registros" na pagina 3 com processos de X
+// nas paginas 1 e 2 (#91, medido no SEI SP 4.1.5). O SEI so cria o select de paginas quando a lista
+// tem mais de uma; com ele na tela, avisa e indica onde filtrar a lista toda.
+function controlePaginadoPro() {
+    return $('select[id^="sel"][id$="PaginacaoSuperior"]').length > 0;
+}
+function avisoFiltroPaginadoPro(filtroAtivo) {
+    var aviso = $('#avisoFiltroPaginaPro');
+    if (!filtroAtivo || !controlePaginadoPro()) {
+        aviso.remove();
+        return;
+    }
+    if (aviso.length) return;
+    var novoControle = $('.spro-grade-botao').length
+        ? ' ou use o Novo Controle de Processos (bot\u00E3o ao lado do t\u00EDtulo), que filtra todas as p\u00E1ginas'
+        : '';
+    htmlPro($('#newFiltro'),
+        '<div id="avisoFiltroPaginaPro" style="flex: 0 0 100%; margin: 4px 0; font-size: 9pt; opacity: .8;">'+
+        '<i class="fas fa-info-circle" style="margin-right: 4px;"></i>'+
+        'O filtro vale s\u00F3 para a p\u00E1gina da lista que est\u00E1 na tela. Para filtrar todos os processos, ligue '+
+        '<b>Remover pagina\u00E7\u00E3o</b> nas Configura\u00E7\u00F5es do SEI Pro'+novoControle+'.'+
+        '</div>', 'append');
+}
 function getFilterTableHome(this_, tentativa = 0) {
     if (tableHomePro.length > 0 && $('.filterTableProcessos').length > 0) {
         if (!checkLoadedTableSorter()) removeAllTags(false, 2);
@@ -842,6 +866,7 @@ function getFilterTableHome(this_, tentativa = 0) {
         } else {
             sessionStorageRemovePro('setFiltersTableHome');
         }
+        avisoFiltroPaginadoPro(filters.length > 0);
         // console.log('getFilterTableHome', data, filters);
     } else if (tentativa < 10) {
         // Tabela ainda montando (comum na primeira abertura do navegador): a escolha era descartada e,
@@ -1722,6 +1747,7 @@ function setTableSorterHome() {
                         filterUser = (filterUser == '""') ? 'sem-atribuicao' : filterUser;
                     if (filterUser) {
                         $('#filterTableHome').val(filterUser).trigger('chosen:updated');
+                        avisoFiltroPaginadoPro(true);
                     }
                 }
             }, 1000);
