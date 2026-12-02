@@ -92,14 +92,23 @@ class MdSeiProIntegracao extends SeiIntegracao
             return;
         }
         self::$bolFalhaRegistrada = true;
-        $strMarca = rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . 'seipro-modulo-falha.marca';
+        self::registrarComIntervalo(self::$strFalha, 'seipro-modulo-falha.marca');
+    }
+
+    /**
+     * Grava no LogSEI no maximo uma vez por INTERVALO_LOG_FALHA para cada marca (arquivo no diretorio temporario).
+     * Sem conseguir gravar a marca, registra assim mesmo.
+     */
+    private static function registrarComIntervalo($strMsg, $strNomeMarca)
+    {
+        $strMarca = rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . $strNomeMarca;
         $numAgora = time();
         $numUltimo = @filemtime($strMarca);
         if ($numUltimo !== false && $numAgora - $numUltimo >= 0 && $numAgora - $numUltimo < self::INTERVALO_LOG_FALHA) {
             return;
         }
         @touch($strMarca, $numAgora);
-        self::gravarLog(self::$strFalha);
+        self::gravarLog($strMsg);
     }
 
     public function inicializar($strVersaoSEI)
@@ -151,8 +160,18 @@ class MdSeiProIntegracao extends SeiIntegracao
     public static function registrarErroDoInjetor()
     {
         try {
-            if (self::$objInjetor !== null && self::$objInjetor->ultimoErro() !== null) {
+            if (self::$objInjetor === null) {
+                return;
+            }
+            if (self::$objInjetor->ultimoErro() !== null) {
                 self::gravarLog('SEIPRO{injetor}: ' . self::$objInjetor->ultimoErro());
+            }
+            if (self::$objInjetor->desistiuPorLimite()) {
+                $strUri = isset($_SERVER['REQUEST_URI']) ? substr((string) $_SERVER['REQUEST_URI'], 0, 200) : '';
+                self::registrarComIntervalo(
+                    'SEIPRO{injetor}: <head> maior que 512 KB; pagina sem SEI Pro (' . $strUri . ')',
+                    'seipro-modulo-limite.marca'
+                );
             }
         } catch (Throwable $e) {
             // nunca lanca

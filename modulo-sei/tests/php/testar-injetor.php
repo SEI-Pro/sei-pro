@@ -190,14 +190,38 @@ $o = new MdSeiProInjetor(tabela(), contexto(), config());
 $s = $o->processarPedaco("<html><head><title>", PHP_OUTPUT_HANDLER_START);
 $s .= $o->processarPedaco("x</title>", PHP_OUTPUT_HANDLER_FINAL);
 afirmar($s === "<html><head><title>x</title>", 'final sem </head> libera intacto');
-// limite de 64 KB sem head: desiste e libera tudo
+// abaixo do limite (2 x 40000) ainda retem; sem </head> no final libera sem marcar desistencia
 $o = new MdSeiProInjetor(tabela(), contexto(), config());
 $gran = str_repeat('a', 40000);
 $s = $o->processarPedaco($gran, PHP_OUTPUT_HANDLER_START);
 afirmar($s === '', 'abaixo do limite retem');
 $s2 = $o->processarPedaco($gran, PHP_OUTPUT_HANDLER_WRITE);
-afirmar($s . $s2 === $gran . $gran, 'acima de 64 KB libera tudo intacto');
+afirmar($s2 === '', '80 KB sem head ainda retem (limite de 512 KB)');
+$s3 = $o->processarPedaco('</p>', PHP_OUTPUT_HANDLER_FINAL);
+afirmar($s . $s2 . $s3 === $gran . $gran . '</p>', 'final sem </head> libera tudo intacto');
+afirmar($o->desistiuPorLimite() === false, 'final sem </head> abaixo do limite nao e desistencia');
+// head grande (120 KB de <style> em pedacos de 40 KB): injeta e nao desiste
+$o = new MdSeiProInjetor(tabela(), contexto(), config());
+$estilo = '<style>' . str_repeat('b', 40000) . '</style>';
+$s = $o->processarPedaco('<html><head>', PHP_OUTPUT_HANDLER_START);
+$s .= $o->processarPedaco($estilo, PHP_OUTPUT_HANDLER_WRITE);
+$s .= $o->processarPedaco($estilo, PHP_OUTPUT_HANDLER_WRITE);
+$s .= $o->processarPedaco($estilo, PHP_OUTPUT_HANDLER_WRITE);
+$s .= $o->processarPedaco('</head><body>', PHP_OUTPUT_HANDLER_FINAL);
+afirmar(strpos($s, 'seipro-modulo') !== false, 'head de 120 KB injeta');
+afirmar($o->desistiuPorLimite() === false, 'head de 120 KB nao desiste');
+// 600 KB sem </head>: desiste no limite e libera tudo intacto
+$o = new MdSeiProInjetor(tabela(), contexto(), config());
+$s = '';
+$esperado = '';
+for ($i = 0; $i < 15; $i++) {
+    $esperado .= $gran;
+    $s .= $o->processarPedaco($gran, $i === 0 ? PHP_OUTPUT_HANDLER_START : PHP_OUTPUT_HANDLER_WRITE);
+}
+afirmar($s === $esperado, '600 KB sem </head> libera tudo intacto');
+afirmar($o->desistiuPorLimite() === true, '600 KB sem </head> marca desistencia por limite');
 afirmar($o->processarPedaco("<head></head>", PHP_OUTPUT_HANDLER_FINAL) === "<head></head>", 'depois de desistir nao injeta mais');
+afirmar($o->desistiuPorLimite() === true, 'desistencia permanece marcada');
 // resposta filtrada: passa direto, sem reter
 $o = new MdSeiProInjetor(tabela(), contexto(array('script' => '/sei/controlador_ajax.php')), config());
 afirmar($o->processarPedaco("<html><he", PHP_OUTPUT_HANDLER_START) === "<html><he", 'filtrada nao retem');

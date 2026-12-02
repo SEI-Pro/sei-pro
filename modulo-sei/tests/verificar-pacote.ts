@@ -180,6 +180,7 @@ $m = new MdSeiProIntegracao();
 if (isset($_GET['v'])) { echo 'versao=' . $m->getVersao(); return; }
 $m->inicializar('5.0.0');
 header('Content-Type: text/html; charset=iso-8859-1');
+if (isset($_GET['h'])) { echo '<html><head><style>'; for ($i = 0; $i < (int) $_GET['h']; $i += 50) { echo str_repeat('a', 50 * 1024); } echo '</style></head><body>ok</body></html>'; return; }
 echo '<html><head><title>t</title></head><body>ok</body></html>';
 `,
 );
@@ -233,6 +234,22 @@ assert.deepEqual(
   linhasLog(),
   ["SEIPRO{tabela}: injecao.php ausente", "SEIPRO{injetor}: MdSeiProInjetor.php ausente"],
   "web: sem injetor, um registro",
+);
+// head de 100 KB cabe no limite: injeta e nao registra; head de 600 KB: pagina intacta e um registro por intervalo
+const antesLimite = linhasLog().length;
+assert.match(pedir("p=seipro&h=100"), /<head><meta name="seipro-modulo"/, "web: head de 100 KB injeta");
+assert.equal(linhasLog().length, antesLimite, "web: head de 100 KB nao grava log");
+for (let i = 0; i < 2; i++) {
+  const grande = pedir("p=seipro&h=600");
+  assert.ok(!grande.includes("seipro-modulo"), "web: head de 600 KB sai sem injecao");
+  assert.ok(grande.endsWith("</style></head><body>ok</body></html>") && grande.length > 600 * 1024, "web: head de 600 KB sai intacto");
+}
+const novas = linhasLog().slice(antesLimite);
+assert.equal(novas.length, 1, "web: desistencia por limite registrada uma vez por intervalo");
+assert.match(
+  novas[0],
+  /^SEIPRO\{injetor\}: <head> maior que 512 KB; pagina sem SEI Pro \(\/sei\/controlador\.php\?p=seipro&h=600\)$/,
+  "web: mensagem da desistencia traz a URI",
 );
 servidor.kill();
 

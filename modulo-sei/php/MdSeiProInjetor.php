@@ -9,7 +9,7 @@
  */
 class MdSeiProInjetor
 {
-    const LIMITE_RETIDO = 65536;
+    const LIMITE_RETIDO = 524288;
     const RE_ABRE_HEAD = '/<head(\s[^>]*)?>/i';
     const JSON_SEGURO = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES;
 
@@ -20,6 +20,7 @@ class MdSeiProInjetor
     private $bolResolvido = false;
     private $bolConcluido = false;
     private $strErro = null;
+    private $bolDesistiuPorLimite = false;
 
     public function __construct(array $arrTabela, array $arrContexto, array $arrConfig)
     {
@@ -87,6 +88,8 @@ class MdSeiProInjetor
             }
 
             if ($bolFinal || strlen($strBuffer) >= self::LIMITE_RETIDO) {
+                // Desistir por tamanho (sem achar </head>) difere de a pagina simplesmente acabar.
+                $this->bolDesistiuPorLimite = !$bolFinal;
                 $this->bolConcluido = true;
                 $this->strRetido = '';
                 return $strBuffer;
@@ -125,6 +128,12 @@ class MdSeiProInjetor
         }
         $arrCtx['cabecalhos'] = call_user_func($arrCtx['cabecalhos']);
         return self::deveInjetar($arrCtx);
+    }
+
+    /** True so quando liberou a saida por atingir LIMITE_RETIDO sem achar </head>. */
+    public function desistiuPorLimite()
+    {
+        return $this->bolDesistiuPorLimite;
     }
 
     public function ultimoErro()
