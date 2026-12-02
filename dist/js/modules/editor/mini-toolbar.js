@@ -141,7 +141,7 @@
             '  padding: 6px; z-index: 2;' +
             '}' +
             '#' + BAR_ID + ' .spro-mb-lista-estilos {' +
-            '  width: 240px; max-height: 240px; overflow-y: auto; display: block;' +
+            '  width: 240px; max-height: 240px; overflow-y: auto; overscroll-behavior: contain; display: block;' +
             '}' +
             '#' + BAR_ID + ' .spro-mb-grupo-titulo {' +
             '  display: block; box-sizing: border-box;' +
@@ -781,8 +781,11 @@
             if (ativo) ocultar();
         }, true);
 
-        window.addEventListener('scroll', function () {
-            if (ativo) ocultar();
+        window.addEventListener('scroll', function (ev) {
+            if (!ativo) return;
+            var alvo = ev && ev.target;
+            if (barraEl && alvo && (alvo === barraEl || (barraEl.contains && barraEl.contains(alvo)))) return;
+            ocultar();
         }, true);
 
         vincularIframesCK4();

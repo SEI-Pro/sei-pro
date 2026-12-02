@@ -142,6 +142,8 @@ export interface ConfigQuadro {
   raiasPorResponsavel: boolean;
   /** Ordem manual das colunas (chaves, ex.: ['m:Urgente', 'sem']), salva entre acessos. */
   ordemColunas?: string[];
+  /** Ordem manual dos cartões dentro de cada coluna (chave da coluna -> IDs de processo). */
+  ordemCartoes?: Record<string, string[]>;
   /** Colunas recolhidas (chaves), salvas entre acessos. */
   colunasRecolhidas?: string[];
   /** Largura das colunas/cartões em pixels (200 a 500; padrão 280). */
