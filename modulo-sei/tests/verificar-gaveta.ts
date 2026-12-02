@@ -100,7 +100,8 @@ caso("Esc no documento do iframe da gaveta fecha; ao fechar o ouvinte sai", () =
   quadro.dispatchEvent(new t.window.Event("load"));
   interno.document.dispatchEvent(Object.assign(new interno.window.Event("keydown"), { key: "Escape" }));
   assert.equal(t.gaveta(), null);
-  assert.ok(removidos >= 1);
+  // os dois ouvintes do documento do painel: keydown (Esc) e load capturado (iframes de app criados depois)
+  assert.equal(removidos, 2);
 });
 
 // O painel (painel.html) mostra cada aba num iframe proprio: o foco do usuario fica quase sempre no app (lista de

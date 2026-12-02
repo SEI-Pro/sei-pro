@@ -22,16 +22,18 @@ Chrome **sem** a extensão, módulo ligado, perfil novo (`fase2.spec.ts`, 1º te
 | # | Critério | Resultado |
 |---|---|---|
 | 1 | Os três painéis embutidos no Controle; adicionar um processo aos Monitorados e vê-lo depois de recarregar | **ok.** `#favoritesPro`, `#demandasPro`, `#projetosPro` montados (1 de cada), os três apps desenhados sem erro. O alvo da linha `26.0.000000001-8` fica pressionado; depois do F5 o painel mostra "TESTE 1 … 26.0.000000001-8". Também: projeto "Projeto e2e" (Só eu) criado no painel Projetos. |
-| 2 | Monitorados/Histórico/Projetos abrem a gaveta na aba certa; abrir processo pela lista mantém a gaveta; X e Esc fecham | **ok.** Monitorados: botão da árvore (`.spro-fav-abrir`) → `#aba=favoritos`, lista o monitorado. Histórico: menu → modal → "Abrir na barra lateral" → `#aba=historico`. Projetos: balão da árvore → "Adicionar" → "Abrir no painel" → `#aba=projetos`, com o projeto aberto. Navegar ao Controle remonta a gaveta; clicar o processo na lista da gaveta abre o processo com a gaveta aberta em favoritos. Esc com o foco no app da gaveta, Esc com o foco no topo e X fecham e apagam `sessionStorage["seipro-modulo/gaveta"]`. A área do SEI termina onde a gaveta começa (1000 px de 1400). |
-| 3 | Uma operação de cada app em iframe, sem "sem destino" dos canais deles; Ferramentas de PDF em nova aba | **ok.** Processos em Lote (lista de tipos carregada pela aba), Link Permanente (pesquisa de `26.0.000000001-8` → "Encontrado … controlador.php…"), Ações em Lote (lista o Ofício 0000015), Documentos em Lote ("Escolha o modelo"), Comparador (contexto da árvore). Cada modal ficou aberto além do prazo de contato e fechou com Esc. Ferramentas de PDF, aberta do processo `26.0.000000003-4` (o único com PDF externo): "Juntar PDF" mostra "Trazer do processo aberto" e o diálogo lista "Nota Técnica (0000004)". Nenhum "sem destino" para esses canais. |
+| 2 | Monitorados/Histórico/Projetos abrem a gaveta na aba certa; abrir processo pela lista mantém a gaveta; X e Esc fecham | **ok.** Monitorados: botão da árvore (`.spro-fav-abrir`) → `#aba=favoritos`, lista o monitorado. Histórico: menu → modal → "Abrir na barra lateral" → `#aba=historico`. Projetos: balão da árvore → "Adicionar" → "Abrir no painel" → `#aba=projetos`, com o projeto aberto. Navegar ao Controle remonta a gaveta; clicar o processo na lista da gaveta abre o processo com a gaveta aberta em favoritos. Esc com o foco no app da gaveta, Esc com o foco no topo e X fecham e apagam `sessionStorage["seipro-modulo/gaveta"]`. A área do SEI (`#divInfraAreaGlobal`, cuja medida o teste exige) termina onde a gaveta começa (1000 px de 1400). |
+| 3 | Uma operação de cada app em iframe, sem "sem destino" dos canais deles; Ferramentas de PDF em nova aba | **ok.** Processos em Lote (lista de tipos carregada pela aba), Link Permanente (pesquisa de `26.0.000000001-8` → "Encontrado … controlador.php…"), Ações em Lote (lista o Ofício 0000015), Documentos em Lote ("Escolha o modelo"), Comparador (contexto da árvore). Cada modal ficou aberto além do prazo de contato e fechou com o Esc do teclado (sem evento sintético). Ferramentas de PDF, aberta do processo `26.0.000000003-4` (o único com PDF externo): "Juntar PDF" mostra "Trazer do processo aberto" e o diálogo lista "Nota Técnica (0000004)". Nenhum "sem destino" para esses canais. |
 | 4 | Opções pelo ícone; configuração alterada vale depois de recarregar | **ok, por outro caminho** (ver ressalva 1): Histórico → "Opções do SEI Pro" → `runtime.openOptionsPage` → `…/modulos/seipro/ext/html/options.html` em nova aba. Desligar "Histórico de processos" + Salvar → depois do F5 o item `#historicoProcessosPro` some do menu; reabrir as opções mostra a chave desligada. A chave do Aviso de atribuição fica ligada (com a notificação do site concedida) — ver correção `eef691d9`. |
 | 5 | Zero erros de console do shim/`ext/html`; pedidos ao SEI só os que a extensão faria | **ok.** Nenhum `console.error`/`pageerror` vindo de `compat/` ou `ext/html/`. Pedidos ao SEI por passo, comparados com a extensão sozinha nas mesmas ações: **nenhum a mais** (tabela abaixo). |
 | 6 | Convivência: zero `chrome-extension://` nas páginas do módulo e nada duplicado; sem o módulo, linha de base da fase 1 inalterada | **ok.** Fase 1 (4 telas) e o roteiro inteiro da fase 2 com a extensão instalada: zero pedidos `chrome-extension://` em `controlador.php` e em `modulos/seipro/` — **sem a exceção da fase 1** (Chosen/FontAwesome do `sei-functions-pro.js`), agora sem filtro no teste. Nada da linha de base duplicado; um painel de cada; a gaveta (não o painel lateral da extensão) abre. Linha de base regenerada com o módulo desligado: **idêntica** à da fase 1 (só muda `geradoEm`; arquivo não alterado no commit). |
 
 ### Pedidos ao SEI (módulo × extensão sozinha)
 
-Contagem de `METODO acao` por passo (`medidas-fase2.json` × `pedidos-extensao.json`). Em nenhum passo comum o módulo
-pede algo que a extensão não pede, nem mais vezes. A extensão pede **mais** ao abrir um processo
+Contagem de `METODO acao` por passo (`medidas-fase2.json` × `pedidos-extensao.json`). A comparação cobre **todo**
+passo do módulo: passo que a extensão também executa e em que ela não pediu nada conta como vazio (qualquer pedido do
+módulo ali reprova); a referência tem de ter sido gerada sem falhas. Em nenhum passo o módulo pede algo que a
+extensão não pede, nem mais vezes. A extensão pede **mais** ao abrir um processo
 (`procedimento_trabalhar` 6×, `arvore_processar_html` 8–24× contra 3× e 2× no módulo): é o artefato da receita local
 da fase 1 (o padrão amplo `*://localhost/*controlador*.php?acao=*` faz o `init.js` casar em mais de um bloco), não
 comportamento do produto. Ações do usuário sem pedido nenhum ao SEI nos dois modos: alvo dos Monitorados, criar
@@ -45,8 +47,10 @@ projeto, comparador, gaveta/painel lateral, opções.
 | documentos-lote | `procedimento_visualizar` 2, `protocolo_pesquisa_rapida`, `procedimento_trabalhar`, `texto_padrao_interno_listar`, `documento_escolher_tipo` GET+POST | igual |
 | controle, monitorar-recarregar | login, `procedimento_controlar`, `acompanhamento_listar`, `texto_padrao_interno_listar` 4 | igual |
 
-Só no módulo (sem equivalente medível na extensão, cujo painel lateral o Playwright não alcança): `gaveta-navegar`
-(ir ao Controle e abrir o processo pela gaveta) — só as navegações do próprio SEI.
+Só no módulo (sem equivalente medível na extensão, cujo painel lateral o Playwright não alcança), conferidos contra
+uma lista explícita: `gaveta-fechar` — nenhum pedido (Esc/X só mexem no DOM); `gaveta-navegar` (ir ao Controle e abrir
+o processo pela gaveta) — só as navegações do próprio SEI, no máximo o que a extensão pede ao recarregar o Controle
+(`monitorar-recarregar`) somado ao que pede ao abrir o processo (`processo`).
 
 ## Correções feitas nesta etapa
 
@@ -87,6 +91,9 @@ e aceita por desenho só a falta de `#seiProAgenteMenu` (Agente fora do módulo)
    o headless shell não tem notificações (`Notification.permission` fica `denied` mesmo concedida) e a chave do
    Aviso voltava. Dentro do runner, ações sem prazo esperavam para sempre: `setDefaultTimeout(30 s)`. O único
    `console.error` da rodada é o `/favicon.ico` 404 que o headless novo pede na aba das opções (fora do módulo).
+   O gerador da referência confere o interruptor logo depois do login e não grava a referência se algum passo
+   falhar; numa das regenerações a extensão sozinha não desenhou o ícone das Ferramentas de PDF no processo
+   `26.0.000000003-4` em 30 s (passo `ferramentas-pdf` falhou, nada gravado); a rodada seguinte passou inteira.
 6. **Notificação em HTTP sem TLS / permissão negada:** a chave do Aviso de atribuição volta a desligada com "Sem
    permissão para notificações" — o mesmo que a extensão faz quando o usuário nega; limitação já declarada no README
    para HTTP sem TLS.

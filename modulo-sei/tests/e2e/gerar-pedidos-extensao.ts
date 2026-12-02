@@ -6,18 +6,8 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
-import { Coletor, marca, perfilTemporario, prepararExtensaoLocal } from "./helpers";
+import { Coletor, contarPorPasso, marca, perfilTemporario, prepararExtensaoLocal } from "./helpers";
 import { executarRoteiro } from "./roteiro-fase2";
-
-function contarPorPasso(pedidos: Coletor["pedidosSei"]): Record<string, Record<string, number>> {
-  const r: Record<string, Record<string, number>> = {};
-  for (const p of pedidos) {
-    const k = `${p.metodo} ${p.acao}`;
-    r[p.passo] ??= {};
-    r[p.passo][k] = (r[p.passo][k] ?? 0) + 1;
-  }
-  return r;
-}
 
 const PASTA_FALHAS = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "saida", "e2e-resultados");
 await mkdir(PASTA_FALHAS, { recursive: true });
@@ -36,11 +26,16 @@ try {
   const coletor = new Coletor();
   coletor.ligar(ctx);
   const page = ctx.pages()[0] ?? (await ctx.newPage());
-  const { obs, falhas } = await executarRoteiro(ctx, page, coletor, "extensao", PASTA_FALHAS);
+  // O interruptor, logo depois do login: sem a marca na pagina de topo (o modulo desligado nao injeta nada).
+  const { obs, falhas } = await executarRoteiro(ctx, page, coletor, "extensao", {
+    pastaFalhas: PASTA_FALHAS,
+    aoEntrar: async (p) => {
+      if ((await marca(p.mainFrame())).meta)
+        throw new Error("modulo ligado: desligue-o no ConfiguracaoSEI.php antes de gerar a referencia");
+    },
+  });
   await coletor.concluir();
-  // O interruptor: sem a marca na pagina de topo (o modulo desligado nao injeta nada).
-  const m = await marca(page.mainFrame());
-  if (m.meta) throw new Error("modulo ligado: desligue-o no ConfiguracaoSEI.php antes de gerar a referencia");
+  if (Object.keys(falhas).length) throw new Error(`passos que falharam na extensao: ${JSON.stringify(falhas)}`);
   const saida = join(dirname(fileURLToPath(import.meta.url)), "pedidos-extensao.json");
   await writeFile(
     saida,

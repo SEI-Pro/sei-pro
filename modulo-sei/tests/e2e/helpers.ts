@@ -143,6 +143,19 @@ export function acaoDe(url: string): string {
   }
 }
 
+export type ContagemPorPasso = Record<string, Record<string, number>>;
+
+/** Pedidos por passo: "METODO acao" -> quantidade (sem o tipo de recurso, que muda com a montagem). */
+export function contarPorPasso(pedidos: PedidoSei[]): ContagemPorPasso {
+  const r: ContagemPorPasso = {};
+  for (const p of pedidos) {
+    const k = `${p.metodo} ${p.acao}`;
+    r[p.passo] ??= {};
+    r[p.passo][k] = (r[p.passo][k] ?? 0) + 1;
+  }
+  return r;
+}
+
 export interface Cabeca {
   url: string;
   /** Bytes antes de </head> na resposta recebida. */

@@ -81,13 +81,13 @@ async function esperarTexto(f: Frame, re: RegExp, ms = 15_000): Promise<boolean>
   return false;
 }
 
-/** Fecha o modal do app pelo Esc do documento de topo (o mesmo atalho do usuario) e confere que saiu. */
+/**
+ * Fecha o modal do app pelo Esc de verdade (teclado, foco no documento de topo) e confere que saiu. Sem recurso a
+ * evento sintetico: se a tecla nao fechar, o passo registra que nao fechou.
+ */
 async function fecharModal(page: Page, atributo: string): Promise<boolean> {
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur?.());
   await page.keyboard.press("Escape");
-  await espera(700);
-  if ((await page.locator(`[${atributo}]`).count()) === 0) return true;
-  await page.evaluate(() => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
   await espera(700);
   return (await page.locator(`[${atributo}]`).count()) === 0;
 }
@@ -120,9 +120,15 @@ export async function executarRoteiro(
   page: Page,
   coletor: Coletor,
   modo: Modo,
-  /** Pasta para a captura de tela de cada passo que falhar (opcional). */
-  pastaFalhas?: string,
+  opcoes: {
+    /** Pasta para a captura de tela de cada passo que falhar. */
+    pastaFalhas?: string;
+    /** Chamado logo depois do login; se lancar, o roteiro para (ex.: o interruptor do modulo no estado errado). */
+    aoEntrar?: (page: Page) => Promise<void>;
+  } = {},
 ): Promise<Resultado> {
+  const { pastaFalhas, aoEntrar } = opcoes;
+  let fatal: unknown = null;
   const obs: Obs = {};
   const falhas: Record<string, string> = {};
   const modulo = modo === "modulo";
@@ -142,6 +148,14 @@ export async function executarRoteiro(
   // 1. Controle de Processos: os tres paineis embutidos montados e desenhados.
   await passo("controle", async () => {
     await entrar(page);
+    if (aoEntrar) {
+      try {
+        await aoEntrar(page);
+      } catch (e) {
+        fatal = e;
+        throw e;
+      }
+    }
     await espera(ESPERA_TELA);
     // Quantos de cada (1 = montado, sem duplicar).
     const paineis: Record<string, number> = {};
@@ -153,6 +167,8 @@ export async function executarRoteiro(
       projetos: await texto(app(page, "projetos"), 300),
     };
   });
+
+  if (fatal) throw fatal;
 
   // 2. Adicionar o processo de teste aos Monitorados pelo alvo da linha e ve-lo listado depois de recarregar.
   await passo("monitorar", async () => {

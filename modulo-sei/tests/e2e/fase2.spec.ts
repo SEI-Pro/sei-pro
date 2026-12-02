@@ -6,7 +6,15 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, expect, test } from "@playwright/test";
-import { Coletor, type Evento, mensagensSemDestino, type PedidoSei, perfilTemporario, prepararExtensaoLocal } from "./helpers";
+import {
+  Coletor,
+  type ContagemPorPasso,
+  contarPorPasso,
+  type Evento,
+  mensagensSemDestino,
+  perfilTemporario,
+  prepararExtensaoLocal,
+} from "./helpers";
 import { executarRoteiro, type Gaveta } from "./roteiro-fase2";
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
@@ -50,28 +58,37 @@ function gravar(nome: string, dados: unknown): void {
   writeFileSync(join(SAIDA, `medidas-${nome}.json`), `${JSON.stringify(dados, null, 1)}\n`);
 }
 
-/** Pedidos por passo: "METODO acao" -> quantidade (sem o tipo de recurso, que muda com a montagem). */
-export function contarPorPasso(pedidos: PedidoSei[]): Record<string, Record<string, number>> {
-  const r: Record<string, Record<string, number>> = {};
-  for (const p of pedidos) {
-    const k = `${p.metodo} ${p.acao}`;
-    r[p.passo] ??= {};
-    r[p.passo][k] = (r[p.passo][k] ?? 0) + 1;
-  }
+/**
+ * Passos so do modulo (o painel lateral da extensao nao e alcancavel pelo Playwright): o que o SEI pode receber neles.
+ * gaveta-fechar: nada (Esc e X so mexem no DOM). gaveta-navegar: so as navegacoes do proprio SEI -- ir ao Controle e
+ * abrir o processo --, no maximo o que a extensao pede nos passos equivalentes (monitorar-recarregar = Controle
+ * recarregado; processo = abrir o processo), somados.
+ */
+function permitidoSoNoModulo(passo: string, extensao: ContagemPorPasso): Record<string, number> | null {
+  if (passo === "gaveta-fechar") return {};
+  if (passo !== "gaveta-navegar") return null;
+  const r: Record<string, number> = {};
+  for (const p of ["monitorar-recarregar", "processo"]) for (const [k, n] of Object.entries(extensao[p] ?? {})) r[k] = (r[k] ?? 0) + n;
   return r;
 }
 
-/** O que o modulo pediu a mais que a extensao, no mesmo passo. */
-function excedentes(modulo: Record<string, Record<string, number>>, extensao: Record<string, Record<string, number>>, passos: string[]) {
+/**
+ * O que o modulo pediu a mais que a extensao, passo a passo. Passo que a extensao tambem executa e em que ela nao
+ * pediu nada conta como {} (qualquer pedido do modulo ali e excedente); passo so do modulo usa permitidoSoNoModulo.
+ */
+function excedentes(modulo: ContagemPorPasso, extensao: ContagemPorPasso): string[] {
   const r: string[] = [];
-  for (const passo of passos) {
-    for (const [k, n] of Object.entries(modulo[passo] ?? {})) {
-      const m = extensao[passo]?.[k] ?? 0;
-      if (n > m) r.push(`${passo}: ${k} (modulo ${n}, extensao ${m})`);
+  for (const [passo, pedidos] of Object.entries(modulo)) {
+    const ref = permitidoSoNoModulo(passo, extensao) ?? extensao[passo] ?? {};
+    for (const [k, n] of Object.entries(pedidos)) {
+      const m = ref[k] ?? 0;
+      if (n > m) r.push(`${passo}: ${k} (modulo ${n}, ${PASSOS_SO_DO_MODULO.has(passo) ? "permitido" : "extensao"} ${m})`);
     }
   }
   return r;
 }
+
+const PASSOS_SO_DO_MODULO = new Set(["gaveta-navegar", "gaveta-fechar"]);
 
 const estadoAba = (g: unknown) => (g as Gaveta | undefined)?.estado?.aba ?? null;
 
@@ -92,7 +109,7 @@ test("fase 2, modulo ligado, Chrome sem a extensao: paineis, gaveta, apps em ifr
     const coletor = new Coletor();
     coletor.ligar(ctx);
     const page = ctx.pages()[0] ?? (await ctx.newPage());
-    const { obs, falhas } = await executarRoteiro(ctx, page, coletor, "modulo", SAIDA);
+    const { obs, falhas } = await executarRoteiro(ctx, page, coletor, "modulo", { pastaFalhas: SAIDA });
     await coletor.concluir();
     const semDestino = mensagensSemDestino(coletor.eventos);
     const porPasso = contarPorPasso(coletor.pedidosSei);
@@ -117,11 +134,11 @@ test("fase 2, modulo ligado, Chrome sem a extensao: paineis, gaveta, apps em ifr
     const gf = obs.gavetaFavoritos as Gaveta | undefined;
     expect.soft(estadoAba(gf), "Monitorados (arvore) -> gaveta na aba favoritos").toBe("favoritos");
     expect.soft(gf?.src ?? "", "iframe da gaveta").toMatch(/\/modulos\/seipro\/ext\/html\/painel\.html#aba=favoritos$/);
-    if (gf?.estado && gf.direitaAreaGlobal !== null) {
-      expect
-        .soft(gf.direitaAreaGlobal, "a area do SEI termina antes da gaveta")
-        .toBeLessThanOrEqual(gf.larguraJanela - gf.estado.largura + 1);
-    }
+    // A medida nao pode sumir em silencio: #divInfraAreaGlobal (SEI 5) tem de existir.
+    expect.soft(gf?.direitaAreaGlobal ?? null, "#divInfraAreaGlobal medido com a gaveta aberta").not.toBeNull();
+    expect
+      .soft(gf?.direitaAreaGlobal ?? Number.POSITIVE_INFINITY, "a area do SEI termina antes da gaveta")
+      .toBeLessThanOrEqual((gf?.larguraJanela ?? 0) - (gf?.estado?.largura ?? 0) + 1);
     expect.soft(obs.gavetaFavoritosListou, "a gaveta lista o monitorado").toBe(true);
     expect.soft(estadoAba(obs.gavetaNoControle), "gaveta remontada no Controle").toBe("favoritos");
     expect.soft((obs.gavetaNoControle as Gaveta | undefined)?.existe, "gaveta no Controle").toBe(true);
@@ -171,21 +188,13 @@ test("fase 2, modulo ligado, Chrome sem a extensao: paineis, gaveta, apps em ifr
     const ruins = coletor.eventos.filter(erroDoModuloFase2);
     anotar("erros-do-modulo", ruins);
     expect.soft(ruins, "erros de console do shim ou de ext/html").toEqual([]);
-    let referencia: { porPasso: Record<string, Record<string, number>> } | null = null;
-    try {
-      referencia = JSON.parse(readFileSync(REFERENCIA, "utf8"));
-    } catch {
-      // sem referencia: so anota
-    }
-    if (referencia) {
-      const comuns = Object.keys(porPasso).filter((p) => p in referencia.porPasso);
-      const mais = excedentes(porPasso, referencia.porPasso, comuns);
-      anotar("pedidos-a-mais-que-a-extensao", mais);
-      anotar("passos-so-do-modulo", Object.fromEntries(Object.entries(porPasso).filter(([p]) => !(p in referencia.porPasso))));
-      expect.soft(mais, "pedidos ao SEI alem dos que a extensao faz nas mesmas acoes").toEqual([]);
-    } else {
-      anotar("pedidos-a-mais-que-a-extensao", "sem tests/e2e/pedidos-extensao.json: rode gerar-pedidos-extensao.ts");
-    }
+    // A referencia tem de existir e ter rodado inteira (passo que falhou na extensao nao serve de comparacao).
+    const referencia = JSON.parse(readFileSync(REFERENCIA, "utf8")) as { falhas: Record<string, string>; porPasso: ContagemPorPasso };
+    expect(referencia.falhas, "pedidos-extensao.json gerado sem falhas").toEqual({});
+    const mais = excedentes(porPasso, referencia.porPasso);
+    anotar("pedidos-a-mais-que-a-extensao", mais);
+    anotar("pedidos-por-passo", porPasso);
+    expect.soft(mais, "pedidos ao SEI alem dos que a extensao faz nas mesmas acoes").toEqual([]);
   } finally {
     await ctx.close();
     await perfil.apagar();
@@ -211,7 +220,7 @@ test("fase 2, convivencia: o mesmo roteiro com a extensao instalada e o modulo l
     const coletor = new Coletor();
     coletor.ligar(ctx);
     const page = ctx.pages()[0] ?? (await ctx.newPage());
-    const { obs, falhas } = await executarRoteiro(ctx, page, coletor, "modulo", SAIDA);
+    const { obs, falhas } = await executarRoteiro(ctx, page, coletor, "modulo", { pastaFalhas: SAIDA });
     await coletor.concluir();
     // Paginas com o modulo: controlador.php e as paginas da extensao servidas pelo SEI (paineis, gaveta, apps, PDF).
     const doModulo = coletor.pedidosExtensao.filter((p) => /\/sei\/(controlador\.php|modulos\/seipro\/)/.test(p.urlQuadro));
