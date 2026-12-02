@@ -26,7 +26,9 @@ function sproGetScript(caminho, callback) {
     if (typeof callback === 'function') pedido.done(callback);
     return pedido;
 }
-var isNewSEI = $('#divIdentificacaoSistema').length || $('#divInfraAreaTela').hasClass('divInfraAreaTelaSimples') ? true : false;
+// Copia do modulo numa pagina sem jQuery (documento_visualizar: o modulo nao injeta a jQuery da extensao): nada a
+// fazer aqui (isNewSEI false). Na extensao o jQuery sempre vem antes e SEIPRO_MODULO e invisivel: nada muda.
+var isNewSEI = (typeof window.SEIPRO_MODULO !== 'undefined' && typeof $ === 'undefined') ? false : ($('#divIdentificacaoSistema').length || $('#divInfraAreaTela').hasClass('divInfraAreaTelaSimples') ? true : false);
 
 function verifyConfigValue(name) {
     var configBasePro = ( typeof localStorage.getItem('configBasePro') !== 'undefined' && localStorage.getItem('configBasePro') != '' ) ? JSON.parse(localStorage.getItem('configBasePro')) : [];

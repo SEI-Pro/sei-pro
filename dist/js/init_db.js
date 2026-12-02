@@ -350,7 +350,9 @@ function loadScriptProDB() {
     getPathExtensionPro();
     // loadRepairPwdNewSei();
 }
-if (!sproCedeAoModulo()) {
+// Copia do modulo numa pagina sem jQuery (documento_visualizar: o modulo nao injeta a jQuery da extensao): nada
+// a fazer aqui. Na extensao o jQuery sempre vem antes e SEIPRO_MODULO e invisivel: nada muda.
+if (!sproCedeAoModulo() && !(typeof window.SEIPRO_MODULO !== 'undefined' && typeof $ === 'undefined')) {
     if (getManifestExtension().short_name == 'SPro') {
         setTimeout(function(){
             if (sessionStorage.getItem('new_extension') === null){

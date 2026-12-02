@@ -59,6 +59,8 @@ interface Cenario {
   /** elemento ja no <head> ANTES da meta (style da copia do modulo; meta charset de um documento de usuario) */
   antes?: "style" | "meta-charset";
   jmespathVerdadeiro?: boolean;
+  /** pagina sem jQuery (documento_visualizar no modo modulo: o modulo nao injeta a jQuery da extensao) */
+  semJquery?: boolean;
 }
 
 interface Caixa {
@@ -278,6 +280,10 @@ function montar(c: Cenario): Caixa {
     },
   };
   if (c.jmespathVerdadeiro) g.jmespath = { search: () => true };
+  if (c.semJquery) {
+    delete g.$;
+    delete g.jQuery;
+  }
   if (c.modo === "modulo") g.SEIPRO_MODULO = { versao: "9.9.9", base: "/sei/modulos/seipro/", carregados: c.carregados ?? [] };
   g.window = g;
   g.self = g;
@@ -566,6 +572,21 @@ for (const arq of ARQUIVOS) {
   tarde.rodar("protecao-sessao.js");
   tarde.disparar("document", "DOMContentLoaded");
   assert.ok(tarde.registro.includes("localStorage.setItem seipro_sessaoInicio"), "DOMContentLoaded decide no limite");
+}
+
+// 7) Copia do modulo numa pagina sem jQuery (documento_visualizar): init_db.js e init_pwd.js nao lancam
+// "$ is not defined" e nao fazem nada; com jQuery, a copia do modulo segue trabalhando.
+for (const arq of ["init_db.js", "init_pwd.js"] as const) {
+  CENARIOS[arq].forEach((c, i) => {
+    const caixa = montar({ ...c, modo: "modulo", semJquery: true });
+    assert.doesNotThrow(() => {
+      caixa.rodar(arq);
+      caixa.esvaziar();
+    }, `${arq} [cenario ${i}]: modo modulo sem jQuery lancou`);
+    assert.deepEqual(caixa.registro, [], `${arq} [cenario ${i}]: modo modulo sem jQuery deveria ficar quieto`);
+    const comJquery = executar(arq, { ...c, modo: "modulo" });
+    assert.ok(comJquery.registro.length > 0, `${arq} [cenario ${i}]: modo modulo com jQuery deveria seguir trabalhando`);
+  });
 }
 
 console.log("verificar-legados: ok");
