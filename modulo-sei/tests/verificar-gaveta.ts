@@ -258,6 +258,28 @@ caso("sessionStorage que lanca: abre sem persistir, sem excecao", () => {
   assert.equal(t.gaveta(), null);
 });
 
+// SEI 5: a area global (#divInfraAreaGlobal) tem a classe vw-100 do Bootstrap (width: 100vw !important) e ignora a
+// margem do <html>; sem ceder a largura, a gaveta cobria a direita da barra do SEI (unidade, usuario, sair) e do conteudo.
+caso("aberta, a area global do SEI (vw-100) cede a largura da gaveta; fechar desfaz", () => {
+  const t = montar({ html: '<!doctype html><html><head></head><body><div id="divInfraAreaGlobal" class="vw-100"></div></body></html>' });
+  t.g.abrir("favoritos");
+  const raiz = t.document.documentElement;
+  assert.ok(raiz.classList.contains("seipro-gaveta-aberta"));
+  const css = t.document.getElementById("seipro-gaveta-estilo")?.textContent ?? "";
+  assert.match(css, /html\.seipro-gaveta-aberta #divInfraAreaGlobal[^{]*\{[^}]*width:auto!important/);
+  assert.match(css, /html\.seipro-gaveta-aberta body>\.vw-100[^{]*\{[^}]*width:auto!important/);
+  t.g.fechar();
+  assert.equal(raiz.classList.contains("seipro-gaveta-aberta"), false);
+});
+
+caso("restaurar tambem marca o <html> como aberto", () => {
+  const sessao = new StorageFalso();
+  sessao.setItem(CHAVE_GAVETA, JSON.stringify({ aberta: true, aba: "historico", largura: 400 }));
+  const t = montar({ sessao });
+  t.g.restaurar();
+  assert.ok(t.document.documentElement.classList.contains("seipro-gaveta-aberta"));
+});
+
 caso("gravarAbaDoPainel que rejeita nao lanca", async () => {
   const { document } = parseHTML("<html><head></head><body></body></html>");
   const g = criarGaveta({

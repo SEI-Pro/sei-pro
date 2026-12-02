@@ -7,6 +7,12 @@ export const CHAVE_GAVETA = "seipro-modulo/gaveta";
 export const ID_GAVETA = "seipro-gaveta";
 
 const ABAS = ["favoritos", "historico", "projetos", "demandas"];
+/**
+ * Classe no <html> enquanto a gaveta esta aberta. O SEI 5 desenha tudo dentro de #divInfraAreaGlobal com a classe
+ * vw-100 do Bootstrap (width: 100vw !important), que ignora a margem do <html>: sem ceder essa largura, a gaveta
+ * cobria a direita da barra do SEI (unidade, usuario, sair) e do conteudo.
+ */
+const CLASSE_ABERTA = "seipro-gaveta-aberta";
 const LARGURA_PADRAO = 400;
 const LARGURA_MINIMA = 320;
 const FRACAO_MAXIMA = 0.6;
@@ -45,6 +51,7 @@ const CSS = `
 #${ID_GAVETA} .seipro-gaveta-fechar:hover,#${ID_GAVETA} .seipro-gaveta-fechar:focus-visible{background:rgba(255,255,255,.2)}
 #${ID_GAVETA} iframe{flex:1;width:100%;border:0;background:#fff}
 #${ID_GAVETA}.seipro-arrastando iframe{pointer-events:none}
+html.${CLASSE_ABERTA} #divInfraAreaGlobal,html.${CLASSE_ABERTA} body>.vw-100{width:auto!important}
 `;
 
 export function criarGaveta(d: DepsGaveta): Gaveta {
@@ -91,6 +98,7 @@ export function criarGaveta(d: DepsGaveta): Gaveta {
   const aplicarLargura = () => {
     if (no) no.style.width = `${estado.largura}px`;
     doc.documentElement.style.marginRight = `${estado.largura}px`;
+    doc.documentElement.classList.add(CLASSE_ABERTA);
   };
 
   const aoTeclar = (e: { key?: string; defaultPrevented?: boolean }) => {
@@ -222,6 +230,7 @@ export function criarGaveta(d: DepsGaveta): Gaveta {
     no = null;
     quadro = null;
     doc.documentElement.style.marginRight = "";
+    doc.documentElement.classList.remove(CLASSE_ABERTA);
     estado = { ...estado, aberta: false };
     apagar();
   }
