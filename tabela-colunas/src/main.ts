@@ -8,6 +8,7 @@
  * sei-pro-editor.js, que liga o clique do botão a `window.getTabelaColunasButtom`.
  */
 
+import { criarAviso, garantirCss, guardarSelecaoDoMenu, itensDoMenu, registrarBloqueio } from './bloqueio';
 import { type Estado, montarDialogo, novoEstado } from './dialogo';
 import { classificar, lerCssEstilos } from './estilos';
 import { vigiarBotao } from './icone';
@@ -42,6 +43,7 @@ interface Adapter {
     buttons?: Array<{ text: string; primary?: boolean; click: (box: { dialog(cmd: string): void }) => void }>;
   }): unknown;
   registerFeature?(def: { id: string }): void;
+  addContextMenu?(editor: Editor, construtor: (alvo: Element | null) => Array<{ label: string; action: () => void }>): void;
 }
 
 declare global {
@@ -84,12 +86,24 @@ export function abrir(botao?: Element): void {
     return;
   }
 
-  const estilos = classificar(estilosDeTabela(editor, tabela?.root?.rootName ?? raiz), lerCssEstilos(cssDosEstilos(editor)));
-  const listaTemas = temas(editor);
-  const leitura = tabela ? lerTabela(editor, tabela) : undefined;
-  const inicial: Estado = leitura ? novoEstado(leitura) : novoEstado(undefined, { temaPadrao: listaTemas[0]?.classeCss ?? '' });
-  // As células selecionadas agora: ao aplicar, a seleção já pode ter mudado.
-  const selecionadas = tabela ? celulasSelecionadas(editor, tabela) : [];
+  let estilos: ReturnType<typeof classificar>;
+  let listaTemas: ReturnType<typeof temas>;
+  let leitura: ReturnType<typeof lerTabela> | undefined;
+  let inicial: Estado;
+  let selecionadas: ReturnType<typeof celulasSelecionadas>;
+  try {
+    estilos = classificar(estilosDeTabela(editor, tabela?.root?.rootName ?? raiz), lerCssEstilos(cssDosEstilos(editor)));
+    listaTemas = temas(editor);
+    leitura = tabela ? lerTabela(editor, tabela) : undefined;
+    inicial = leitura ? novoEstado(leitura) : novoEstado(undefined, { temaPadrao: listaTemas[0]?.classeCss ?? '' });
+    // As células selecionadas agora: ao aplicar, a seleção já pode ter mudado.
+    selecionadas = tabela ? celulasSelecionadas(editor, tabela) : [];
+  } catch (e) {
+    // Editor de outra versão do SEI sem algo que a leitura usa: avisa em vez de o botão não fazer nada.
+    console.error('[SEIPro/tabela-colunas]', e);
+    avisar('Não foi possível ler a tabela neste editor. Detalhes no console do navegador.');
+    return;
+  }
 
   let ler: (() => Estado) | undefined;
   adapter.openDialog({
@@ -154,12 +168,45 @@ export function abrir(botao?: Element): void {
   });
 }
 
-/** Liga a zebra pela 1ª coluna em todo editor CK5 da página (o SEI pode criar o editor depois). */
+const comMenu = new WeakSet<object>();
+
+/** Bloquear célula: a trava no editor, o visual e os itens do botão direito sobre a célula. */
+function ligarBloqueio(doc: Document, ed: Editor): void {
+  if (!ehCk5(ed)) return;
+  const avisarBloqueio = criarAviso(doc);
+  registrarBloqueio(ed, avisarBloqueio);
+  garantirCss(doc);
+  const adapter = window.SeiProEditorAdapter;
+  if (comMenu.has(ed) || typeof adapter?.addContextMenu !== 'function') return;
+  comMenu.add(ed);
+  // Botão direito sobre uma seleção de várias células: sem isto o clique a reduz à célula clicada.
+  doc.addEventListener(
+    'mousedown',
+    (ev) => {
+      if (guardarSelecaoDoMenu(ed, ev)) ev.preventDefault();
+    },
+    true,
+  );
+  adapter.addContextMenu(ed, (alvo) => itensDoMenu(ed, alvo, avisarBloqueio));
+}
+
+/** Liga a zebra pela 1ª coluna e o bloqueio de célula em todo editor CK5 da página (o SEI pode criar o editor depois). */
 function vigiarEditores(doc: Document): void {
   const ligar = () => {
     for (const el of Array.from(doc.querySelectorAll('.ck-editor__editable'))) {
       const ed = (el as HTMLElement & { ckeditorInstance?: Editor }).ckeditorInstance;
-      if (ed) registrarZebra(ed);
+      if (!ed) continue;
+      // Um não impede o outro, nem os demais editores da página (versões do SEI com CKEditor diferente).
+      try {
+        registrarZebra(ed);
+      } catch (e) {
+        console.warn('[SEIPro/tabela-colunas] zebra pela 1a coluna', e);
+      }
+      try {
+        ligarBloqueio(doc, ed);
+      } catch (e) {
+        console.warn('[SEIPro/tabela-colunas] bloqueio de célula', e);
+      }
     }
   };
   ligar();
