@@ -36,8 +36,12 @@ Array.prototype.slice.call(document.querySelectorAll('script[src*="jquery"]')).s
     return false;
 });
 if (!versaoJqueryPaginaPro || compareVersionNumbers_init(versaoJqueryPaginaPro, '3.4.1') < 0) {
+    // O preservar leva para o jQuery novo os plugins do jQuery da pagina (ex.: $.fn.collapse do
+    // Bootstrap, usado pela pesquisa do menu lateral - #111) antes de a nossa jQuery UI chegar.
     $.getScript(getUrlExtension("js/lib/jquery-3.4.1.min.js"), function () {
-        $.getScript(getUrlExtension("js/lib/jquery-ui.min.js"));
+        $.getScript(getUrlExtension("js/lib/jquery-preservar-plugins-pro.js"), function () {
+            $.getScript(getUrlExtension("js/lib/jquery-ui.min.js"));
+        });
     });
 }
 $.getScript(getUrlExtension("js/lib/jmespath.min.js"));

@@ -1294,6 +1294,7 @@
     {
       "resources": [
         "js/lib/jquery-3.4.1.min.js",
+        "js/lib/jquery-preservar-plugins-pro.js",
         "js/lib/jquery-ui.min.js",
         "js/lib/jmespath.min.js",
         "js/lib/purify.min.js",
