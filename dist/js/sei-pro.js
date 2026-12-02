@@ -3275,8 +3275,12 @@ function iniciarUploadArvoreProcessoPro(load_upload, seqCarga) {
 
     var ifrArvore = $('#frmCheckerProcessoPro').contents().find('#ifrArvore');
     var janelaArvore = (ifrArvore.length && ifrArvore[0].contentWindow) ? ifrArvore[0].contentWindow : false;
+    // A funcao existir nao basta: o link "Incluir Documento" so entra em arrayLinksArvore no fim de
+    // initSeiProArvore. Sem esperar a lista, todo processo depois do primeiro falhava com "Link para
+    // incluir documento nao encontrado" (#151, #85; medido no SEI 4.1.5: a lista chegava vazia).
+    var linksLidos = janelaArvore && janelaArvore.arrayLinksArvore && janelaArvore.arrayLinksArvore.length > 0;
 
-    if (!janelaArvore || typeof janelaArvore.sendUploadArvore !== 'function') {
+    if (!janelaArvore || typeof janelaArvore.sendUploadArvore !== 'function' || !linksLidos) {
         uploadProcessTentativasArvore++;
         if (uploadProcessTentativasArvore > 40) {
             $(divComandos+' .iconUpload_new').removeClass('iconLoading');
@@ -3486,7 +3490,7 @@ function getUploadFilesInProcess() {
         for (var k in params.paramsForm) {
             if (postData !== '') postData = postData + '&';
             var valor = (k=='hdnAnexos') ? params.paramsForm[k] : escapeComponent(params.paramsForm[k]);
-                valor = (k=='txtNumero') ? parent.encodeURI_toHex(params.paramsForm[k].normalize('NFC')) : valor;                
+                valor = (k=='txtNumero' || k=='txtNomeArvore') ? parent.encodeURI_toHex(params.paramsForm[k].normalize('NFC')) : valor;
                 postData = postData + k + '=' + valor;
         }
         params.paramsForm = postData;
