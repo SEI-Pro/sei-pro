@@ -168,6 +168,7 @@ export function ligarEntreAbas(central: Central, canal: BroadcastChannelLike, o:
       q.aoConectar(String(m.nome), caixa.port2, m.rem);
     } catch {
       largar(m.porta);
+      caixa.port2.close();
       recusar();
     }
   };
@@ -180,8 +181,16 @@ export function ligarEntreAbas(central: Central, canal: BroadcastChannelLike, o:
     if ("para" in m && m.para !== undefined && m.para !== eu) return;
     switch (m.k) {
       case "ola":
-        // colisao: a mais antiga avisa; a mais nova troca ao receber o "ocupado"
-        if (m.aba === central.aba.id && ehMaisAntiga(m)) postar({ k: "ocupado", de: eu, para: m.de, aba: m.aba });
+        // colisao: a mais antiga avisa (a mais nova troca ao receber o "ocupado"); a mais nova que ouve o "ola" da
+        // mais antiga (que voltou do bfcache depois de a copia nascer) troca por conta propria
+        if (m.aba === central.aba.id) {
+          if (ehMaisAntiga(m)) {
+            postar({ k: "ocupado", de: eu, para: m.de, aba: m.aba });
+          } else {
+            renovarId();
+            anunciar();
+          }
+        }
         if (topo?.papel === "app") postar({ k: "app", de: eu, para: m.de });
         break;
       case "ocupado":

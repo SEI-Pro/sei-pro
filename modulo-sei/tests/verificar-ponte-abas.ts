@@ -133,6 +133,25 @@ caso("app em iframe de outra aba não recebe", async () => {
   b.fechar();
 });
 
+caso("só o app de topo recebe na outra aba, não o app em iframe dela", async () => {
+  const nome = novoNome();
+  const a = montarAba(nome);
+  const b = montarAba(nome);
+  const pagina = a.quadro("pagina", { topo: true });
+  const topoB = b.quadro("app", { topo: true });
+  const iframeB = b.quadro("app");
+  const recebidos: string[] = [];
+  topoB.api.onConnect.addListener(() => void recebidos.push("topo"));
+  iframeB.api.onConnect.addListener(() => void recebidos.push("iframe"));
+  await assentar();
+  pagina.api.connect({ name: "c" });
+  await ate(() => recebidos.length === 1, "entrega ao app de topo");
+  await assentar();
+  assert.deepEqual(recebidos, ["topo"]);
+  a.fechar();
+  b.fechar();
+});
+
 caso("sender.tab.id é da aba de origem", async () => {
   const nome = novoNome();
   const a = montarAba(nome);
@@ -350,7 +369,26 @@ caso("aba.id único entre abas com o mesmo sessionStorage", async () => {
   await assentar();
   assert.notEqual(c1.central.aba.id, c2.central.aba.id);
   assert.ok([c1.central.aba.id, c2.central.aba.id].includes(77));
-  for (const x of [a2, b, c1, c2]) x.fechar();
+
+  // a original saiu do SEI (bfcache, inativa) e foi duplicada: a copia nasce com o id e ninguem responde; a
+  // original volta do bfcache e anuncia o mesmo id com `desde` mais antigo -> a copia (mais nova) troca
+  const so = new StorageFalso();
+  so.setItem("seipro-modulo/aba", "31");
+  const sc = new StorageFalso();
+  sc.setItem("seipro-modulo/aba", "31");
+  const d = montarAba(nome, { sessao: so });
+  const topoD = d.quadro("pagina", { topo: true });
+  topoD.janela.disparar("pagehide", { persisted: true });
+  const e = montarAba(nome, { sessao: sc });
+  e.quadro("pagina", { topo: true });
+  await assentar();
+  assert.equal(e.central.aba.id, 31); // nenhuma central ativa com o id
+  topoD.janela.disparar("pageshow", { persisted: true });
+  await ate(() => e.central.aba.id !== 31, "a copia troca quando a original volta");
+  await assentar();
+  assert.equal(d.central.aba.id, 31);
+  assert.equal(sc.getItem("seipro-modulo/aba"), String(e.central.aba.id));
+  for (const x of [a2, b, c1, c2, d, e]) x.fechar();
 });
 
 for (const [nome, fn] of casos) {
