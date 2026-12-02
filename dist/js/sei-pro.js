@@ -827,6 +827,30 @@ function avisoFiltroPaginadoPro(filtroAtivo) {
         '<b>Remover pagina\u00E7\u00E3o</b> nas Configura\u00E7\u00F5es do SEI Pro'+novoControle+'.'+
         '</div>', 'append');
 }
+// Qual opcao da caixa "Filtrar processos..." corresponde ao filtro que o tablesorter guardou e reaplicou
+// depois de recarregar a tabela (troca de pagina). O tablesorter guarda os valores codificados para URL
+// ('""' vira '%22%22', '?' vira '%3F'), por isso a comparacao e feita com os valores decodificados.
+// Devolve false sem filtro ativo, null com filtro ativo que nao se sabe a qual opcao corresponde, ou o
+// valor da opcao. 'guardado' e o { valor, filtros } que o getFilterTableHome deixa no sessionStorage; sem
+// ele (outra sessao), so o filtro por atribuicao, na coluna indiceUsuario, da para deduzir.
+function valorFiltroHomeRestauradoPro(filtrosTablesorter, guardado, indiceUsuario) {
+    var decodificar = function(v) {
+        if (typeof v !== 'string' || v === '') return null;
+        try { return decodeURIComponent(v); } catch (e) { return v; }
+    };
+    var preenchidos = function(lista) {
+        var saida = [];
+        $.each(lista || [], function(i, v){ var d = decodificar(v); if (d !== null) saida.push(d); });
+        return saida.sort().join('\u0001');
+    };
+    var atuais = preenchidos(filtrosTablesorter);
+    if (atuais === '') return false;
+    if (guardado && typeof guardado.valor === 'string' && preenchidos(guardado.filtros) === atuais) return guardado.valor;
+    var usuario = decodificar((filtrosTablesorter || [])[indiceUsuario]);
+    if (usuario === '""') return 'sem-atribuicao';
+    if (usuario && /^\(.*\)$/.test(usuario)) return usuario.slice(1, -1);
+    return null;
+}
 function getFilterTableHome(this_, tentativa = 0) {
     if (tableHomePro.length > 0 && $('.filterTableProcessos').length > 0) {
         if (!checkLoadedTableSorter()) removeAllTags(false, 2);
@@ -835,6 +859,7 @@ function getFilterTableHome(this_, tentativa = 0) {
         }
         var _this = $(this_);
         var value = _this.val();
+        var valorSelect = value;
         var data = _this.find('option:selected').data();
         var filters = [];
         if (data.type == 'user') {
@@ -863,8 +888,11 @@ function getFilterTableHome(this_, tentativa = 0) {
                 });
                 sessionStorageStorePro('setFiltersTableHome', filters);
             }, 100);
+            // A escolha da caixa, para repor depois que a tabela recarrega (troca de pagina): ver valorFiltroHomeRestauradoPro.
+            sessionStorageStorePro('filtroSelectHomePro', { valor: valorSelect, filtros: filters });
         } else {
             sessionStorageRemovePro('setFiltersTableHome');
+            sessionStorageRemovePro('filtroSelectHomePro');
         }
         avisoFiltroPaginadoPro(filters.length > 0);
         // console.log('getFilterTableHome', data, filters);
@@ -1742,11 +1770,10 @@ function setTableSorterHome() {
                 }
                 var filterStore = (typeof tableHomePro[0] !== 'undefined' && typeof tableHomePro[0][0] !== 'undefined') ? $.tablesorter.storage(tableHomePro[0][0], 'tablesorter-filters') : [];
                 if (typeof filterStore !== 'undefined' && filterStore !== null && filterStore.length > 0) {
-                    var filterUser = filterStore[tableHomePro[0].find('td.spro-anotacao-coluna').length ? 4 : 3];
-                        filterUser = (typeof filterUser !== 'undefined' && filterUser !== null) ? filterUser.replace('(','').replace(')','') : false;
-                        filterUser = (filterUser == '""') ? 'sem-atribuicao' : filterUser;
-                    if (filterUser) {
-                        $('#filterTableHome').val(filterUser).trigger('chosen:updated');
+                    var valorFiltro = valorFiltroHomeRestauradoPro(filterStore, sessionStorageRestorePro('filtroSelectHomePro'), tableHomePro[0].find('td.spro-anotacao-coluna').length ? 4 : 3);
+                    if (valorFiltro !== false) {
+                        var opcaoFiltro = $('#filterTableHome option').filter(function(){ return this.value === valorFiltro; });
+                        if (valorFiltro !== null && opcaoFiltro.length) $('#filterTableHome').val(valorFiltro).trigger('chosen:updated');
                         avisoFiltroPaginadoPro(true);
                     }
                 }
