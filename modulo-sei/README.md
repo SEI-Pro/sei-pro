@@ -42,6 +42,24 @@ O pacote leva so os arquivos do `dist/` versionados no git (o build recusa um `d
   notificacoes, seletor de arquivo nem area de transferencia. `crypto.randomUUID`, que tambem some nesse caso, o
   modulo fornece.
 
+## Seguranca: CSP das paginas da extensao
+
+As paginas sob `modulos/seipro/ext/` (paineis, apps em iframe, opcoes, Ferramentas de PDF) foram escritas sob a CSP
+das paginas de extensao do Manifest V3: nenhum script inline, `eval` ou script de fora. Servidas pelo SEI, elas
+herdam a politica do servidor (em geral nenhuma). Recomenda-se devolver a mesma restricao para essa pasta, o que
+limita o estrago de uma eventual injecao de HTML nelas. Exemplo (Apache com `mod_headers`):
+
+      <Directory "/opt/sei/web/modulos/seipro/ext">
+          Header set Content-Security-Policy "script-src 'self' 'wasm-unsafe-eval'; object-src 'none'"
+      </Directory>
+
+- `'wasm-unsafe-eval'` e o que a extensao ja permite (`content_security_policy.extension_pages` do manifesto): as
+  Ferramentas de PDF compilam WebAssembly (OCR e leitura de PDF). Sem ele, `script-src 'self'; object-src 'none'`
+  basta para as demais paginas, mas o OCR e partes das Ferramentas de PDF deixam de funcionar.
+- So a pasta `ext/`: as paginas do proprio SEI (onde o injetor poe scripts inline com a configuracao do modulo) nao
+  devem receber essa politica.
+- Os scripts das paginas vem de `ext/` e de `compat/` (o shim), ambos da mesma origem, cobertos por `'self'`.
+
 ## Cache e atualizacao
 
 Os arquivos que o injetor poe na pagina levam `?v<versao>` e mudam de URL a cada versao. Ja os arquivos que os
