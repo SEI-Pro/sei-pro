@@ -109,6 +109,21 @@ export async function verificarEmbutido(): Promise<void> {
     "caixa filtrada por marcador, ou sem a caixa: nao monta",
     montarPainelEmbutido(docM, opcoes()) === null && montarPainelEmbutido(instalarDom(), opcoes()) === null,
   );
+  // Modo modulo (SEIPRO_MODULO na janela: copia do modulo no mundo da pagina): sem service worker, nao monta.
+  {
+    const docMod = instalarDom('<html><body><form id="frmProcedimentoControlar"></form></body></html>');
+    const janela = docMod.defaultView as unknown as { SEIPRO_MODULO?: unknown };
+    janela.SEIPRO_MODULO = { versao: "9.9.9", base: "/sei/modulos/seipro/", carregados: [] };
+    try {
+      checar(
+        "modo modulo: painel embutido nao e montado",
+        montarPainelEmbutido(docMod, opcoes()) === null && docMod.querySelector("#panelHomePro, iframe") === null,
+      );
+    } finally {
+      delete janela.SEIPRO_MODULO;
+    }
+    checar("sem SEIPRO_MODULO (extensao): monta", montarPainelEmbutido(docMod, opcoes()) !== null);
+  }
   checar(
     "prefixo invalido e recusado",
     (await lanca(() => instalarEstiloPainel(instalarDom(), "spro prj")))?.message?.includes("Prefixo") === true,

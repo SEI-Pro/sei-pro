@@ -228,6 +228,21 @@ export async function verificarPagina(): Promise<void> {
   );
 
   secao("pagina: painel no Controle de Processos");
+  // Modo modulo (SEI Pro no servidor, sem service worker): o painel embutido nao e montado (sei-comum).
+  {
+    const { doc: docMod } = telaSei("sei41/caixa.html");
+    const janela = docMod.defaultView as unknown as { SEIPRO_MODULO?: unknown };
+    janela.SEIPRO_MODULO = { versao: "9.9.9", base: "/sei/modulos/seipro/", carregados: [] };
+    try {
+      checar(
+        "modo modulo: painel nao e montado",
+        montarPainelDemandas(docMod, { urlApp: "x", recolhido: false, ordem: null, aoRecolher: () => undefined }) === null &&
+          docMod.querySelector("#demandasPro") === null,
+      );
+    } finally {
+      delete janela.SEIPRO_MODULO;
+    }
+  }
   const { doc: docP } = telaSei("sei41/caixa.html");
   let recolhidos: boolean[] = [];
   const mp = montarPainelDemandas(docP, {
