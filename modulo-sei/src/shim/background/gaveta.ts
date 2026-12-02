@@ -59,7 +59,6 @@ export function criarGaveta(d: DepsGaveta): Gaveta {
   let no: HTMLElement | null = null;
   let quadro: HTMLIFrameElement | null = null;
   let estado: Estado = { aberta: false, aba: "favoritos", largura: LARGURA_PADRAO };
-  let docQuadro: Document | null = null;
   let soltarArraste: (() => void) | null = null;
 
   const larguraJanela = () => Number(doc.defaultView?.innerWidth) || 1280;
@@ -101,9 +100,13 @@ export function criarGaveta(d: DepsGaveta): Gaveta {
     doc.documentElement.classList.add(CLASSE_ABERTA);
   };
 
-  const aoTeclar = (e: { key?: string; defaultPrevented?: boolean }) => {
+  const aoTeclar = (e: { key?: string; defaultPrevented?: boolean; target?: unknown }) => {
     // defaultPrevented: um dialogo ou campo ja tratou o Esc
-    if (e.key === "Escape" && !e.defaultPrevented) fechar();
+    if (e.key !== "Escape" || e.defaultPrevented) return;
+    // Esc dentro de um dialogo do app (<dialog>, role=dialog) fecha so o dialogo
+    const alvo = e.target as { closest?: (s: string) => unknown } | null;
+    if (typeof alvo?.closest === "function" && alvo.closest("dialog,[role=dialog],[aria-modal=true]")) return;
+    fechar();
   };
 
   // Janela redimensionada: a largura continua dentro de [minimo, 60%].
@@ -114,25 +117,45 @@ export function criarGaveta(d: DepsGaveta): Gaveta {
     gravar();
   };
 
-  const desligarTeclaNoQuadro = () => {
-    try {
-      docQuadro?.removeEventListener("keydown", aoTeclar);
-    } catch {
-      // documento do quadro ja descartado
-    }
-    docQuadro = null;
+  /**
+   * Documentos onde o Esc fecha a gaveta: o do painel (html/painel.html) e os dos apps que ele mostra, cada aba num
+   * iframe proprio (o foco do usuario fica quase sempre ali, e o keydown de um iframe nao chega ao documento pai).
+   * O painel cria o iframe de uma aba so quando ela e aberta: o load capturado no documento liga os que vierem depois.
+   */
+  let docsComTecla: Document[] = [];
+  const aoCarregarFilho = (e: { target?: unknown }) => {
+    const f = e.target as { tagName?: string } | null;
+    if (String(f?.tagName ?? "").toUpperCase() === "IFRAME") ligarTeclaEm(f as HTMLIFrameElement);
   };
-  const ligarTeclaNoQuadro = () => {
-    desligarTeclaNoQuadro();
+  const ligarDoc = (dq: Document) => {
+    if (docsComTecla.includes(dq)) return;
+    dq.addEventListener("keydown", aoTeclar as EventListener);
+    dq.addEventListener("load", aoCarregarFilho as EventListener, true);
+    docsComTecla.push(dq);
+    for (const f of Array.from(dq.querySelectorAll("iframe"))) ligarTeclaEm(f);
+  };
+  function ligarTeclaEm(f: HTMLIFrameElement): void {
     try {
-      const dq = quadro?.contentDocument;
-      if (dq) {
-        dq.addEventListener("keydown", aoTeclar);
-        docQuadro = dq;
-      }
+      const dq = f.contentDocument;
+      if (dq) ligarDoc(dq);
     } catch {
       // quadro de outra origem: so o Esc do topo vale
     }
+  }
+  const desligarTeclaNoQuadro = () => {
+    for (const dq of docsComTecla) {
+      try {
+        dq.removeEventListener("keydown", aoTeclar as EventListener);
+        dq.removeEventListener("load", aoCarregarFilho as EventListener, true);
+      } catch {
+        // documento do quadro ja descartado
+      }
+    }
+    docsComTecla = [];
+  };
+  const ligarTeclaNoQuadro = () => {
+    desligarTeclaNoQuadro();
+    if (quadro) ligarTeclaEm(quadro);
   };
 
   /** Sem animacao: a gaveta aparece pronta, entao remontar a cada carga nao pisca. */

@@ -100,7 +100,52 @@ caso("Esc no documento do iframe da gaveta fecha; ao fechar o ouvinte sai", () =
   quadro.dispatchEvent(new t.window.Event("load"));
   interno.document.dispatchEvent(Object.assign(new interno.window.Event("keydown"), { key: "Escape" }));
   assert.equal(t.gaveta(), null);
-  assert.equal(removidos, 1);
+  assert.ok(removidos >= 1);
+});
+
+// O painel (painel.html) mostra cada aba num iframe proprio: o foco do usuario fica quase sempre no app (lista de
+// Monitorados, Historico...), e o keydown de la nao chega ao documento do painel.
+function painelComApp(t: ReturnType<typeof montar>, appJaCarregado: boolean) {
+  const painel = parseHTML("<html><body><iframe></iframe></body></html>");
+  const app = parseHTML("<html><body><button>x</button><dialog open><input></dialog></body></html>");
+  const ifrApp = painel.document.querySelector("iframe") as Qualquer;
+  if (appJaCarregado) Object.defineProperty(ifrApp, "contentDocument", { value: app.document, configurable: true });
+  const quadro = t.gaveta().querySelector("iframe");
+  Object.defineProperty(quadro, "contentDocument", { value: painel.document, configurable: true });
+  quadro.dispatchEvent(new t.window.Event("load"));
+  const carregarApp = () => {
+    Object.defineProperty(ifrApp, "contentDocument", { value: app.document, configurable: true });
+    // O load de iframe nao borbulha; no navegador chega ao documento pela fase de captura, que o linkedom nao tem:
+    // bubbles faz o evento passar pelo documento do painel do mesmo jeito.
+    ifrApp.dispatchEvent(new painel.window.Event("load", { bubbles: true }));
+  };
+  const esc = (alvo: Qualquer) => alvo.dispatchEvent(Object.assign(new app.window.Event("keydown", { bubbles: true }), { key: "Escape" }));
+  return { app, carregarApp, esc };
+}
+
+caso("Esc no app dentro do painel (iframe aninhado, ja carregado) fecha", () => {
+  const t = montar();
+  t.g.abrir("favoritos");
+  const p = painelComApp(t, true);
+  p.esc(p.app.document.querySelector("button"));
+  assert.equal(t.gaveta(), null);
+});
+
+caso("Esc no app que o painel carrega depois (troca de aba) fecha", () => {
+  const t = montar();
+  t.g.abrir("favoritos");
+  const p = painelComApp(t, false);
+  p.carregarApp();
+  p.esc(p.app.document.querySelector("button"));
+  assert.equal(t.gaveta(), null);
+});
+
+caso("Esc dentro de um dialogo do app fecha so o dialogo, nao a gaveta", () => {
+  const t = montar();
+  t.g.abrir("favoritos");
+  const p = painelComApp(t, true);
+  p.esc(p.app.document.querySelector("dialog input"));
+  assert.ok(t.gaveta());
 });
 
 caso("restaurar remonta com aba e largura salvas", () => {
