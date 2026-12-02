@@ -7,60 +7,7 @@ import assert from "node:assert/strict";
 import { criarCentral } from "../src/shim/ponte/central";
 import { ligarQuadro } from "../src/shim/ponte/quadro";
 import type { Central, Papel, Port, Remetente } from "../src/shim/ponte/tipos";
-
-// biome-ignore lint/suspicious/noExplicitAny: fakes de teste
-type Qualquer = any;
-
-class StorageFalso {
-  mapa = new Map<string, string>();
-  get length() {
-    return this.mapa.size;
-  }
-  key(i: number) {
-    return Array.from(this.mapa.keys())[i] ?? null;
-  }
-  getItem(k: string) {
-    return this.mapa.get(k) ?? null;
-  }
-  setItem(k: string, v: string) {
-    this.mapa.set(k, String(v));
-  }
-  removeItem(k: string) {
-    this.mapa.delete(k);
-  }
-  clear() {
-    this.mapa.clear();
-  }
-}
-
-class JanelaFalsa {
-  closed = false;
-  document = {};
-  private ouvintes = new Map<string, Set<(e: { persisted?: boolean }) => void>>();
-  addEventListener(tipo: string, fn: (e: { persisted?: boolean }) => void) {
-    if (!this.ouvintes.has(tipo)) this.ouvintes.set(tipo, new Set());
-    this.ouvintes.get(tipo)?.add(fn);
-  }
-  removeEventListener(tipo: string, fn: (e: { persisted?: boolean }) => void) {
-    this.ouvintes.get(tipo)?.delete(fn);
-  }
-  disparar(tipo: string, e: { persisted?: boolean } = {}) {
-    for (const fn of [...(this.ouvintes.get(tipo) ?? [])]) fn({ ...e });
-  }
-}
-
-/**
- * Espera a condicao (as portas entregam em outra tarefa). Conta voltas, nao milissegundos: no verificar.ts os
- * outros arquivos de teste rodam no mesmo processo e podem prender o laco de eventos por mais de um segundo.
- */
-async function ate(cond: () => boolean, rotulo: string, voltas = 2000): Promise<void> {
-  for (let i = 0; !cond(); i++) {
-    if (i >= voltas) throw new Error(`tempo esgotado: ${rotulo}`);
-    await new Promise((r) => setTimeout(r, 1));
-  }
-}
-/** Deixa passar algumas tarefas (para afirmar que algo NAO aconteceu). */
-const folga = () => new Promise((r) => setTimeout(r, 30));
+import { ate, capturarWarn, folga, JanelaFalsa, type Qualquer, StorageFalso } from "./apoio-ponte";
 
 interface Aba {
   central: Central;
@@ -70,7 +17,7 @@ interface Aba {
 }
 
 function montarAba(sessao: Storage = new StorageFalso() as Qualquer): Aba {
-  const central = criarCentral({ sessao });
+  const central = criarCentral({ sessao, canal: null });
   const janelas: JanelaFalsa[] = [];
   const erro = { atual: undefined as { message: string } | undefined };
   return {
@@ -84,18 +31,6 @@ function montarAba(sessao: Storage = new StorageFalso() as Qualquer): Aba {
     },
     fechar() {
       for (const j of janelas) j.disparar("pagehide", { persisted: false });
-    },
-  };
-}
-
-function capturarWarn(): { avisos: string[]; restaurar: () => void } {
-  const original = console.warn;
-  const avisos: string[] = [];
-  console.warn = (...a: unknown[]) => void avisos.push(a.join(" "));
-  return {
-    avisos,
-    restaurar: () => {
-      console.warn = original;
     },
   };
 }
@@ -382,7 +317,7 @@ caso("tabs.getCurrent em app e em página", async () => {
   assert.equal(await pagina.api.tabsGetCurrent(), undefined);
   assert.deepEqual(await app.api.windowsGetCurrent(), { id: 1 });
   assert.deepEqual(await pagina.api.windowsGetCurrent(), { id: 1 });
-  const outra = criarCentral({ sessao: new StorageFalso() as Qualquer, windowId: 7 });
+  const outra = criarCentral({ sessao: new StorageFalso() as Qualquer, windowId: 7, canal: null });
   assert.equal(outra.aba.windowId, 7);
   aba.fechar();
 });
@@ -464,19 +399,19 @@ caso("sendMessage sem destino devolve undefined", async () => {
 
 caso("aba.id estável na mesma sessão e com sessionStorage que lança", async () => {
   const sessao = new StorageFalso();
-  const a = criarCentral({ sessao: sessao as Qualquer });
+  const a = criarCentral({ sessao: sessao as Qualquer, canal: null });
   assert.ok(Number.isInteger(a.aba.id) && a.aba.id > 0);
   assert.equal(a.aba.windowId, 1);
   assert.equal(sessao.getItem("seipro-modulo/aba"), String(a.aba.id));
   // nova carga do topo na mesma aba (mesma sessao): mesmo id
-  assert.equal(criarCentral({ sessao: sessao as Qualquer }).aba.id, a.aba.id);
+  assert.equal(criarCentral({ sessao: sessao as Qualquer, canal: null }).aba.id, a.aba.id);
   // outra aba (outra sessao): id sorteado
-  assert.equal(criarCentral({ sessao: new StorageFalso() as Qualquer, aleatorio: () => 0.5 }).aba.id, 1073741824);
-  assert.equal(criarCentral({ sessao: new StorageFalso() as Qualquer, aleatorio: () => 0 }).aba.id, 1);
+  assert.equal(criarCentral({ sessao: new StorageFalso() as Qualquer, aleatorio: () => 0.5, canal: null }).aba.id, 1073741824);
+  assert.equal(criarCentral({ sessao: new StorageFalso() as Qualquer, aleatorio: () => 0, canal: null }).aba.id, 1);
   // valor gravado invalido: sorteia de novo
   const torta = new StorageFalso();
   torta.setItem("seipro-modulo/aba", "-3");
-  const c = criarCentral({ sessao: torta as Qualquer, aleatorio: () => 0.25 });
+  const c = criarCentral({ sessao: torta as Qualquer, aleatorio: () => 0.25, canal: null });
   assert.equal(c.aba.id, 536870912);
   // sessionStorage que lanca: id em memoria, sem lancar
   const quebrado = {
@@ -487,7 +422,7 @@ caso("aba.id estável na mesma sessão e com sessionStorage que lança", async (
       throw new Error("SecurityError");
     },
   } as Qualquer;
-  const q = criarCentral({ sessao: quebrado });
+  const q = criarCentral({ sessao: quebrado, canal: null });
   assert.ok(Number.isInteger(q.aba.id) && q.aba.id > 0);
 });
 

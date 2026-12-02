@@ -5,12 +5,17 @@
  * app vivo (menos o que conectou) a central abre um canal proprio e entrega uma ponta ao quadro, que a
  * transfere para o proprio reino (morre com ele). A central repassa as mensagens entre a ponta de quem
  * conectou e as dos receptores, como o Chrome (a porta chega a todos; cada um recusa o que nao e seu).
+ * Entre abas (entreAbas.ts), pelo BroadcastChannel `canal`: as outras abas com app de topo entram aqui como
+ * quadros app; o quadro de topo desta aba e avisado ao canal ao entrar e ao sair.
  */
+import { type LigacaoAbas, ligarEntreAbas, NOME_CANAL } from "./entreAbas";
 import {
+  type BroadcastChannelLike,
   type Central,
   clonar,
   type Envelope,
   ID_EXTENSAO,
+  quadroVivo,
   type RegistroQuadro,
   type Remetente,
   type Resposta,
@@ -24,6 +29,8 @@ export interface OpcoesCentral {
   sessao: Storage;
   windowId?: number;
   aleatorio?: () => number;
+  /** Canal entre as abas; ausente = BroadcastChannel "seipro-modulo-ponte" quando existir; null = sem. */
+  canal?: BroadcastChannelLike | null;
 }
 
 interface Conexao {
@@ -46,7 +53,13 @@ function idDaAba(sessao: Storage, aleatorio: () => number): number {
   } catch {
     // sessionStorage bloqueado: sorteia abaixo
   }
-  const id = Math.min(MAIOR_ID, Math.floor(aleatorio() * MAIOR_ID) + 1);
+  return sortearId(sessao, aleatorio);
+}
+
+/** Sorteia um id (diferente de `evitar`) e o grava na sessao (em memoria se ela lancar). */
+function sortearId(sessao: Storage, aleatorio: () => number, evitar?: number): number {
+  let id = Math.min(MAIOR_ID, Math.floor(aleatorio() * MAIOR_ID) + 1);
+  if (id === evitar) id = (id % MAIOR_ID) + 1;
   try {
     sessao.setItem(CHAVE_ABA, String(id));
   } catch {
@@ -63,6 +76,15 @@ function postar(p: MessagePort, e: Envelope): void {
   }
 }
 
+/** Canal padrao entre as abas (BroadcastChannel do ambiente), se houver. */
+function abrirCanal(): BroadcastChannelLike | null {
+  try {
+    return typeof BroadcastChannel === "function" ? (new BroadcastChannel(NOME_CANAL) as unknown as BroadcastChannelLike) : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Para de ouvir e fecha a ponta (o outro lado ja saiu ou ja foi avisado). */
 function soltar(p: MessagePort): void {
   p.onmessage = null;
@@ -74,7 +96,8 @@ function soltar(p: MessagePort): void {
 }
 
 export function criarCentral(o: OpcoesCentral): Central {
-  const aba = { id: idDaAba(o.sessao, o.aleatorio ?? Math.random), windowId: o.windowId ?? 1 };
+  const aleatorio = o.aleatorio ?? Math.random;
+  const aba = { id: idDaAba(o.sessao, aleatorio), windowId: o.windowId ?? 1 };
   const quadros = new Map<string, RegistroQuadro>();
   const conexoes = new Set<Conexao>();
   const tratadores = new Map<string, Tratador[]>();
@@ -83,6 +106,9 @@ export function criarCentral(o: OpcoesCentral): Central {
   /** frameId estavel por quadro (a janela de um iframe e a mesma entre navegacoes, como no Chrome). */
   const frameIds = new WeakMap<object, number>();
   let proximoFrame = 1;
+  /** Quadro de topo registrado (a aba sai quando ele sai). */
+  let topoAtual: RegistroQuadro | undefined;
+  let abas: LigacaoAbas | undefined;
 
   const frameIdDe = (q: RegistroQuadro): number => {
     if (q.topo) return 0;
@@ -101,15 +127,6 @@ export function criarCentral(o: OpcoesCentral): Central {
     id: ID_EXTENSAO,
   });
 
-  const estaVivo = (q: RegistroQuadro): boolean => {
-    try {
-      if (q.janela.closed === true) return false;
-      return q.vivo ? q.vivo() !== false : true;
-    } catch {
-      return false;
-    }
-  };
-
   /** Nenhum receptor sobrou: avisa quem conectou (com "sem receptor" se ninguem chegou a aceitar). */
   const encerrarSemReceptores = (c: Conexao): void => {
     conexoes.delete(c);
@@ -118,6 +135,7 @@ export function criarCentral(o: OpcoesCentral): Central {
   };
 
   const sair = (id: string): void => {
+    const saindo = quadros.get(id);
     quadros.delete(id);
     const pendentes = esperas.get(id);
     esperas.delete(id);
@@ -140,6 +158,10 @@ export function criarCentral(o: OpcoesCentral): Central {
         if (c.receptores.size === 0) encerrarSemReceptores(c);
       }
     }
+    if (saindo && saindo === topoAtual) {
+      topoAtual = undefined;
+      abas?.topo(undefined);
+    }
   };
 
   /** Quadros app vivos, menos `de`. Quem morreu sem pagehide sai aqui (descoberto ao entregar). */
@@ -147,7 +169,7 @@ export function criarCentral(o: OpcoesCentral): Central {
     const lista: RegistroQuadro[] = [];
     for (const q of [...quadros.values()]) {
       if (q.id === de || q.papel !== "app") continue;
-      if (!estaVivo(q)) {
+      if (!quadroVivo(q)) {
         sair(q.id);
         continue;
       }
@@ -159,7 +181,7 @@ export function criarCentral(o: OpcoesCentral): Central {
   const origemViva = (de: string): RegistroQuadro | undefined => {
     const q = quadros.get(de);
     if (!q) return undefined;
-    if (estaVivo(q)) return q;
+    if (quadroVivo(q)) return q;
     sair(de);
     return undefined;
   };
@@ -217,12 +239,16 @@ export function criarCentral(o: OpcoesCentral): Central {
     });
   };
 
-  return {
+  const central: Central = {
     aba,
 
     registrar(q) {
       if (quadros.has(q.id) && quadros.get(q.id) !== q) sair(q.id);
       quadros.set(q.id, q);
+      if (q.topo) {
+        topoAtual = q;
+        abas?.topo(q);
+      }
       let ativo = true;
       return () => {
         if (!ativo) return;
@@ -302,4 +328,14 @@ export function criarCentral(o: OpcoesCentral): Central {
       tratadores.set(tipo, lista);
     },
   };
+
+  const canal = o.canal === undefined ? abrirCanal() : o.canal;
+  if (canal) {
+    abas = ligarEntreAbas(central, canal, {
+      renovarId: () => {
+        aba.id = sortearId(o.sessao, aleatorio, aba.id);
+      },
+    });
+  }
+  return central;
 }

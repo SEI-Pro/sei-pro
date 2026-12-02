@@ -46,6 +46,16 @@ export interface RegistroQuadro {
   vivo?(): boolean;
 }
 
+/** O quadro ainda esta la? Janela fechada, documento trocado ou verificacao que lanca = nao. */
+export function quadroVivo(q: RegistroQuadro): boolean {
+  try {
+    if (q.janela.closed === true) return false;
+    return q.vivo ? q.vivo() !== false : true;
+  } catch {
+    return false;
+  }
+}
+
 export interface Central {
   aba: { id: number; windowId: number };
   /** Devolve a funcao que cancela o registro (as portas do quadro caem). */
@@ -54,6 +64,13 @@ export interface Central {
   conectar(de: string, nome: string, porta: MessagePort): void;
   enviar(de: string, msg: unknown): Promise<Resposta>;
   tratar(tipo: string, fn: Tratador): void;
+}
+
+/** O que a ponte usa de um BroadcastChannel (o dos topos das abas da mesma origem). */
+export interface BroadcastChannelLike {
+  postMessage(m: unknown): void;
+  onmessage: ((ev: { data: unknown }) => void) | null;
+  close(): void;
 }
 
 /** Formato de `chrome.runtime.Port`. */

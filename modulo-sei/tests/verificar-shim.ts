@@ -439,6 +439,42 @@ async function main() {
     topo.dispatch("pagehide", { persisted: false });
   }
 
+  // --- entre abas: a pagina do SEI numa aba conecta e o app de topo de outra aba (Ferramentas de PDF) recebe,
+  // pelo BroadcastChannel da propria janela
+  {
+    const base = "/sei/modulos/seipro/";
+    const abertos: BroadcastChannel[] = [];
+    class Canal extends BroadcastChannel {
+      constructor(nome: string) {
+        super(nome);
+        abertos.push(this);
+      }
+    }
+    const sei = criarAlvo();
+    sei.BroadcastChannel = Canal;
+    sei.location = { href: "https://sei.gov/sei/controlador.php?acao=arvore_visualizar", pathname: "/sei/controlador.php" };
+    instalarShim(sei, { base, manifesto, local: new StorageFalso() as Qualquer, sessao: new StorageFalso() as Qualquer });
+    const pdf = criarAlvo();
+    pdf.BroadcastChannel = Canal;
+    pdf.location = { href: `https://sei.gov${base}ext/html/ferramentas.html`, pathname: `${base}ext/html/ferramentas.html` };
+    instalarShim(pdf, { base, manifesto, local: new StorageFalso() as Qualquer, sessao: new StorageFalso() as Qualquer });
+    assert.equal(abertos.length, 2);
+    const ditos: Qualquer[] = [];
+    pdf.chrome.runtime.onConnect.addListener((p: Qualquer) => {
+      if (p.name !== "seipro-ferramentas-pdf") return;
+      p.onMessage.addListener((m: Qualquer) => void ditos.push({ m, aba: p.sender?.tab?.id }));
+    });
+    await new Promise((r) => setTimeout(r, 50)); // a presenca do app corre pelo canal
+    const porta = sei.chrome.runtime.connect({ name: "seipro-ferramentas-pdf" });
+    porta.postMessage({ canal: "seipro-ferramentas-pdf", tipo: "ola" });
+    await ate(() => ditos.length === 1);
+    assert.equal(ditos[0].aba, sei.__seiproPonte.aba.id);
+    assert.notEqual(sei.__seiproPonte.aba.id, pdf.__seiproPonte.aba.id);
+    sei.dispatch("pagehide", { persisted: false });
+    pdf.dispatch("pagehide", { persisted: false });
+    for (const c of abertos) c.close();
+  }
+
   // --- namespace na sessao ('new_extension'), como getPathExtensionPro() de init_all.js grava.
   // No modo modulo o sei-functions-pro.js roda ANTES do init_all.js (ordem do manifesto) e le URL_SPRO da
   // sessao; na 1a pagina da aba ela estava vazia e os icones da barra saiam como "undefinedicons/...".

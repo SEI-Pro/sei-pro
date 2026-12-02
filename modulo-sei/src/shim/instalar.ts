@@ -2,8 +2,9 @@
 // rodarem como scripts comuns. So o que os content scripts alcancam.
 import { type ContextoErro, criarArmazenamento, criarEvento, executar } from "./armazenamento";
 import { criarCentral } from "./ponte/central";
+import { NOME_CANAL } from "./ponte/entreAbas";
 import { ligarQuadro, rotulo } from "./ponte/quadro";
-import type { ApiPonte, Central } from "./ponte/tipos";
+import type { ApiPonte, BroadcastChannelLike, Central } from "./ponte/tipos";
 
 export { CAMPOS_SENSIVEIS, semSensiveis } from "./armazenamento";
 
@@ -177,7 +178,7 @@ function ligarPonte(
     ehTopo = topo === alvo;
     central = topo[NOME_CENTRAL];
     if (!central && ehTopo) {
-      central = criarCentral({ sessao });
+      central = criarCentral({ sessao, canal: abrirCanal(alvo) });
       Object.defineProperty(alvo, NOME_CENTRAL, { value: central, configurable: true });
     }
   } catch {
@@ -197,6 +198,16 @@ function ligarPonte(
     return ligarQuadro({ janela: alvo, central, papel, url, topo: ehTopo, erro, avisar });
   } catch {
     return undefined;
+  }
+}
+
+/** BroadcastChannel entre as abas, da propria janela (o do Node, nos testes com janela falsa, fica de fora). */
+function abrirCanal(alvo: Qualquer): BroadcastChannelLike | null {
+  try {
+    const Canal = alvo.BroadcastChannel;
+    return typeof Canal === "function" ? (new Canal(NOME_CANAL) as BroadcastChannelLike) : null;
+  } catch {
+    return null;
   }
 }
 
