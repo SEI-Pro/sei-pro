@@ -22,6 +22,20 @@ Instale a extensão para seu navegador preferido:
 
 Loja de extensões bloqueada no computador de trabalho? Veja [como instalar pelo pacote publicado no GitHub](./pages/INSTALACAO.md), sem passar pela loja.
 
+## SEI Pro MCP: o SEI no seu assistente de IA
+
+Além da extensão, o SEI Pro mantém o **[mcp-seipro](https://github.com/SEI-Pro/mcp-seipro)**, servidor MCP (*Model Context Protocol*) de código aberto que conecta o SEI ao Claude e a outros assistentes de IA compatíveis com MCP. Você pede em português e o assistente consulta processos, lê documentos, redige despachos, tramita, organiza blocos e marcadores e assina, sempre com o seu usuário e as suas permissões no SEI. São mais de 100 ferramentas.
+
+**Conector remoto, sem instalar nada** (Claude na web, no aplicativo de computador e no celular):
+
+1. No [claude.ai](https://claude.ai), abra **Configurações → Conectores → Adicionar conector personalizado**.
+2. Cole o endereço `https://mcp.seipro.io/mcp`.
+3. Na tela de login do SEI Pro, informe a URL da API do SEI do seu órgão, o seu usuário e a sua senha.
+
+**Instalação local** (Claude Desktop, Claude Code e outros clientes MCP): pacote `.mcpb` para o Claude Desktop ou `pip install mcp-seipro`. Veja o [guia de instalação](https://github.com/SEI-Pro/mcp-seipro#instalação).
+
+O SEI do órgão precisa ter o módulo **mod-wssei**, o mesmo do aplicativo SEI para celular. O endereço da API está no QR Code do aplicativo, no fim do menu lateral do SEI. No conector remoto, usuário e senha não ficam gravados no servidor, e documento restrito só chega ao assistente depois que você confirma. Detalhes na [Política de Privacidade do MCP](https://github.com/SEI-Pro/mcp-seipro/blob/main/PRIVACY.md).
+
 ## Funcionalidades disponíveis
 
 ### Tela Controle de Processos

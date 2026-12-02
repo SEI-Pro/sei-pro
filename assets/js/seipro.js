@@ -107,6 +107,19 @@
     }
   }
 
+  /* Botões "Copiar" (endereço do conector MCP) */
+  Array.prototype.forEach.call(document.querySelectorAll('[data-copiar]'), function (btn) {
+    var alvo = document.getElementById(btn.getAttribute('data-copiar'));
+    var rotulo = btn.querySelector('span');
+    if (!alvo || !navigator.clipboard) { btn.style.display = 'none'; return; }
+    btn.addEventListener('click', function () {
+      navigator.clipboard.writeText(alvo.textContent.trim()).then(function () {
+        rotulo.textContent = 'Copiado';
+        setTimeout(function () { rotulo.textContent = 'Copiar'; }, 2000);
+      });
+    });
+  });
+
   /* Catálogo: busca e filtros */
   var grupos = document.getElementById('grupos');
   if (grupos) {

@@ -209,6 +209,39 @@ layout: null
 </div>
 </section>
 
+<section class="wrap secao" id="mcp" aria-labelledby="mcp-titulo">
+<div class="mcp">
+<svg class="marca-dagua" aria-hidden="true"><use href="#i-workflow"></use></svg>
+<div class="mcp-texto">
+<span class="rotulo">SEI Pro MCP · para assistentes de IA</span>
+<h2 id="mcp-titulo">O SEI também dentro do Claude e de outros assistentes de IA</h2>
+<p>O <strong>mcp-seipro</strong> é o servidor MCP do SEI Pro, gratuito e de código aberto. Você pede em português e o assistente consulta processos, lê documentos, redige despachos, tramita e assina, sempre com o seu usuário e as suas permissões no SEI.</p>
+<ul class="mcp-pontos">
+<li><svg class="ico" aria-hidden="true"><use href="#i-key-round"></use></svg>Usuário e senha não ficam gravados no servidor</li>
+<li><svg class="ico" aria-hidden="true"><use href="#i-file-lock"></use></svg>Documento restrito só chega ao assistente depois que você confirma</li>
+<li><svg class="ico" aria-hidden="true"><use href="#i-globe"></use></svg>Conector hospedado no Brasil, sem banco de dados</li>
+</ul>
+<div class="mcp-acoes">
+<a class="btn btn-claro" href="https://github.com/SEI-Pro/mcp-seipro">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+Ver no GitHub</a>
+<a class="seta" href="https://github.com/SEI-Pro/mcp-seipro/blob/main/PRIVACY.md">Política de privacidade do MCP</a>
+</div>
+</div>
+<div class="mcp-passos">
+<h3>Conector remoto, sem instalar nada</h3>
+<ol>
+<li>No <a href="https://claude.ai">claude.ai</a>, abra <strong>Configurações → Conectores → Adicionar conector personalizado</strong>.</li>
+<li>Cole o endereço:
+<div class="mcp-url"><code id="mcp-endereco">https://mcp.seipro.io/mcp</code><button type="button" class="mcp-copiar" data-copiar="mcp-endereco"><svg class="ico" aria-hidden="true"><use href="#i-copy"></use></svg><span>Copiar</span></button></div></li>
+<li>Na tela de login do SEI Pro, informe a URL da API do SEI do seu órgão, o seu usuário e a sua senha.</li>
+</ol>
+<p>Vale para o Claude na web, no computador e no celular. Prefere rodar no seu computador? Há o pacote <code>.mcpb</code> para o Claude Desktop e o <code>pip install mcp-seipro</code> para o Claude Code e outros clientes MCP: <a href="https://github.com/SEI-Pro/mcp-seipro#instalação">guia de instalação</a>.</p>
+<p class="mcp-requisito"><svg class="ico" aria-hidden="true"><use href="#i-info"></use></svg><span>Requer o módulo <strong>mod-wssei</strong> no SEI do órgão, o mesmo do aplicativo SEI para celular. O endereço da API está no QR Code do aplicativo, no fim do menu lateral do SEI.</span></p>
+</div>
+</div>
+</section>
+
 <section class="catalogo" id="funcoes">
 <div class="wrap">
 <div class="secao-topo">

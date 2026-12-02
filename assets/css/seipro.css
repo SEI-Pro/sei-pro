@@ -149,6 +149,37 @@ h1, h2, h3 { font-family: var(--display); letter-spacing: -0.03em; line-height: 
 .quadro { margin: 0; border-radius: 14px; overflow: hidden; border: 1px solid var(--linha-forte); background: #fff; }
 .quadro img { display: block; width: 100%; }
 
+/* SEI Pro MCP: faixa escura com o passo a passo do conector remoto */
+.mcp { position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 500px); gap: 64px; align-items: start; padding: 56px; border-radius: var(--raio); background: var(--tinta); color: #fff; }
+.mcp .marca-dagua { top: 28px; right: auto; left: 40%; width: 180px; height: 180px; stroke: #fff; opacity: 0.06; }
+.mcp > *:not(.marca-dagua) { position: relative; }
+.mcp-texto { display: flex; flex-direction: column; gap: 20px; }
+.mcp .rotulo { color: #8CC4E8; }
+.mcp h2 { font-size: clamp(32px, 3.6vw, 44px); font-weight: 700; line-height: 1.06; }
+.mcp-texto > p { margin: 0; font-size: 17px; line-height: 1.6; color: var(--tinta-inv); }
+.mcp-texto strong { color: #fff; }
+.mcp-pontos { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.mcp-pontos li { display: flex; gap: 10px; align-items: center; font-size: 15px; color: #fff; }
+.mcp-pontos .ico { color: var(--verde); }
+.mcp-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-top: 8px; }
+.mcp a:not(.btn) { color: #8CC4E8; }
+.mcp a:not(.btn):hover { color: #fff; }
+.mcp-passos { padding: 28px; border-radius: 14px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.14); }
+.mcp-passos h3 { margin-bottom: 18px; font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+.mcp-passos ol { margin: 0 0 20px; padding-left: 22px; display: flex; flex-direction: column; gap: 14px; font-size: 15.5px; line-height: 1.55; color: var(--tinta-inv); }
+.mcp-passos ol strong { color: #fff; font-weight: 600; }
+.mcp-passos li::marker { font: 600 14px var(--mono); color: #8CC4E8; }
+.mcp-passos > p { margin: 0 0 14px; font-size: 14.5px; line-height: 1.55; color: var(--tinta-inv); }
+.mcp-passos code { font: 500 13.5px var(--mono); color: #fff; }
+.mcp-url { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; padding: 6px 6px 6px 14px; border-radius: 10px; background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(255, 255, 255, 0.16); }
+.mcp-url code { flex: 1 1 210px; min-width: 0; overflow-wrap: anywhere; font-size: 15px; }
+.mcp-copiar { flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 0; border-radius: 8px; background: #fff; color: var(--tinta); font: 600 13.5px var(--texto); cursor: pointer; }
+.mcp-copiar:hover { background: var(--papel-2); }
+.mcp-copiar .ico { width: 16px; height: 16px; }
+.mcp .mcp-requisito { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, 0.14); font-size: 13.5px; }
+.mcp-requisito .ico { margin-top: 2px; color: #8CC4E8; }
+.mcp-requisito strong { color: #fff; }
+
 /* Catálogo */
 .catalogo { margin-top: 112px; padding: 96px 0; background: #fff; border-top: 1px solid var(--linha); border-bottom: 1px solid var(--linha); }
 .catalogo .secao-topo { margin-bottom: 28px; }
@@ -362,6 +393,8 @@ h1, h2, h3 { font-family: var(--display); letter-spacing: -0.03em; line-height: 
   .secao-topo { flex-direction: column; align-items: flex-start; gap: 16px; }
   .destaque, .destaque.invertido { grid-template-columns: minmax(0, 1fr); gap: 28px; }
   .destaque.invertido .quadro { order: 0; }
+  .mcp { grid-template-columns: minmax(0, 1fr); gap: 36px; padding: 40px 32px; }
+  .mcp .marca-dagua { display: none; }
   .grupos { column-count: 2; }
   .novidades { grid-template-columns: minmax(0, 1fr); gap: 32px; }
   .doc-grade { grid-template-columns: minmax(0, 1fr); }
@@ -387,6 +420,10 @@ h1, h2, h3 { font-family: var(--display); letter-spacing: -0.03em; line-height: 
   .secao { padding-top: 72px; }
   .areas, .cartoes { grid-template-columns: minmax(0, 1fr); }
   .cartao { min-height: 0; }
+  .mcp { padding: 32px 20px; }
+  .mcp-passos { padding: 22px 18px; }
+  .mcp-passos ol { padding-left: 20px; }
+  .mcp-url code { font-size: 14px; }
   .catalogo { margin-top: 72px; padding: 56px 0; }
   .busca-grande { width: 100%; }
   .busca kbd { display: none; }
