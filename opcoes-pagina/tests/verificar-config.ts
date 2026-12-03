@@ -13,7 +13,7 @@ import {
   ROTULO_SEM_TIPO,
   ROTULO_TODOS_PROCESSOS,
 } from "../src/config";
-import { type ApiAbas, identificarNoSei, MENSAGEM, SEM_ABA_DO_SEI } from "../src/identificar";
+import { type ApiAbas, identificarNoSei, MENSAGEM, SEM_ABA_DO_SEI, SEM_TELA_DO_SEI } from "../src/identificar";
 import { AVISO_SEM_HIPOTESES, hipotesesDoArmazenamento } from "../src/listas";
 import { urlManual } from "../src/manual";
 import { montarComplementos, montarGeral } from "../src/render";
@@ -195,8 +195,8 @@ export async function verificarConfig(): Promise<void> {
   const pedidos: string[] = [];
   definirIdentificador(async (alvo, numero) => {
     pedidos.push(`${alvo} ${numero}`);
-    if (numero === "erro") throw new Error("Nada encontrado no SEI para \"erro\".");
-    if (alvo === "documento") return { nome: "Termo de Abertura | Eletrônico", id: "289" };
+    if (numero === "erro") throw new Error('Nada encontrado no SEI para "erro".');
+    if (alvo === "documento") return { nome: "Termo de Abertura | Eletrônico", id: "289", host: "sei.exemplo.gov.br" };
     return { nome: numero === "1" ? "Licitação: Pregão" : "Contrato" };
   });
   const rd = montarMinimo({ lab: false, foraAntaq: true });
@@ -205,12 +205,17 @@ export async function verificarConfig(): Promise<void> {
   const sd0 = coletarConfigGeral(rd);
   checar(
     "desligada por padrao; sem tipo nada e coletado",
-    valor(sd0, "docprocessonovo") === false && valor(sd0, "docprocessonovo_tipo") === undefined && valor(sd0, "docprocessonovo_processos") === undefined,
+    valor(sd0, "docprocessonovo") === false &&
+      valor(sd0, "docprocessonovo_tipo") === undefined &&
+      valor(sd0, "docprocessonovo_processos") === undefined,
   );
   const caixa = (r: ParentNode, n: string) => (controleDe(r, n) as HTMLInputElement).closest(".identificar") as HTMLElement;
   const texto = (r: ParentNode, n: string, sel: string) => caixa(r, n).querySelector(sel)?.textContent ?? "";
-  checar("sem escolha: avisos de vazio", texto(rd, "docprocessonovo_tipo", ".identificar-resultado") === ROTULO_SEM_TIPO &&
-    texto(rd, "docprocessonovo_processos", ".identificar-resultado") === ROTULO_TODOS_PROCESSOS);
+  checar(
+    "sem escolha: avisos de vazio",
+    texto(rd, "docprocessonovo_tipo", ".identificar-resultado") === ROTULO_SEM_TIPO &&
+      texto(rd, "docprocessonovo_processos", ".identificar-resultado") === ROTULO_TODOS_PROCESSOS,
+  );
   const Ev = (rd as unknown as Node).ownerDocument?.defaultView?.Event ?? Event;
   const espera = () => new Promise((r) => setTimeout(r, 0));
   const identificarCom = async (n: string, numero: string) => {
@@ -223,16 +228,28 @@ export async function verificarConfig(): Promise<void> {
   marcar(rd, "docprocessonovo", true);
   mudou = 0;
   await identificarCom("docprocessonovo_tipo", "");
-  checar("sem numero: pede o numero, sem consultar", pedidos.length === 0 && /nº SEI/.test(texto(rd, "docprocessonovo_tipo", ".identificar-status")));
+  checar(
+    "sem numero: pede o numero, sem consultar",
+    pedidos.length === 0 && /nº SEI/.test(texto(rd, "docprocessonovo_tipo", ".identificar-status")),
+  );
   await identificarCom("docprocessonovo_tipo", " 0001234 ");
   const sd1 = coletarConfigGeral(rd);
   checar(
     "documento identificado: grava id|nome (sem pipe no nome) e mostra o tipo",
-    pedidos.at(-1) === "documento 0001234" && valor(sd1, "docprocessonovo_tipo") === "289|Termo de Abertura / Eletrônico" &&
-      texto(rd, "docprocessonovo_tipo", ".identificar-resultado").startsWith("Termo de Abertura / Eletrônico") && mudou === 1,
+    pedidos.at(-1) === "documento 0001234" &&
+      valor(sd1, "docprocessonovo_tipo") === "289|Termo de Abertura / Eletrônico" &&
+      texto(rd, "docprocessonovo_tipo", ".identificar-resultado").startsWith("Termo de Abertura / Eletrônico") &&
+      mudou === 1,
     { v: valor(sd1, "docprocessonovo_tipo"), mudou },
   );
-  checar("campo do numero limpo depois de identificar", (caixa(rd, "docprocessonovo_tipo").querySelector(".identificar-numero") as HTMLInputElement).value === "");
+  checar(
+    "status diz de qual SEI veio o tipo",
+    texto(rd, "docprocessonovo_tipo", ".identificar-status") === "Identificado: Termo de Abertura / Eletrônico (no SEI sei.exemplo.gov.br)",
+  );
+  checar(
+    "campo do numero limpo depois de identificar",
+    (caixa(rd, "docprocessonovo_tipo").querySelector(".identificar-numero") as HTMLInputElement).value === "",
+  );
   await identificarCom("docprocessonovo_processos", "1");
   await identificarCom("docprocessonovo_processos", "2");
   await identificarCom("docprocessonovo_processos", "1");
@@ -251,7 +268,9 @@ export async function verificarConfig(): Promise<void> {
     new Ev("click", { bubbles: true }),
   );
   checar("x tira um tipo", valor(coletarConfigGeral(rd), "docprocessonovo_processos") === '["Contrato"]');
-  (caixa(rd, "docprocessonovo_processos").querySelector(".identificar-tirar") as HTMLElement).dispatchEvent(new Ev("click", { bubbles: true }));
+  (caixa(rd, "docprocessonovo_processos").querySelector(".identificar-tirar") as HTMLElement).dispatchEvent(
+    new Ev("click", { bubbles: true }),
+  );
   checar(
     "sem tipos de processo volta a todos (nada gravado)",
     valor(coletarConfigGeral(rd), "docprocessonovo_processos") === undefined &&
@@ -293,11 +312,14 @@ export async function verificarConfig(): Promise<void> {
       },
     };
   };
-  const a1 = abas({ 2: { outro: true }, 3: { [MENSAGEM]: true, ok: true, nome: "Termo", id: "289" } });
+  const a1 = abas({ 2: { outro: true }, 3: { [MENSAGEM]: true, host: "sei.b.gov.br", ok: true, nome: "Termo", id: "289" } });
   const r1 = await identificarNoSei(a1)("documento", "123");
   checar(
-    "pula aba sem o SEI e resposta de outro script; so a janela de topo",
-    r1.nome === "Termo" && r1.id === "289" && a1.enviados.length === 3 &&
+    "pula aba sem o SEI e resposta de outro script; so a janela de topo; diz o host",
+    r1.nome === "Termo" &&
+      r1.id === "289" &&
+      r1.host === "sei.b.gov.br" &&
+      a1.enviados.length === 3 &&
       a1.enviados.every(([, , op]) => (op as { frameId?: number }).frameId === 0) &&
       JSON.stringify(a1.enviados[0][1]) === JSON.stringify({ [MENSAGEM]: { alvo: "documento", numero: "123" } }),
   );
@@ -309,8 +331,26 @@ export async function verificarConfig(): Promise<void> {
       return (e as Error).message;
     }
   };
-  checar("erro do SEI chega a pessoa", (await erroDe(() => identificarNoSei(abas({ 1: { [MENSAGEM]: true, ok: false, erro: "Sem acesso." } }))("processo", "9"))) === "Sem acesso.");
+  checar(
+    "erro do SEI chega a pessoa",
+    (await erroDe(() => identificarNoSei(abas({ 1: { [MENSAGEM]: true, ok: false, erro: "Sem acesso." } }))("processo", "9"))) ===
+      "Sem acesso.",
+  );
   checar("sem aba do SEI: diz o que fazer", (await erroDe(() => identificarNoSei(abas({}))("processo", "9"))) === SEM_ABA_DO_SEI);
+  const semBase = { [MENSAGEM]: true, host: "sei.a.gov.br", ok: false, erro: "sem pesquisa", semBase: true };
+  const a2 = abas({ 1: semBase, 3: { [MENSAGEM]: true, host: "sei.a.gov.br", ok: true, nome: "Contrato" } });
+  const rSemBase = await identificarNoSei(a2)("processo", "9");
+  checar("aba do SEI sem a pesquisa rapida: tenta a proxima aba", rSemBase.nome === "Contrato" && a2.enviados.length === 3, a2.enviados);
+  checar(
+    "so abas sem a pesquisa rapida: diz para abrir uma tela com ela",
+    (await erroDe(() => identificarNoSei(abas({ 1: semBase }))("processo", "9"))) === SEM_TELA_DO_SEI,
+  );
+  checar(
+    "erro do SEI diz de qual SEI veio",
+    (await erroDe(() =>
+      identificarNoSei(abas({ 1: { [MENSAGEM]: true, host: "sei.a.gov.br", ok: false, erro: "Sem acesso." } }))("processo", "9"),
+    )) === "Sem acesso. (SEI sei.a.gov.br)",
+  );
 
   secao("config: aplicar");
   const r3 = montarMinimo({ lab: false, foraAntaq: true });

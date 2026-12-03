@@ -4,13 +4,17 @@
  * permissao nova: a extensao manda mensagem as proprias abas; quem nao e SEI nao responde.
  *
  * Mensagem: `{ sproIdentificarTipo: { alvo, numero } }`. Resposta (so de quem a reconhece):
- * `{ sproIdentificarTipo: true, ok: true, nome, id? }` ou `{ sproIdentificarTipo: true, ok: false, erro }`.
+ * `{ sproIdentificarTipo: true, host, ok: true, nome, id? }` ou `{ sproIdentificarTipo: true, host, ok: false, erro, semBase? }`.
+ * `semBase`: a aba do SEI esta numa tela sem a pesquisa rapida (popup, editor): tenta-se a proxima aba. O `host`
+ * diz de qual SEI veio o tipo (quem usa mais de um SEI ve onde foi consultado).
  */
 import type { Identificador } from "./config";
 
 export const MENSAGEM = "sproIdentificarTipo";
 
 export const SEM_ABA_DO_SEI = "Abra o SEI numa aba do navegador, entre com o seu usuário e clique em Identificar tipo de novo.";
+export const SEM_TELA_DO_SEI =
+  "Nenhuma aba do SEI está numa tela com a pesquisa rápida no cabeçalho. Abra, por exemplo, o Controle de Processos e clique em Identificar tipo de novo.";
 
 export interface ApiAbas {
   tabs: {
@@ -24,11 +28,14 @@ interface Resposta {
   nome?: unknown;
   id?: unknown;
   erro?: unknown;
+  semBase?: unknown;
+  host?: unknown;
 }
 
 export function identificarNoSei(api: ApiAbas): Identificador {
   return async (alvo, numero) => {
     const abas = await api.tabs.query({});
+    let semBase = false;
     for (const aba of abas) {
       if (typeof aba.id !== "number") continue;
       let r: unknown;
@@ -40,11 +47,18 @@ export function identificarNoSei(api: ApiAbas): Identificador {
       }
       if (!r || typeof r !== "object" || (r as Record<string, unknown>)[MENSAGEM] !== true) continue;
       const resp = r as Resposta;
+      const host = typeof resp.host === "string" && resp.host ? resp.host : undefined;
       if (resp.ok === true && typeof resp.nome === "string" && resp.nome.trim()) {
-        return { nome: resp.nome, id: typeof resp.id === "string" ? resp.id : undefined };
+        return { nome: resp.nome, id: typeof resp.id === "string" ? resp.id : undefined, host };
       }
-      throw new Error(typeof resp.erro === "string" && resp.erro ? resp.erro : "O SEI não respondeu à consulta.");
+      // Aba do SEI numa tela sem a pesquisa rapida: a proxima aba pode servir.
+      if (resp.semBase === true) {
+        semBase = true;
+        continue;
+      }
+      const erro = typeof resp.erro === "string" && resp.erro ? resp.erro : "O SEI não respondeu à consulta.";
+      throw new Error(host ? `${erro} (SEI ${host})` : erro);
     }
-    throw new Error(SEM_ABA_DO_SEI);
+    throw new Error(semBase ? SEM_TELA_DO_SEI : SEM_ABA_DO_SEI);
   };
 }
