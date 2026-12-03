@@ -11,14 +11,23 @@
  * O bloqueio: no CKEditor 5 o atributo também trava a célula na tela (o GHS o leva ao DOM do editor), mas o
  * model não o respeita (colar, Enter, comandos e a barra ainda mexeriam), então o SEI Pro trava antes:
  * - `model.insertContent` e `model.deleteContent` (digitar, colar, soltar, recortar, apagar, substituir)
- *   são recusados quando o alvo toca uma célula bloqueada;
- * - os comandos (negrito, estilo, Enter, propriedades da célula, mesclar, dividir, excluir linha ou
- *   coluna...) são recusados quando a seleção toca uma célula bloqueada ou quando excluiriam uma.
- *   Ficam livres os que não mudam o conteúdo da célula: desfazer, salvar, assinar, localizar, largura,
- *   tema e posição da tabela, inserir linha ou coluna.
+ *   são recusados quando o alvo toca uma célula bloqueada; colar uma tabela numa célula livre também,
+ *   quando a área que a colagem sobrescreve (o TableClipboard do CK5) alcança uma bloqueada;
+ * - arrastar (mover) um trecho que toca célula bloqueada é recusado no `clipboardInput` do drop: sem isso
+ *   o CK5 inseria no destino e a remoção da origem era recusada, e o "mover" virava cópia;
+ * - os comandos (negrito, estilo, Enter, propriedades da célula, mesclar, dividir, cabeçalho, excluir linha
+ *   ou coluna...) são recusados quando a seleção (ou a `position` que o comando recebeu) toca uma célula
+ *   bloqueada, ou quando excluiriam, fundiriam ou cortariam uma. Ficam livres os que não mexem nos dados
+ *   (`affectsData === false`: localizar, selecionar...) e poucas exceções: desfazer, salvar, assinar,
+ *   largura, tema e posição da tabela, inserir linha ou coluna.
+ *
+ * Não passam pelos comandos nem pelo `insertContent`/`deleteContent` (e por isso NÃO são travados): o
+ * desfazer, e as ferramentas do SEI Pro que gravam direto no model (bordas, tema da Tabela com colunas,
+ * "Adicionar Estilo" à tabela).
  *
  * O SEI 5 sem o SEI Pro não tem regra de HTML (htmlSupport) que aceite o atributo: ao abrir o documento,
- * o editor dele o descarta, e quem salvar sem a extensão apaga a marca. Desfazer (Ctrl+Z) também passa.
+ * o editor dele o descarta, e quem salvar sem a extensão apaga a marca. Com o SEI Pro, o ghs-unlock
+ * reprocessa o conteúdo ao abrir para recuperá-la, mas não o faz em documento com comentários.
  */
 
 import { caixasDasCelulas } from './bordas';
@@ -196,48 +205,148 @@ function celulasSelecionadas(editor: Editor): ElementoModel[] {
   }
 }
 
-/**
- * Células que o comando estrutural apagaria ou fundiria além das da seleção: as das linhas (ou colunas)
- * excluídas e a vizinha de "mesclar com a de cima/baixo/esquerda/direita".
- */
-export function celulasAtingidas(editor: Editor, nome: string, comando: Qualquer): ElementoModel[] {
-  const linhas = /^removeTableRow$/.test(nome);
-  const colunas = /^removeTableColumn$/.test(nome);
-  const selecionadas = celulasSelecionadas(editor);
-  if (/^mergeTableCell(Up|Down|Left|Right)$/.test(nome)) return [...selecionadas, comando?.value].filter(Boolean);
-  if (!linhas && !colunas) return [];
-  const tabela = selecionadas[0]?.findAncestor?.('table') ?? selecionadas[0]?.parent?.parent;
-  if (!tabela) return [];
+interface Caixa {
+  r0: number;
+  r1: number;
+  c0: number;
+  c1: number;
+}
+interface Slot {
+  cel: ElementoModel;
+  cx: Caixa;
+}
+
+/** Cada célula da tabela com a caixa que ocupa na grade (linhas e colunas, já com os spans). */
+function gradeDe(tabela: ElementoModel): Slot[] {
   const grade = filhos(tabela, 'tableRow').map((r) => filhos(r, 'tableCell'));
   const caixas = caixasDasCelulas(
     grade.map((l) => l.map((c) => ({ rowspan: Number(c.getAttribute('rowspan') ?? 1) || 1, colspan: Number(c.getAttribute('colspan') ?? 1) || 1 }))),
   );
-  const escolhidas = grade.flatMap((l, r) => l.map((c, i) => (selecionadas.includes(c) ? caixas[r][i] : null))).filter(Boolean) as Array<{
-    r0: number;
-    r1: number;
-    c0: number;
-    c1: number;
-  }>;
-  if (!escolhidas.length) return [];
-  const de = Math.min(...escolhidas.map((c) => (linhas ? c.r0 : c.c0)));
-  const ate = Math.max(...escolhidas.map((c) => (linhas ? c.r1 : c.c1)));
-  return grade.flatMap((l, r) =>
-    l.filter((_, i) => {
-      const cx = caixas[r][i];
-      const [a, b] = linhas ? [cx.r0, cx.r1] : [cx.c0, cx.c1];
-      return a <= ate && b >= de;
-    }),
-  );
+  return grade.flatMap((l, r) => l.map((cel, i) => ({ cel, cx: caixas[r][i] })));
 }
 
-/** Comandos que não mudam o conteúdo da célula (ou que não dependem da seleção). */
+const cruza = (a: Caixa, b: Caixa) => a.r0 <= b.r1 && b.r0 <= a.r1 && a.c0 <= b.c1 && b.c0 <= a.c1;
+
+const tabelaDe = (cel: ElementoModel): ElementoModel => cel?.findAncestor?.('table') ?? cel?.parent?.parent;
+
+/** Linhas que excluiria, colunas que excluiria, cabeçalho de linha ou de coluna. */
+function porEixo(editor: Editor, nome: string, comando: Qualquer, opcoes: Qualquer): ElementoModel[] {
+  const linhas = /^removeTableRow$/.test(nome);
+  const colunas = /^removeTableColumn$/.test(nome);
+  const cabecalho = /^setTable(Row|Column)Header$/.exec(nome);
+  if (!linhas && !colunas && !cabecalho) return [];
+  const selecionadas = celulasSelecionadas(editor);
+  const tabela = tabelaDe(selecionadas[0]);
+  if (!tabela) return [];
+  const slots = gradeDe(tabela);
+  const escolhidas = slots.filter((s) => selecionadas.includes(s.cel)).map((s) => s.cx);
+  if (!escolhidas.length) return [];
+  const naLinha = linhas || cabecalho?.[1] === 'Row';
+  const ini = (c: Caixa) => (naLinha ? c.r0 : c.c0);
+  const fim = (c: Caixa) => (naLinha ? c.r1 : c.c1);
+  if (cabecalho) {
+    // O CK5 põe o limite do cabeçalho antes da 1ª linha (coluna) da seleção ao tirar, depois da última ao pôr,
+    // e divide as células que atravessam esse limite: a parte nova nasce sem a marca.
+    if (opcoes?.forceValue !== undefined && opcoes.forceValue === comando?.value) return [];
+    const limite = comando?.value ? Math.min(...escolhidas.map(ini)) : Math.max(...escolhidas.map(ini)) + 1;
+    if (!limite) return [];
+    return slots.filter((s) => ini(s.cx) < limite && fim(s.cx) >= limite).map((s) => s.cel);
+  }
+  const de = Math.min(...escolhidas.map(ini));
+  const ate = Math.max(...escolhidas.map(fim));
+  return slots.filter((s) => ini(s.cx) <= ate && fim(s.cx) >= de).map((s) => s.cel);
+}
+
+/**
+ * Células que o comando apagaria, fundiria ou cortaria além das da seleção: as das linhas (ou colunas)
+ * excluídas, a vizinha de "mesclar com a de cima/baixo/esquerda/direita", as que o cabeçalho de linha ou
+ * coluna divide e, para excluir ou ordenar a tabela, todas.
+ */
+export function celulasAtingidas(editor: Editor, nome: string, comando: Qualquer, opcoes?: Qualquer): ElementoModel[] {
+  if (/^mergeTableCell(Up|Down|Left|Right)$/.test(nome)) return [...celulasSelecionadas(editor), comando?.value].filter(Boolean);
+  if (/^(removeTable|ordenarTabela.*)$/.test(nome)) {
+    const tabela = tabelaDe(celulasSelecionadas(editor)[0]);
+    return tabela ? gradeDe(tabela).map((s) => s.cel) : [];
+  }
+  return porEixo(editor, nome, comando, opcoes);
+}
+
+/** A tabela, quando o conteúdo colado é só uma tabela (o caso em que o TableClipboard do CK5 assume). */
+function tabelaColada(editor: Editor, conteudo: Qualquer): ElementoModel {
+  try {
+    if (editor.plugins?.has?.('TableClipboard')) {
+      const t = editor.plugins.get('TableClipboard').getTableIfOnlyTableInContent?.(conteudo, editor.model);
+      if (t !== undefined) return t;
+    }
+  } catch {
+    /* segue pela conferência própria */
+  }
+  if (conteudo?.is?.('element', 'table')) return conteudo;
+  const filhosC = Array.from((conteudo?.getChildren?.() ?? []) as Iterable<ElementoModel>);
+  return filhosC.length === 1 && filhosC[0]?.is?.('element', 'table') ? filhosC[0] : null;
+}
+
+/**
+ * Colar uma tabela com o cursor (ou a seleção de células) numa tabela: o TableClipboard do CK5 troca as
+ * células da área de destino pelas coladas, gravando direto pelo writer. Com uma célula só, a área começa
+ * nela e tem o tamanho da tabela colada; com várias, é a seleção, ampliada para cobrir os spans. Alguma
+ * célula bloqueada nessa área (ou cortada pela borda dela)?
+ */
+export function colagemDeTabelaToca(editor: Editor, conteudo: Qualquer, alvo?: Qualquer): boolean {
+  try {
+    if (alvo && !alvo.is?.('documentSelection')) return false;
+    const colada = tabelaColada(editor, conteudo);
+    if (!colada) return false;
+    const selecionadas = celulasSelecionadas(editor);
+    const tabela = tabelaDe(selecionadas[0]);
+    if (!tabela) return false;
+    const slots = gradeDe(tabela);
+    const escolhidas = slots.filter((s) => selecionadas.includes(s.cel)).map((s) => s.cx);
+    if (!escolhidas.length) return false;
+    const area: Caixa = {
+      r0: Math.min(...escolhidas.map((c) => c.r0)),
+      c0: Math.min(...escolhidas.map((c) => c.c0)),
+      r1: Math.max(...escolhidas.map((c) => c.r1)),
+      c1: Math.max(...escolhidas.map((c) => c.c1)),
+    };
+    if (escolhidas.length === 1) {
+      const dim = gradeDe(colada).map((s) => s.cx);
+      area.r1 = area.r0 + Math.max(1, ...dim.map((c) => c.r1 + 1)) - 1;
+      area.c1 = area.c0 + Math.max(1, ...dim.map((c) => c.c1 + 1)) - 1;
+      return slots.some((s) => cruza(s.cx, area) && celulaBloqueada(s.cel));
+    }
+    // Várias células: a área cresce até não cortar nenhuma célula (o CK5 amplia pela mesclagem).
+    for (let mudou = true; mudou; ) {
+      mudou = false;
+      for (const { cx } of slots) {
+        if (!cruza(cx, area)) continue;
+        const r0 = Math.min(area.r0, cx.r0);
+        const c0 = Math.min(area.c0, cx.c0);
+        const r1 = Math.max(area.r1, cx.r1);
+        const c1 = Math.max(area.c1, cx.c1);
+        if (r0 !== area.r0 || c0 !== area.c0 || r1 !== area.r1 || c1 !== area.c1) {
+          Object.assign(area, { r0, c0, r1, c1 });
+          mudou = true;
+        }
+      }
+    }
+    return slots.some((s) => cruza(s.cx, area) && celulaBloqueada(s.cel));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Exceções: comandos que mexem nos dados (`affectsData`) mas não no conteúdo da célula, ou cujo efeito na
+ * célula o `insertContent` já confere (substituir). Os que não mexem nos dados são livres sem estar aqui.
+ */
 const LIVRES =
-  /^(undo|redo|selectAll|find|findNext|findPrevious|replace|replaceAll|resizeColumnWidths|temaTabela|insertTableRow(Above|Below)|insertTableColumn(Left|Right)|setTableColumnHeader|setTableRowHeader|selectTableRow|selectTableColumn|table(BorderStyle|BorderColor|BorderWidth|BackgroundColor|Width|Height|Alignment)|sourceEditing|showBlocks|accessibilityHelp)$/;
+  /^(undo|redo|replace|replaceAll|resizeColumnWidths|resizeTableWidth|temaTabela|insertTableRow(Above|Below)|insertTableColumn(Left|Right)|table(BorderStyle|BorderColor|BorderWidth|BackgroundColor|Width|Height|Alignment))$/;
 /** Comandos do SEI que salvam, assinam, mudam a visualização ou comentam: nunca travar. */
 const LIVRES_SEI = /salvar|save|assina|imprim|print|visualiz|ampliac|zoom|acessib|atalho|leitor|coment|fullscreen/i;
 
-export function comandoLivre(nome: string): boolean {
-  return LIVRES.test(nome) || LIVRES_SEI.test(nome);
+export function comandoLivre(nome: string, comando?: Qualquer): boolean {
+  return comando?.affectsData === false || LIVRES.test(nome) || LIVRES_SEI.test(nome);
 }
 
 // ---------------------------------------------------------------- trava
@@ -245,11 +354,20 @@ export function comandoLivre(nome: string): boolean {
 const registrados = new WeakSet<object>();
 
 /**
+ * Classe que o SEI Pro põe só na tela (`td`/`th` do editor) da célula marcada: é ela que desenha o contorno
+ * e o cadeado. O `contenteditable="false"` não serve de seletor: o próprio CK5 o põe nas células das seções
+ * somente leitura (Cabeçalho, Título, Rodapé), que ninguém bloqueou.
+ */
+export const CLASSE_VISTA = 'seiProCelulaBloqueada';
+
+const marcadaNoModel = (cel: ElementoModel): boolean => CHAVES.some((k) => marcada(cel?.getAttribute?.(k)));
+
+/**
  * Na tela do editor a tabela fica num widget com `contenteditable="false"` e cada célula é reaberta com
  * `contenteditable="true"`. O GHS põe o `false` da marca por cima; ao tirar a marca (desbloquear ou
  * Ctrl+Z) ele só REMOVE o atributo, e a célula herda o `false` do widget: continuava travada até reabrir.
- * Depois do GHS (prioridade baixa), a célula sem marca volta a `true` (ou `false` se a seção é só leitura).
- * Só na tela: o HTML gravado não muda.
+ * Depois do GHS (prioridade baixa), a célula marcada ganha a classe da tela; a sem marca a perde e volta a
+ * `true` (ou `false` se a seção é só leitura). Só na tela: o HTML gravado não muda.
  */
 export function registrarVistaEditavel(editor: Editor): void {
   const disp = editor?.editing?.downcastDispatcher;
@@ -259,9 +377,13 @@ export function registrarVistaEditavel(editor: Editor): void {
       `attribute:${chave}:tableCell`,
       (_evt: Qualquer, data: Qualquer, api: Qualquer) => {
         try {
-          if (CHAVES.some((k) => marcada(data.item?.getAttribute?.(k)))) return;
           const vista = api.mapper.toViewElement(data.item);
           if (!vista) return;
+          if (marcadaNoModel(data.item)) {
+            api.writer.addClass(CLASSE_VISTA, vista);
+            return;
+          }
+          api.writer.removeClass(CLASSE_VISTA, vista);
           api.writer.setAttribute('contenteditable', vista.isReadOnly ? 'false' : 'true', vista);
         } catch (e) {
           console.warn('[SEIPro/tabela-colunas] bloqueio de célula: vista', e);
@@ -270,9 +392,71 @@ export function registrarVistaEditavel(editor: Editor): void {
       { priority: 'low' },
     );
   }
+  marcarVistaAtual(editor);
 }
 
-/** Liga a trava no editor: comandos e inserção/remoção no model. Uma vez por editor. */
+/** As células já na tela quando o conversor foi registrado (o documento abriu antes): só a classe da tela. */
+export function marcarVistaAtual(editor: Editor): void {
+  if (typeof editor?.model?.document?.getRoots !== 'function' || typeof editor?.editing?.view?.change !== 'function') return;
+  try {
+    const marcadas: ElementoModel[] = [];
+    for (const raiz of Array.from(editor.model.document.getRoots() as Iterable<ElementoModel>)) {
+      for (const item of editor.model.createRangeIn(raiz).getItems()) if (celulaBloqueada(item)) marcadas.push(item);
+    }
+    if (!marcadas.length) return;
+    editor.editing.view.change((w: Qualquer) => {
+      for (const c of marcadas) {
+        const vista = editor.editing.mapper.toViewElement(c);
+        if (vista) w.addClass(CLASSE_VISTA, vista);
+      }
+    });
+  } catch (e) {
+    console.warn('[SEIPro/tabela-colunas] bloqueio de célula: marcar a tela', e);
+  }
+}
+
+/** `options.position` do comando (inserir parágrafo antes/depois da tabela): vale ela, não a seleção. */
+function posicaoDoComando(opcoes: Qualquer): Qualquer {
+  const p = opcoes?.position;
+  return p?.is?.('position') ? p : undefined;
+}
+
+/**
+ * Arrastar (mover) um trecho que toca célula bloqueada: recusa no `clipboardInput` do drop, antes do
+ * DragDrop do CK5. Sem isso ele inseria no destino e a remoção da origem (deleteContent) era recusada: o
+ * mover virava cópia. Soltar DENTRO de uma bloqueada já é recusado pelo insertContent.
+ */
+function registrarArrasto(editor: Editor, recusar: (evt: Qualquer) => void): void {
+  const doc = editor?.editing?.view?.document;
+  if (typeof doc?.on !== 'function') return;
+  doc.on(
+    'clipboardInput',
+    (evt: Qualquer, data: Qualquer) => {
+      try {
+        if (data?.method !== 'drop' || !editor.plugins?.has?.('DragDrop')) return;
+        const dd = editor.plugins.get('DragDrop');
+        const arrastada = dd?._draggedRange;
+        if (!arrastada) return;
+        // Arrasto vindo de outro lugar (outra aba, outro editor): o DragDrop também o ignora.
+        const uid = data.dataTransfer?.getData?.('application/ckeditor5-dragging-uid');
+        if (dd._draggingUid && uid !== dd._draggingUid) return;
+        const faixa = typeof arrastada.toRange === 'function' ? arrastada.toRange() : arrastada;
+        if (!tocaBloqueada(editor, faixa)) return;
+        recusar(evt);
+        try {
+          dd._finalizeDragging?.(false);
+        } catch {
+          /* o dragend limpa */
+        }
+      } catch {
+        /* na dúvida, deixa o CK5 seguir (a origem continua protegida pelo deleteContent) */
+      }
+    },
+    { priority: 'highest' },
+  );
+}
+
+/** Liga a trava no editor: comandos, inserção/remoção no model e arrastar. Uma vez por editor. */
 export function registrarBloqueio(editor: Editor, avisar: (texto: string) => void): void {
   if (!editor?.model || registrados.has(editor)) return;
   registrados.add(editor);
@@ -285,13 +469,14 @@ export function registrarBloqueio(editor: Editor, avisar: (texto: string) => voi
   try {
     const nomes: string[] = Array.from(editor.commands?.names?.() ?? []);
     for (const nome of nomes) {
-      if (comandoLivre(nome)) continue;
       const comando = editor.commands.get(nome);
+      if (comandoLivre(nome, comando)) continue;
       comando?.on?.(
         'execute',
-        (evt: Qualquer) => {
+        (evt: Qualquer, args: Qualquer[]) => {
           try {
-            if (celulasAtingidas(editor, nome, comando).some(celulaBloqueada) || tocaBloqueada(editor)) recusar(evt);
+            const opcoes = args?.[0];
+            if (celulasAtingidas(editor, nome, comando, opcoes).some(celulaBloqueada) || tocaBloqueada(editor, posicaoDoComando(opcoes))) recusar(evt);
           } catch {
             /* na dúvida, deixa o comando seguir */
           }
@@ -307,7 +492,7 @@ export function registrarBloqueio(editor: Editor, avisar: (texto: string) => voi
     'insertContent',
     (evt: Qualquer, args: Qualquer[]) => {
       const alvo = args?.[1];
-      if (!tocaBloqueada(editor, alvo ?? undefined)) return;
+      if (!tocaBloqueada(editor, alvo ?? undefined) && !colagemDeTabelaToca(editor, args?.[0], alvo ?? undefined)) return;
       const inicio = faixas(editor, alvo ?? undefined)[0]?.start;
       if (inicio) evt.return = editor.model.createRange(inicio);
       recusar(evt);
@@ -321,6 +506,7 @@ export function registrarBloqueio(editor: Editor, avisar: (texto: string) => voi
     },
     { priority: 'highest' },
   );
+  registrarArrasto(editor, recusar);
 }
 
 // ---------------------------------------------------------------- botão direito
@@ -382,6 +568,8 @@ const rotulo = (verbo: string, n: number) => (n === 1 ? `${verbo} célula` : `${
 export function itensDoMenu(editor: Editor, alvo: Element | null, avisar: (texto: string) => void): ItemMenu[] {
   const celulas = celulasDoAlvo(editor, alvo);
   if (!celulas.length) return [];
+  // Seção somente leitura (Cabeçalho, Título, Rodapé) ou documento só leitura: não há o que oferecer.
+  if (celulas.some((c) => somenteLeitura(editor, c.root?.rootName))) return [];
   const travadas = celulas.filter(celulaBloqueada);
   const livres = celulas.filter((c) => !celulaBloqueada(c));
   const agir = (lista: ElementoModel[], bloquear: boolean) => () => {
@@ -400,9 +588,8 @@ export function itensDoMenu(editor: Editor, alvo: Element | null, avisar: (texto
 const CADEADO =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 448 512'%3E%3Cpath fill='%23747474' d='M400 224h-24v-72C376 68.2 307.8 0 224 0S72 68.2 72 152v72H48c-26.5 0-48 21.5-48 48v192c0 26.5 21.5 48 48 48h352c26.5 0 48-21.5 48-48V272c0-26.5-21.5-48-48-48zm-104 0H152v-72c0-39.7 32.3-72 72-72s72 32.3 72 72v72z'/%3E%3C/svg%3E";
 
-const SELETORES = ['td[contenteditable="false"]', 'th[contenteditable="false"]', `td.${CLASSE_BLOQUEIO}`, `th.${CLASSE_BLOQUEIO}`].map(
-  (s) => `.ck-editor__editable ${s}`,
-);
+// Só a classe da tela (ver CLASSE_VISTA): nem o contenteditable do CK5, nem a classe antiga gravada no HTML.
+const SELETORES = [`td.${CLASSE_VISTA}`, `th.${CLASSE_VISTA}`].map((s) => `.ck-editor__editable ${s}`);
 
 export const CSS_BLOQUEIO = [
   `${SELETORES.join(', ')} {`,

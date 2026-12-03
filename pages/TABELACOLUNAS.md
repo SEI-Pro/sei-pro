@@ -165,17 +165,24 @@ No editor, a célula bloqueada fica com um contorno tracejado e um cadeado peque
 
 Na célula bloqueada **não** dá para:
 
-* digitar, apagar, colar, recortar ou arrastar texto para dentro ou para fora;
-* mudar a formatação do texto (negrito, estilo, cor, alinhamento) nem as propriedades da célula;
-* excluir a linha, a coluna ou a tabela que tem a célula, mesclar ou dividir a célula.
+* digitar, apagar, colar, recortar ou arrastar texto para dentro ou para fora, nem colar uma tabela por cima dela;
+* mudar a formatação do texto (negrito, estilo, cor, alinhamento);
+* excluir a linha, a coluna ou a tabela que tem a célula, mover essa tabela arrastando, mesclar ou dividir a célula, nem marcar ou desmarcar a linha ou a coluna de cabeçalho quando isso dividiria a célula.
 
-Continua livre: inserir linhas e colunas, mudar a largura, o tema e a posição da tabela, e todo o resto do documento. Desfazer (Ctrl+Z) também funciona: logo depois de bloquear, ele desbloqueia.
+O que o bloqueio protege é **o conteúdo e a formatação de texto** da célula, não a aparência dela: as bordas e o tema desta janela e o [Adicionar estilo à tabela](../pages/ESTILOTABELA.md) do SEI Pro continuam valendo para a tabela inteira, inclusive para as células bloqueadas.
+
+Continua livre: inserir linhas e colunas, inserir um parágrafo antes ou depois da tabela, mudar a largura, o tema e a posição da tabela, e todo o resto do documento. O desfazer (Ctrl+Z) não é travado: ele desfaz qualquer alteração, inclusive o próprio bloqueio.
 
 Serve para **modelos e formulários** (os rótulos ficam travados e só as células de preenchimento ficam livres) e para proteger **dados já conferidos** de uma alteração sem querer. Se uma seleção grande, como o documento inteiro, incluir uma célula bloqueada, a ação toda é recusada, e um aviso aparece no rodapé da tela.
 
 A marca fica gravada no próprio HTML da célula, como `contenteditable="false"`, o mesmo atributo que o *Bloquear Edição* do SEI 4 usa nos parágrafos. No **Gerar documento com modelo limpo**, as células bloqueadas do modelo continuam bloqueadas no documento novo.
 
-> **Atenção:** é uma proteção contra engano, não uma trava de segurança. No SEI 5, o editor do próprio SEI não aceita esse atributo: quem abre o documento **sem o SEI Pro** edita a célula normalmente e, ao salvar, apaga a marca. Com o SEI Pro, a marca é mantida e a célula continua travada.
+> **Atenção:** é uma proteção contra engano, não uma trava de segurança. No SEI 5, o editor do próprio SEI não aceita esse atributo: quem abre o documento **sem o SEI Pro** edita a célula normalmente e, ao salvar, apaga a marca. Com o SEI Pro, a marca é recuperada ao abrir o documento, **exceto**:
+>
+> * em documento **com comentários**: para não desancorar os comentários, o SEI Pro não reprocessa o conteúdo ao abrir, e a marca se perde a cada abertura;
+> * quando esse reprocessamento não roda ao abrir (por exemplo, se o documento já foi alterado antes de o SEI Pro terminar de carregar).
+>
+> Nesses casos a célula abre sem o cadeado e, se você salvar, a marca sai do documento. Confira o cadeado antes de salvar e, se ele sumiu, bloqueie as células de novo.
 
 ---
 

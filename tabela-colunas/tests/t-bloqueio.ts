@@ -7,12 +7,15 @@ import { parseHTML } from 'linkedom';
 import {
   alternarBloqueio,
   CLASSE_BLOQUEIO,
+  CLASSE_VISTA,
   celulaBloqueada,
+  colagemDeTabelaToca,
   comandoLivre,
   criarAviso,
   CSS_BLOQUEIO,
   itensDoMenu,
   guardarSelecaoDoMenu,
+  marcarVistaAtual,
   celulasDoAlvo,
   registrarBloqueio,
   registrarVistaEditavel,
@@ -83,7 +86,17 @@ function tabela(attrsCelula: (r: number, c: number) => Record<string, unknown> =
   return { t, celulas };
 }
 
-function editorFalso(opcoes: { schema?: boolean; somenteLeitura?: boolean } = {}) {
+/** Tabela de linhas livres (com rowspan/colspan nos atributos): [linha][índice na linha]. */
+function tabelaLivre(linhas: Array<Array<Record<string, unknown>>>, nome = 'table') {
+  const celulas = linhas.map((l) => l.map((a) => no('tableCell', a, [no('paragraph')])));
+  const t = no(nome, {}, celulas.map((l) => no('tableRow', {}, l)));
+  no('$root', {}, [t]);
+  return { t, celulas };
+}
+
+const TRAVA = { htmlTdAttributes: { attributes: { contenteditable: 'false' } } };
+
+function editorFalso(opcoes: { schema?: boolean; somenteLeitura?: boolean; plugins?: Record<string, unknown> } = {}) {
   let faixas: unknown[] = [];
   let selecionadas: No[] = [];
   let mudancas = 0;
@@ -92,21 +105,29 @@ function editorFalso(opcoes: { schema?: boolean; somenteLeitura?: boolean } = {}
     setAttribute: (k: string, v: unknown, n: No) => n.attrs.set(k, v),
     removeAttribute: (k: string, n: No) => n.attrs.delete(k),
   };
-  const comandos: Record<string, { value?: unknown; ouvintes: Array<(evt: unknown) => void>; on(n: string, f: (evt: unknown) => void): void }> = {};
-  for (const nome of ['bold', 'enter', 'removeTableRow', 'removeTableColumn', 'mergeTableCellRight', 'salvar', 'undo', 'insertTableRowBelow', 'tableCellBackgroundColor']) {
+  type Ouvinte = (evt: unknown, args: unknown[]) => void;
+  const comandos: Record<string, { value?: unknown; affectsData?: boolean; ouvintes: Ouvinte[]; on(n: string, f: Ouvinte): void }> = {};
+  const nomes = ['bold', 'enter', 'removeTableRow', 'removeTableColumn', 'mergeTableCellRight', 'salvar', 'undo', 'insertTableRowBelow', 'tableCellBackgroundColor'];
+  nomes.push('insertParagraph', 'setTableRowHeader', 'setTableColumnHeader', 'selectTableRow', 'find', 'removeTable');
+  for (const nome of nomes) {
     const c = {
-      ouvintes: [] as Array<(evt: unknown) => void>,
-      on(_n: string, f: (evt: unknown) => void) {
+      affectsData: nome === 'selectTableRow' || nome === 'find' ? false : true,
+      ouvintes: [] as Ouvinte[],
+      on(_n: string, f: Ouvinte) {
         c.ouvintes.push(f);
       },
     };
     comandos[nome] = c;
   }
+  const ouvintesVista: Record<string, Array<(evt: unknown, data: unknown) => void>> = {};
   const disparar = (lista: Array<(evt: unknown, args: unknown[]) => void> | undefined, args: unknown[] = []) => {
     const evt = { parado: false, return: undefined as unknown, stop() {
       evt.parado = true;
     } };
-    for (const f of lista ?? []) f(evt, args);
+    for (const f of lista ?? []) {
+      if (evt.parado) break;
+      f(evt, args);
+    }
     return evt;
   };
   const editor = {
@@ -118,18 +139,25 @@ function editorFalso(opcoes: { schema?: boolean; somenteLeitura?: boolean } = {}
       faixas = f;
       selecionadas = celulas;
     },
-    executar: (nome: string) => disparar(comandos[nome].ouvintes as never),
-    inserir: (alvo?: unknown) => disparar(ouvintes.insertContent, ['texto', alvo]),
+    executar: (nome: string, opcoes?: unknown) => disparar(comandos[nome].ouvintes, opcoes === undefined ? [] : [opcoes]),
+    inserir: (alvo?: unknown, conteudo: unknown = 'texto') => disparar(ouvintes.insertContent, [conteudo, alvo]),
+    soltar: (data: unknown) => disparar(ouvintesVista.clipboardInput as never, data as never),
     apagar: (alvo?: unknown) => disparar(ouvintes.deleteContent, [alvo]),
     comandos,
     commands: { names: () => Object.keys(comandos)[Symbol.iterator](), get: (n: string) => comandos[n] },
     plugins: {
-      has: (n: string) => n === 'TableUtils',
-      get: () => ({ getSelectionAffectedTableCells: () => selecionadas }),
+      has: (n: string) => n === 'TableUtils' || !!opcoes.plugins?.[n],
+      get: (n: string) => opcoes.plugins?.[n] ?? { getSelectionAffectedTableCells: () => selecionadas },
     },
     editing: {
       view: {
-        document: { getRoot: () => ({ isReadOnly: !!opcoes.somenteLeitura }) },
+        document: {
+          getRoot: () => ({ isReadOnly: !!opcoes.somenteLeitura }),
+          on: (nome: string, f: (evt: unknown, data: unknown) => void) => {
+            ouvintesVista[nome] ??= [];
+            ouvintesVista[nome].push(f);
+          },
+        },
         domConverter: { mapDomToView: (el: { __modelo?: No }) => (el.__modelo ? { modelo: el.__modelo } : null) },
       },
       mapper: { toViewElement: () => ({ name: 'td' }), toModelElement: (v: { modelo: No }) => v.modelo },
@@ -238,17 +266,25 @@ export function verificarBloqueio(ok: Ok): void {
     ok(prioridades.every((p) => p === 'low'), 'vista: depois do GHS');
     const { celulas } = tabela((r, c) => (r === 0 && c === 0 ? { htmlTdAttributes: { attributes: { contenteditable: 'false' } } } : {}));
     const gravados: Array<[string, string, unknown]> = [];
+    const classes: Array<[string, string, unknown]> = [];
     const api = (vista: unknown) => ({
       mapper: { toViewElement: () => vista },
-      writer: { setAttribute: (k: string, v: string, el: unknown) => gravados.push([k, v, el]) },
+      writer: {
+        setAttribute: (k: string, v: string, el: unknown) => gravados.push([k, v, el]),
+        addClass: (c: string, el: unknown) => classes.push(['+', c, el]),
+        removeClass: (c: string, el: unknown) => classes.push(['-', c, el]),
+      },
     });
     const vista = { isReadOnly: false };
     ouv['attribute:htmlTdAttributes:tableCell']({}, { item: celulas[0][0] }, api(vista));
     ok(gravados.length === 0, 'vista: celula ainda marcada fica como o GHS deixou');
+    ok(igual(classes[0]?.slice(0, 2), ['+', CLASSE_VISTA]) && classes[0]?.[2] === vista, 'vista: celula marcada ganha a classe da tela', classes);
     ouv['attribute:htmlTdAttributes:tableCell']({}, { item: celulas[0][1] }, api(vista));
     ok(igual(gravados[0]?.slice(0, 2), ['contenteditable', 'true']) && gravados[0]?.[2] === vista, 'vista: desbloqueada volta a editavel');
+    ok(igual(classes[1]?.slice(0, 2), ['-', CLASSE_VISTA]), 'vista: desbloqueada perde a classe da tela');
     ouv['attribute:htmlTdAttributes:tableCell']({}, { item: celulas[0][1] }, api({ isReadOnly: true }));
     ok(gravados[1]?.[1] === 'false', 'vista: secao so leitura continua false');
+    ok(classes.filter((c) => c[0] === '+').length === 1, 'vista: secao so leitura sem marca nao ganha a classe (nem o cadeado)');
     registrarVistaEditavel({});
     ok(true, 'vista: editor sem dispatcher nao quebra');
   }
@@ -315,6 +351,140 @@ export function verificarBloqueio(ok: Ok): void {
   {
     ok(comandoLivre('salvar') && comandoLivre('assinarDocumento') && comandoLivre('comentario') && comandoLivre('resizeColumnWidths'), 'comandos livres');
     ok(!comandoLivre('bold') && !comandoLivre('estilo') && !comandoLivre('mergeTableCells') && !comandoLivre('insertTable'), 'comandos vigiados');
+    ok(comandoLivre('qualquerUm', { affectsData: false }) && comandoLivre('find', { affectsData: false }), 'affectsData false: livre sem estar na lista');
+    ok(!comandoLivre('selectAll') && !comandoLivre('bold', { affectsData: true }), 'fora da lista e mexendo nos dados: vigiado');
+    ok(!comandoLivre('setTableRowHeader') && !comandoLivre('setTableColumnHeader'), 'cabecalho de linha/coluna: vigiado (divide celula mesclada)');
+    const ed = editorFalso();
+    registrarBloqueio(ed, () => {});
+    ok(ed.comandos.selectTableRow.ouvintes.length === 0 && ed.comandos.find.ouvintes.length === 0, 'comandos com affectsData false nao ganham ouvinte');
+    ok(ed.comandos.setTableRowHeader.ouvintes.length === 1 && ed.comandos.insertParagraph.ouvintes.length === 1, 'cabecalho e inserir paragrafo ganham ouvinte');
+  }
+
+  // ---------------------------------------------------------------- colar tabela numa tabela (TableClipboard)
+  {
+    // [0][2] bloqueada; o cursor em célula livre não basta: o CK5 sobrescreve a área do tamanho da colada.
+    const { celulas } = tabela((r, c) => (r === 0 && c === 2 ? TRAVA : {}));
+    const ed = editorFalso();
+    const avisos: string[] = [];
+    registrarBloqueio(ed, (t) => avisos.push(t));
+    const colar = (linhas: number, colunas: number) => tabelaLivre(Array.from({ length: linhas }, () => Array.from({ length: colunas }, () => ({})))).t;
+    const sel = ed.model.document.selection;
+    ed.selecionar([faixaEm(celulas[0][0].children[0])], [celulas[0][0]]);
+    ok(!colagemDeTabelaToca(ed, colar(2, 2), undefined), 'colar 2x2 a partir de [0][0]: nao alcanca a bloqueada');
+    ok(colagemDeTabelaToca(ed, colar(1, 3), undefined), 'colar 1x3 a partir de [0][0]: alcanca [0][2]');
+    ok(colagemDeTabelaToca(ed, colar(1, 3), sel), 'com a selecao do documento como alvo tambem');
+    ok(!colagemDeTabelaToca(ed, colar(1, 3), faixaEm(celulas[0][0].children[0])), 'alvo explicito (nao e a selecao): o CK5 nao faz a troca de celulas');
+    ok(!colagemDeTabelaToca(ed, 'texto', undefined), 'conteudo que nao e tabela: nada');
+    const frag = no('$documentFragment', {}, [colar(1, 3)]);
+    ok(colagemDeTabelaToca(ed, frag, undefined), 'fragmento so com a tabela: alcanca');
+    const misto = no('$documentFragment', {}, [no('paragraph'), colar(1, 3)]);
+    ok(!colagemDeTabelaToca(ed, misto, undefined), 'fragmento com texto e tabela: o CK5 insere normal (o insertContent comum confere)');
+    ok(ed.inserir(undefined, colar(1, 3)).parado && avisos.length === 1, 'insertContent recusa a colagem que sobrescreveria a bloqueada');
+    ok(!ed.inserir(undefined, colar(2, 2)).parado, 'insertContent deixa a colagem que nao alcanca');
+    ed.selecionar([faixaEm(celulas[1][1].children[0])], [celulas[1][1]]);
+    ok(!colagemDeTabelaToca(ed, colar(3, 2), undefined), 'colar alem do fim da tabela (o CK5 cria linhas/colunas): so livres');
+    // Várias células selecionadas: a área é a seleção (ampliada pela mesclagem).
+    ed.selecionar([], [celulas[1][1], celulas[1][2]]);
+    ok(!colagemDeTabelaToca(ed, colar(1, 1), undefined), 'selecao de varias livres: nao toca');
+    ed.selecionar([], [celulas[0][1], celulas[1][1]]);
+    ok(!colagemDeTabelaToca(ed, colar(5, 5), undefined), 'selecao de varias: a area e a selecao, nao o tamanho colado');
+    ed.selecionar([], [celulas[0][1], celulas[0][2]]);
+    ok(colagemDeTabelaToca(ed, colar(1, 1), undefined), 'selecao com a bloqueada: toca');
+  }
+  {
+    // Célula bloqueada com rowspan atravessando a área: o CK5 a cortaria.
+    const { celulas } = tabelaLivre([[{}, { ...TRAVA, rowspan: 2 }, {}], [{}, {}]]);
+    const ed = editorFalso();
+    ed.selecionar([faixaEm(celulas[1][0].children[0])], [celulas[1][0]]);
+    ok(colagemDeTabelaToca(ed, tabelaLivre([[{}, {}]]).t, undefined), 'colar 1x2 em [1][0]: corta a bloqueada com rowspan');
+    ok(!colagemDeTabelaToca(ed, tabelaLivre([[{}]]).t, undefined), 'colar 1x1 em [1][0]: nao corta');
+    ed.selecionar([], [celulas[1][0], celulas[1][1]]);
+    ok(colagemDeTabelaToca(ed, tabelaLivre([[{}]]).t, undefined), 'selecao de varias ampliada pela mesclagem: alcanca a bloqueada');
+  }
+
+  // ---------------------------------------------------------------- inserir parágrafo junto à tabela
+  {
+    const { t, celulas } = tabela((r, c) => (r === 0 && c === 0 ? TRAVA : {}));
+    const ed = editorFalso();
+    registrarBloqueio(ed, () => {});
+    ed.selecionar([faixaSobre(t)]); // a tabela inteira (widget) selecionada
+    ok(!ed.executar('insertParagraph', { position: posicao(t.parent as No) }).parado, 'inserir paragrafo antes/depois da tabela: livre (vale a position, nao a selecao)');
+    ok(ed.executar('insertParagraph', { position: posicao(celulas[0][0].children[0]) }).parado, 'inserir paragrafo dentro da bloqueada: parado');
+    ok(ed.executar('insertParagraph').parado, 'sem position: vale a selecao (que toca a bloqueada)');
+    ok(ed.executar('removeTable').parado, 'excluir a tabela pela selecao: parado');
+    ed.selecionar([faixaEm(celulas[1][2].children[0])], [celulas[1][2]]);
+    ok(ed.executar('removeTable').parado, 'excluir a tabela com o cursor em celula livre: parado (a tabela tem a bloqueada)');
+  }
+
+  // ---------------------------------------------------------------- cabeçalho de linha/coluna corta mesclada
+  {
+    // Linha: B (bloqueada) ocupa as linhas 0 e 1; pôr a linha 0 como cabeçalho a dividiria.
+    const { celulas } = tabelaLivre([[{}, { ...TRAVA, rowspan: 2 }, {}], [{}, {}]]);
+    const ed = editorFalso();
+    registrarBloqueio(ed, () => {});
+    ed.selecionar([faixaEm(celulas[0][0].children[0])], [celulas[0][0]]);
+    ok(ed.executar('setTableRowHeader').parado, 'cabecalho na linha 0: divide a bloqueada com rowspan, parado');
+    ed.comandos.setTableRowHeader.value = true; // a linha 0 já é cabeçalho: tirar põe o limite em 0
+    ok(!ed.executar('setTableRowHeader').parado, 'tirar o cabecalho da linha 0: nao divide nada');
+    ed.comandos.setTableRowHeader.value = false;
+    ok(!ed.executar('setTableRowHeader', { forceValue: false }).parado, 'forceValue igual ao valor: nada a fazer');
+    ed.selecionar([faixaEm(celulas[1][0].children[0])], [celulas[1][0]]);
+    ok(!ed.executar('setTableRowHeader').parado, 'cabecalho ate a linha 1: o limite fica depois da mesclada, livre');
+    ed.selecionar([faixaEm(celulas[0][1].children[0])], [celulas[0][1]]);
+    ok(ed.executar('setTableRowHeader').parado, 'cursor na bloqueada: parado como qualquer comando');
+  }
+  {
+    // Coluna: A (bloqueada) ocupa as colunas 0 e 1.
+    const { celulas } = tabelaLivre([[{ ...TRAVA, colspan: 2 }, {}], [{}, {}, {}]]);
+    const ed = editorFalso();
+    registrarBloqueio(ed, () => {});
+    ed.selecionar([faixaEm(celulas[1][0].children[0])], [celulas[1][0]]);
+    ok(ed.executar('setTableColumnHeader').parado, 'cabecalho na coluna 0: divide a bloqueada com colspan, parado');
+    ed.selecionar([faixaEm(celulas[1][2].children[0])], [celulas[1][2]]);
+    ok(!ed.executar('setTableColumnHeader').parado, 'cabecalho ate a coluna 2: livre');
+    ed.comandos.setTableColumnHeader.value = true;
+    ed.selecionar([faixaEm(celulas[1][1].children[0])], [celulas[1][1]]);
+    ok(ed.executar('setTableColumnHeader').parado, 'tirar o cabecalho a partir da coluna 1: divide a bloqueada, parado');
+  }
+
+  // ---------------------------------------------------------------- arrastar (mover) tabela com bloqueada
+  {
+    const { t, celulas } = tabela((r, c) => (r === 0 && c === 0 ? TRAVA : {}));
+    const finais: unknown[] = [];
+    const dd: { _draggedRange: unknown; _draggingUid: string; _finalizeDragging: (x: unknown) => void } = {
+      _draggedRange: { toRange: () => faixaSobre(t) },
+      _draggingUid: 'u1',
+      _finalizeDragging: (x) => finais.push(x),
+    };
+    const ed = editorFalso({ plugins: { DragDrop: dd } });
+    const avisos: string[] = [];
+    registrarBloqueio(ed, (x) => avisos.push(x));
+    const soltar = (method: string, uid = 'u1') => ed.soltar({ method, dataTransfer: { getData: () => uid } });
+    ok(!soltar('paste').parado, 'colar nao e arrastar: segue');
+    ok(!soltar('drop', 'outro').parado, 'arrasto de fora (outro uid): segue');
+    ok(soltar('drop').parado && igual(finais, [false]) && avisos.length === 1, 'mover a tabela com a bloqueada: recusado e o arrasto encerrado sem apagar a origem');
+    dd._draggedRange = { toRange: () => faixaSobre(celulas[1][2]) };
+    ok(!soltar('drop').parado, 'mover trecho de celula livre: segue');
+    dd._draggedRange = null;
+    ok(!soltar('drop').parado, 'sem trecho arrastado: segue');
+  }
+
+  // ---------------------------------------------------------------- células já na tela ao ligar
+  {
+    const { t, celulas } = tabela((r, c) => (r === 1 && c === 1 ? TRAVA : {}));
+    const raiz = t.parent as No;
+    const classes: Array<[string, unknown]> = [];
+    const ed = {
+      model: { document: { getRoots: () => [raiz] }, createRangeIn: (n: No) => ({ getItems: () => Array.from(andar(n), (x) => x.item).slice(1) }) },
+      editing: {
+        mapper: { toViewElement: (c: No) => ({ de: c }) },
+        view: { change: (fn: (w: unknown) => void) => fn({ addClass: (c: string, el: { de: No }) => classes.push([c, el.de]) }) },
+      },
+    };
+    marcarVistaAtual(ed);
+    ok(classes.length === 1 && classes[0][0] === CLASSE_VISTA && classes[0][1] === celulas[1][1], 'ao ligar: a celula ja marcada ganha a classe da tela');
+    marcarVistaAtual({});
+    ok(true, 'ao ligar: editor sem model nao quebra');
   }
 
   // ---------------------------------------------------------------- botão direito
@@ -351,6 +521,10 @@ export function verificarBloqueio(ok: Ok): void {
     ok(!guardarSelecaoDoMenu(ed, { button: 2, target: b }), 'botao direito em celula fora da selecao: nao guarda');
     ed.selecionar([], [celulas[0][1]]);
     ok(!guardarSelecaoDoMenu(ed, { button: 2, target: b }), 'selecao de uma celula so: nao guarda');
+
+    // Seção somente leitura (Cabeçalho, Título, Rodapé): o menu não oferece bloquear nem desbloquear.
+    const ro = editorFalso({ somenteLeitura: true });
+    ok(igual(itensDoMenu(ro, b, () => {}), []) && igual(itensDoMenu(ro, document.getElementById('a') as unknown as Element, () => {}), []), 'secao so leitura: menu vazio');
   }
 
   // ---------------------------------------------------------------- aviso e aparência
@@ -364,7 +538,8 @@ export function verificarBloqueio(ok: Ok): void {
     agora = 3500;
     avisar('tres');
     ok(document.getElementById('seiProAvisoBloqueio')?.textContent === 'tres' && document.querySelectorAll('#seiProAvisoBloqueio').length === 1, 'aviso: depois de 3 s troca o anterior');
-    ok(CSS_BLOQUEIO.includes('td[contenteditable="false"]') && CSS_BLOQUEIO.includes(`td.${CLASSE_BLOQUEIO}`) && CSS_BLOQUEIO.includes('.ck-editor__editable'), 'aparencia so no editor');
+    ok(CSS_BLOQUEIO.includes(`td.${CLASSE_VISTA}`) && CSS_BLOQUEIO.includes(`th.${CLASSE_VISTA}`) && CSS_BLOQUEIO.includes('.ck-editor__editable'), 'aparencia so no editor, pela classe da tela');
+    ok(!CSS_BLOQUEIO.includes('contenteditable') && !CSS_BLOQUEIO.includes(CLASSE_BLOQUEIO), 'aparencia: nao usa o contenteditable (o CK5 o poe nas secoes so leitura) nem a classe gravada');
   }
 
   // ---------------------------------------------------------------- Tabela com colunas em %: a limpeza não toca na bloqueada
