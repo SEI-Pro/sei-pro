@@ -12,6 +12,8 @@
  * falharem, o painel continua mostrando dólares.
  */
 
+import { modoModulo } from "../motor/orgao";
+
 export interface Cotacao {
   /** Reais por dólar. */
   valor: number;
@@ -53,8 +55,12 @@ async function daAwesome(f: typeof fetch): Promise<Cotacao | null> {
   return { valor, fonte: "AwesomeAPI", dia: (j.USDBRL?.create_date ?? "").split(" ")[0]?.split("-").reverse().join("/") || ddmmaaaa(new Date()), quando: Date.now() };
 }
 
-/** Cotação do dia, do cache ou da rede. `null` quando não dá para saber. */
+/**
+ * Cotação do dia, do cache ou da rede. `null` quando não dá para saber.
+ * No modo módulo, sempre `null` e sem consulta: o painel não mostra gasto em reais.
+ */
 export async function cotacaoDolar(f: typeof fetch = fetch): Promise<Cotacao | null> {
+  if (modoModulo()) return null;
   let guardada: Cotacao | null = null;
   try {
     guardada = ((await chrome.storage.local.get(CHAVE))[CHAVE] as Cotacao | undefined) ?? null;

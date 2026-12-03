@@ -14,6 +14,8 @@
  */
 
 import { ESPELHOS, espelhar } from "./espelho";
+import { modoModulo } from "../motor/orgao";
+import { MSG_SEM_URL_NO_MODULO } from "./modulo";
 
 /**
  * Coleção de skills da equipe: uma PASTA de um repositório público, de onde
@@ -142,6 +144,7 @@ export async function baixarSkillSeMudou(
   etag?: string,
   buscar: typeof fetch = fetch,
 ): Promise<{ texto: string; etag?: string } | null> {
+  if (modoModulo()) throw new Error(MSG_SEM_URL_NO_MODULO);
   const alvo = urlCrua(url);
   const r = await buscar(alvo, {
     headers: { Accept: "text/plain, text/markdown, */*", ...(etag ? { "If-None-Match": etag } : {}) },
@@ -192,6 +195,8 @@ export async function sincronizarSkills(
     autorizado?: (origem: string) => Promise<boolean>;
   } = {},
 ): Promise<{ lista: SkillUsuario[]; mudaram: string[] }> {
+  // No modo módulo não se busca nada por endereço: a skill fica com o texto que já tem.
+  if (modoModulo()) return { lista, mudaram: [] };
   const agora = o.agora ?? Date.now();
   const intervalo = o.intervalo ?? INTERVALO_SYNC;
   const buscar = o.buscar ?? fetch;
@@ -302,6 +307,7 @@ export async function baixarColecao(
   url: string,
   buscar: typeof fetch = fetch,
 ): Promise<Array<{ arquivo: string; nome: string; texto: string }>> {
+  if (modoModulo()) throw new Error(MSG_SEM_URL_NO_MODULO);
   const p = partesDoGitHub(url);
   if (!p) throw new Error("Informe o endere\u00E7o de uma pasta do GitHub (github.com/dono/repo/tree/branch/pasta).");
   const api = `https://api.github.com/repos/${p.dono}/${p.repo}/contents/${p.pasta ? `${encodeURIComponent(p.pasta).replace(/%2F/g, "/")}` : ""}${p.ref && p.ref !== "HEAD" ? `?ref=${encodeURIComponent(p.ref)}` : ""}`;

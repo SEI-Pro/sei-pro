@@ -23,7 +23,7 @@
 import { CHAVE_COLECOES as CHAVE_COLECOES_FLUXOS, guardarColecoesDeFluxos } from "../fluxos/colecao";
 import { CHAVE_FLUXOS, CHAVE_IGNORADOS, guardarFluxos, guardarIgnorados, type Ignorados } from "../fluxos/modelo";
 import { CHAVE_CONECTORES, guardarConectores } from "../mcp/conectores";
-import { CHAVE_CONFIG, configPadrao } from "../painel/config";
+import { aplicarModoModulo, CHAVE_CONFIG, configPadrao } from "../painel/config";
 import { gravarVarias, todas, type ConversaSalva } from "../painel/historico";
 import type { Config } from "../painel/main";
 import { CHAVE_MEMORIA, guardarMemoria } from "../painel/memoria";
@@ -170,7 +170,7 @@ export function fontesDoNavegador(historico: { todas: typeof todas; gravarVarias
       const conversas = await historico.todas();
       ultima = { preservar: lidas.preservar, recusados: lidas.recusados };
       return {
-        config: { ...configPadrao(), ...(cru[CHAVE_CONFIG] as Partial<Config> | undefined) },
+        config: aplicarModoModulo({ ...configPadrao(), ...(cru[CHAVE_CONFIG] as Partial<Config> | undefined) }),
         ignorados: lidas.ignorados,
         listas: { ...lidas.listas, conversas },
       };
@@ -194,7 +194,8 @@ export function fontesDoNavegador(historico: { todas: typeof todas; gravarVarias
       }
       if (m.ignorados) await guardarIgnorados(depois.ignorados);
       await historico.gravarVarias(m.conversas.novas, m.conversas.removidas);
-      if (m.config) await chrome.storage.local.set({ [CHAVE_CONFIG]: depois.config });
+      // No modo módulo, a chave e o endereço que o arquivo trouxer não vão ao storage.
+      if (m.config) await chrome.storage.local.set({ [CHAVE_CONFIG]: aplicarModoModulo(depois.config) });
     },
     async lerDiario() {
       const d = (await chrome.storage.local.get(CHAVE_DIARIO))[CHAVE_DIARIO] as Diario | undefined;

@@ -10,6 +10,9 @@
 import type { Etapa, Fluxo } from "../fluxos/modelo";
 import type { AndamentoModelo, DocumentoModelo } from "../fluxos/inferir";
 import type { MotivoSemSugestao } from "../fluxos/avaliar";
+import { modoModulo } from "../motor/orgao";
+import type { Ajustes, ModeloDisponivel, OpcoesProvedor, Servico } from "../motor/provedor";
+import { aplicarModoModulo } from "../painel/config";
 
 /** Lista de textos num campo só: uma por linha lê melhor que separada por vírgula. */
 export const paraLinhas = (lista: string[] | undefined): string => (lista ?? []).join("\n");
@@ -147,4 +150,36 @@ export function textoDoDiagnostico(o: {
     default:
       return `Não foi possível conferir o processo aberto agora. Recarregue esta página, ou recarregue a aba do SEI.`;
   }
+}
+
+/** O que o estúdio precisa da configuração do agente (mesma chave, mesmo storage). */
+export interface ConfigIA {
+  servico: Servico;
+  url: string;
+  chave: string;
+  modelo: string;
+  /** Modelo das tarefas auxiliares: inferir fluxo é trabalho mecânico de leitura. */
+  modeloAuxiliar: string;
+  ajustes: Ajustes;
+  cache: boolean;
+}
+
+/** Há IA para "aprender de processo modelo"? Na extensão, a chave do usuário; no módulo, a do órgão. */
+export const iaDisponivel = (c: Pick<ConfigIA, "chave">, modulo: boolean = modoModulo()): boolean => modulo || Boolean(c.chave);
+
+/**
+ * O que vai a `criarProvedor` para inferir o fluxo. No modo módulo, sempre o
+ * serviço do órgão, com um modelo da lista dele (`modelos` = o `/models`).
+ */
+export async function opcoesDoProvedor(c: ConfigIA, o: { modulo?: boolean; modelos: () => Promise<ModeloDisponivel[]> }): Promise<OpcoesProvedor> {
+  const cfg = (o.modulo ?? modoModulo()) ? aplicarModoModulo(c, await o.modelos(), true) : c;
+  return {
+    servico: cfg.servico,
+    url: cfg.url,
+    chave: cfg.chave,
+    // Trabalho mecânico de leitura: usa o modelo auxiliar quando há um.
+    modelo: cfg.modeloAuxiliar || cfg.modelo,
+    ajustes: cfg.ajustes,
+    cache: cfg.cache,
+  };
 }

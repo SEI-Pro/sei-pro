@@ -715,6 +715,9 @@ export interface ModeloDisponivel {
   precoSaida: number;
   /** Aceita imagem na entrada; `null` quando o serviço não informa. */
   imagem: boolean | null;
+  /** Só no serviço "orgao": o modelo padrão e o das tarefas auxiliares, marcados pelo órgão. */
+  padrao?: boolean;
+  auxiliar?: boolean;
 }
 
 /**
@@ -780,9 +783,18 @@ async function buscarModelosDoOrgao(f: typeof fetch, endereco: string): Promise<
     if (meu?.codigo === "sessao") throw new ErroSessaoSei();
     throw Object.assign(new Error(mensagemDeErro(r.status, texto, "orgao")), { status: r.status, codigo: meu?.codigo });
   }
-  const j = (await r.json()) as { data?: Array<{ id: string; name?: string; imagem?: boolean | null }> };
+  const j = (await r.json()) as { data?: Array<{ id: string; name?: string; imagem?: boolean | null; padrao?: boolean; auxiliar?: boolean }> };
   return (j.data ?? [])
-    .map((m) => ({ id: m.id, nome: m.name ?? m.id, contexto: 0, precoEntrada: 0, precoSaida: 0, imagem: typeof m.imagem === "boolean" ? m.imagem : null }))
+    .map((m) => ({
+      id: m.id,
+      nome: m.name ?? m.id,
+      contexto: 0,
+      precoEntrada: 0,
+      precoSaida: 0,
+      imagem: typeof m.imagem === "boolean" ? m.imagem : null,
+      ...(m.padrao === true ? { padrao: true } : {}),
+      ...(m.auxiliar === true ? { auxiliar: true } : {}),
+    }))
     .sort((a, b) => a.nome.localeCompare(b.nome));
 }
 

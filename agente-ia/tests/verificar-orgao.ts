@@ -145,6 +145,7 @@ export async function verificarOrgao(): Promise<void> {
       !("Authorization" in m.chamadas[0].cabecalhos) && m.chamadas[0].cabecalhos["X-SEIPro-Agente"] === "1" && m.chamadas[0].init.credentials === "same-origin",
     );
     checar("listarModelos le id, nome e imagem", lista.length === 2 && lista[0].id === "a" && lista[0].nome === "Alfa" && lista[0].imagem === true && lista[1].imagem === false, lista);
+    checar("listarModelos le padrao e auxiliar do orgao", lista[1].padrao === true && lista[0].auxiliar === true && lista[0].padrao === undefined && lista[1].auxiliar === undefined, lista);
     const corpoModelos = JSON.stringify({ data: [{ id: "b", name: "Beta", imagem: false }, { id: "a", name: "Alfa", imagem: true }] });
     const rep = () => espiao(Array.from({ length: 3 }, () => ({ corpo: corpoModelos, tipo: "application/json" })));
     const im = rep();
