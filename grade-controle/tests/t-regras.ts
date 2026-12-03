@@ -9,9 +9,24 @@ import { abrirVisita, comIdade, estadoVazio, JANELA_VISITA, MAX_REGISTROS, norma
 import { calcularJanela } from '../src/modelo/janela';
 import { achatar } from '../src/modelo/linhas';
 import { alternarOrdem, chaveProtocolo, ordenar } from '../src/modelo/ordem';
-import { aplicarMovimento, montarQuadro, planejarMovimento, reordenarCartoes, reordenarColunas } from '../src/modelo/quadro';
-import { excluirVisao, mudouDe, normalizarLista, normalizarVisao, renomearVisao, salvarVisao, visaoPadrao, MAX_VISOES } from '../src/modelo/visoes';
-import { AGORA, CTX, prazoEm, proc, teste } from './util';
+import {
+  aplicarMovimento,
+  chaveOrdemCartoes,
+  comOrdemDaColuna,
+  idsNaColuna,
+  MAX_COLUNAS_COM_ORDEM,
+  MAX_ORDEM_POR_COLUNA,
+  montarQuadro,
+  moverNaOrdemGravada,
+  planejarMovimento,
+  reordenarCartoes,
+  reordenarColunas,
+} from '../src/modelo/quadro';
+import { excluirVisao, mudouDe, normalizarLista, normalizarVisao, renomearVisao, salvarVisao, semOrdemCartoes, visaoPadrao, MAX_VISOES } from '../src/modelo/visoes';
+import { areaMemoria } from '../../sei-comum/src/armazenamento/area';
+import { chaveVisao, criarArmazem } from '../src/persistencia/armazem';
+import { AGORA, CTX, docDe, prazoEm, proc, teste } from './util';
+import { desenharQuadro } from '../src/ui/quadro';
 
 const ana = { sigla: 'ana', nome: 'Ana Souza' };
 const beto = { sigla: 'beto', nome: 'Beto Lima' };
@@ -273,8 +288,141 @@ await teste('quadro: ordemCartoes reordena processos dentro da coluna e reordena
   assert.deepEqual(reordenarCartoes(['p1', 'p2', 'p3'], 'p3', 'p1', 'antes'), ['p3', 'p1', 'p2']);
   assert.deepEqual(reordenarCartoes(['p1', 'p2', 'p3'], 'p1', 'p2', 'depois'), ['p2', 'p1', 'p3']);
   assert.deepEqual(reordenarCartoes(['p1', 'p2', 'p3'], 'p1', null, 'depois'), ['p2', 'p3', 'p1']);
-  const cols = montarQuadro([p1, p2, p3, p4], { colunas: 'marcador', limite: 0, raiasPorResponsavel: false, ordemCartoes: { 'm:B': ['p3', 'p1'] } }, CTX);
+  const cols = montarQuadro([p1, p2, p3, p4], { colunas: 'marcador', limite: 0, raiasPorResponsavel: false, ordemCartoes: { [chaveOrdemCartoes('marcador', 'm:B')]: ['p3', 'p1'] } }, CTX);
   assert.deepEqual(cols[0].itens.map((x) => x.id), ['p3', 'p1', 'p2', 'p4']);
+});
+await teste('quadro: a ordem dos cartões é por modo ("sem" de marcador não mexe no "sem" de responsável)', () => {
+  assert.equal(chaveOrdemCartoes('marcador', 'sem'), 'marcador|sem');
+  assert.notEqual(chaveOrdemCartoes('marcador', 'sem'), chaveOrdemCartoes('responsavel', 'sem'));
+  const ps = ['a', 'b', 'c'].map((id) => proc({ id }));
+  const ordemCartoes = { [chaveOrdemCartoes('marcador', 'sem')]: ['c', 'b', 'a'] };
+  const porMarcador = montarQuadro(ps, { colunas: 'marcador', limite: 0, raiasPorResponsavel: false, ordemCartoes }, CTX);
+  const porResp = montarQuadro(ps, { colunas: 'responsavel', limite: 0, raiasPorResponsavel: false, ordemCartoes }, CTX);
+  assert.deepEqual(porMarcador.find((c) => c.chave === 'sem')!.itens.map((p) => p.id), ['c', 'b', 'a']);
+  assert.deepEqual(porResp.find((c) => c.chave === 'sem')!.itens.map((p) => p.id), ['a', 'b', 'c']);
+});
+await teste('quadro: arrastar com filtro/raia aplica o movimento sobre a ordem gravada sem apagar os que não estão na tela', () => {
+  // X e Y estão gravados mas fora da tela (filtrados, outra página ou outra raia)
+  const gravada = ['a', 'X', 'b', 'Y', 'c'];
+  assert.deepEqual(moverNaOrdemGravada(gravada, ['a', 'b', 'c'], 'c', 'a', 'antes'), ['c', 'a', 'X', 'b', 'Y']);
+  assert.deepEqual(moverNaOrdemGravada(gravada, ['a', 'b', 'c'], 'a', 'b', 'depois'), ['X', 'b', 'a', 'Y', 'c']);
+  // Soltar no fim da coluna: logo depois do último visível, sem saltar quem está fora da tela
+  assert.deepEqual(moverNaOrdemGravada(['a', 'b', 'Z'], ['a', 'b'], 'a', null, 'depois'), ['b', 'a', 'Z']);
+  // Visíveis sem posição gravada entram no fim, na ordem da tela (é onde o quadro os mostra)
+  assert.deepEqual(moverNaOrdemGravada(['b', 'X'], ['b', 'n1', 'n2'], 'n2', 'b', 'antes'), ['n2', 'b', 'X', 'n1']);
+  // Primeira ordenação da coluna (nada gravado)
+  assert.deepEqual(moverNaOrdemGravada([], ['a', 'b', 'c'], 'c', 'a', 'antes'), ['c', 'a', 'b']);
+
+  // O quadro com a ordem resultante mostra na tela exatamente o movimento feito
+  const ps = ['a', 'b', 'c', 'X', 'Y'].map((id) => proc({ id, marcadores: [mk('B')] }));
+  const nova = moverNaOrdemGravada(gravada, ['a', 'b', 'c'], 'c', 'a', 'antes');
+  const cfg = { colunas: 'marcador' as const, limite: 0, raiasPorResponsavel: false, ordemCartoes: { [chaveOrdemCartoes('marcador', 'm:B')]: nova } };
+  const naTela = montarQuadro(ps.filter((p) => !['X', 'Y'].includes(p.id)), cfg, CTX);
+  assert.deepEqual(naTela[0].itens.map((p) => p.id), ['c', 'a', 'b']);
+  const semFiltro = montarQuadro(ps, cfg, CTX);
+  assert.deepEqual(semFiltro[0].itens.map((p) => p.id), ['c', 'a', 'X', 'b', 'Y'], 'tirado o filtro, X e Y continuam onde estavam');
+});
+await teste('quadro: limpeza da ordem gravada (carga completa descarta quem saiu da coluna; tetos por coluna e de colunas)', () => {
+  const ps = [proc({ id: 'a', marcadores: [mk('B')] }), proc({ id: 'b', marcadores: [mk('B')] }), proc({ id: 'c', marcadores: [mk('C')] })];
+  const cfg = { colunas: 'marcador' as const, limite: 0, raiasPorResponsavel: false };
+  assert.deepEqual([...idsNaColuna(ps, cfg, CTX, 'm:B')], ['a', 'b']);
+  assert.deepEqual([...idsNaColuna(ps, cfg, CTX, 'm:Nenhum')], []);
+
+  const k = chaveOrdemCartoes('marcador', 'm:B');
+  const outra = chaveOrdemCartoes('marcador', 'm:C');
+  // Com a carga completa: 'saiu' mudou de coluna e é descartado; a outra coluna não é tocada
+  assert.deepEqual(comOrdemDaColuna({ [outra]: ['c'] }, k, ['b', 'saiu', 'a'], idsNaColuna(ps, cfg, CTX, 'm:B')), { [outra]: ['c'], [k]: ['b', 'a'] });
+  // Sem a carga completa (presentes undefined): o ausente pode estar numa página não lida e fica
+  assert.deepEqual(comOrdemDaColuna(undefined, k, ['b', 'saiu', 'a']), { [k]: ['b', 'saiu', 'a'] });
+  // Coluna vazia sai do mapa; mapa vazio vira undefined
+  assert.equal(comOrdemDaColuna({ [k]: ['x'] }, k, ['x'], new Set()), undefined);
+  // Teto por coluna
+  const muitos = Array.from({ length: MAX_ORDEM_POR_COLUNA + 50 }, (_, i) => `p${i}`);
+  assert.equal(comOrdemDaColuna(undefined, k, muitos)![k]!.length, MAX_ORDEM_POR_COLUNA);
+  // Teto de colunas: a mexida agora fica, sai a mexida há mais tempo (a leitura corta do fim)
+  const cheio: Record<string, string[]> = {};
+  for (let i = 0; i < MAX_COLUNAS_COM_ORDEM; i++) cheio[`marcador|m:${i}`] = ['x'];
+  const depois = comOrdemDaColuna(cheio, k, ['a'])!;
+  assert.equal(Object.keys(depois).length, MAX_COLUNAS_COM_ORDEM);
+  assert.ok(!('marcador|m:0' in depois));
+  assert.deepEqual(depois[k], ['a']);
+  const relida = normalizarVisao({ quadro: { colunas: 'marcador', ordemCartoes: depois } });
+  assert.deepEqual(relida.quadro.ordemCartoes?.[k], ['a'], 'a leitura mantém a coluna mexida por último');
+});
+await teste('visões: a ordem dos cartões fica só na visão corrente (local), nunca na visão salva no sync', async () => {
+  const k = chaveOrdemCartoes('marcador', 'm:B');
+  const corrente = { ...visaoPadrao(), modo: 'quadro' as const, quadro: { ...visaoPadrao().quadro, ordemCartoes: { [k]: ['123', '456'] } } };
+  // Na visão corrente (storage.local) a ordem é lida e mantida
+  assert.deepEqual(normalizarVisao(corrente).quadro.ordemCartoes, { [k]: ['123', '456'] });
+  const r = salvarVisao([], { ...corrente, nome: 'Quadro' }, () => 'v1')!;
+  assert.equal(r.visao.quadro.ordemCartoes, undefined);
+  assert.equal(r.lista[0]!.quadro.ordemCartoes, undefined);
+  assert.equal(semOrdemCartoes(corrente).quadro.ordemCartoes, undefined);
+  assert.equal(mudouDe(normalizarVisao(corrente), r.visao), false, 'mexer na ordem dos cartões não deixa a visão "alterada"');
+
+  const local = areaMemoria();
+  const sync = areaMemoria({ spro_grade_v_ids: ['velha'], 'spro_grade_v:velha': { ...corrente, id: 'velha', nome: 'Velha' } });
+  const a = criarArmazem({ local, sync }, 'u');
+  // Visão gravada no sync por versão anterior com a ordem: a leitura descarta
+  assert.equal((await a.lerVisoes())[0]!.quadro.ordemCartoes, undefined);
+  // Mesmo que alguém passe a visão com a ordem, o sync não a recebe
+  await a.gravarVisoes([{ ...corrente, id: 'v1', nome: 'Quadro' }], [{ ...visaoPadrao(), id: 'velha' }]);
+  const bruto = (await sync.obter(chaveVisao('v1')))[chaveVisao('v1')] as { quadro: Record<string, unknown> };
+  assert.equal('ordemCartoes' in bruto.quadro, false);
+  assert.ok(!JSON.stringify(await sync.obter()).includes('456'), 'nenhum ID de processo no sync');
+  // A visão corrente (local) guarda a ordem
+  await a.gravarVisao(corrente);
+  assert.deepEqual((await a.lerEstado()).visao.quadro.ordemCartoes, { [k]: ['123', '456'] });
+});
+await teste('quadro (tela): com raias, soltar na mesma coluna de OUTRA raia não reordena nem move; na mesma raia reordena', () => {
+  const doc = docDe('<!DOCTYPE html><html><body></body></html>');
+  (globalThis as unknown as { document: Document }).document = doc;
+  const bia = { sigla: 'bia', nome: 'Bia Lima' };
+  const ps = [
+    proc({ id: 'a1', atribuicao: ana, marcadores: [mk('B')] }),
+    proc({ id: 'a2', atribuicao: ana, marcadores: [mk('B')] }),
+    proc({ id: 'b1', atribuicao: bia, marcadores: [mk('B')] }),
+  ];
+  const reordenados: Array<[string, string, string | null, string[]]> = [];
+  const movidos: string[] = [];
+  const raiz = desenharQuadro({
+    processos: ps,
+    cfg: { colunas: 'marcador', limite: 0, raiasPorResponsavel: true },
+    ctx: CTX,
+    extras: {},
+    selecionados: new Set(),
+    aoMover: (id, de, para) => movidos.push(`${id}:${de}->${para}`),
+    aoSelecionar: () => undefined,
+    aoReordenarCartao: (coluna, id, alvo, _pos, ids) => reordenados.push([coluna, id, alvo, ids]),
+  });
+  doc.body.append(raiz);
+  const raias = [...raiz.querySelectorAll<HTMLElement>('.spro-raia')];
+  assert.equal(raias.length, 2);
+  const raiaDe = (id: string) => raias.find((r) => r.querySelector(`.spro-cartao[data-id="${id}"]`))!;
+  const cartaoDe = (id: string) => raiz.querySelector<HTMLElement>(`.spro-cartao[data-id="${id}"]`)!;
+  const dt = new Map<string, string>();
+  const transfer = { types: ['application/x-spro-cartao'], setData: (k: string, v: string) => dt.set(k, v), getData: (k: string) => dt.get(k) ?? '', effectAllowed: '' };
+  const Ev = (doc.defaultView as unknown as { Event: typeof Event }).Event;
+  const ev = (tipo: string) => Object.assign(new Ev(tipo, { bubbles: true, cancelable: true }), { dataTransfer: transfer, clientY: 0 });
+
+  // a1 (raia da Ana) solto na coluna m:B da raia da Bia e sobre o cartão b1: ignorado
+  cartaoDe('a1').dispatchEvent(ev('dragstart'));
+  raiaDe('b1').querySelector('.spro-col')!.dispatchEvent(ev('drop'));
+  cartaoDe('a1').dispatchEvent(ev('dragstart'));
+  cartaoDe('b1').dispatchEvent(ev('drop'));
+  assert.deepEqual(reordenados, []);
+  assert.deepEqual(movidos, []);
+
+  // Na mesma raia: reordena, com os IDs visíveis só daquela raia
+  cartaoDe('a1').dispatchEvent(ev('dragstart'));
+  cartaoDe('a2').dispatchEvent(ev('drop'));
+  cartaoDe('a2').dispatchEvent(ev('dragstart'));
+  raiaDe('a1').querySelector('.spro-col')!.dispatchEvent(ev('drop'));
+  assert.deepEqual(reordenados, [
+    ['m:B', 'a1', 'a2', ['a1', 'a2']],
+    ['m:B', 'a2', null, ['a1', 'a2']],
+  ]);
+  assert.deepEqual(movidos, []);
 });
 await teste('quadro: limite marca coluna excedida; prazo e tipo são só leitura', () => {
   const ps = [proc({ marcadores: [mk('A')] }), proc({ marcadores: [mk('A')] }), proc({ marcadores: [mk('A')] })];
