@@ -11,7 +11,7 @@ const nomeDe = (el: Element) => el.getAttribute("data-name") ?? "";
 
 /** Opcoes que existiam na pagina legada e foram removidas de proposito (pedido do usuario em 10/10/2026). */
 export const REMOVIDAS = ["gerenciarformularios", "natjus", "sincronizarprocessos"];
-/** Opcoes novas, que nao existiam na pagina legada (Demandas, versao 2.8; alerta de processo parado da capa nova; Modelo limpo; mini barra do editor). */
+/** Opcoes novas, que nao existiam na pagina legada (Demandas, versao 2.8; alerta de processo parado da capa nova; Modelo limpo; mini barra e estilos frequentes do editor). */
 export const ADICIONADAS = [
   "gerenciardemandas",
   "gradecontrole",
@@ -30,6 +30,7 @@ export const ADICIONADAS = [
   "docprocessonovo_auto",
   "docprocessonovo_botao",
   "minibarraeditor",
+  "estilosfrequentes",
 ];
 
 export function verificarSchema(): void {
@@ -40,8 +41,8 @@ export function verificarSchema(): void {
   const schema = new Map(todasAsOpcoes().map((o) => [o.nome, o]));
 
   checar(
-    "73 no legado; 87 no schema (menos as 3 removidas, mais as 17 adicionadas)",
-    todosLegados.length === 73 && legados.length === 70 && schema.size === 87 && todasAsOpcoes().length === 87,
+    "73 no legado; 88 no schema (menos as 3 removidas, mais as 18 adicionadas)",
+    todosLegados.length === 73 && legados.length === 70 && schema.size === 88 && todasAsOpcoes().length === 88,
     {
       legado: todosLegados.length,
       schema: schema.size,
