@@ -1,0 +1,204 @@
+/*
+ * Interface "Editorial Pilula" (Opcao A) para o editor de texto do SEI
+ * (CKEditor 5 no SEI 5 e CKEditor 4 no SEI 4), ativa somente quando o
+ * Estilo Avancado esta ligado (:root[data-spro-tema-ativo]).
+ *
+ * Sem cores literais, sem recursos externos e sem !important: tudo vem
+ * dos tokens semanticos (--spro-*) e acompanha automaticamente o modo
+ * claro, o modo escuro e as 18 paletas do Estilo Avancado.
+ */
+
+/* --- CKEditor 5 (SEI 5): area externa e folha centralizada --- */
+:root[data-spro-tema-ativo] body.seiEditor,
+:root[data-spro-tema-ativo] .infra-editor__editor-completo {
+  background: var(--spro-pagina);
+}
+
+:root[data-spro-tema-ativo] .infra-editor__toolbar,
+:root[data-spro-tema-ativo] .ck.ck-sticky-panel .ck-sticky-panel__content {
+  background: var(--spro-pagina);
+  border: 0;
+  box-shadow: none;
+  padding: 6px 12px;
+}
+
+/* Barra flutuante em capsula suave (Opcao A) */
+:root[data-spro-tema-ativo] .ck.ck-toolbar {
+  background: var(--spro-destaque-suave);
+  border: 1px solid var(--spro-borda);
+  border-radius: 24px;
+  padding: 6px 12px;
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--spro-texto) 7%, transparent);
+}
+
+:root[data-spro-tema-ativo] .ck.ck-toolbar > .ck-toolbar__items {
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 4px;
+  column-gap: 2px;
+  align-items: center;
+}
+
+:root[data-spro-tema-ativo] .ck.ck-toolbar > .ck-toolbar__items > * {
+  flex-shrink: 0;
+}
+
+:root[data-spro-tema-ativo] .ck.ck-toolbar .ck-toolbar__separator {
+  width: 1px;
+  min-width: 1px;
+  height: 18px;
+  margin: 0 4px;
+  background: var(--spro-borda-forte);
+}
+
+/* Botoes da toolbar (escopo estrito: nunca afeta botoes dentro de .ck-dropdown__panel) */
+:root[data-spro-tema-ativo] .ck.ck-toolbar > .ck-toolbar__items > .ck-button,
+:root[data-spro-tema-ativo] .ck.ck-toolbar > .ck-toolbar__items > .ck-dropdown > .ck-dropdown__button,
+:root[data-spro-tema-ativo] .ck.ck-toolbar > .ck-toolbar__items > .ck-file-dialog-button > .ck-button,
+:root[data-spro-tema-ativo] .ck.ck-toolbar > .ck-toolbar__items > .ck-splitbutton > .ck-splitbutton__action {
+  min-height: 30px;
+  min-width: 30px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  color: var(--spro-texto);
+  background: transparent;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+:root[data-spro-tema-ativo] .ck.ck-toolbar > .ck-toolbar__items > .ck-dropdown > .ck-dropdown__button,
+:root[data-spro-tema-ativo] .ck.ck-toolbar > .ck-toolbar__items > .ck-button.ck-button_with-text {
+  border-radius: 14px;
+  padding: 0 8px;
+}
+
+/* Splitbuttons (listas, etc.): acao + seta compacta formando uma pilula unica */
+:root[data-spro-tema-ativo] .ck.ck-toolbar > .ck-toolbar__items > .ck-splitbutton {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+}
+
+:root[data-spro-tema-ativo] .ck.ck-toolbar > .ck-toolbar__items > .ck-splitbutton > .ck-splitbutton__action {
+  border-radius: 999px 0 0 999px;
+  padding: 0 5px 0 7px;
+}
+
+:root[data-spro-tema-ativo] .ck.ck-toolbar > .ck-toolbar__items > .ck-splitbutton > .ck-splitbutton__arrow {
+  min-height: 30px;
+  min-width: 16px;
+  padding: 0 4px 0 2px;
+  border: 1px solid transparent;
+  border-radius: 0 999px 999px 0;
+  color: var(--spro-texto);
+  background: transparent;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+:root[data-spro-tema-ativo] .ck.ck-toolbar > .ck-toolbar__items > .ck-button:not(.ck-disabled):hover,
+:root[data-spro-tema-ativo] .ck.ck-toolbar > .ck-toolbar__items > .ck-dropdown > .ck-dropdown__button:not(.ck-disabled):hover,
+:root[data-spro-tema-ativo] .ck.ck-toolbar > .ck-toolbar__items > .ck-file-dialog-button > .ck-button:not(.ck-disabled):hover,
+:root[data-spro-tema-ativo] .ck.ck-toolbar > .ck-toolbar__items > .ck-splitbutton > .ck-button:not(.ck-disabled):hover {
+  background: var(--spro-fundo-3);
+  color: var(--spro-texto);
+  box-shadow: none;
+}
+
+:root[data-spro-tema-ativo] .ck.ck-toolbar > .ck-toolbar__items > .ck-button:is(.ck-on, .cke_button_on, [aria-pressed="true"]),
+:root[data-spro-tema-ativo] .ck.ck-toolbar > .ck-toolbar__items > .ck-dropdown > .ck-dropdown__button.ck-on,
+:root[data-spro-tema-ativo] .ck.ck-toolbar > .ck-toolbar__items > .ck-splitbutton > .ck-button.ck-on {
+  background: var(--spro-destaque-medio);
+  color: var(--spro-destaque);
+}
+
+:root[data-spro-tema-ativo] .ck.ck-toolbar > .ck-toolbar__items > .ck-button .ck-icon,
+:root[data-spro-tema-ativo] .ck.ck-toolbar > .ck-toolbar__items > .ck-dropdown > .ck-dropdown__button .ck-icon,
+:root[data-spro-tema-ativo] .ck.ck-toolbar > .ck-toolbar__items > .ck-splitbutton > .ck-button .ck-icon,
+:root[data-spro-tema-ativo] .ck.ck-toolbar > .ck-toolbar__items > .ck-file-dialog-button > .ck-button .ck-icon {
+  color: inherit;
+}
+
+/* Submenu flutuante de alinhamento do SEI Pro */
+:root[data-spro-tema-ativo] .ck.ck-toolbar .divAlignText {
+  background: var(--spro-fundo);
+  border: 1px solid var(--spro-borda);
+  border-radius: 12px;
+  padding: 4px;
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--spro-texto) 14%, transparent);
+}
+
+/* Dropdowns e paineis flutuantes (EXCLUI tooltips para nunca apagar o texto do tooltip) */
+:root[data-spro-tema-ativo] .ck.ck-dropdown__panel,
+:root[data-spro-tema-ativo] .ck.ck-balloon-panel:not(.ck-tooltip):not(:has(.ck-tooltip__text)) {
+  background: var(--spro-fundo);
+  color: var(--spro-texto);
+  border: 1px solid var(--spro-borda);
+  border-radius: 12px;
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--spro-texto) 14%, transparent);
+}
+
+/* Tooltips do CKEditor 5: alto contraste garantido em modo claro e escuro */
+:root[data-spro-tema-ativo] .ck.ck-tooltip {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+:root[data-spro-tema-ativo] .ck.ck-tooltip .ck-tooltip__text {
+  background: var(--spro-texto);
+  color: var(--spro-fundo);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 12px;
+  line-height: 1.3;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--spro-texto) 24%, transparent);
+}
+
+:root[data-spro-tema-ativo] .ck.ck-list {
+  background: var(--spro-fundo);
+  border-radius: 12px;
+  padding: 4px;
+}
+
+:root[data-spro-tema-ativo] .ck.ck-list__item .ck-button {
+  border-radius: 8px;
+  color: var(--spro-texto);
+}
+
+:root[data-spro-tema-ativo] .ck.ck-list__item .ck-button:hover:not(.ck-disabled) {
+  background: var(--spro-fundo-3);
+}
+
+:root[data-spro-tema-ativo] .ck.ck-list__item .ck-button.ck-on {
+  background: var(--spro-destaque-medio);
+  color: var(--spro-destaque);
+}
+
+/* Folha centralizada do documento (nao altera estilos gravados no HTML) */
+:root[data-spro-tema-ativo] .infra-editor__editor-completo .ck-editor__main,
+:root[data-spro-tema-ativo] .infra-editor__editor-completo .infra-editor__conteudo {
+  background: var(--spro-pagina);
+  padding: 12px 16px 28px;
+}
+
+:root[data-spro-tema-ativo] .infra-editor__editor-completo .ck.ck-editor__editable_inline {
+  border-radius: var(--spro-raio-p);
+  border: 1px solid var(--spro-borda);
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--spro-texto) 6%, transparent);
+}
+
+/* --- CKEditor 4 (SEI 4): acabamento editorial coerente --- */
+:root[data-spro-tema-ativo] .cke_top {
+  padding: 6px 10px;
+}
+
+:root[data-spro-tema-ativo] .cke_toolgroup,
+:root[data-spro-tema-ativo] .cke_combo_button {
+  border-radius: 16px;
+  padding: 1px 4px;
+}
+
+:root[data-spro-tema-ativo] a.cke_button {
+  border-radius: 999px;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}

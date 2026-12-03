@@ -95,6 +95,21 @@ export function montarQuadro(processos: Processo[], cfg: ConfigQuadro, ctx: Ctx,
       return 0;
     });
   }
+  if (cfg.ordemCartoes) {
+    for (const c of lista) {
+      const ord = cfg.ordemCartoes[c.chave];
+      if (!ord?.length || c.itens.length < 2) continue;
+      const pos = new Map(ord.map((id, i) => [id, i]));
+      c.itens.sort((a, b) => {
+        const pa = pos.get(a.id);
+        const pb = pos.get(b.id);
+        if (pa !== undefined && pb !== undefined) return pa - pb;
+        if (pa !== undefined) return -1;
+        if (pb !== undefined) return 1;
+        return 0;
+      });
+    }
+  }
   if (cfg.limite > 0) for (const c of lista) c.excedeu = c.itens.length > cfg.limite;
   return lista;
 }
@@ -108,6 +123,26 @@ export function reordenarColunas(chaves: string[], de: string, para: string): st
   const nova = [...chaves];
   nova.splice(iDe, 1);
   nova.splice(iPara, 0, de);
+  return nova;
+}
+
+/** Reordena os IDs de cartões em uma coluna movendo `id` para antes ou depois de `alvo` (ou ao final se `alvo === null`). */
+export function reordenarCartoes(ids: string[], id: string, alvo: string | null, posicao: 'antes' | 'depois' = 'antes'): string[] {
+  const unicos = [...new Set(ids)];
+  const iDe = unicos.indexOf(id);
+  if (iDe < 0 || id === alvo) return unicos;
+  const nova = [...unicos];
+  nova.splice(iDe, 1);
+  if (alvo === null) {
+    nova.push(id);
+    return nova;
+  }
+  const iAlvo = nova.indexOf(alvo);
+  if (iAlvo < 0) {
+    nova.push(id);
+    return nova;
+  }
+  nova.splice(posicao === 'depois' ? iAlvo + 1 : iAlvo, 0, id);
   return nova;
 }
 

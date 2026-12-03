@@ -9,7 +9,7 @@ import { abrirVisita, comIdade, estadoVazio, JANELA_VISITA, MAX_REGISTROS, norma
 import { calcularJanela } from '../src/modelo/janela';
 import { achatar } from '../src/modelo/linhas';
 import { alternarOrdem, chaveProtocolo, ordenar } from '../src/modelo/ordem';
-import { aplicarMovimento, montarQuadro, planejarMovimento, reordenarColunas } from '../src/modelo/quadro';
+import { aplicarMovimento, montarQuadro, planejarMovimento, reordenarCartoes, reordenarColunas } from '../src/modelo/quadro';
 import { excluirVisao, mudouDe, normalizarLista, normalizarVisao, renomearVisao, salvarVisao, visaoPadrao, MAX_VISOES } from '../src/modelo/visoes';
 import { AGORA, CTX, prazoEm, proc, teste } from './util';
 
@@ -264,6 +264,17 @@ await teste('quadro: por marcador oculta colunas vazias, ordena por quantidade d
   const reordenadas = montarQuadro(ps, { colunas: 'marcador', limite: 0, raiasPorResponsavel: false, ordemColunas: ['sem', 'm:C'] }, CTX, { marcadores: ['A', 'B', 'C'] });
   assert.deepEqual(reordenadas.map((c) => c.chave), ['sem', 'm:C', 'm:B']);
   assert.deepEqual(reordenarColunas(['m:B', 'm:C', 'sem'], 'sem', 'm:B'), ['sem', 'm:B', 'm:C']);
+});
+await teste('quadro: ordemCartoes reordena processos dentro da coluna e reordenarCartoes move para cima/baixo', () => {
+  const p1 = proc({ id: 'p1', marcadores: [mk('B')] });
+  const p2 = proc({ id: 'p2', marcadores: [mk('B')] });
+  const p3 = proc({ id: 'p3', marcadores: [mk('B')] });
+  const p4 = proc({ id: 'p4', marcadores: [mk('B')] });
+  assert.deepEqual(reordenarCartoes(['p1', 'p2', 'p3'], 'p3', 'p1', 'antes'), ['p3', 'p1', 'p2']);
+  assert.deepEqual(reordenarCartoes(['p1', 'p2', 'p3'], 'p1', 'p2', 'depois'), ['p2', 'p1', 'p3']);
+  assert.deepEqual(reordenarCartoes(['p1', 'p2', 'p3'], 'p1', null, 'depois'), ['p2', 'p3', 'p1']);
+  const cols = montarQuadro([p1, p2, p3, p4], { colunas: 'marcador', limite: 0, raiasPorResponsavel: false, ordemCartoes: { 'm:B': ['p3', 'p1'] } }, CTX);
+  assert.deepEqual(cols[0].itens.map((x) => x.id), ['p3', 'p1', 'p2', 'p4']);
 });
 await teste('quadro: limite marca coluna excedida; prazo e tipo são só leitura', () => {
   const ps = [proc({ marcadores: [mk('A')] }), proc({ marcadores: [mk('A')] }), proc({ marcadores: [mk('A')] })];

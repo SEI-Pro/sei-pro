@@ -49,6 +49,17 @@ export function normalizarVisao(bruto: unknown): Visao {
   const ordemColunas = Array.isArray(q.ordemColunas)
     ? [...new Set(q.ordemColunas.filter((x): x is string => typeof x === 'string' && x.length > 0))].slice(0, 200)
     : undefined;
+  let ordemCartoes: Record<string, string[]> | undefined;
+  if (q.ordemCartoes && typeof q.ordemCartoes === 'object' && !Array.isArray(q.ordemCartoes)) {
+    const mapa: Record<string, string[]> = {};
+    for (const [k, v] of Object.entries(q.ordemCartoes as Record<string, unknown>)) {
+      if (!k || !Array.isArray(v)) continue;
+      const lista = [...new Set(v.filter((x): x is string => typeof x === 'string' && x.length > 0))].slice(0, 500);
+      if (lista.length) mapa[k] = lista;
+      if (Object.keys(mapa).length >= 100) break;
+    }
+    if (Object.keys(mapa).length) ordemCartoes = mapa;
+  }
   const colunasRecolhidas = Array.isArray(q.colunasRecolhidas)
     ? [...new Set(q.colunasRecolhidas.filter((x): x is string => typeof x === 'string' && x.length > 0))].slice(0, 200)
     : undefined;
@@ -70,6 +81,7 @@ export function normalizarVisao(bruto: unknown): Visao {
       limite: typeof q.limite === 'number' && q.limite > 0 ? Math.min(99, Math.floor(q.limite)) : 0,
       raiasPorResponsavel: q.raiasPorResponsavel === true,
       ...(ordemColunas?.length ? { ordemColunas } : {}),
+      ...(ordemCartoes ? { ordemCartoes } : {}),
       ...(colunasRecolhidas?.length ? { colunasRecolhidas } : {}),
       ...(larguraColuna !== undefined ? { larguraColuna } : {}),
       ...(q.colunasVazias === true ? { colunasVazias: true } : {}),

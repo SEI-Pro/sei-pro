@@ -403,6 +403,13 @@ export const SECOES_GERAL: Secao[] = [
         padrao: false,
       },
       {
+        nome: "minibarraeditor",
+        rotulo: "Mini barra de formatação flutuante ao selecionar texto no editor",
+        tipo: "chave",
+        icone: "fas fa-wand-magic-sparkles",
+        padrao: true,
+      },
+      {
         nome: "ditado",
         rotulo: "Ditado no editor de documentos",
         tipo: "chave",

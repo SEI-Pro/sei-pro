@@ -23,7 +23,7 @@ import { achatar, type LinhaLista } from '../modelo/linhas';
 import { alternarOrdem, ordenar } from '../modelo/ordem';
 import { alternarFeito, escreverNota, lerNota } from '../modelo/checklist';
 import { aplicarAnotacao } from '../modelo/edicoes';
-import { aplicarMovimento, type ExtrasQuadro, planejarMovimento, reordenarColunas } from '../modelo/quadro';
+import { aplicarMovimento, type ExtrasQuadro, planejarMovimento, reordenarCartoes, reordenarColunas } from '../modelo/quadro';
 import { type AgruparPor, type CampoOrdem, COLUNAS, type Coluna, type LeituraTabela, type Processo, ROTULO_COLUNA, type Visao } from '../modelo/tipos';
 import { excluirVisao, mudouDe, salvarVisao, visaoPadrao } from '../modelo/visoes';
 import type { Grupo, SelecaoDaPagina } from '../modelo/tipos';
@@ -424,6 +424,10 @@ export function criarApp(d: DepsApp) {
         aoSelecionar: (i, m) => selecionar([i], m),
         aoAbrirPrazo: (i) => d.abrirPrazo(i),
         aoReordenarColuna: (de, para, chaves) => alterar({ quadro: { ...visao.quadro, ordemColunas: reordenarColunas(chaves, de, para) } }),
+        aoReordenarCartao: (coluna, id, alvo, posicao, ids) => {
+          const nova = reordenarCartoes(ids, id, alvo, posicao);
+          alterar({ quadro: { ...visao.quadro, ordemCartoes: { ...(visao.quadro.ordemCartoes ?? {}), [coluna]: nova } } });
+        },
         aoEditarAnotacao: (i) => { const p = todos.find((x) => x.id === i); if (p && !p.sigiloso) editarAnotacao(edicao, p); },
         aoAlternarTarefa: (i, idx) => void alternarTarefa(i, idx),
         aoAlternarColuna: (chave) => alternarColunaQuadro(chave),
@@ -594,13 +598,14 @@ export function criarApp(d: DepsApp) {
       h('button', { type: 'button', class: 'spro-largura-bt', 'aria-label': 'Aumentar largura das colunas', title: 'Aumentar largura das colunas', onclick: () => definirLargura(larguraAtual + 20) }, '+'),
       valLargura,
     );
-    const btnRestaurarOrdem = q.ordemColunas?.length
+    const temOrdemManual = !!q.ordemColunas?.length || !!(q.ordemCartoes && Object.keys(q.ordemCartoes).length);
+    const btnRestaurarOrdem = temOrdemManual
       ? h('button', {
           type: 'button',
           class: 'spro-link',
-          title: 'Voltar à ordenação automática das colunas',
+          title: 'Voltar à ordenação automática das colunas e cartões',
           onclick: () => {
-            const { ordemColunas: _, ...resto } = visao.quadro;
+            const { ordemColunas: _, ordemCartoes: __, ...resto } = visao.quadro;
             alterar({ quadro: resto });
           },
         }, 'Restaurar ordem')
