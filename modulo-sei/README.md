@@ -36,11 +36,129 @@ O pacote leva so os arquivos do `dist/` versionados no git (o build recusa um `d
 
 ## Limites do modo modulo
 
-- O Agente de IA fica fora do modulo ate a fase 3: `js/init_agente.js` nao entra na tabela de injecao nem no
-  manifesto embutido no shim (a pagina `ext/html/agente.html` continua no pacote, mas sem o Agente nao faz nada).
+- O Agente de IA so existe com a IA do orgao configurada (secao seguinte). Sem ela, nenhuma entrada do Agente
+  aparece. Com ela, nao ha conectores MCP, skills por endereco, cotacao do dolar nem rotinas agendadas (dependem de
+  chamadas externas do navegador ou do background da extensao); skills locais continuam.
 - SEI servido em HTTP sem TLS (fora de `localhost`): o navegador nao oferece contexto seguro, entao nao ha
   notificacoes, seletor de arquivo nem area de transferencia. `crypto.randomUUID`, que tambem some nesse caso, o
   modulo fornece.
+
+## Agente de IA (servico de IA do orgao)
+
+No modo modulo o Agente de IA fala com o modelo **pelo servidor do SEI**: o navegador so chama
+`modulos/seipro/ia.php` (mesma origem, sessao do SEI) e o `ia.php` repassa o pedido ao provedor escolhido pelo orgao,
+com a chave do orgao. A chave fica no `ConfiguracaoSEI.php` e nunca vai ao navegador (nem em resposta, erro ou
+cabecalho: o que volta do provedor passa por redacao). O usuario nao configura nada e nao pode usar chave propria.
+
+- Sem `IA` configurada (ou com `'Ativo' => false`): nenhuma entrada do Agente; o `ia.php` responde 404.
+- Com `IA`: o icone "Agente de IA" (barra do processo, editor) abre o Agente numa **janela propria** (`seiProAgente`,
+  420 px a direita da tela), que sobrevive a navegacao no SEI; o segundo clique traz a mesma janela para a frente.
+  O navegador precisa permitir pop-ups do SEI (sem isso, a pagina mostra um aviso). A gaveta nao tem aba "Agente".
+- O `ia.php` so atende usuario logado no SEI (401 sem sessao, sem chamar o provedor) e so pedidos da propria origem
+  (cabecalho `X-SEIPro-Agente: 1`, `Sec-Fetch-Site`, `Origin`); so `chat/completions` (POST) e `models` (GET), sempre
+  para a `Url` configurada. Campos do pedido fora do contrato OpenAI sao removidos; modelo fora da lista e recusado.
+
+### Configurar
+
+No array de configuracoes do `ConfiguracaoSEI.php` (o mesmo do interruptor `Ativo`):
+
+       'MdSeiPro' => array(
+           'IA' => array(
+               'Url' => 'https://api.openai.com/v1',        // base compativel com a OpenAI (sem /chat/completions)
+               'Chave' => 'sk-...',                           // chave do orgao
+               'Modelos' => array(                            // os unicos que o Agente pode usar
+                   'gpt-4.1' => array('nome' => 'GPT-4.1', 'imagem' => true),
+                   'gpt-4.1-mini' => array('nome' => 'GPT-4.1 mini', 'imagem' => true),
+               ),
+               'ModeloPadrao' => 'gpt-4.1',                   // opcional (padrao: o 1o da lista)
+               'ModeloAuxiliar' => 'gpt-4.1-mini',            // opcional: tarefas auxiliares do Agente
+               // Todos opcionais:
+               // 'Autenticacao' => 'bearer',                 // 'bearer' (Authorization: Bearer) ou 'api-key' (Azure)
+               // 'Cabecalhos' => array('X-Exemplo' => '...'),// cabecalhos extras enviados ao provedor
+               // 'ParametrosUrl' => array('api-version' => '...'), // query string (Azure)
+               // 'Proxy' => 'http://<proxy>:<porta>',        // saida do servidor do SEI para a internet
+               // 'TempoMaximo' => 300,                       // segundos por resposta
+               // 'TamanhoMaximo' => 20,                      // MB por pedido (imagens e PDFs anexados pesam)
+               // 'MaxSimultaneas' => 10,                     // respostas em andamento no servidor, no total
+               // 'MaxSimultaneasPorUsuario' => 2,
+               // 'LogUso' => '/var/log/sei/seipro-ia-uso.tsv', // registro de uso (desligado se ausente)
+           ),
+       ),
+
+- Validade minima: `Url` http(s), `Chave` e ao menos um modelo; um `ModeloPadrao` fora de `Modelos` invalida tudo.
+  Configuracao invalida = sem IA (nada do Agente aparece).
+- `imagem => true`: o modelo aceita imagens (o Agente so manda figuras de documentos a esses modelos).
+- O `ConfiguracaoSEI.php` passa a guardar um segredo: confira as permissoes do arquivo e onde ele e copiado
+  (backups, repositorios).
+
+Exemplos de `IA` (os ids de modelo sao ilustrativos; use os que o contrato do orgao oferece):
+
+- **OpenAI**: o exemplo acima.
+- **OpenRouter**: `'Url' => 'https://openrouter.ai/api/v1'`, ids no formato `fornecedor/modelo`
+  (ex.: `'openai/gpt-4.1-mini'`). O campo `provider` (ex.: `data_collection`) nao passa pelo repasse: a politica de
+  privacidade e de provedores e a da conta do orgao no OpenRouter (configure-a la).
+- **Azure OpenAI** (implantacao): a `Url` termina na implantacao e o id do modelo e o nome da implantacao:
+
+       'IA' => array(
+           'Url' => 'https://<recurso>.openai.azure.com/openai/deployments/<implantacao>',
+           'Chave' => '...',
+           'Autenticacao' => 'api-key',
+           'ParametrosUrl' => array('api-version' => '2024-10-21'),
+           'Modelos' => array('<implantacao>' => array('nome' => 'GPT-4o (Azure)', 'imagem' => true)),
+       ),
+
+- **Gateway ou servidor proprio** (LiteLLM, vLLM, Ollama com API compativel, API Management): `Url` do gateway;
+  autenticacao propria em `Cabecalhos` (valores de `Cabecalhos` tambem sao redigidos nas respostas de erro).
+  Servidor do SEI sem saida direta para a internet: `Proxy`.
+
+### Registro de uso (`LogUso`)
+
+Uma linha por chamada de `chat/completions`, separada por tabulacao: data, usuario (sigla), unidade, modelo, tokens
+de entrada, tokens de saida (quando o provedor informa), duracao (s), status. **Nunca** pergunta, resposta,
+documento ou chave. O arquivo precisa ser gravavel pelo usuario do servidor web; a rotacao fica com o orgao
+(ex.: `logrotate`). E o insumo para acompanhar consumo e custo por unidade.
+
+### Servidor web: streaming, tempo, tamanho e processos
+
+- **Streaming.** A resposta chega ao navegador aos poucos (`text/event-stream`); o `ia.php` desliga os buffers do
+  PHP e `zlib.output_compression` e envia `X-Accel-Buffering: no` (nginx). O que pode segurar a resposta inteira:
+  - compressao no Apache para todo tipo de conteudo: o `mod_deflate` padrao nao comprime `text/event-stream`; se o
+    orgao comprime tudo, exclua o `ia.php`:
+
+          SetEnvIf Request_URI "/modulos/seipro/ia\.php" no-gzip
+
+  - proxy reverso na frente do SEI: nginx respeita o `X-Accel-Buffering: no` (ou use `proxy_buffering off` no
+    `location` do `ia.php`); PHP-FPM por `mod_proxy_fcgi`: `flushpackets=on` no `ProxyPass`/`SetHandler`.
+  - Como conferir: abra o Agente, pergunte algo e veja a resposta aparecer por partes (ou, nas ferramentas do
+    navegador, o pedido `ia.php/chat/completions` com os eventos chegando ao longo do tempo). Se ela aparece toda de
+    uma vez no fim, ha um buffer no caminho.
+- **Tempo.** `TempoMaximo` (padrao 300 s) limita cada resposta; o `ia.php` ajusta o `set_time_limit` do PHP. Os
+  tempos do servidor web e de proxies (`Timeout` do Apache, `ProxyTimeout`, `proxy_read_timeout` do nginx,
+  `request_terminate_timeout` do FPM) precisam ser maiores. Quando o provedor fica em silencio, o `ia.php` manda um
+  comentario SSE a cada 10 s (proxies que derrubam conexao ociosa e deteccao do navegador que saiu).
+- **Tamanho.** `TamanhoMaximo` (padrao 20 MB) e o teto do pedido; `post_max_size` do PHP (e `LimitRequestBody` /
+  `client_max_body_size`, se houver) precisa caber nele. Pedido maior: o usuario ve uma mensagem clara (413).
+- **Processos.** Cada resposta em andamento ocupa um processo PHP do servidor do SEI durante toda a resposta (de
+  segundos a minutos). `MaxSimultaneas` (padrao 10) e `MaxSimultaneasPorUsuario` (2) protegem os demais usuarios:
+  acima disso, "Muitas consultas ao mesmo tempo" (429). Dimensione `MaxRequestWorkers` (Apache) ou
+  `pm.max_children` (FPM) com folga para o pico normal do SEI **mais** `MaxSimultaneas`.
+- **Sessao.** O `ia.php` le a sessao do SEI sem trava-la (a sessao e solta antes de chamar o provedor): o usuario
+  continua navegando no SEI durante uma resposta longa. Sessao expirada: "Sua sessao do SEI expirou; recarregue a
+  pagina." no Agente.
+- **Caminho.** O Agente chama `ia.php/chat/completions` e `ia.php/models` (`PATH_INFO`, aceito pelo Apache com
+  `mod_php` ou FPM no padrao). Com `AcceptPathInfo Off`, ligue-o para `modulos/seipro/` (o `ia.php` tambem atende
+  `?op=chat` e `?op=models`).
+- **Origem.** Atras de proxy reverso que reescreve o `Host`, o `ia.php` aceita tambem a origem da URL do SEI
+  configurada (`SEI` / `URL`). Uma CSP com `connect-src` nas paginas `ext/` precisa incluir `'self'`.
+
+### LGPD e sigilo
+
+Com a IA ligada, o conteudo das conversas -- perguntas e o que o Agente le do SEI para responder (documentos,
+andamentos, dados de processos) -- **sai do servidor do SEI para o provedor que o orgao configurou**. A escolha do
+provedor, do contrato (retencao, uso para treinamento, local de processamento) e a avaliacao de impacto sao decisao
+e responsabilidade do orgao, com o encarregado de dados. O que o SEI Pro faz: mascara dados pessoais antes de enviar
+(conforme as opcoes do Agente), so envia documento restrito com autorizacao do usuario na conversa e nunca envia
+documento sigiloso; o modulo nao guarda conversa nem documento no servidor (o `LogUso` so tem metadados).
 
 ## Seguranca: CSP das paginas da extensao
 
