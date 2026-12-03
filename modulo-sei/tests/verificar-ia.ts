@@ -40,7 +40,17 @@ function limparEstado(nome: string) {
 }
 
 // ---------- provedor falso
-type Modo = "stream" | "longo" | "erro401" | "erroBinario" | "ecoaChave" | "erroGzip" | "streamGzip" | "erro407" | "erro429";
+type Modo =
+  | "stream"
+  | "longo"
+  | "erro401"
+  | "erroBinario"
+  | "erroOpenRouter"
+  | "ecoaChave"
+  | "erroGzip"
+  | "streamGzip"
+  | "erro407"
+  | "erro429";
 /** Retry-After do 429 do provedor falso ("" = sem o cabecalho). */
 let retryAfterProvedor = "";
 interface Recebido {
@@ -89,6 +99,19 @@ const provedor = http.createServer((req, res) => {
         ...extras,
       });
       res.end(JSON.stringify({ error: { message: "Rate limit reached for requests" } }));
+    } else if (modo === "erroOpenRouter") {
+      // Como a OpenRouter: id da organizacao no topo; a mensagem do provedor de baixo em metadata.raw.
+      res.writeHead(400, { "Content-Type": "application/json", ...extras });
+      res.end(
+        JSON.stringify({
+          error: {
+            message: "Provider returned error",
+            code: 400,
+            metadata: { raw: JSON.stringify({ error: { message: "reasoning is not supported with tools" } }), provider_name: "Azure" },
+          },
+          user_id: "org_e2eOrganizacao",
+        }),
+      );
     } else if (modo === "erroBinario") {
       res.writeHead(400, { "Content-Type": "text/plain", ...extras });
       res.end(Buffer.concat([Buffer.from([0x66, 0xff, 0xfe, 0x20]), Buffer.from(`chave ${CHAVE} fim`)]));
@@ -436,6 +459,17 @@ async function testes() {
   assert.ok(r.corpo.includes("fim"), `erro com UTF-8 invalido ainda tem corpo: ${r.corpo}`);
   semSegredo(r.corpo, "erro binario");
   semCabecalhosDoProvedor(r, "erro binario");
+  // do erro JSON do provedor so vai a mensagem (e code): nada do id da organizacao, do metadata, do provider_name
+  modo = "erroOpenRouter";
+  r = await pedir("ia.php/chat/completions", { corpo: corpoChat() });
+  assert.equal(r.status, 400, "erro OpenRouter: mesmo status");
+  assert.match(String(r.cabecalhos["content-type"]), /^application\/json/);
+  assert.deepEqual(
+    JSON.parse(r.corpo),
+    { error: { message: "Provider returned error: reasoning is not supported with tools", code: 400 } },
+    `erro OpenRouter enxuto: ${r.corpo}`,
+  );
+  semCabecalhosDoProvedor(r, "erro OpenRouter");
 
   // ---------- provedor fora do ar: 502, sem detalhes de rede
   configurar({ ...cfgPadrao(), Url: `http://127.0.0.1:${await portaLivre()}/v1` });

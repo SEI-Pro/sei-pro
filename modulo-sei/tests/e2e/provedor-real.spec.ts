@@ -524,11 +524,15 @@ test("provedor real: modelo que o provedor nao conhece vira erro legivel, sem tr
     gravar("modelo-inexistente", obs);
     await fechar();
   }
-  const r = obs.respostas as { status: number; modelo: string }[];
+  const r = obs.respostas as { status: number; modelo: string; corpo: string }[];
   expect.soft(r.length, "houve chamada").toBeGreaterThan(0);
   expect.soft(r[0]?.modelo, "pedido com o modelo configurado").toBe(INEXISTENTE.id);
   expect.soft(r[0]?.status, "erro do provedor repassado (4xx)").toBeGreaterThanOrEqual(400);
   expect.soft(r[0]?.status, "erro do provedor repassado (4xx)").toBeLessThan(500);
+  // So a mensagem do erro chega ao navegador (a OpenRouter manda tambem o user_id, id da organizacao do orgao).
+  expect.soft(Object.keys(JSON.parse(r[0]?.corpo ?? "{}")), "corpo so com error").toEqual(["error"]);
+  expect.soft(Object.keys(JSON.parse(r[0]?.corpo ?? "{}").error ?? {}).sort(), "error so com message e code").toEqual(["code", "message"]);
+  expect.soft(r[0]?.corpo, "sem user_id").not.toMatch(/user_id|org_/);
   expect.soft(obs.tela, "nao manda recarregar por sessao").not.toContain(MSG_SESSAO);
   expect.soft(obs.vazou, "a chave nao passou pelo navegador").toEqual([]);
 });

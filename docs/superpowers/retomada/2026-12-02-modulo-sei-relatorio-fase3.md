@@ -211,6 +211,14 @@ Observações:
 - **~18 mil tokens de entrada por chamada**, antes de qualquer conteúdo do processo: instruções do Agente mais as
   50 ferramentas. Cada pergunta com ferramenta custa duas chamadas ou mais. É o número a dar ao órgão para estimar
   custo.
-- **O erro 400 da OpenRouter traz `user_id` (id da organização na OpenRouter)**, e o `ia.php` repassa o corpo do
-  erro como veio (só redigindo os segredos). Não é credencial, mas identifica a conta do órgão no provedor. Para
-  fechar isso, o `ia.php` pode repassar só `error.message` (e `code`/`type`) dos erros do provedor.
+- **O erro 400 da OpenRouter trazia `user_id` (id da organização na OpenRouter)**, e o `ia.php` repassava o corpo
+  do erro como veio (só redigindo os segredos). Não é credencial, mas identifica a conta do órgão no provedor.
+  **Corrigido** (decisão do autor, 03/12): `MdSeiProIA::erroParaNavegador()` repassa de um erro JSON só
+  `error.message` e os escalares `type`, `code` e `param` (o Agente usa esses para reconhecer falta de crédito e
+  parâmetro recusado). A mensagem genérica "Provider returned error" da OpenRouter ganha a do provedor de baixo
+  (`error.metadata.raw`), para o Agente continuar reconhecendo "reasoning … tools". JSON sem mensagem ou ilegível
+  vira mensagem genérica com o status; texto continua só redigido. Os segredos saem antes e depois de decodificar.
+  Testes: `testar-ia.php` (formas OpenRouter, OpenAI, `error` texto, `message` no topo, JSON sem mensagem/cortado,
+  UTF-8 inválido, corte em 2000 bytes), `verificar-ia.ts` (erro no formato da OpenRouter pelo `ia.php`),
+  `provedor-real.spec.ts` (o 400 real chega só com `message` e `code`). Reconferido: `verificar`, provedor real 3/3,
+  `fase3` 5/5; `ConfiguracaoSEI.php` de volta ao MD5 `7ec16e69…`.

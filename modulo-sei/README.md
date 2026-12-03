@@ -52,7 +52,9 @@ O pacote leva so os arquivos do `dist/` versionados no git (o build recusa um `d
 No modo modulo o Agente de IA fala com o modelo **pelo servidor do SEI**: o navegador so chama
 `modulos/seipro/ia.php` (mesma origem, sessao do SEI) e o `ia.php` repassa o pedido ao provedor escolhido pelo orgao,
 com a chave do orgao. A chave fica no `ConfiguracaoSEI.php` e nunca vai ao navegador (nem em resposta, erro ou
-cabecalho: o que volta do provedor passa por redacao). O usuario nao configura nada e nao pode usar chave propria.
+cabecalho: o que volta do provedor passa por redacao). De um erro do provedor so vai ao navegador a mensagem (e os
+campos `type`, `code` e `param`); o resto, como o id da conta do orgao no provedor (`user_id` da OpenRouter), fica no
+servidor. O usuario nao configura nada e nao pode usar chave propria.
 
 - Sem `IA` configurada (ou com `'Ativo' => false`): nenhuma entrada do Agente; o `ia.php` responde 404.
 - **A IA exige SEI 5.0 ou superior.** No SEI 4.x o modulo funciona como antes, mas o Agente nao aparece (mesmo com

@@ -18,6 +18,8 @@ class MdSeiProIA
     const MAX_SIMULTANEAS = 10;
     const MAX_SIMULTANEAS_POR_USUARIO = 2;
     const LIMITE_ERRO = 16384;
+    /** Maior mensagem de erro do provedor que vai ao navegador (bytes). */
+    const LIMITE_MENSAGEM_ERRO = 2000;
     const MAX_ID_MODELO_NA_MENSAGEM = 100;
     /**
      * A IA so liga a partir desta versao do SEI: a leitura da sessao sem validar (ia.php, usuarioLogado) foi
@@ -222,6 +224,105 @@ class MdSeiProIA
             }
         }
         return $strTexto;
+    }
+
+    /**
+     * Erro do provedor como vai ao navegador: so a mensagem. Corpo JSON em qualquer das formas conhecidas
+     * ({"error":{"message",...}}, {"error":"..."}, {"message":"..."}) vira {"error":{"message","type","code","param"}}
+     * (type, code e param so quando escalares: o Agente reconhece por eles falta de credito e parametro recusado). O
+     * resto fica no servidor: user_id e id da organizacao no provedor, metadata, provider_name... Na OpenRouter, a
+     * mensagem generica ganha a do provedor de baixo (error.metadata.raw). JSON sem mensagem, ou Content-Type JSON com
+     * corpo ilegivel (cortado): mensagem generica com o status, nada do corpo. Outro corpo (texto): redigir(), como
+     * sempre. Nunca leva "codigo": e assim que o Agente separa o erro do provedor do erro do proprio repasse.
+     * Os segredos saem antes e depois de decodificar (escapados em JSON, so aparecem crus depois).
+     * Devolve array('json' => bool, 'corpo' => string).
+     */
+    public static function erroParaNavegador($strCorpo, $bolTipoJson, $numStatus, $arrCfg)
+    {
+        $strCorpo = self::redigir($strCorpo, $arrCfg);
+        $strUtf8 = preg_match('//u', $strCorpo) === 1 ? $strCorpo : mb_convert_encoding($strCorpo, 'UTF-8', 'UTF-8');
+        $mixJson = json_decode($strUtf8, true);
+        if (!is_array($mixJson)) {
+            if (!$bolTipoJson) {
+                return array('json' => false, 'corpo' => $strCorpo);
+            }
+            $mixJson = array();
+        }
+        $strMsg = '';
+        $arrExtras = array();
+        $mixErro = isset($mixJson['error']) ? $mixJson['error'] : null;
+        if (is_string($mixErro)) {
+            $strMsg = $mixErro;
+        } elseif (is_array($mixErro)) {
+            if (isset($mixErro['message']) && is_scalar($mixErro['message'])) {
+                $strMsg = (string) $mixErro['message'];
+            }
+            foreach (array('type', 'code', 'param') as $strCampo) {
+                if (isset($mixErro[$strCampo]) && is_scalar($mixErro[$strCampo])) {
+                    $arrExtras[$strCampo] = is_string($mixErro[$strCampo])
+                        ? self::cortarUtf8(self::redigir($mixErro[$strCampo], $arrCfg), 200)
+                        : $mixErro[$strCampo];
+                }
+            }
+            $strDeBaixo = self::mensagemDeBaixo($mixErro);
+            if ($strDeBaixo !== '' && strpos($strMsg, $strDeBaixo) === false) {
+                $strMsg = $strMsg === '' ? $strDeBaixo : $strMsg . ': ' . $strDeBaixo;
+            }
+        }
+        if ($strMsg === '' && isset($mixJson['message']) && is_scalar($mixJson['message'])) {
+            $strMsg = (string) $mixJson['message'];
+        }
+        $strMsg = self::cortarUtf8(self::redigir(trim($strMsg), $arrCfg), self::LIMITE_MENSAGEM_ERRO);
+        if ($strMsg === '') {
+            $strMsg = "O servi\xC3\xA7o de IA do \xC3\xB3rg\xC3\xA3o respondeu HTTP " . (int) $numStatus . '.';
+        }
+        $strSaida = json_encode(array('error' => array('message' => $strMsg) + $arrExtras), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        if ($strSaida === false) {
+            $strSaida = json_encode(array('error' => array('message' => 'HTTP ' . (int) $numStatus)));
+        }
+        return array('json' => true, 'corpo' => $strSaida);
+    }
+
+    /** OpenRouter: a mensagem do provedor de baixo, em error.metadata.raw (texto JSON, objeto ou texto puro). */
+    private static function mensagemDeBaixo($arrErro)
+    {
+        if (!isset($arrErro['metadata']) || !is_array($arrErro['metadata']) || !isset($arrErro['metadata']['raw'])) {
+            return '';
+        }
+        $mixRaw = $arrErro['metadata']['raw'];
+        if (is_string($mixRaw)) {
+            $mixDecod = json_decode($mixRaw, true);
+            if (!is_array($mixDecod)) {
+                return trim($mixRaw);
+            }
+            $mixRaw = $mixDecod;
+        }
+        if (!is_array($mixRaw)) {
+            return '';
+        }
+        if (isset($mixRaw['error']) && is_array($mixRaw['error']) && isset($mixRaw['error']['message']) && is_string($mixRaw['error']['message'])) {
+            return trim($mixRaw['error']['message']);
+        }
+        if (isset($mixRaw['error']) && is_string($mixRaw['error'])) {
+            return trim($mixRaw['error']);
+        }
+        if (isset($mixRaw['message']) && is_string($mixRaw['message'])) {
+            return trim($mixRaw['message']);
+        }
+        return '';
+    }
+
+    /** Corta em $numMax bytes sem deixar meio caractere UTF-8 no fim. */
+    private static function cortarUtf8($str, $numMax)
+    {
+        if (strlen($str) <= $numMax) {
+            return $str;
+        }
+        $str = substr($str, 0, $numMax);
+        for ($i = 0; $i < 3 && preg_match('//u', $str) !== 1; $i++) {
+            $str = substr($str, 0, -1);
+        }
+        return $str;
     }
 
     /** O que entra no lugar de um segredo. */

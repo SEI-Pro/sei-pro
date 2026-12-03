@@ -193,6 +193,62 @@ $out = MdSeiProIA::redigir(str_repeat('a', 16380) . CHAVE, $cfg);
 afirmar(strpos($out, 'sk-') === false, 'chave na borda do corte nao vaza pedaco');
 afirmar(strlen($out) <= 16384, 'borda: dentro do limite');
 
+// --- erroParaNavegador: do erro do provedor so vai a mensagem (e type/code/param escalares)
+function erroNav($corpo, $json, $status, $cfg)
+{
+    $r = MdSeiProIA::erroParaNavegador($corpo, $json, $status, $cfg);
+    return array($r['json'], $r['json'] ? json_decode($r['corpo'], true) : $r['corpo'], $r['corpo']);
+}
+// OpenRouter: user_id (id da organizacao) e outros campos ficam no servidor
+list($j, $d, $cru) = erroNav('{"error":{"message":"x/y is not a valid model ID","code":400},"user_id":"org_37RFK"}', true, 400, $cfg);
+afirmar($j, 'erro JSON continua JSON');
+iguais(array('error' => array('message' => 'x/y is not a valid model ID', 'code' => 400)), $d, 'so message e code');
+afirmar(strpos($cru, 'org_37RFK') === false && strpos($cru, 'user_id') === false, 'sem user_id');
+afirmar(strpos($cru, 'codigo') === false, 'erro do provedor nao leva "codigo" (o do repasse leva)');
+// OpenAI: type/code/param escalares ficam (o Agente reconhece insufficient_quota e parametros recusados por eles); null sai
+list($j, $d) = erroNav('{"error":{"message":"You exceeded your current quota","type":"insufficient_quota","param":null,"code":"insufficient_quota"},"org":"o"}', true, 429, $cfg);
+iguais(array('error' => array('message' => 'You exceeded your current quota', 'type' => 'insufficient_quota', 'code' => 'insufficient_quota')), $d, 'type e code ficam; param null sai');
+list($j, $d) = erroNav('{"error":{"message":"bad","param":"temperature","code":{"x":1},"type":["l"]}}', true, 400, $cfg);
+iguais(array('error' => array('message' => 'bad', 'param' => 'temperature')), $d, 'param escalar fica; code/type nao escalares saem');
+// a chave na mensagem sai, inclusive escapada em JSON (que so aparece crua depois de decodificar)
+list($j, $d, $cru) = erroNav(json_encode(array('error' => array('message' => 'Incorrect API key provided: ' . CHAVE, 'code' => 'k' . CHAVE))), true, 401, $cfg);
+afirmar(strpos($cru, 'SEGREDO') === false, 'erroParaNavegador: sem a chave (mensagem e code)');
+iguais('Incorrect API key provided: ' . MARCA, $d['error']['message'], 'marca no lugar da chave, legivel (UTF-8 sem escape)');
+afirmar(strpos($cru, MARCA) !== false, 'marca crua no corpo');
+// OpenRouter: mensagem generica + a do provedor de baixo (metadata.raw, JSON ou texto); o resto do metadata sai
+list($j, $d, $cru) = erroNav(json_encode(array('error' => array('message' => 'Provider returned error', 'code' => 400,
+    'metadata' => array('raw' => '{"error":{"message":"reasoning is not supported with tools","type":"invalid_request_error"}}', 'provider_name' => 'Azure')),
+    'user_id' => 'org_9')), true, 400, $cfg);
+iguais(array('error' => array('message' => 'Provider returned error: reasoning is not supported with tools', 'code' => 400)), $d, 'metadata.raw JSON');
+afirmar(strpos($cru, 'Azure') === false && strpos($cru, 'org_9') === false, 'sem provider_name nem user_id');
+list($j, $d) = erroNav('{"error":{"message":"Provider returned error","metadata":{"raw":"upstream timeout"}}}', true, 502, $cfg);
+iguais('Provider returned error: upstream timeout', $d['error']['message'], 'metadata.raw texto');
+list($j, $d) = erroNav('{"error":{"message":"m","metadata":{"raw":{"message":"de baixo"}}}}', true, 400, $cfg);
+iguais('m: de baixo', $d['error']['message'], 'metadata.raw objeto');
+list($j, $d) = erroNav('{"error":{"message":"falhou: de baixo","metadata":{"raw":"de baixo"}}}', true, 400, $cfg);
+iguais('falhou: de baixo', $d['error']['message'], 'metadata.raw ja contido na mensagem nao repete');
+// outras formas
+list($j, $d) = erroNav('{"error":"Unauthorized","request_id":"r1"}', true, 401, $cfg);
+iguais(array('error' => array('message' => 'Unauthorized')), $d, 'error string');
+list($j, $d) = erroNav('{"message":"Forbidden","account":"a1"}', false, 403, $cfg);
+iguais(array('error' => array('message' => 'Forbidden')), $d, 'message no topo (mesmo com Content-Type texto)');
+list($j, $d, $cru) = erroNav('{"detalhe":"x","user_id":"org_2"}', true, 400, $cfg);
+iguais(array('error' => array('message' => "O servi\xC3\xA7o de IA do \xC3\xB3rg\xC3\xA3o respondeu HTTP 400.")), $d, 'JSON sem mensagem: generica');
+afirmar(strpos($cru, 'org_2') === false, 'JSON sem mensagem: nada do corpo');
+list($j, $d, $cru) = erroNav('{"error":{"message":"cortado no meio", "user_id":"org_3"', true, 500, $cfg);
+afirmar($j && strpos($cru, 'org_3') === false, 'Content-Type JSON com corpo ilegivel (cortado): generica, nada do corpo');
+iguais("O servi\xC3\xA7o de IA do \xC3\xB3rg\xC3\xA3o respondeu HTTP 500.", $d['error']['message'], 'JSON ilegivel: generica');
+// UTF-8 invalido dentro do JSON: consertado, a mensagem passa
+list($j, $d) = erroNav("{\"error\":{\"message\":\"a\xFFb fim\"}}", true, 400, $cfg);
+afirmar($j && strpos($d['error']['message'], 'fim') !== false, 'JSON com UTF-8 invalido: mensagem passa');
+// mensagem enorme: cortada sem partir caractere
+list($j, $d, $cru) = erroNav(json_encode(array('error' => array('message' => str_repeat("\xC3\xA9", 5000)))), true, 400, $cfg);
+afirmar(strlen($d['error']['message']) <= 2000 && preg_match('//u', $d['error']['message']) === 1, 'mensagem cortada em 2000 bytes, UTF-8 valido');
+// texto (nao JSON): como antes, so redigido
+list($j, $d) = erroNav('Bad gateway ' . CHAVE, false, 502, $cfg);
+afirmar(!$j, 'texto continua texto');
+iguais('Bad gateway ' . MARCA, $d, 'texto redigido');
+
 // --- redigirFluxo: a resposta de sucesso tambem nao leva segredo, nem partido entre pedacos
 $formas = MdSeiProIA::formasDosSegredos($cfgP);
 afirmar(in_array(CHAVE, $formas, true) && in_array(rawurlencode(CHAVE), $formas, true), 'formasDosSegredos: crua e URL');

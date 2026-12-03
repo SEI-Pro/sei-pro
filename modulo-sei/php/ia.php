@@ -670,11 +670,11 @@ class MdSeiProIARepasse
     }
 
     /**
-     * Erro do provedor: mesmo status, corpo redigido (redigir() troca toda forma da chave, dos Cabecalhos e dos
-     * ParametrosUrl do orgao e corta em 16 KB), nenhum cabecalho do provedor alem do Retry-After de um 429. O 407
-     * (proxy de saida pedindo autenticacao) vira 502 "provedor". O corpo vai como veio (bytes), com
-     * Content-Type escolhido aqui (JSON se o provedor disse JSON, senao texto): nada de json_encode, entao um corpo
-     * com UTF-8 invalido nunca impede a resposta.
+     * Erro do provedor: mesmo status, nenhum cabecalho do provedor alem do Retry-After de um 429. O 407 (proxy de
+     * saida pedindo autenticacao) vira 502 "provedor". Corpo: MdSeiProIA::erroParaNavegador(): de um JSON so vai a
+     * mensagem (e type/code/param), sem user_id/id da organizacao no provedor nem metadata; texto vai redigido (troca
+     * toda forma da chave, dos Cabecalhos e dos ParametrosUrl do orgao; corta em 16 KB). UTF-8 invalido nunca impede
+     * a resposta.
      */
     private function repassarErroDoProvedor()
     {
@@ -686,7 +686,6 @@ class MdSeiProIARepasse
             $numMargem = $arrTodas ? strlen($arrTodas[0]) : 0;
             $strCorpo = substr($strCorpo, 0, max(0, strlen($strCorpo) - $numMargem));
         }
-        $strCorpo = MdSeiProIA::redigir($strCorpo, $this->arrCfg);
         $numStatus = (int) $this->numStatusProvedor;
         if ($numStatus > 599) {
             $numStatus = 502;
@@ -705,10 +704,12 @@ class MdSeiProIARepasse
             $this->erro($numStatus, 'provedor', "O servi\xC3\xA7o de IA do \xC3\xB3rg\xC3\xA3o recusou o pedido (HTTP " . $numStatus . ").");
             return;
         }
+        $arrSaida = MdSeiProIA::erroParaNavegador($strCorpo, strpos($this->strTipoProvedor, 'json') !== false, $numStatus, $this->arrCfg);
+        $strCorpo = $arrSaida['corpo'];
         $this->bolRespondeu = true;
         $this->numStatusResposta = $numStatus;
         http_response_code($numStatus);
-        header('Content-Type: ' . (strpos($this->strTipoProvedor, 'json') !== false ? 'application/json' : 'text/plain') . '; charset=utf-8');
+        header('Content-Type: ' . ($arrSaida['json'] ? 'application/json' : 'text/plain') . '; charset=utf-8');
         header('Cache-Control: no-store');
         header('X-Content-Type-Options: nosniff');
         echo $strCorpo;
