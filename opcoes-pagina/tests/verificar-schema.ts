@@ -24,6 +24,8 @@ export const ADICIONADAS = [
   "avisoatribuicao_fim",
   "protegersessao",
   "baseconhecimento",
+  "numeracaosubitens",
+  "numerolistafonte",
 ];
 
 export function verificarSchema(): void {
@@ -34,8 +36,8 @@ export function verificarSchema(): void {
   const schema = new Map(todasAsOpcoes().map((o) => [o.nome, o]));
 
   checar(
-    "73 no legado; 81 no schema (menos as 3 removidas, mais as 11 adicionadas)",
-    todosLegados.length === 73 && legados.length === 70 && schema.size === 81 && todasAsOpcoes().length === 81,
+    "73 no legado; 83 no schema (menos as 3 removidas, mais as 13 adicionadas)",
+    todosLegados.length === 73 && legados.length === 70 && schema.size === 83 && todasAsOpcoes().length === 83,
     {
       legado: todosLegados.length,
       schema: schema.size,

@@ -263,5 +263,6 @@
     ],
     "necessarios": ["registrarLimpezaAutomaticaPro"]
   },
-  "escrita-interativa": { "exportados": ["SeiProEscritaInterativa"], "necessarios": ["SeiProEscritaInterativa"] }
+  "escrita-interativa": { "exportados": ["SeiProEscritaInterativa"], "necessarios": ["SeiProEscritaInterativa"] },
+  "numeracao-estilos": { "exportados": [], "necessarios": [] }
 }

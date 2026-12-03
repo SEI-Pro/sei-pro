@@ -23,6 +23,7 @@ import { verificarLinkSeiLote } from "./recursos/link-sei-lote";
 import { verificarMenores } from "./recursos/menores";
 import { verificarMinutaWatermark } from "./recursos/minuta-watermark";
 import { verificarNotaRodape } from "./recursos/nota-rodape";
+import { verificarNumeracaoEstilos } from "./recursos/numeracao-estilos";
 import { verificarProcessoPublico } from "./recursos/processo-publico";
 import { verificarQrCode } from "./recursos/qr-code";
 import { verificarQuebras } from "./recursos/quebras";
@@ -92,5 +93,6 @@ await verificarLinkPro();
 await verificarUtilAncorasETabelas();
 await verificarLatex();
 await verificarMenores();
+verificarNumeracaoEstilos();
 
 resumo();
