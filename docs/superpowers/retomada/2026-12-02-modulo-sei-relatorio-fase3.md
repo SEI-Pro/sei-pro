@@ -94,9 +94,8 @@ dele). "Limites do modo modulo" atualizado (Agente só com IA; sem MCP, skills p
 
 ## Ressalvas e pendências
 
-1. **Provedor real não testado** (sem chave disponível). O contrato exercitado é o OpenAI com SSE, `tool_calls` em
-   fragmentos e `usage` no fim; provedores que diferem disso (ex.: Azure com filtros de conteúdo no fluxo) ficam
-   para o primeiro órgão piloto.
+1. **Provedor real: só a OpenRouter** (ver "Provedor real", no fim). Azure (filtros de conteúdo no fluxo,
+   `api-key`, `api-version`) e OpenAI direta ficam para o primeiro órgão piloto.
 2. **Só Apache + `mod_php`.** Proxy reverso (nginx), PHP-FPM e `mod_deflate` configurado para comprimir tudo não
    foram montados aqui; o README diz o que ajustar e como conferir.
 3. **Tamanho da janela no headless.** O headless ignora `width/left` do `window.open` (e o Playwright força o
@@ -189,3 +188,29 @@ motor também; `?op=`; 404 HTML/JSON sem código; `Retry-After` honrado; importa
 reconhecia o fluxo SSE pela URL `/chat/completions`; corrigido o filtro (e acrescentada a conferência de que o
 Agente usou `?op=chat` e `?op=models`), `fase3` → 5 passaram. `ConfiguracaoSEI.php` restaurado: `cmp` idêntico à
 cópia feita antes (MD5 `7ec16e69…`, igual dentro do container).
+
+## Provedor real (03/12/2026)
+
+`tests/e2e/provedor-real.spec.ts` (opcional: só roda com `SEIPRO_E2E_REAL_CHAVE`; a chave fica só no
+`ConfiguracaoSEI.php` provisório). OpenRouter (`https://openrouter.ai/api/v1`), padrão `openai/gpt-6-luna-pro`,
+auxiliar `openai/gpt-5-mini`, sei5-local (SEI 5.0.0) → **3 passaram**; `ConfiguracaoSEI.php` de volta ao MD5
+`7ec16e69…`.
+
+- Conversa: `?op=models` devolve só os dois modelos do órgão (sem Url nem chave); a resposta chega aos poucos (~4 s);
+  o modelo pediu `contexto_tela`, o Agente leu a aba do SEI e respondeu `26.0.000000001-8`. Os 3 fluxos SSE da
+  OpenRouter, que trazem comentários `: OPENROUTER PROCESSING`, chegaram limpos (só `data:` e `:`), com `usage`.
+  `LogUso`: 3 linhas, status 200, ~18 mil tokens de entrada e 100–230 de saída por chamada.
+- Chave: nem ela nem um pedaço dela em ~3.600 textos varridos, no DOM ou no armazenamento.
+- Chave recusada: 401 repassado uma vez só (sem repetir), tela "O serviço de IA do órgão recusou o pedido (401)…",
+  sem "sessão expirou"; a chave inválida também não vazou.
+- Modelo que o provedor não conhece: 400 repassado, tela "O provedor de IA respondeu 400: … is not a valid model
+  ID", sem travar nem pedir login.
+
+Observações:
+
+- **~18 mil tokens de entrada por chamada**, antes de qualquer conteúdo do processo: instruções do Agente mais as
+  50 ferramentas. Cada pergunta com ferramenta custa duas chamadas ou mais. É o número a dar ao órgão para estimar
+  custo.
+- **O erro 400 da OpenRouter traz `user_id` (id da organização na OpenRouter)**, e o `ia.php` repassa o corpo do
+  erro como veio (só redigindo os segredos). Não é credencial, mas identifica a conta do órgão no provedor. Para
+  fechar isso, o `ia.php` pode repassar só `error.message` (e `code`/`type`) dos erros do provedor.

@@ -26,10 +26,18 @@ export interface VarianteIA {
   /** Arquivo do registro de uso, dentro do container. */
   logUso?: string;
   maxPorUsuario?: number;
+  /** Modelos do orgao (padrao: MODELOS, os do provedor falso). */
+  modelos?: { padrao: ModeloIA; auxiliar: ModeloIA };
 }
 
-export const MODELOS = {
-  padrao: { id: "modelo-falso", nome: "Modelo falso do e2e" },
+export interface ModeloIA {
+  id: string;
+  nome: string;
+  imagem?: boolean;
+}
+
+export const MODELOS: { padrao: ModeloIA; auxiliar: ModeloIA } = {
+  padrao: { id: "modelo-falso", nome: "Modelo falso do e2e", imagem: true },
   auxiliar: { id: "modelo-aux", nome: "Modelo auxiliar do e2e" },
 };
 
@@ -40,16 +48,19 @@ export function trechoIA(v: VarianteIA | null, ativo?: boolean): string {
   const linhas = [`        ${MARCA_INICIO} (provisorio: o teste restaura o arquivo)`, "        'MdSeiPro' => array("];
   if (ativo === false || v?.ativo === false) linhas.push("            'Ativo' => false,");
   if (v) {
+    const { padrao, auxiliar } = v.modelos ?? MODELOS;
+    const modelo = (m: ModeloIA) =>
+      `                    ${php(m.id)} => array('nome' => ${php(m.nome)}${m.imagem ? ", 'imagem' => true" : ""}),`;
     linhas.push(
       "            'IA' => array(",
       `                'Url' => ${php(v.url)},`,
       `                'Chave' => ${php(v.chave)},`,
       "                'Modelos' => array(",
-      `                    ${php(MODELOS.padrao.id)} => array('nome' => ${php(MODELOS.padrao.nome)}, 'imagem' => true),`,
-      `                    ${php(MODELOS.auxiliar.id)} => array('nome' => ${php(MODELOS.auxiliar.nome)}),`,
+      modelo(padrao),
+      modelo(auxiliar),
       "                ),",
-      `                'ModeloPadrao' => ${php(MODELOS.padrao.id)},`,
-      `                'ModeloAuxiliar' => ${php(MODELOS.auxiliar.id)},`,
+      `                'ModeloPadrao' => ${php(padrao.id)},`,
+      `                'ModeloAuxiliar' => ${php(auxiliar.id)},`,
       ...(v.logUso ? [`                'LogUso' => ${php(v.logUso)},`] : []),
       ...(v.maxPorUsuario ? [`                'MaxSimultaneasPorUsuario' => ${v.maxPorUsuario},`] : []),
       "            ),",

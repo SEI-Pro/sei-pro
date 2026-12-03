@@ -4,6 +4,8 @@ import { defineConfig } from "@playwright/test";
 //   cd modulo-sei && npm run build && npx playwright test -c tests/e2e
 // Fase 3 (Agente de IA): SEIPRO_E2E_CONFIG_SEI=<sei5-local>/config/ConfiguracaoSEI.php (fase3.spec.ts liga e desliga a
 // IA nesse arquivo e o devolve byte a byte). SEIPRO_E2E_IA=1: a rodada inteira com IA configurada (ia-global.ts).
+// Provedor real (opcional, custa tokens): SEIPRO_E2E_REAL_CHAVE=<chave> (+ SEIPRO_E2E_REAL_URL/_MODELO/_AUXILIAR);
+// ver provedor-real.spec.ts.
 export default defineConfig({
   testDir: ".",
   globalSetup: "./ia-global.ts",
