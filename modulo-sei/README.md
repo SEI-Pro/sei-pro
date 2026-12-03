@@ -39,6 +39,10 @@ O pacote leva so os arquivos do `dist/` versionados no git (o build recusa um `d
 - O Agente de IA so existe com a IA do orgao configurada (secao seguinte). Sem ela, nenhuma entrada do Agente
   aparece. Com ela, nao ha conectores MCP, skills por endereco, cotacao do dolar nem rotinas agendadas (dependem de
   chamadas externas do navegador ou do background da extensao); skills locais continuam.
+- Janela do Agente e abas do SEI: o navegador so reaproveita a janela do Agente (`seiProAgente`) para a aba que a
+  abriu e as janelas ligadas a ela (o editor aberto dali, por exemplo). Numa aba do SEI sem relacao com essa (aberta
+  a mao, ou por link que abre sem `opener`), o icone abre uma **segunda** janela do Agente, com conversa propria; as
+  duas funcionam, mas a conversa de uma nao aparece na outra.
 - SEI servido em HTTP sem TLS (fora de `localhost`): o navegador nao oferece contexto seguro, entao nao ha
   notificacoes, seletor de arquivo nem area de transferencia. `crypto.randomUUID`, que tambem some nesse caso, o
   modulo fornece.
@@ -52,7 +56,9 @@ cabecalho: o que volta do provedor passa por redacao). O usuario nao configura n
 
 - Sem `IA` configurada (ou com `'Ativo' => false`): nenhuma entrada do Agente; o `ia.php` responde 404.
 - Com `IA`: o icone "Agente de IA" (barra do processo, editor) abre o Agente numa **janela propria** (`seiProAgente`,
-  420 px a direita da tela), que sobrevive a navegacao no SEI; o segundo clique traz a mesma janela para a frente.
+  420 px a direita da tela), que sobrevive a navegacao no SEI. Um novo clique na mesma aba do SEI (ou numa janela
+  aberta por ela, como o editor) reaproveita essa janela, sem recarrega-la nem perder a conversa (ver os limites
+  para abas sem relacao entre si).
   O navegador precisa permitir pop-ups do SEI (sem isso, a pagina mostra um aviso). A gaveta nao tem aba "Agente".
 - O `ia.php` so atende usuario logado no SEI (401 sem sessao, sem chamar o provedor) e so pedidos da propria origem
   (cabecalho `X-SEIPro-Agente: 1`, `Sec-Fetch-Site`, `Origin`); so `chat/completions` (POST) e `models` (GET), sempre

@@ -98,7 +98,10 @@ async function abrirNavegador(): Promise<{ ctx: BrowserContext; page: Page; fech
  */
 class Varredura {
   textos: { onde: string; texto: string }[] = [];
-  ia: { url: string; metodo: string; status: number; tipo: string; corpo: string }[] = [];
+  ia: { url: string; metodo: string; status: number; tipo: string; corpo: string; lido: boolean }[] = [];
+  /** Corpos de texto que o Playwright nao conseguiu ler (nao podem passar em branco pela varredura). */
+  falhasCorpo: { url: string; erro: string }[] = [];
+  corposLidos = 0;
   private pendentes: Promise<unknown>[] = [];
 
   ligar(ctx: BrowserContext): void {
@@ -118,12 +121,17 @@ class Varredura {
           this.textos.push({ onde: `cabecalhos ${r.url()}`, texto: JSON.stringify(h) });
           const tipo = h["content-type"] ?? "";
           if (!/text|json|javascript|event-stream|xml/i.test(tipo)) return;
-          const corpo = await r.body().then(
-            (b) => b.toString("latin1"),
-            () => "",
-          );
+          let corpo = "";
+          let lido = false;
+          try {
+            corpo = (await r.body()).toString("latin1");
+            lido = true;
+            this.corposLidos++;
+          } catch (e) {
+            this.falhasCorpo.push({ url: r.url(), erro: String((e as Error).message ?? e).slice(0, 200) });
+          }
           this.textos.push({ onde: `resposta ${r.url()}`, texto: corpo });
-          if (r.url().includes(IA_PHP)) this.ia.push({ url: r.url(), metodo: r.request().method(), status: r.status(), tipo, corpo });
+          if (r.url().includes(IA_PHP)) this.ia.push({ url: r.url(), metodo: r.request().method(), status: r.status(), tipo, corpo, lido });
         })(),
       );
     });
@@ -136,6 +144,20 @@ class Varredura {
   /** Onde a chave (ou um pedaco dela) apareceu. */
   achados(): string[] {
     return this.textos.filter((t) => t.texto.includes(CHAVE) || t.texto.includes(PEDACO_CHAVE)).map((t) => t.onde);
+  }
+
+  /** Respostas do ia.php cujo corpo nao foi lido. */
+  iaSemCorpo(): string[] {
+    return this.ia.filter((r) => !r.lido).map((r) => `${r.metodo} ${r.url} ${r.status}`);
+  }
+
+  /** Corpos SSE de chat/completions efetivamente lidos e varridos (nao vazios, com "data:" e "[DONE]"). */
+  fluxosVarridos(): string[] {
+    const varridos = new Set(this.textos.filter((t) => t.onde.startsWith("resposta ")).map((t) => t.texto));
+    return this.ia
+      .filter((r) => r.lido && /event-stream/.test(r.tipo) && /\/chat\/completions/.test(r.url))
+      .map((r) => r.corpo)
+      .filter((c) => c.length > 0 && /^data: /m.test(c) && c.includes("data: [DONE]") && varridos.has(c));
   }
 }
 
@@ -584,6 +606,17 @@ test("com IA: janela propria, resposta aos poucos, ferramenta na aba do SEI, con
       noNavegador: varredura.achados(),
       noRetrato: retrato.includes(CHAVE) || retrato.includes(PEDACO_CHAVE),
       textosVarridos: varredura.textos.length,
+      corposLidos: varredura.corposLidos,
+      falhasCorpo: varredura.falhasCorpo,
+      iaSemCorpo: varredura.iaSemCorpo(),
+      // Redirecionamento (login do SEI/SIP) nao tem corpo; qualquer outra falha de leitura conta contra a varredura.
+      corposNaoLidos: varredura.falhasCorpo.filter((f) => !/unavailable for redirect responses/.test(f.erro)),
+      redirecionamentosSemCorpo: varredura.falhasCorpo.length,
+      // Os fluxos SSE do repasse (lidos e varridos): quantos, e se entre eles esta o eco (o provedor repetiu a chave
+      // no fluxo de sucesso) com a chave trocada pela marca de redacao, e o erro 400 com a marca.
+      fluxosVarridos: varredura.fluxosVarridos().length,
+      ecoNoFluxoVarrido: varredura.fluxosVarridos().some((c) => c.includes("Eco do cabecalho") && c.includes("[chave do")),
+      erroVarrido: varredura.ia.some((r) => r.lido && r.status === 400 && r.corpo.includes("[chave do")),
     };
     obs.respostasIA = varredura.ia.map((r) => ({
       metodo: r.metodo,
@@ -591,8 +624,10 @@ test("com IA: janela propria, resposta aos poucos, ferramenta na aba do SEI, con
       status: r.status,
       tipo: r.tipo,
       // Contrato SSE: toda linha nao vazia e "data:" ou comentario ":"; nada do PHP no meio do fluxo.
+      lido: r.lido,
+      bytes: r.corpo.length,
       sseLimpo: /event-stream/.test(r.tipo)
-        ? r.corpo.split("\n").every((l) => l === "" || l.startsWith("data:") || l.startsWith(":"))
+        ? r.lido && r.corpo.length > 0 && r.corpo.split("\n").every((l) => l === "" || l.startsWith("data:") || l.startsWith(":"))
         : null,
       lixoPhp: /<b>|Warning:|Notice:|Fatal error|Deprecated:|Stack trace|<html/i.test(r.corpo),
     }));
@@ -659,11 +694,27 @@ test("com IA: janela propria, resposta aos poucos, ferramenta na aba do SEI, con
     .soft(obs.editor, "botao do editor (aberto desta aba) reaproveita a janela do Agente")
     .toEqual({ botao: true, paginasNovas: 0, navegacoes: 0, conversa: true, aviso: null, novas: [] });
   expect.soft(obs.duasAbas, "o Agente usa a aba com foco").toEqual({ abaNova: PROCESSO, abaOriginal: OUTRO });
-  const ch = obs.chave as { chegouAoProvedor: number; noNavegador: string[]; noRetrato: boolean; textosVarridos: number };
+  const ch = obs.chave as {
+    chegouAoProvedor: number;
+    noNavegador: string[];
+    noRetrato: boolean;
+    corposLidos: number;
+    iaSemCorpo: string[];
+    corposNaoLidos: unknown[];
+    fluxosVarridos: number;
+    ecoNoFluxoVarrido: boolean;
+    erroVarrido: boolean;
+  };
   expect.soft(ch.chegouAoProvedor, "a chave chegou ao provedor").toBeGreaterThan(0);
   expect.soft(ch.noNavegador, "a chave em nenhum pedido/resposta do navegador").toEqual([]);
   expect.soft(ch.noRetrato, "a chave fora do DOM e do armazenamento").toBe(false);
-  expect.soft(ch.textosVarridos, "varredura nao vazia").toBeGreaterThan(100);
+  // A varredura nao pode passar em branco: todo corpo do ia.php lido, fluxos SSE do chat lidos e varridos.
+  expect.soft(ch.corposLidos, "corpos de resposta lidos").toBeGreaterThan(20);
+  expect.soft(ch.iaSemCorpo, "todo corpo de resposta do ia.php foi lido").toEqual([]);
+  expect.soft(ch.corposNaoLidos, "nenhum corpo de texto ficou sem ler (fora redirecionamentos)").toEqual([]);
+  expect.soft(ch.fluxosVarridos, "fluxos SSE do chat lidos (data: ... [DONE]) e varridos").toBeGreaterThanOrEqual(6);
+  expect.soft(ch.ecoNoFluxoVarrido, "o fluxo com o eco da chave foi varrido e chegou redigido").toBe(true);
+  expect.soft(ch.erroVarrido, "o erro 400 com a chave foi varrido e chegou redigido").toBe(true);
   const ia = obs.respostasIA as { status: number; sseLimpo: boolean | null; lixoPhp: boolean }[];
   expect.soft(ia.length, "o navegador falou com o ia.php").toBeGreaterThan(0);
   expect
@@ -746,6 +797,7 @@ test("com IA: sem login 401 sem chamar o provedor; sessao expirada no meio da re
     }));
     await varredura.concluir();
     obs.respostas401 = varredura.ia.filter((r) => r.status === 401).map((r) => ({ tipo: r.tipo, codigo: codigoDe(r.corpo) }));
+    obs.iaSemCorpo = varredura.iaSemCorpo();
   } finally {
     gravar("sessao", obs);
     await fechar();
@@ -762,6 +814,7 @@ test("com IA: sem login 401 sem chamar o provedor; sessao expirada no meio da re
     .soft(obs.depoisDeSair, "depois de Sair: o provedor nao recebe nada e o Agente diz que a sessao expirou")
     .toEqual({ provedor: 0, mensagem: true });
   expect.soft(obs.semHtmlDeLogin, "nenhum HTML de login na janela do Agente").toEqual({ campos: 0, quadros: 0, formularioNoTexto: false });
+  expect.soft(obs.iaSemCorpo, "todo corpo de resposta do ia.php foi lido").toEqual([]);
   const r401 = obs.respostas401 as { tipo: string; codigo: string | null }[];
   expect.soft(r401.length, "houve 401 do ia.php").toBeGreaterThan(0);
   expect
