@@ -973,9 +973,12 @@ ${t.join(`
   color: var(--spro-suave);
   transition: color var(--spro-dur) var(--spro-curva);
 }
+/* O SEI 5 reserva 20px para a seta e quebra a palavra em qualquer letra: o r\xF3tulo sa\xEDa "Acompanham-ento" */
 :root[data-spro-tema-ativo] #infraMenu li > a > span {
   flex: 1;
   min-width: 0;
+  margin-right: 0;
+  overflow-wrap: normal;
 }
 :root[data-spro-tema-ativo] #infraMenu li > a:hover {
   background-color: var(--spro-fundo-3);
