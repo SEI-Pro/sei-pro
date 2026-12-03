@@ -4390,3 +4390,11 @@ label.infraAreaDados {
 button.ck-button.cke_iconPro > i[class*="fa-"] {
     font-family: "Font Awesome 5 Pro" !important;
 }
+
+/* Arvore do processo junto com a extensao SEI+Trello (#137). O SEI+Trello confunde o SEI 4 com o 3.0.15 (os dois tem
+   div#header e div#container) e transforma o body da arvore numa coluna flex da altura da janela, com overflow:hidden
+   no #header. Quando a arvore com os paineis do SEI Pro passa da altura da janela, o #header (numero do processo) era
+   o unico item que podia encolher e ficava com altura zero. */
+body.infraArvore > #header {
+    flex-shrink: 0;
+}
