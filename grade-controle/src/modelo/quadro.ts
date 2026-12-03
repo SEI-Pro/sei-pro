@@ -224,6 +224,7 @@ const nomeDe = (chave: string) => chave.slice(chave.indexOf(':') + 1);
 export function planejarMovimento(modo: ConfigQuadro['colunas'], p: Processo, de: string, para: string): PlanoMovimento {
   if (de === para) return { ok: false, motivo: 'Mesma coluna.' };
   if (modo === 'marcador') {
+    if (p.sigiloso) return { ok: false, motivo: 'O SEI Pro não altera marcadores de processo sigiloso.' };
     const origem = de === SEM ? undefined : nomeDe(de);
     const destino = para === SEM ? undefined : nomeDe(para);
     if (origem && !p.marcadores.some((m) => m.nome === origem)) return { ok: false, motivo: 'O processo já não tem esse marcador.' };

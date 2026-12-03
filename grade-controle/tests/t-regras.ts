@@ -453,6 +453,11 @@ await teste('quadro: mover marcador A -> B remove A, põe B e leva o texto', () 
   assert.deepEqual(novo.marcadores.map((m) => m.nome), ['Z', 'B']);
   assert.deepEqual(p.marcadores.map((m) => m.nome), ['A', 'Z'], 'não muta');
 });
+await teste('quadro: sigiloso aparece na coluna do marcador, mas não muda de coluna', () => {
+  const r = planejarMovimento('marcador', proc({ sigiloso: true, marcadores: [mk('A')] }), 'm:A', 'm:B');
+  assert.equal(r.ok, false);
+  assert.match(!r.ok ? r.motivo : '', /sigiloso/);
+});
 await teste('quadro: de "sem marcador" só adiciona; para "sem marcador" só remove; destino que já existe só remove', () => {
   const p = proc({ marcadores: [mk('A'), mk('B')] });
   const sem = proc();
