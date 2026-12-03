@@ -703,17 +703,22 @@ export async function verificarImageBase64(): Promise<void> {
     clicar(c.doc.body, "Fechar");
   });
 
-  // ---------- compressao do CK4 pelo monolito ----------
+  // ---------- compressao do CK4 pelo monolito (#95) ----------
+  // So a imagem inserida (ou trocada) passa pelo qualityImages. Antes passavam todas as que nao tinham o
+  // data-cke-quality-applied, que o CK4 descarta ao salvar: a cada sessao de edicao, inserir uma imagem
+  // recomprimia de novo todas as imagens ja salvas no documento.
   {
     const ck4 = criarCk4({
       secoes: [
         {
           nome: "txaEditor_1",
           titulo: "Corpo do Texto",
-          html: '<p>t</p><img id="velha" src="a.png"><img id="marcada" src="b.png" data-cke-quality-applied="1" quality="0.5">',
+          html: `<p>t</p><p id="pv"><img id="velha" src="${DADOS_LARGA}" quality="0.5"></p><p id="fim">x</p>`,
         },
       ],
     });
+    const inst = ck4.instancia("txaEditor_1");
+    inst.inserirNoDom = true;
     const c: CasoEditor = { versao: 4, doc: ck4.doc, win: ck4.win, ed: ck4 };
     usarDocumento(c.doc);
     const f = instalarFalsos(c);
@@ -721,25 +726,64 @@ export async function verificarImageBase64(): Promise<void> {
     f.w.qualityImages = (o: Element, dst: Element, q: number) => chamadas.push([o, dst, q]);
     f.w.qualidadeImagens = "70";
     const g = imageBase64.globais(contexto(c)) as Record<string, Fn>;
+    const corpo = inst.corpo;
+    const velha = corpo.querySelector("#velha") as HTMLElement;
+
+    // 1) insercao: so a imagem nova
+    cursorEm(c, corpo.querySelector("#fim"));
     g.openDialogUploadImgBase64(null);
-    const d = dialogoAberto(c.doc) as HTMLElement;
+    let d = dialogoAberto(c.doc) as HTMLElement;
+    igual("image-base64 [CK4]: o campo de qualidade abriu na configuracao (70)", campoDe(d, "b64_quality").value, "70");
     (campoDe(d, "b64_file") as unknown as Rec).files = [arquivoFalso(DADOS)];
     disparar(campoDe(d, "b64_file"), "change");
     await tique(10);
     clicar(d, "Inserir");
     await tique(30);
-    const corpo = ck4.instancia("txaEditor_1").corpo;
+    const nova = corpo.querySelector("#fim img");
+    igual("image-base64 [CK4]: a insercao passou pelo editor", inst.inseridos.length, 1);
     igual(
-      "image-base64 [CK4]: o qualityImages do monolito roda nas imagens ainda nao tratadas (e so uma vez)",
-      [
-        chamadas.length,
-        Math.round((chamadas[0]?.[2] ?? 0) * 100) / 100,
-        corpo.querySelector("#velha")?.getAttribute("data-cke-quality-applied"),
-      ],
-      [1, 0.7, "1"],
+      "image-base64 [CK4]: o qualityImages roda so na imagem inserida (a ja salva fica como esta)",
+      [chamadas.length, chamadas[0]?.[0] === nova, chamadas[0]?.[1] === nova, Math.round((chamadas[0]?.[2] ?? 0) * 100) / 100],
+      [1, true, true, 0.7],
     );
-    igual("image-base64 [CK4]: a insercao tambem passou pelo editor", ck4.instancia("txaEditor_1").inseridos.length, 1);
-    igual("image-base64 [CK4]: o campo de qualidade abriu na configuracao (70)", campoDe(d, "b64_quality").value, "70");
+    checar(
+      "image-base64 [CK4]: nenhuma marca temporaria fica nas imagens",
+      [...corpo.querySelectorAll("img")].every((i) => [...i.attributes].every((a) => !/comprimir|quality-applied/.test(a.name))),
+      corpo.innerHTML.replace(/base64,[^"]+/g, "base64,..."),
+    );
+    for (const dlg of c.doc.querySelectorAll("dialog")) dlg.remove();
+
+    // 2) reformatar a imagem ja salva sem trocar o arquivo: nao recomprime
+    chamadas.length = 0;
+    cursorEm(c, velha);
+    g.openDialogUploadImgBase64(null);
+    d = dialogoAberto(c.doc) as HTMLElement;
+    await tique(10);
+    definir(d, "b64_alt", "legenda");
+    clicar(d, "Aplicar");
+    await tique(30);
+    igual(
+      "image-base64 [CK4]: reformatar a imagem sem trocar o arquivo nao a recomprime",
+      [velha.getAttribute("alt"), chamadas.length],
+      ["legenda", 0],
+    );
+    for (const dlg of c.doc.querySelectorAll("dialog")) dlg.remove();
+
+    // 3) trocar o arquivo da imagem selecionada: recomprime so ela
+    cursorEm(c, velha);
+    g.openDialogUploadImgBase64(null);
+    d = dialogoAberto(c.doc) as HTMLElement;
+    (campoDe(d, "b64_file") as unknown as Rec).files = [arquivoFalso(DADOS)];
+    disparar(campoDe(d, "b64_file"), "change");
+    await tique(10);
+    clicar(d, "Aplicar");
+    await tique(30);
+    igual(
+      "image-base64 [CK4]: trocar o arquivo da imagem selecionada recomprime so ela",
+      [velha.getAttribute("src") === DADOS, chamadas.length, chamadas[0]?.[0] === velha],
+      [true, 1, true],
+    );
+    for (const dlg of c.doc.querySelectorAll("dialog")) dlg.remove();
   }
 
   // ---------- secao somente leitura ----------

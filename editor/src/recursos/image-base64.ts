@@ -17,7 +17,7 @@ import type { Contexto, Recurso } from "./tipos";
  * da imagem no SEI 5) o mesmo dialogo a reformata ("Aplicar"), pre-preenchido a partir dela.
  *
  * CK4: a imagem entra por `insertElement` (ou os atributos da selecionada sao trocados no lugar) e depois o `qualityImages`
- * do monolito comprime as imagens ainda nao tratadas. CK5 (SEI 5): so `src`, `alt` e a largura ficam na `<img>`; margens,
+ * do monolito comprime so a imagem nova ou trocada. CK5 (SEI 5): so `src`, `alt` e a largura ficam na `<img>`; margens,
  * borda, filtro e alinhamento vao num `<span>` em volta (o GHS guarda como `htmlSpan`); a recompressao e feita aqui, por canvas.
  */
 
@@ -116,6 +116,9 @@ function tagImg(src: string, attrs: Record<string, string>, estilo: string): str
   if (estilo) s += ` style="${escaparHtml(estilo)}"`;
   return `${s}>`;
 }
+
+/** Marca da imagem que o CK4 ainda vai recomprimir (o prefixo `data-cke-` faz o CK4 descarta-la ao salvar). */
+const MARCA_COMPRIMIR = "data-cke-spro-comprimir";
 
 /** Campos do dialogo: id sem prefixo, atributo da imagem, CSS (`#` = o valor), e o minimo (so os inteiros). */
 const CAMPOS: ReadonlyArray<{ k: string; attr: string; css: string; minimo?: number }> = [
@@ -587,30 +590,37 @@ export const recurso: Recurso = {
     }
 
     function aplicarCk4(ed: Editor, spec: Spec, selecionada: Element | null): void {
+      // Recomprime so a imagem nova ou trocada, como no CK5 (#95). Antes passavam todas as que nao tinham o
+      // data-cke-quality-applied, que o CK4 descarta ao salvar: cada sessao de edicao recomprimia as imagens ja salvas.
+      const trocada = !selecionada || selecionada.getAttribute("src") !== spec.src;
+      const configurada = qualidadeConfigurada(0);
+      const comprimir = trocada && configurada > 0 && typeof w.qualityImages === "function";
       A.withEdit(ed, () => {
         if (selecionada && typeof selecionada.setAttribute === "function") {
           // atualiza a imagem selecionada no lugar
           selecionada.setAttribute("src", spec.src);
           for (const [nome, valor] of Object.entries(spec.attrs)) if (valor !== "") selecionada.setAttribute(nome, valor);
           if (spec.css.length) selecionada.setAttribute("style", spec.css.join(""));
-        } else A.insertElement(ed, tagImg(spec.src, spec.attrs, spec.css.join("")));
+          if (comprimir) selecionada.setAttribute(MARCA_COMPRIMIR, "1");
+        } else {
+          const attrs = comprimir ? { ...spec.attrs, [MARCA_COMPRIMIR]: "1" } : spec.attrs;
+          A.insertElement(ed, tagImg(spec.src, attrs, spec.css.join("")));
+        }
       });
-      // compressao do monolito nas imagens ainda nao tratadas
-      const configurada = qualidadeConfigurada(0);
-      if (configurada > 0 && typeof w.qualityImages === "function") {
-        setTimeout(() => {
-          try {
-            for (const img of A.findInBody(ed, "img")) {
-              if (img.getAttribute("data-cke-quality-applied")) continue;
-              const qAttr = img.getAttribute("quality");
-              w.qualityImages?.(img, img, qAttr ? Number.parseFloat(qAttr) : configurada * 0.01);
-              img.setAttribute("data-cke-quality-applied", "1");
-            }
-          } catch {
-            // sem a compressao a imagem entra do mesmo jeito
+      if (!comprimir) return;
+      // compressao do monolito (canvas) quando a imagem ja esta no documento
+      setTimeout(() => {
+        try {
+          for (const img of A.findInBody(ed, "img")) {
+            if (!img.getAttribute(MARCA_COMPRIMIR)) continue;
+            img.removeAttribute(MARCA_COMPRIMIR);
+            const qAttr = img.getAttribute("quality");
+            w.qualityImages?.(img, img, qAttr ? Number.parseFloat(qAttr) : configurada * 0.01);
           }
-        }, 0);
-      }
+        } catch {
+          // sem a compressao a imagem entra do mesmo jeito
+        }
+      }, 0);
     }
 
     async function aplicar(ed: Editor, spec: Spec, selecionada: Element | null): Promise<void> {
