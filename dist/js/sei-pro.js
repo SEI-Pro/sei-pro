@@ -1818,7 +1818,16 @@ function forceOnLoadBody() {
             onload();
         });
     } else {
-        onload();
+        // O onload original ja rodou e ja abriu o aviso de novidades do login
+        // (infraAbrirJanelaModal em inicializar()); aqui ele roda de novo so para
+        // reaplicar o resto (infraEfeitoTabelas etc.). Sem isso o aviso abria duas vezes.
+        var abrirModalOriginal = window.infraAbrirJanelaModal;
+        if (typeof abrirModalOriginal === 'function') window.infraAbrirJanelaModal = function(){ return false; };
+        try {
+            onload();
+        } finally {
+            if (typeof abrirModalOriginal === 'function') window.infraAbrirJanelaModal = abrirModalOriginal;
+        }
     }
 }
 function observeAreaTela(TimeOut = 9000) {
