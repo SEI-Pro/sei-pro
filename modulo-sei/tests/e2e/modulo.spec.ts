@@ -25,9 +25,9 @@ const linhaDeBase = JSON.parse(readFileSync(join(AQUI, "linha-de-base.json"), "u
 };
 
 /**
- * Fase 2 (spec, Objetivos item 6): o Agente de IA fica fora do modo modulo ate a fase 3 -- init_agente.js saiu da
- * tabela de injecao e do manifesto embutido, entao o menu do Agente (seiProAgenteMenu) nao aparece. Unico elemento
- * da linha de base que falta por desenho.
+ * O Agente de IA so entra no modo modulo com a IA do orgao configurada (fase 3): sem ela (o padrao do sei5-local),
+ * init_agente.js nao e injetado e o menu do Agente (seiProAgenteMenu) nao aparece. Unico elemento da linha de base
+ * que pode faltar por desenho (com SEIPRO_E2E_IA=1 ele aparece, e a regra continua valendo).
  */
 const AGENTE_FORA_DO_MODULO = new Set(["#seiProAgenteMenu"]);
 

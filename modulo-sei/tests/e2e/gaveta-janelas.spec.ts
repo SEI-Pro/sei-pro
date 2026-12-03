@@ -5,7 +5,8 @@
 //      (openOptionsPage) e o painel.html aberto como janela nao remontam a gaveta (herdam a copia do sessionStorage).
 //   2. Em 1366x768 com a gaveta aberta, um dialogo largo do SEI Pro (jQuery UI, centralizado na janela) fica por cima
 //      da gaveta: o X e os botoes a direita sao clicaveis.
-//   3. As entradas do Agente de IA (fora do modo modulo) nao aparecem na barra do processo nem na arvore.
+//   3. Sem a IA do orgao, as entradas do Agente de IA nao aparecem na barra do processo nem na arvore; com ela
+//      (SEIPRO_E2E_IA=1), o icone da barra do processo aparece e o estilo que esconde fica de fora.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -111,9 +112,10 @@ test("gaveta nao reaparece em janelas do SEI; dialogo largo por cima dela; Agent
     await page.screenshot({ path: join(SAIDA, "gaveta-dialogo-1366.png") });
     await page.keyboard.press("Escape");
 
-    // 3. Agente de IA: icone da barra do processo e da arvore escondidos.
+    // 3. Agente de IA: sem IA, icone da barra do processo e da arvore escondidos; com IA, visiveis.
     await irParaProcesso(page);
     await espera(ESPERA_TELA);
+    obs.ia = await page.evaluate(() => (window as unknown as { SEIPRO_MODULO?: { ia?: boolean } }).SEIPRO_MODULO?.ia === true);
     const agente = async (nome: string) => {
       const f = quadro(page, nome);
       if (!f) return null;
@@ -148,9 +150,18 @@ test("gaveta nao reaparece em janelas do SEI; dialogo largo por cima dela; Agent
   expect.soft((d?.dialogo.direita ?? 0) > (d?.bordaGaveta ?? 0), "o dialogo invade a area da gaveta (o caso do achado)").toBe(true);
   expect.soft(d?.xClicavel, "X do dialogo clicavel com a gaveta aberta").toBe(true);
   expect.soft(d?.cantoNoDialogo, "canto direito do dialogo por cima da gaveta").toBe(true);
+  expect.soft(obs.ia, "IA do orgao como pedido na rodada (SEIPRO_E2E_IA)").toBe(process.env.SEIPRO_E2E_IA === "1");
   for (const k of ["agenteVisualizacao", "agenteArvore"]) {
     const a = obs[k] as { estilo: boolean; visiveis: number } | null;
+    if (obs.ia) {
+      expect.soft(a?.estilo, `${k}: com IA, sem o estilo que esconde o Agente`).toBe(false);
+      continue;
+    }
     expect.soft(a?.estilo, `${k}: estilo do modo modulo`).toBe(true);
     expect.soft(a?.visiveis, `${k}: nenhuma entrada do Agente visivel`).toBe(0);
+  }
+  if (obs.ia) {
+    const v = obs.agenteVisualizacao as { visiveis: number } | null;
+    expect.soft(v?.visiveis, "com IA: icone do Agente visivel na barra do processo").toBeGreaterThan(0);
   }
 });
