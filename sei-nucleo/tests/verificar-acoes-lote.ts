@@ -305,6 +305,21 @@ export async function verificarAcoesLote(): Promise<void> {
     const r = await criarDocumento(sei, "148265", { tipo: "Despacho" }, PREVIA);
     checar("sem tipoId: casamento por nome como antes", r.resumo.includes("Despacho"), r.resumo);
   }
+  secao("acoes em lote: conferirTipos (lista da tela de tipos antes de escolher)");
+  {
+    const { sei, estado } = montar();
+    let vistos: Array<{ id: string; nome: string }> = [];
+    await criarDocumento(sei, "148265", { tipo: "Despacho", tipoId: "5", conferirTipos: (t) => (vistos = t) }, APLICAR);
+    checar("recebe a lista da mesma tela (sem o externo -1), e a criacao segue", vistos.some((t) => t.id === "5") && !vistos.some((t) => t.id === "-1") && estado.posts.some(ehCadastro), vistos);
+  }
+  {
+    const { sei, estado } = montar();
+    const e = await lanca(() =>
+      criarDocumento(sei, "148265", { tipo: "Despacho", tipoId: "99999", conferirTipos: () => { throw new Error("recusado pelo chamador"); } }, APLICAR),
+    );
+    checar("lancar no conferirTipos cancela antes de escolher o tipo (vence o erro do id)", e?.message === "recusado pelo chamador", e);
+    checar("conferirTipos recusado: nenhuma escolha nem cadastro", !estado.posts.some(ehCadastro) && !estado.posts.some((p) => valor(p, "hdnIdSerie")), estado.posts.map((p) => p.url));
+  }
   secao("acoes em lote: fases do cadastro (acompanharCadastro)");
   {
     const { sei } = montar();

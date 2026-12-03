@@ -869,9 +869,9 @@ export const SECOES_GERAL: Secao[] = [
       },
       {
         nome: "docprocessonovo",
-        rotulo: "Documento de abertura do processo (ex.: Termo de Abertura): criar automaticamente e/ou por um botão",
+        rotulo: "Documento de abertura do processo (ex.: Termo de Abertura): oferecer no processo novo e/ou criar por um botão",
         ajuda:
-          "O SEI Pro inclui no processo o tipo de documento escolhido abaixo, público e com o modelo do próprio tipo: sozinho, em todo processo novo, e/ou por um botão na barra do processo, que o cria num processo já existente e o põe em primeiro na árvore. Para identificar os tipos, deixe o SEI aberto numa aba do navegador.",
+          "O SEI Pro inclui no processo o tipo de documento escolhido abaixo, público e com o modelo do próprio tipo, sempre com um clique seu: no aviso que aparece ao abrir um processo novo e/ou no botão da barra do processo, que o cria num processo já existente e o põe em primeiro na árvore. Para identificar os tipos, deixe o SEI aberto numa aba do navegador.",
         tipo: "chave",
         icone: "fa fa-file-medical",
         manual: "TERMOABERTURA",
@@ -894,8 +894,9 @@ export const SECOES_GERAL: Secao[] = [
       },
       {
         nome: "docprocessonovo_auto",
-        rotulo: "Criar automaticamente em todo processo novo",
-        ajuda: "Logo depois de salvar um processo novo (Iniciar Processo), uma vez só por processo.",
+        rotulo: "Oferecer a criação ao abrir um processo novo",
+        ajuda:
+          "Logo depois de salvar um processo novo (Iniciar Processo), um aviso no canto da tela pergunta se quer criar o documento, com o botão Criar. Nada é enviado ao SEI antes do clique. Fechar o aviso (X) dispensa a oferta naquele processo.",
         tipo: "chave",
         icone: "fa fa-magic",
         padrao: true,
@@ -908,7 +909,7 @@ export const SECOES_GERAL: Secao[] = [
       },
       {
         nome: "docprocessonovo_processos",
-        rotulo: "Em quais tipos de processo criar automaticamente: informe o número de um processo de cada tipo (nenhum = todos)",
+        rotulo: "Em quais tipos de processo oferecer: informe o número de um processo de cada tipo (nenhum = todos)",
         tipo: "identificar",
         identificar: { alvo: "processo", multiplo: true },
         icone: "fa fa-folder-open",
@@ -928,7 +929,7 @@ export const SECOES_GERAL: Secao[] = [
         nome: "docprocessonovo_botao",
         rotulo: "Botão na barra do processo: criar o documento num processo já existente e pô-lo em primeiro na árvore",
         ajuda:
-          "Aparece ao lado do \"Incluir Documento\". Se o processo já tiver um documento desse tipo, o botão oferece movê-lo para o primeiro lugar em vez de criar outro.",
+          'Aparece ao lado do "Incluir Documento". Se o processo já tiver um documento desse tipo, o botão oferece movê-lo para o primeiro lugar em vez de criar outro.',
         tipo: "chave",
         icone: "fa fa-sort-amount-up",
         padrao: true,

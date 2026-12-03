@@ -68,6 +68,8 @@ export interface TipoIdentificado {
   nome: string;
   /** Id do tipo (so documento). */
   id?: string;
+  /** De qual SEI veio (host da aba consultada). */
+  host?: string;
 }
 export type Identificador = (alvo: AlvoIdentificar, numero: string) => Promise<TipoIdentificado>;
 
@@ -124,7 +126,11 @@ function montarIdentificar(input: HTMLInputElement): void {
       "span",
       { class: "identificar-item" },
       h("span", {}, nome),
-      h("button", { type: "button", class: "identificar-tirar", "data-nome": nome, title: "Tirar", "aria-label": `Tirar ${nome}` }, "\u00D7"),
+      h(
+        "button",
+        { type: "button", class: "identificar-tirar", "data-nome": nome, title: "Tirar", "aria-label": `Tirar ${nome}` },
+        "\u00D7",
+      ),
     );
   if (multiplo(input)) {
     const nomes = lerNomes(input.value);
@@ -185,7 +191,7 @@ async function identificar(input: HTMLInputElement, caixa: Element): Promise<voi
       input.value = `${t.id}|${nome}`;
     }
     if (campo) campo.value = "";
-    mostrarStatus(caixa, `Identificado: ${nome}`);
+    mostrarStatus(caixa, t.host ? `Identificado: ${nome} (no SEI ${t.host})` : `Identificado: ${nome}`);
     montarIdentificar(input);
     disparar(input);
   } catch (e) {
