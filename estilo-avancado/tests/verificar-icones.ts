@@ -8,7 +8,7 @@ import {
   svgDeFormas,
   svgDoIcone,
 } from "../src/icones/css";
-import { ICONES_EDITOR, ICONES_NATIVOS_EDITOR } from "../src/icones/editor";
+import { ICONES_EDITOR, ICONES_NATIVOS_EDITOR } from "@comum/icones/editor-pro";
 import { engrenagem } from "../src/icones/extras";
 import { MAPA_ICONES, MAPA_MENU_PRO } from "../src/icones/mapa";
 import { ICONES_PROPRIOS } from "../src/icones/proprios";
@@ -106,7 +106,7 @@ export function verificarIcones(): void {
   }
   checar(
     `icones do editor: ${desenhosEditor.length} SVGs bem formados, sem NaN`,
-    desenhosEditor.length >= 42 && editorRuins === 0,
+    desenhosEditor.length >= 43 && editorRuins === 0 && "getPaperViewButtom" in ICONES_EDITOR,
     editorRuins,
   );
   const cssEditor = gerarCssIconesEditor();
@@ -117,14 +117,13 @@ export function verificarIcones(): void {
       (cssEditor.match(/^:root\[data-spro-tema-ativo\]/gm) ?? []).length >= desenhosEditor.length,
   );
   checar(
-    "icones do editor: o <i> do CK5 guarda o tamanho contra o width:auto da barra em cartoes (sei-slim.css)",
-    /button\.cke_buttonPro > i \{[^}]*width: 17px !important;[^}]*height: 17px !important;/.test(cssEditor),
+    "icones do editor: grade a 1 px por unidade (24 px, margem -2 px: o botao segue com 20 px, como os nativos)",
+    /button\.cke_buttonPro > i \{[^}]*width: 24px !important;[^}]*height: 24px !important;[^}]*margin: -2px !important;[^}]*mask-size: 24px 24px;/.test(cssEditor),
   );
   checar(
-    "icones do editor: CK5 (<i> do botao) e CK4 (.cke_button_icon) para cada classe",
-    Object.keys(ICONES_EDITOR).every(
-      (cl) => cssEditor.includes(`button.cke_buttonPro.${cl} > i`) && cssEditor.includes(`a.${cl}.cke_buttonPro > .cke_button_icon`),
-    ),
+    "icones do editor: CK5 para cada classe; o SEI 4 (CK4) fica com os icones antigos",
+    Object.keys(ICONES_EDITOR).every((cl) => cssEditor.includes(`button.cke_buttonPro.${cl} > i`)) &&
+      !cssEditor.includes("cke_button_icon"),
   );
 
   secao("icones do editor: conforme o conjunto escolhido");

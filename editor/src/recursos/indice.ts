@@ -11,6 +11,7 @@ import { recurso as escritaInterativa } from "./escrita-interativa";
 import { recurso as folhaPapel } from "./folha-papel";
 import { recurso as fontSize } from "./font-size";
 import { recurso as ghsUnlock } from "./ghs-unlock";
+import { recurso as iconesPro } from "./icones-pro";
 import { recurso as imageBackground } from "./image-background";
 import { recurso as imageBase64 } from "./image-base64";
 import { recurso as imageEditor } from "./image-editor";
@@ -78,4 +79,5 @@ export const RECURSOS: readonly Recurso[] = [
   escritaInterativa,
   stylesFrequentes,
   miniToolbar,
+  iconesPro,
 ];

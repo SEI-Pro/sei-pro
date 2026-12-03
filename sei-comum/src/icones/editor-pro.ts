@@ -1,12 +1,77 @@
 /**
- * Desenhos dos botoes do SEI Pro na barra do editor (CK5 e CK4) e de tres icones nativos do CK5 (cor do texto, cor de
- * fundo, salvar), contribuidos no PR #205 (@willmedina87). Grade 24x24, so traco (as formas com `fill` proprio sao
- * pontos e faixas). Viram mascara pelo `gerarCssIconesEditor` (css.ts), no traco e no preenchimento do conjunto
- * escolhido; a cor vem do tema.
+ * Desenhos dos botoes do SEI Pro na barra do editor do SEI 5 (CK5) e de tres icones nativos do CK5 (cor do texto,
+ * cor de fundo, salvar), contribuidos no PR #205 (@willmedina87). Grade 24x24, so traco (as formas com `fill`
+ * proprio sao pontos e faixas).
+ *
+ * - Padrao do SEI 5: o recurso `icones-pro` do editor aplica os botoes do SEI Pro sempre, na cor do CK5.
+ * - Estilo Avancado: `gerarCssIconesEditor` (estilo-avancado/src/icones/css.ts) sobrepoe a cor do tema e o traco do
+ *   conjunto (Duotom) e troca tambem os tres nativos.
+ * - SEI 4 (CK4) fica com os icones antigos.
  *
  * Chave = classe do botao injetado por `sei-pro-editor.js` (`htmlButtonPro`).
  */
-import type { Forma } from "@comum/ui/dom";
+import type { Forma } from "../ui/dom";
+import { svgDeFormas, uriSvg } from "./svg";
+
+/**
+ * Tamanho na barra do CK5. Os icones nativos tem caixa de 20 px com o desenho ocupando ~18 px (viewBox 20). Os
+ * nossos ocupam ~17,8 das 24 unidades da grade: a grade vai a 1 px por unidade (mascara de 24 px) e a caixa cresce
+ * para 24 px com margem de -2 px, para o botao continuar ocupando 20 px e nenhum desenho (os maiores chegam a 20,3
+ * unidades) ser cortado. Medido no SEI 5.0.0 em 03/12/2026.
+ */
+export const GRADE_EDITOR_PX = 24;
+const CAIXA_CK5 = 20;
+
+export interface OpcoesCssEditor {
+  /** Prefixo dos seletores (ex.: `:root[data-spro-tema-ativo]`); vazio no padrao. */
+  prefixo?: string;
+  /** Cor do icone (o `background-color` da mascara). */
+  cor: string;
+  /** Cor do icone com o botao ligado. */
+  corLigado: string;
+  /** Opacidade do preenchimento dos corpos fechados (Duotom). */
+  preenchido?: number;
+  /** Largura do traco (Duotom usa 1,5). */
+  traco?: number;
+  /** Troca tambem os tres nativos do CK5 (so o Estilo Avancado). */
+  nativos?: boolean;
+}
+
+/** CSS que troca os icones dos botoes do SEI Pro (e, se pedido, de tres nativos) na barra do CK5. */
+export function cssIconesEditorCk5(o: OpcoesCssEditor): string {
+  const p = o.prefixo ? `${o.prefixo} ` : "";
+  const desenho = (formas: Forma[]) => uriSvg(svgDeFormas(formas, o.preenchido ?? 0, o.traco));
+  const margem = (GRADE_EDITOR_PX - CAIXA_CK5) / -2;
+  const tamanho =
+    `width: ${GRADE_EDITOR_PX}px !important;\n  height: ${GRADE_EDITOR_PX}px !important;\n  margin: ${margem}px !important;\n` +
+    `  -webkit-mask-repeat: no-repeat;\n  mask-repeat: no-repeat;\n  -webkit-mask-position: center;\n  mask-position: center;\n` +
+    `  -webkit-mask-size: ${GRADE_EDITOR_PX}px ${GRADE_EDITOR_PX}px;\n  mask-size: ${GRADE_EDITOR_PX}px ${GRADE_EDITOR_PX}px;`;
+  const base = `${p}.ck.ck-toolbar button.cke_buttonPro > i`;
+  const partes = [
+    // A largura e a altura vao com !important: a barra em cartoes do Estilo Avancado (`sei-slim.css`, seletor mais
+    // especifico) da `width: auto` ao <i>, que com a fonte zerada sumiria.
+    `${base} {\n  display: inline-block !important;\n  ${tamanho}\n  font-size: 0 !important;\n  line-height: 0;\n  background-color: ${o.cor};\n}`,
+    `${base}::before {\n  content: "" !important;\n}`,
+    `${p}.ck.ck-toolbar button.cke_buttonPro:is(.ck-on, .cke_button_on, [aria-pressed="true"]) > i {\n  background-color: ${o.corLigado};\n}`,
+  ];
+  for (const [classe, formas] of Object.entries(ICONES_EDITOR)) {
+    const m = desenho(formas);
+    partes.push(`${p}.ck.ck-toolbar button.cke_buttonPro.${classe} > i {\n  -webkit-mask-image: ${m};\n  mask-image: ${m};\n}`);
+  }
+  if (o.nativos) {
+    for (const nativo of ICONES_NATIVOS_EDITOR) {
+      const m = desenho(nativo.formas);
+      const seletores = nativo.seletor
+        .split(",")
+        .map((x) => `${p}.ck.ck-toolbar ${x.trim()} > svg.ck-icon:not(.ck-dropdown__arrow)`);
+      partes.push(
+        `${seletores.join(",\n")} {\n  ${tamanho}\n  background-color: currentColor;\n  -webkit-mask-image: ${m};\n  mask-image: ${m};\n}`,
+      );
+      partes.push(`${seletores.map((x) => `${x} > *`).join(",\n")} {\n  display: none;\n}`);
+    }
+  }
+  return partes.join("\n");
+}
 
 export const ICONES_EDITOR: Record<string, Forma[]> = {
   // Escrita, formatacao e tipografia
@@ -192,6 +257,13 @@ export const ICONES_EDITOR: Record<string, Forma[]> = {
     ["circle", { cx: "8.5", cy: "10", r: "1", fill: "#000", stroke: "none" }],
     ["circle", { cx: "11.5", cy: "7.8", r: "1", fill: "#000", stroke: "none" }],
     ["circle", { cx: "15", cy: "9.5", r: "1", fill: "#000", stroke: "none" }],
+  ],
+  // Ver o texto como folha de papel: folha lisa com linhas de texto e sombra em "L" (folha erguida sobre a mesa).
+  // Sem o canto dobrado, para nao confundir com Importar documento, Citacao e Referencia interna.
+  getPaperViewButtom: [
+    ["rect", { x: "4.5", y: "3.5", width: "12", height: "15", rx: "1.5" }],
+    ["path", { d: "M7.5 8h6M7.5 11h6M7.5 14h3.5" }],
+    ["path", { d: "M19.5 6.5v12a2 2 0 0 1-2 2h-10" }],
   ],
 };
 

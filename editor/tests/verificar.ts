@@ -21,6 +21,7 @@ import { verificarLegis } from "./recursos/legis";
 import { verificarLinkPro } from "./recursos/link-pro";
 import { verificarLinkSeiLote } from "./recursos/link-sei-lote";
 import { verificarMenores } from "./recursos/menores";
+import { verificarIconesPro } from "./recursos/icones-pro";
 import { verificarMiniToolbar } from "./recursos/mini-toolbar";
 import { verificarMinutaWatermark } from "./recursos/minuta-watermark";
 import { verificarNotaRodape } from "./recursos/nota-rodape";
@@ -96,5 +97,6 @@ await verificarLatex();
 await verificarMenores();
 await verificarStylesFrequentes();
 await verificarMiniToolbar();
+verificarIconesPro();
 
 resumo();

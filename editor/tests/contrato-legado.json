@@ -271,5 +271,9 @@
   "mini-toolbar": {
     "exportados": ["SeiProMiniToolbar", "initMiniToolbarPro"],
     "necessarios": []
+  },
+  "icones-pro": {
+    "exportados": [],
+    "necessarios": []
   }
 }

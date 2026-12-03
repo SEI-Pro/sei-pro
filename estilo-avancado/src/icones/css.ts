@@ -1,5 +1,6 @@
 import { type Forma, ICONES } from "@comum/ui/dom";
-import { ICONES_EDITOR, ICONES_NATIVOS_EDITOR } from "./editor";
+import { cssIconesEditorCk5 } from "@comum/icones/editor-pro";
+import { svgDeFormas } from "@comum/icones/svg";
 import { ICONES_EXTRAS } from "./extras";
 import { type ContextoIcone, type EntradaIcone, MAPA_ICONES, MAPA_MENU_PRO } from "./mapa";
 import { gerarCssPastilhas } from "./pastilhas";
@@ -47,22 +48,8 @@ export function svgDoIcone(nome: string, preenchido = 0, traco = 1.8): string {
   return svgDeFormas(formas, preenchido, traco);
 }
 
-/** O SVG de um desenho qualquer (lista de formas), com a mesma regra de traço e preenchimento de `svgDoIcone`. */
-export function svgDeFormas(formas: Forma[], preenchido = 0, traco = 1.8): string {
-  const corpo = formas
-    .map(([tag, attrs]) => {
-      const fecha = tag === "circle" || tag === "rect" || (tag === "path" && /z/i.test(String(attrs.d ?? "")));
-      const extra = preenchido > 0 && fecha && !attrs.fill ? ` fill="#000" fill-opacity="${preenchido}"` : "";
-      const a = Object.entries(attrs)
-        .map(([k, v]) =>
-          k === "fill" && v === "currentColor" ? `fill="#000"` : k === "stroke" && v === "none" ? `stroke="none"` : `${k}="${v}"`,
-        )
-        .join(" ");
-      return `<${tag} ${a}${extra}/>`;
-    })
-    .join("");
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="${traco}" stroke-linecap="round" stroke-linejoin="round">${corpo}</svg>`;
-}
+/** O SVG de um desenho qualquer (lista de formas): mora no sei-comum, que o editor também usa. */
+export { svgDeFormas };
 
 /** Opacidade do preenchimento por contexto: as barras de ações são preenchidas, o resto é só traço. */
 const PREENCHIMENTO: Partial<Record<ContextoIcone, number>> = { barra: 0.62 };
@@ -159,41 +146,20 @@ export const DUOTOM: EstiloIcones = {
 };
 
 /**
- * Botões do SEI Pro na barra do editor (CK5 e CK4) e três nativos do CK5 (cor do texto, cor de fundo, salvar), com os
- * desenhos do PR #205 no traço e no preenchimento do conjunto (`estilo`). No CK5 o glifo da fonte de ícones some
- * (`font-size: 0`) e a máscara pinta o desenho na cor do texto do tema (destaque quando o botão está ligado); no CK4 a
- * máscara cobre a imagem do botão. A largura e a altura vão com `!important`: a barra em cartões do editor
- * (`sei-slim.css`, seletor mais específico) dá `width: auto` ao `<i>`, que com a fonte zerada sumiria.
+ * Botões do SEI Pro na barra do editor do SEI 5 e três nativos do CK5 (cor do texto, cor de fundo, salvar), no traço e
+ * no preenchimento do conjunto (`estilo`) e na cor do tema. Os botões do SEI Pro já trocam de ícone sem o Estilo
+ * Avançado (recurso `icones-pro` do editor, na cor do CK5); aqui o tema só sobrepõe a cor, o traço e os nativos.
+ * O SEI 4 (CK4) fica com os ícones antigos.
  */
 export function gerarCssIconesEditor(estilo: EstiloIcones = {}): string {
-  const desenho = (formas: Forma[]) => uri(svgDeFormas(formas, estilo.preenchido ?? 0, estilo.traco));
-  const baseCk5 = ":root[data-spro-tema-ativo] .ck.ck-toolbar button.cke_buttonPro > i";
-  const baseCk4 = ":root[data-spro-tema-ativo] a.cke_buttonPro > .cke_button_icon";
-  const mascara = "-webkit-mask-repeat: no-repeat;\n  -webkit-mask-position: center;\n  mask-repeat: no-repeat;\n  mask-position: center;";
-  const partes = [
-    `${baseCk5} {\n  display: inline-block !important;\n  width: 17px !important;\n  height: 17px !important;\n  font-size: 0 !important;\n  line-height: 0;\n  background-color: var(--spro-texto);\n  ${mascara}\n  -webkit-mask-size: contain;\n  mask-size: contain;\n}`,
-    `${baseCk5}::before {\n  content: "" !important;\n}`,
-    `:root[data-spro-tema-ativo] .ck.ck-toolbar button.cke_buttonPro:is(.ck-on, .cke_button_on, [aria-pressed="true"]) > i {\n  background-color: var(--spro-destaque);\n}`,
-    `${baseCk4} {\n  background-image: none !important;\n  background-color: var(--spro-texto) !important;\n  ${mascara}\n  -webkit-mask-size: 16px 16px;\n  mask-size: 16px 16px;\n}`,
-    `:root[data-spro-tema-ativo] a.cke_buttonPro.cke_button_on > .cke_button_icon {\n  background-color: var(--spro-destaque) !important;\n}`,
-  ];
-  for (const [classe, formas] of Object.entries(ICONES_EDITOR)) {
-    const m = desenho(formas);
-    partes.push(
-      `:root[data-spro-tema-ativo] .ck.ck-toolbar button.cke_buttonPro.${classe} > i,\n:root[data-spro-tema-ativo] a.${classe}.cke_buttonPro > .cke_button_icon {\n  -webkit-mask-image: ${m};\n  mask-image: ${m};\n}`,
-    );
-  }
-  for (const nativo of ICONES_NATIVOS_EDITOR) {
-    const m = desenho(nativo.formas);
-    const seletores = nativo.seletor
-      .split(",")
-      .map((x) => `:root[data-spro-tema-ativo] .ck.ck-toolbar ${x.trim()} > svg.ck-icon:not(.ck-dropdown__arrow)`);
-    partes.push(
-      `${seletores.join(",\n")} {\n  width: 18px;\n  height: 18px;\n  background-color: currentColor;\n  ${mascara}\n  -webkit-mask-size: contain;\n  mask-size: contain;\n  -webkit-mask-image: ${m};\n  mask-image: ${m};\n}`,
-    );
-    partes.push(`${seletores.map((x) => `${x} > *`).join(",\n")} {\n  display: none;\n}`);
-  }
-  return partes.join("\n");
+  return cssIconesEditorCk5({
+    prefixo: ":root[data-spro-tema-ativo]",
+    cor: "var(--spro-texto)",
+    corLigado: "var(--spro-destaque)",
+    preenchido: estilo.preenchido ?? 0,
+    traco: estilo.traco,
+    nativos: true,
+  });
 }
 
 /**
