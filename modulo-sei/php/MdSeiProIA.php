@@ -155,53 +155,32 @@ class MdSeiProIA
             ));
         }
         $arrSaida['stream'] = true;
-        if (isset($arrSaida['stream_options']) && !is_array($arrSaida['stream_options'])) {
-            unset($arrSaida['stream_options']);
-        }
+        // Sempre pedir o consumo no ultimo pedaco (o registro de uso precisa dos tokens). So include_usage:
+        // qualquer outra opcao de stream que o navegador mande fica de fora.
+        $arrSaida['stream_options'] = array('include_usage' => true);
         return array('corpo' => $arrSaida);
     }
 
     /**
+     * Valores de Cabecalhos e ParametrosUrl com menos que isto nao sao redigidos: um "1" ou um "antaq" apagaria
+     * toda ocorrencia no texto (inclusive na resposta do modelo, que tambem passa pela redacao). A Chave e sempre.
+     */
+    const MIN_VALOR_REDIGIDO = 8;
+
+    /**
      * Tira de um texto do provedor toda ocorrencia da Chave (crua, escapada em
-     * JSON, em URL) e dos valores de Cabecalhos; corta em 16384 bytes. A troca
-     * vem ANTES do corte, para o corte nao deixar meia chave.
+     * JSON, em URL), dos valores de Cabecalhos e dos valores de ParametrosUrl
+     * (um gateway pode levar segredo na query, ex.: ?key=..., e o provedor ecoa
+     * a URL no erro; valores curtos, abaixo de MIN_VALOR_REDIGIDO, ficam);
+     * corta em 16384 bytes. A troca vem ANTES do corte, para o corte nao deixar
+     * meia chave.
      */
     public static function redigir($strTexto, $arrCfg)
     {
         $strTexto = (string) $strTexto;
-        $strMarca = "[chave do \xC3\xB3rg\xC3\xA3o]";
-        $arrSegredos = array();
-        $arrOrigens = array();
-        if (isset($arrCfg['Chave'])) {
-            $arrOrigens[] = (string) $arrCfg['Chave'];
-        }
-        if (isset($arrCfg['Cabecalhos']) && is_array($arrCfg['Cabecalhos'])) {
-            foreach ($arrCfg['Cabecalhos'] as $strV) {
-                $arrOrigens[] = (string) $strV;
-            }
-        }
-        foreach ($arrOrigens as $strS) {
-            if ($strS === '') {
-                continue;
-            }
-            $arrSegredos[] = $strS;
-            $arrSegredos[] = rawurlencode($strS);
-            $arrSegredos[] = urlencode($strS);
-            $strJson = json_encode($strS);
-            if (is_string($strJson)) {
-                $arrSegredos[] = substr($strJson, 1, -1);
-            }
-            $strJson = json_encode($strS, JSON_UNESCAPED_SLASHES);
-            if (is_string($strJson)) {
-                $arrSegredos[] = substr($strJson, 1, -1);
-            }
-        }
-        // Mais longos primeiro: uma forma curta nao pode quebrar uma longa.
-        $arrSegredos = array_values(array_unique($arrSegredos));
-        usort($arrSegredos, array('MdSeiProIA', 'maisLongoPrimeiro'));
         $bolUtf8 = preg_match('//u', $strTexto) === 1;
-        foreach ($arrSegredos as $strS) {
-            $strTexto = str_replace($strS, $strMarca, $strTexto);
+        foreach (self::formasDosSegredos($arrCfg) as $strS) {
+            $strTexto = str_replace($strS, self::marca(), $strTexto);
         }
         if (strlen($strTexto) > self::LIMITE_ERRO) {
             $strTexto = substr($strTexto, 0, self::LIMITE_ERRO);
@@ -211,6 +190,102 @@ class MdSeiProIA
             }
         }
         return $strTexto;
+    }
+
+    /** O que entra no lugar de um segredo. */
+    public static function marca()
+    {
+        return "[chave do \xC3\xB3rg\xC3\xA3o]";
+    }
+
+    /**
+     * Todas as formas em que um segredo da configuracao (Chave; valores de Cabecalhos e de ParametrosUrl com
+     * MIN_VALOR_REDIGIDO ou mais) pode aparecer num texto: crua, em URL (rawurlencode/urlencode) e escapada em
+     * JSON (com e sem "\/"). Sem repeticoes, mais longas primeiro (uma forma curta nao pode quebrar uma longa).
+     */
+    public static function formasDosSegredos($arrCfg)
+    {
+        $arrOrigens = array();
+        if (isset($arrCfg['Chave'])) {
+            $arrOrigens[] = (string) $arrCfg['Chave'];
+        }
+        if (isset($arrCfg['Cabecalhos']) && is_array($arrCfg['Cabecalhos'])) {
+            foreach ($arrCfg['Cabecalhos'] as $strV) {
+                if (is_scalar($strV) && strlen((string) $strV) >= self::MIN_VALOR_REDIGIDO) {
+                    $arrOrigens[] = (string) $strV;
+                }
+            }
+        }
+        if (isset($arrCfg['ParametrosUrl']) && is_array($arrCfg['ParametrosUrl'])) {
+            array_walk_recursive($arrCfg['ParametrosUrl'], function ($mixV) use (&$arrOrigens) {
+                if (is_scalar($mixV) && strlen((string) $mixV) >= MdSeiProIA::MIN_VALOR_REDIGIDO) {
+                    $arrOrigens[] = (string) $mixV;
+                }
+            });
+        }
+        $arrFormas = array();
+        foreach ($arrOrigens as $strS) {
+            if ($strS === '') {
+                continue;
+            }
+            $arrFormas[] = $strS;
+            $arrFormas[] = rawurlencode($strS);
+            $arrFormas[] = urlencode($strS);
+            $strJson = json_encode($strS);
+            if (is_string($strJson)) {
+                $arrFormas[] = substr($strJson, 1, -1);
+            }
+            $strJson = json_encode($strS, JSON_UNESCAPED_SLASHES);
+            if (is_string($strJson)) {
+                $arrFormas[] = substr($strJson, 1, -1);
+            }
+        }
+        $arrFormas = array_values(array_unique($arrFormas));
+        usort($arrFormas, array('MdSeiProIA', 'maisLongoPrimeiro'));
+        return $arrFormas;
+    }
+
+    /**
+     * Redacao de um fluxo: a resposta SSE de sucesso tambem nao pode levar um segredo que o provedor ecoe, nem
+     * partido entre dois pedacos. $strGuardado e o que a chamada anterior segurou; $arrFormas vem de
+     * formasDosSegredos(). Troca os segredos inteiros e segura so o fim do texto que ainda pode ser o comeco de um
+     * segredo (num fluxo SSE comum, cujos pedacos terminam em "\n", nada e segurado). Em $bolFim, o que sobrou e no
+     * maximo um comeco de segredo: vai como esta se for curto (< MIN_VALOR_REDIGIDO), senao vira a marca.
+     * Devolve array(texto pronto para enviar, novo guardado).
+     */
+    public static function redigirFluxo($strGuardado, $strDados, $arrFormas, $bolFim)
+    {
+        $str = (string) $strGuardado . (string) $strDados;
+        foreach ($arrFormas as $strS) {
+            $str = str_replace($strS, self::marca(), $str);
+        }
+        $numSegurar = self::comecoDeSegredoNoFim($str, $arrFormas);
+        if ($numSegurar === 0) {
+            return array($str, '');
+        }
+        // (string): no PHP 7, substr() que nao sobra nada pode devolver false.
+        $strPronto = (string) substr($str, 0, strlen($str) - $numSegurar);
+        $strResto = (string) substr($str, -$numSegurar);
+        if ($bolFim) {
+            return array($strPronto . ($numSegurar < self::MIN_VALOR_REDIGIDO ? $strResto : self::marca()), '');
+        }
+        return array($strPronto, $strResto);
+    }
+
+    /** Tamanho do maior fim de $str que e comeco (proprio) de alguma forma de segredo; 0 se nenhum. */
+    private static function comecoDeSegredoNoFim($str, $arrFormas)
+    {
+        $numTam = strlen($str);
+        $numMaior = 0;
+        foreach ($arrFormas as $strS) {
+            for ($k = min(strlen($strS) - 1, $numTam); $k > $numMaior; $k--) {
+                if (substr_compare($str, $strS, $numTam - $k, $k) === 0) {
+                    $numMaior = $k;
+                    break;
+                }
+            }
+        }
+        return $numMaior;
     }
 
     public static function maisLongoPrimeiro($strA, $strB)

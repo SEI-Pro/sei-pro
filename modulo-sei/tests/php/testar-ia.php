@@ -104,6 +104,14 @@ iguais(400, $r['erro']['status'], 'modelo estranho: 400');
 afirmar(strlen($r['erro']['mensagem']) < 250, 'id do modelo limitado na mensagem');
 afirmar(json_encode($r['erro']['mensagem']) !== false, 'mensagem sempre serializavel em JSON');
 
+// stream_options.include_usage sempre ligado (o registro de uso precisa dos tokens); outros campos dele saem
+$r = MdSeiProIA::sanearCorpo(array('messages' => array()), $cfg);
+iguais(array('include_usage' => true), $r['corpo']['stream_options'], 'include_usage forcado sem stream_options');
+$r = MdSeiProIA::sanearCorpo(array('messages' => array(), 'stream_options' => array('include_usage' => false, 'outro' => 1)), $cfg);
+iguais(array('include_usage' => true), $r['corpo']['stream_options'], 'include_usage forcado mesmo com false');
+$r = MdSeiProIA::sanearCorpo(array('messages' => array(), 'stream_options' => 'lixo'), $cfg);
+iguais(array('include_usage' => true), $r['corpo']['stream_options'], 'include_usage forcado com stream_options invalido');
+
 // --- redigir
 $erro = '{"error":{"message":"Incorrect API key provided: ' . CHAVE . '. Also ' . CHAVE . '","json":"'
     . str_replace('/', '\\/', CHAVE) . '","url":"' . rawurlencode(CHAVE) . '"}}';
@@ -116,11 +124,51 @@ $cfgH['Cabecalhos'] = array('X-Token' => 'tok-ultra-secreto', 'X-Vazio' => '');
 $out = MdSeiProIA::redigir('falhou com tok-ultra-secreto e ' . CHAVE, $cfgH);
 afirmar(strpos($out, 'tok-ultra-secreto') === false && strpos($out, CHAVE) === false, 'redigir: cabecalhos do orgao');
 iguais('abc', MdSeiProIA::redigir('abc', $cfgH), 'cabecalho vazio nao quebra a redacao');
+$cfgH['Cabecalhos']['X-Orgao'] = 'antaq';
+iguais('a antaq respondeu', MdSeiProIA::redigir('a antaq respondeu', $cfgH), 'cabecalho curto (< 8) nao apaga o texto');
+// valores de ParametrosUrl (gateway com segredo na query: ?key=...) tambem saem, em todas as formas
+$cfgP = $cfg;
+$cfgP['ParametrosUrl'] = array('key' => 'gw-segredo/+123', 'api-version' => '2024-10-21', 'n' => '1', 'aninhado' => array('k' => 'outro-segredo-456'));
+$out = MdSeiProIA::redigir('url https://gw/x?key=' . rawurlencode('gw-segredo/+123') . '&key2=' . urlencode('gw-segredo/+123')
+    . ' cru gw-segredo/+123 json ' . json_encode('gw-segredo/+123') . ' outro-segredo-456 versao 2024-10-21 n=1', $cfgP);
+afirmar(strpos($out, 'gw-segredo') === false, 'redigir: valor de ParametrosUrl (cru, URL, JSON)');
+afirmar(strpos($out, 'outro-segredo-456') === false, 'redigir: valor aninhado de ParametrosUrl');
+afirmar(strpos($out, 'n=1') !== false, 'redigir: valor curto de ParametrosUrl (< 8) nao apaga o texto todo');
 iguais(16384, strlen(MdSeiProIA::redigir(str_repeat('a', 20000), $cfg)), 'corta em 16384 bytes');
 // a chave perto do corte nao pode sobrar pela metade
 $out = MdSeiProIA::redigir(str_repeat('a', 16380) . CHAVE, $cfg);
 afirmar(strpos($out, 'sk-') === false, 'chave na borda do corte nao vaza pedaco');
 afirmar(strlen($out) <= 16384, 'borda: dentro do limite');
+
+// --- redigirFluxo: a resposta de sucesso tambem nao leva segredo, nem partido entre pedacos
+$formas = MdSeiProIA::formasDosSegredos($cfgP);
+afirmar(in_array(CHAVE, $formas, true) && in_array(rawurlencode(CHAVE), $formas, true), 'formasDosSegredos: crua e URL');
+afirmar(in_array('gw-segredo/+123', $formas, true) && !in_array('1', $formas, true), 'formasDosSegredos: ParametrosUrl longos, nao curtos');
+for ($i = 1; $i < count($formas); $i++) {
+    afirmar(strlen($formas[$i - 1]) >= strlen($formas[$i]), 'formasDosSegredos: mais longas primeiro');
+}
+$fluxo = "data: {\"a\":\"x " . CHAVE . " y\"}\n\n";
+foreach (array(1, 3, 7, 20) as $tam) {
+    $guardado = '';
+    $saida = '';
+    foreach (str_split($fluxo, $tam) as $pedaco) {
+        $r = MdSeiProIA::redigirFluxo($guardado, $pedaco, $formas, false);
+        $saida .= $r[0];
+        $guardado = $r[1];
+    }
+    $r = MdSeiProIA::redigirFluxo($guardado, '', $formas, true);
+    $saida .= $r[0];
+    iguais('', $r[1], 'redigirFluxo: nada guardado no fim');
+    iguais("data: {\"a\":\"x " . MARCA . " y\"}\n\n", $saida, 'redigirFluxo em pedacos de ' . $tam);
+}
+$r = MdSeiProIA::redigirFluxo('', "data: {\"ok\":1}\n\n", $formas, false);
+iguais(array("data: {\"ok\":1}\n\n", ''), $r, 'redigirFluxo: SSE comum passa inteiro, sem segurar nada');
+$r = MdSeiProIA::redigirFluxo('', 'texto sk-SEGR', $formas, false);
+iguais(array('texto ', 'sk-SEGR'), $r, 'redigirFluxo: segura o comeco possivel de um segredo');
+$r = MdSeiProIA::redigirFluxo('', 'texto sk-SEGREDO/a', $formas, true);
+iguais('texto ' . MARCA, $r[0], 'redigirFluxo: comeco longo de segredo no fim vira marca');
+$r = MdSeiProIA::redigirFluxo('', 'texto sk', $formas, true);
+iguais('texto sk', $r[0], 'redigirFluxo: comeco curto no fim vai como esta');
 
 // --- modelosParaNavegador
 $cfgM = $cfg;
