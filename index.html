@@ -80,7 +80,7 @@ layout: null
 <main id="conteudo">
 <section class="hero wrap" id="topo">
 <div class="hero-texto">
-<a class="pill" href="#novidades"><span class="pill-v">{{ ultima[0] | strip }}</span> Novidades de {{ ultima[1] | strip }}
+<a class="pill" href="#novidades"><span class="pill-v">{{ ultima[0] | strip }}</span> {% assign data_ultima = ultima[1] | strip %}{% if data_ultima contains "/" %}Novidades de {{ data_ultima }}{% else %}{{ data_ultima | downcase }}{% endif %}
 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a>
 <h1>O SEI com as ferramentas que faltavam<span class="ponto">.</span></h1>
 <p class="lead">Extensão gratuita e de código aberto que acrescenta {{ total }} funções ao Controle de Processos, à árvore do processo e ao editor de documentos.</p>
