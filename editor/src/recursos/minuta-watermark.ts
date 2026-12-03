@@ -47,8 +47,75 @@ export function htmlDaMarca(texto: "MINUTA" | "MODELO", tipo: TipoMarca): string
   );
 }
 
+const SELETOR_ESTILO = 'style[data-style="seipro-watermark"]';
+
+/** Paragrafo sem nada visivel (so espacos/&nbsp;) e sem imagem, tabela ou linha: pode sair junto com o `<style>`. */
+function paragrafoVazio(p: Element): boolean {
+  return !(p.textContent ?? "").replace(/[\s\u00a0]/g, "") && !p.querySelector("img, table, hr, .minutaAncora");
+}
+
+/**
+ * `<style>` da marca sem nenhuma `.minutaAncora` no corpo: remove (e o paragrafo que o continha, se ficou vazio).
+ * Com alguma ancora no corpo nada sai (o estilo e dela). Devolve quantos sairam.
+ */
+export function removerEstilosOrfaos(corpo: ParentNode): number {
+  if (corpo.querySelector(".minutaAncora")) return 0;
+  const orfaos = Array.from(corpo.querySelectorAll(SELETOR_ESTILO));
+  for (const st of orfaos) {
+    const p = st.closest("p");
+    st.remove();
+    if (p && paragrafoVazio(p)) p.remove();
+  }
+  return orfaos.length;
+}
+
 export const recurso: Recurso = {
   id: "minuta-watermark",
+
+  /**
+   * Quem apaga a ancora a mao ("delete isto para remover a marca d'agua") pode deixar o `<style>` para tras (o CK5 o
+   * guarda separado do span): depois de cada mudanca do corpo (adiada), se ha `<style>` da marca e nenhuma ancora, ele sai.
+   */
+  iniciar(c: Contexto) {
+    const A = c.adaptador;
+    const w = c.win as unknown as { enableButtonSavePro?(): void };
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const conferir = (ed: object) => {
+      if (
+        (A.versao === 4 && A.somenteLeitura(ed)) ||
+        A.findInBody(ed, SELETOR_ESTILO).length === 0 ||
+        A.findInBody(ed, ".minutaAncora").length > 0
+      )
+        return;
+      if (A.versao === 4) {
+        // no CK4 o DOM do iframe e o documento: tira direto, num passo de desfazer
+        const corpo = A.getBodyContainer(ed);
+        if (corpo) A.withEdit(ed, () => removerEstilosOrfaos(corpo));
+      } else {
+        A.transformBodyHtml(ed, (html) => {
+          const Parser = (c.win as unknown as { DOMParser?: typeof DOMParser }).DOMParser ?? globalThis.DOMParser;
+          const inerte = new Parser().parseFromString(`<!doctype html><html><body>${html}</body></html>`, "text/html");
+          removerEstilosOrfaos(inerte.body);
+          return inerte.body.innerHTML;
+        });
+      }
+      w.enableButtonSavePro?.();
+    };
+    for (const ed of A.getAllInstances()) {
+      A.on(ed, "change", () => {
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(() => {
+          timer = null;
+          try {
+            conferir(ed);
+          } catch {
+            // a marca fica como esta
+          }
+        }, 300);
+      });
+    }
+  },
+
   globais(c: Contexto) {
     const A = c.adaptador;
     const w = c.win as unknown as Monolito;
@@ -61,7 +128,11 @@ export const recurso: Recurso = {
       return inerte.body.innerHTML;
     }
 
-    /** Tira do corpo o paragrafo (ou, sem paragrafo, o proprio span) de cada ancora que casa com `seletor`. */
+    /**
+     * Tira do corpo o paragrafo (ou, sem paragrafo, o proprio span) de cada ancora que casa com `seletor`. Se nenhuma
+     * ancora sobrar, tira tambem o `<style>` da marca que tenha ficado solto (PR #205): sozinho ele continuaria pintando
+     * "MINUTA"/"MODELO" no fundo de um documento que ja nao tem a marca.
+     */
     function removerMarcas(editor: object, seletor: string): void {
       A.transformBodyHtml(editor, (html) =>
         comCorpo(html, (corpo) => {
@@ -70,6 +141,7 @@ export const recurso: Recurso = {
             if (p?.parentNode) p.parentNode.removeChild(p);
             else sp.parentNode?.removeChild(sp);
           }
+          removerEstilosOrfaos(corpo);
         }),
       );
     }
