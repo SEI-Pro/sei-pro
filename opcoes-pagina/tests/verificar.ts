@@ -8,7 +8,7 @@ import { verificarRender } from "./verificar-render";
 import { verificarSchema } from "./verificar-schema";
 
 verificarSchema();
-verificarConfig();
+await verificarConfig();
 verificarRender();
 verificarBusca();
 verificarAvisoAtribuicao();

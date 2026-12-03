@@ -8,8 +8,12 @@ import {
   coletarConfigGeral,
   controleDe,
   definirEscolhasDinamicas,
+  definirIdentificador,
   type ItemConfig,
+  ROTULO_SEM_TIPO,
+  ROTULO_TODOS_PROCESSOS,
 } from "../src/config";
+import { type ApiAbas, identificarNoSei, MENSAGEM, SEM_ABA_DO_SEI, SEM_TELA_DO_SEI } from "../src/identificar";
 import { AVISO_SEM_HIPOTESES, hipotesesDoArmazenamento } from "../src/listas";
 import { urlManual } from "../src/manual";
 import { montarComplementos, montarGeral } from "../src/render";
@@ -49,7 +53,7 @@ function montarMinimo(c: { lab: boolean; foraAntaq: boolean }): HTMLElement {
 const nomes = (l: ItemConfig[]) => l.map((i) => i.name);
 const valor = (l: ItemConfig[], n: string) => l.find((i) => i.name === n)?.value;
 
-export function verificarConfig(): void {
+export async function verificarConfig(): Promise<void> {
   secao("manual: URL");
   checar("slug + homepage", urlManual("https://seipro.app", "FAVORITOS") === "https://seipro.app/pages/FAVORITOS.html");
   checar("homepage com barra final", urlManual("https://seipro.app/", "PRAZOS") === "https://seipro.app/pages/PRAZOS.html");
@@ -76,8 +80,8 @@ export function verificarConfig(): void {
   checar("66 itens legados na pagina intocada (69 menos as 3 removidas)", atualSemNovas.length === 66, atualSemNovas.length);
   const iProj = nomes(atual).indexOf("gerenciarprojetos");
   checar(
-    "gerenciardemandas gravada LIGADA (padrao novo), logo depois de gerenciarprojetos (77 itens)",
-    atual.length === 77 && atual[iProj + 1]?.name === "gerenciardemandas" && atual[iProj + 1]?.value === true,
+    "gerenciardemandas gravada LIGADA (padrao novo), logo depois de gerenciarprojetos (83 itens)",
+    atual.length === 83 && atual[iProj + 1]?.name === "gerenciardemandas" && atual[iProj + 1]?.value === true,
   );
 
   secao("config: dependencias");
@@ -186,6 +190,167 @@ export function verificarConfig(): void {
     selLista.value === "55|1|De outro SEI" && valor(coletarConfigGeral(rLista), "newdocsigilo") === "55|1|De outro SEI",
   );
   definirEscolhasDinamicas(rLista, "newdocsigilo", [], "");
+
+  secao("config: documento de abertura (identificar tipo pelo numero)");
+  const pedidos: string[] = [];
+  definirIdentificador(async (alvo, numero) => {
+    pedidos.push(`${alvo} ${numero}`);
+    if (numero === "erro") throw new Error('Nada encontrado no SEI para "erro".');
+    if (alvo === "documento") return { nome: "Termo de Abertura | Eletrônico", id: "289", host: "sei.exemplo.gov.br" };
+    return { nome: numero === "1" ? "Licitação: Pregão" : "Contrato" };
+  });
+  const rd = montarMinimo({ lab: false, foraAntaq: true });
+  aplicarConfigGeral(rd, []);
+  checar("sub-opcoes escondidas com a chave desligada", oculta(rd, "docprocessonovo_tipo") && oculta(rd, "docprocessonovo_processos"));
+  const sd0 = coletarConfigGeral(rd);
+  checar(
+    "desligada por padrao; sem tipo nada e coletado",
+    valor(sd0, "docprocessonovo") === false &&
+      valor(sd0, "docprocessonovo_tipo") === undefined &&
+      valor(sd0, "docprocessonovo_processos") === undefined,
+  );
+  const caixa = (r: ParentNode, n: string) => (controleDe(r, n) as HTMLInputElement).closest(".identificar") as HTMLElement;
+  const texto = (r: ParentNode, n: string, sel: string) => caixa(r, n).querySelector(sel)?.textContent ?? "";
+  checar(
+    "sem escolha: avisos de vazio",
+    texto(rd, "docprocessonovo_tipo", ".identificar-resultado") === ROTULO_SEM_TIPO &&
+      texto(rd, "docprocessonovo_processos", ".identificar-resultado") === ROTULO_TODOS_PROCESSOS,
+  );
+  const Ev = (rd as unknown as Node).ownerDocument?.defaultView?.Event ?? Event;
+  const espera = () => new Promise((r) => setTimeout(r, 0));
+  const identificarCom = async (n: string, numero: string) => {
+    (caixa(rd, n).querySelector(".identificar-numero") as HTMLInputElement).value = numero;
+    (caixa(rd, n).querySelector(".identificar-botao") as HTMLElement).dispatchEvent(new Ev("click", { bubbles: true }));
+    await espera();
+  };
+  let mudou = 0;
+  rd.addEventListener("change", () => mudou++);
+  marcar(rd, "docprocessonovo", true);
+  mudou = 0;
+  await identificarCom("docprocessonovo_tipo", "");
+  checar(
+    "sem numero: pede o numero, sem consultar",
+    pedidos.length === 0 && /nº SEI/.test(texto(rd, "docprocessonovo_tipo", ".identificar-status")),
+  );
+  await identificarCom("docprocessonovo_tipo", " 0001234 ");
+  const sd1 = coletarConfigGeral(rd);
+  checar(
+    "documento identificado: grava id|nome (sem pipe no nome) e mostra o tipo",
+    pedidos.at(-1) === "documento 0001234" &&
+      valor(sd1, "docprocessonovo_tipo") === "289|Termo de Abertura / Eletrônico" &&
+      texto(rd, "docprocessonovo_tipo", ".identificar-resultado").startsWith("Termo de Abertura / Eletrônico") &&
+      mudou === 1,
+    { v: valor(sd1, "docprocessonovo_tipo"), mudou },
+  );
+  checar(
+    "status diz de qual SEI veio o tipo",
+    texto(rd, "docprocessonovo_tipo", ".identificar-status") === "Identificado: Termo de Abertura / Eletrônico (no SEI sei.exemplo.gov.br)",
+  );
+  checar(
+    "campo do numero limpo depois de identificar",
+    (caixa(rd, "docprocessonovo_tipo").querySelector(".identificar-numero") as HTMLInputElement).value === "",
+  );
+  await identificarCom("docprocessonovo_processos", "1");
+  await identificarCom("docprocessonovo_processos", "2");
+  await identificarCom("docprocessonovo_processos", "1");
+  checar(
+    "processos: cada identificado entra uma vez na lista",
+    valor(coletarConfigGeral(rd), "docprocessonovo_processos") === '["Licitação: Pregão","Contrato"]' &&
+      caixa(rd, "docprocessonovo_processos").querySelectorAll(".identificar-item").length === 2,
+  );
+  await identificarCom("docprocessonovo_processos", "erro");
+  checar(
+    "erro do SEI aparece e nada muda",
+    /Nada encontrado/.test(texto(rd, "docprocessonovo_processos", ".identificar-status")) &&
+      valor(coletarConfigGeral(rd), "docprocessonovo_processos") === '["Licitação: Pregão","Contrato"]',
+  );
+  (caixa(rd, "docprocessonovo_processos").querySelector('.identificar-tirar[data-nome="Licitação: Pregão"]') as HTMLElement).dispatchEvent(
+    new Ev("click", { bubbles: true }),
+  );
+  checar("x tira um tipo", valor(coletarConfigGeral(rd), "docprocessonovo_processos") === '["Contrato"]');
+  (caixa(rd, "docprocessonovo_processos").querySelector(".identificar-tirar") as HTMLElement).dispatchEvent(
+    new Ev("click", { bubbles: true }),
+  );
+  checar(
+    "sem tipos de processo volta a todos (nada gravado)",
+    valor(coletarConfigGeral(rd), "docprocessonovo_processos") === undefined &&
+      texto(rd, "docprocessonovo_processos", ".identificar-resultado") === ROTULO_TODOS_PROCESSOS,
+  );
+  marcar(rd, "docprocessonovo_auto", false);
+  coletarConfigGeral(rd);
+  checar(
+    "so o botao: tipos de processo escondidos, botao e tipo continuam",
+    oculta(rd, "docprocessonovo_processos") && !oculta(rd, "docprocessonovo_botao") && !oculta(rd, "docprocessonovo_tipo"),
+  );
+  const re = montarMinimo({ lab: false, foraAntaq: true });
+  aplicarConfigGeral(re, [
+    { name: "docprocessonovo", value: true },
+    { name: "docprocessonovo_tipo", value: "77|Tipo gravado" },
+    { name: "docprocessonovo_processos", value: '["A","B"]' },
+  ]);
+  checar(
+    "gravado volta para a tela e e coletado igual",
+    texto(re, "docprocessonovo_tipo", ".identificar-resultado").startsWith("Tipo gravado") &&
+      caixa(re, "docprocessonovo_processos").querySelectorAll(".identificar-item").length === 2 &&
+      valor(coletarConfigGeral(re), "docprocessonovo_tipo") === "77|Tipo gravado" &&
+      valor(coletarConfigGeral(re), "docprocessonovo_processos") === '["A","B"]',
+  );
+  definirIdentificador(null);
+
+  secao("config: identificar no SEI por uma aba aberta");
+  const abas = (respostas: Record<number, unknown>): ApiAbas & { enviados: Array<[number, unknown, unknown]> } => {
+    const enviados: Array<[number, unknown, unknown]> = [];
+    return {
+      enviados,
+      tabs: {
+        query: async () => [{ id: 1 }, {}, { id: 2 }, { id: 3 }],
+        sendMessage: async (id, msg, op) => {
+          enviados.push([id, msg, op]);
+          if (!(id in respostas)) throw new Error("Could not establish connection");
+          return respostas[id];
+        },
+      },
+    };
+  };
+  const a1 = abas({ 2: { outro: true }, 3: { [MENSAGEM]: true, host: "sei.b.gov.br", ok: true, nome: "Termo", id: "289" } });
+  const r1 = await identificarNoSei(a1)("documento", "123");
+  checar(
+    "pula aba sem o SEI e resposta de outro script; so a janela de topo; diz o host",
+    r1.nome === "Termo" &&
+      r1.id === "289" &&
+      r1.host === "sei.b.gov.br" &&
+      a1.enviados.length === 3 &&
+      a1.enviados.every(([, , op]) => (op as { frameId?: number }).frameId === 0) &&
+      JSON.stringify(a1.enviados[0][1]) === JSON.stringify({ [MENSAGEM]: { alvo: "documento", numero: "123" } }),
+  );
+  const erroDe = async (f: () => Promise<unknown>) => {
+    try {
+      await f();
+      return "";
+    } catch (e) {
+      return (e as Error).message;
+    }
+  };
+  checar(
+    "erro do SEI chega a pessoa",
+    (await erroDe(() => identificarNoSei(abas({ 1: { [MENSAGEM]: true, ok: false, erro: "Sem acesso." } }))("processo", "9"))) ===
+      "Sem acesso.",
+  );
+  checar("sem aba do SEI: diz o que fazer", (await erroDe(() => identificarNoSei(abas({}))("processo", "9"))) === SEM_ABA_DO_SEI);
+  const semBase = { [MENSAGEM]: true, host: "sei.a.gov.br", ok: false, erro: "sem pesquisa", semBase: true };
+  const a2 = abas({ 1: semBase, 3: { [MENSAGEM]: true, host: "sei.a.gov.br", ok: true, nome: "Contrato" } });
+  const rSemBase = await identificarNoSei(a2)("processo", "9");
+  checar("aba do SEI sem a pesquisa rapida: tenta a proxima aba", rSemBase.nome === "Contrato" && a2.enviados.length === 3, a2.enviados);
+  checar(
+    "so abas sem a pesquisa rapida: diz para abrir uma tela com ela",
+    (await erroDe(() => identificarNoSei(abas({ 1: semBase }))("processo", "9"))) === SEM_TELA_DO_SEI,
+  );
+  checar(
+    "erro do SEI diz de qual SEI veio",
+    (await erroDe(() =>
+      identificarNoSei(abas({ 1: { [MENSAGEM]: true, host: "sei.a.gov.br", ok: false, erro: "Sem acesso." } }))("processo", "9"),
+    )) === "Sem acesso. (SEI sei.a.gov.br)",
+  );
 
   secao("config: aplicar");
   const r3 = montarMinimo({ lab: false, foraAntaq: true });

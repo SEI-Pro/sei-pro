@@ -40,4 +40,7 @@ export const IDS_RECURSOS: readonly string[] = [
   "context-menu",
   "auto-cleanup",
   "escrita-interativa",
+  "styles-frequentes",
+  "mini-toolbar",
+  "icones-pro",
 ];

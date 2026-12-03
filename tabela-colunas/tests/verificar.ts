@@ -4,6 +4,7 @@
  */
 
 import { parseHTML } from 'linkedom';
+import { verificarBloqueio } from './t-bloqueio';
 import {
   ajustarTexto,
   estilosDoTexto,
@@ -17,7 +18,7 @@ import {
   montarDialogo,
   novoEstado,
 } from '../src/dialogo';
-import { ajustarZebra, aplicar, estilosDeTabela, lerTabela, posicaoDe, temas, temPosicaoEmBloco } from '../src/editor';
+import { ajustarZebra, aplicar, cabecalhoSemCorte, estilosDeTabela, lerTabela, posicaoDe, temas, temPosicaoEmBloco } from '../src/editor';
 import { caixasDasCelulas, desenhoPadrao, ladosDasCelulas, mesclarLados, PREDEFINIDAS, regiaoDe, tracoValido } from '../src/bordas';
 import { BRANCO, CINZA, colunasDasCelulas, gruposPelaPrimeiraColuna, pinturaZebra } from '../src/zebra';
 import { desenharIcone } from '../src/icone';
@@ -311,7 +312,7 @@ function tabelaFalsa(colunas: number, linhas: number, attrs: Record<string, unkn
   );
   return no('table', attrs, rows, raiz);
 }
-function editorFalso(opcoes: { tabelaNaSelecao?: No | null; grupo?: string[] } = {}) {
+function editorFalso(opcoes: { tabelaNaSelecao?: No | null; grupo?: string[]; ck5Antigo?: boolean } = {}) {
   const log: string[] = [];
   let selecao: No | null = opcoes.tabelaNaSelecao ?? null;
   const writer = {
@@ -346,6 +347,8 @@ function editorFalso(opcoes: { tabelaNaSelecao?: No | null; grupo?: string[] } =
       getTableColumnsWidths: () => opcoes.grupo,
     },
   };
+  // CK5 de SEI mais antigo (5.0.4): o TableUtils não tem estes métodos.
+  if (opcoes.ck5Antigo) plugins.TableUtils = {};
   const comandos: Record<string, { isEnabled: boolean }> = { insertTable: { isEnabled: true }, temaTabela: { isEnabled: true }, resizeColumnWidths: { isEnabled: true } };
   let mudancas = 0;
   const editor = {
@@ -442,6 +445,26 @@ function editorFalso(opcoes: { tabelaNaSelecao?: No | null; grupo?: string[] } =
   const apagada = tabelaFalsa(2, 2, {}, '$graveyard');
   const ed = editorFalso({ tabelaNaSelecao: apagada });
   ok(aplicar(ed, apagada, { ...novoEstado(), colunas: 2, larguras: [50, 50] }) === null && ed.mudancas === 0, 'tabela apagada: nada muda');
+}
+{
+  // CK5 antigo (SEI 5.0.4): sem setHeadingRowsCount, getColumns e getRows no TableUtils.
+  const ed = editorFalso({ ck5Antigo: true });
+  const t = aplicar(ed, null, { ...novoEstado(), linhas: 3, colunas: 2, larguras: [40, 60], tema: '', cabecalho: true }) as unknown as No;
+  ok(t?.getAttribute('headingRows') === 1 && t.getAttribute('columnWidths') === '40%,60%', 'ck5 antigo: tabela nova com cabecalho', t && [...t.attrs.keys()]);
+  const lida = lerTabela(ed, t);
+  ok(lida.colunas === 2 && lida.linhas === 3 && lida.cabecalho, 'ck5 antigo: le linhas e colunas pelo model', lida);
+  aplicar(ed, t, { ...lida, cabecalho: false });
+  ok(!t.hasAttribute('headingRows'), 'ck5 antigo: cabecalho removido');
+  // 1a linha com célula que desce até a 2a: o cabeçalho leva as duas.
+  const mesclada = tabelaFalsa(2, 3);
+  mesclada.children[0].children[0].attrs.set('rowspan', 2);
+  mesclada.children[1].children.pop();
+  const ed2 = editorFalso({ tabelaNaSelecao: mesclada, ck5Antigo: true });
+  ok(lerTabela(ed2, mesclada).colunas === 2, 'ck5 antigo: colunas pela 1a linha');
+  aplicar(ed2, mesclada, { ...lerTabela(ed2, mesclada), cabecalho: true });
+  ok(mesclada.getAttribute('headingRows') === 2, 'ck5 antigo: cabecalho cobre a celula mesclada', mesclada.getAttribute('headingRows'));
+  ok(cabecalhoSemCorte([[1, 1], [1, 1]], 1) === 1 && cabecalhoSemCorte([[3, 1], [1], [1], [1, 1]], 1) === 3, 'cabecalho sem corte');
+  ok(cabecalhoSemCorte([[1, 2], [5], [1]], 1) === 3, 'cabecalho sem corte: limitado ao fim da tabela');
 }
 {
   const ed = editorFalso();
@@ -654,6 +677,8 @@ function editorFalso(opcoes: { tabelaNaSelecao?: No | null; grupo?: string[] } =
   ok(/ck-icon/.test(svg?.getAttribute('class') ?? '') && /rosaColor/.test(svg?.getAttribute('class') ?? ''), 'classes do CK5 e cor do SEI Pro', svg?.getAttribute('class'));
   ok(botao.querySelector('.ck-button__label'), 'rotulo preservado');
 }
+
+verificarBloqueio(ok);
 
 console.log(`${total - falhas}/${total} verificações ok`);
 if (falhas) process.exit(1);

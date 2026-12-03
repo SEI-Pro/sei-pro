@@ -47,6 +47,31 @@ function controle(o: Opcao): HTMLElement {
       base,
       ...(o.escolhas ?? []).map((e) => h("option", { value: e.valor, selected: e.valor === o.padrao && e.valor !== "" }, e.rotulo)),
     );
+  if (o.tipo === "identificar") {
+    // O valor fica no input oculto, que e o controle do contrato; o resto (campo, botao, o que esta escolhido) e
+    // tela, ligada por config.ts.
+    const processo = o.identificar?.alvo === "processo";
+    const dica = processo ? "Número de um processo desse tipo" : "Nº SEI de um documento desse tipo";
+    return h(
+      "div",
+      { class: "identificar", role: "group", "aria-label": o.rotulo },
+      h("input", {
+        ...base,
+        type: "hidden",
+        value: String(o.padrao ?? ""),
+        "data-alvo": processo ? "processo" : "documento",
+        "data-multiplo": o.identificar?.multiplo ? "1" : "0",
+      }),
+      h(
+        "div",
+        { class: "identificar-linha" },
+        h("input", { type: "text", class: "identificar-numero", autocomplete: "off", placeholder: dica, "aria-label": dica, maxlength: "60" }),
+        h("button", { type: "button", class: "identificar-botao" }, "Identificar tipo"),
+      ),
+      h("div", { class: "identificar-resultado" }),
+      h("small", { class: "identificar-status", role: "status", "aria-live": "polite" }),
+    );
+  }
   if (o.tipo === "numero")
     return h("input", {
       ...base,

@@ -54,6 +54,7 @@ export interface PropsQuadro {
   aoSelecionar(id: string, marcado: boolean): void;
   aoAbrirPrazo?(id: string): void;
   aoReordenarColuna?(de: string, para: string, chaves: string[]): void;
+  aoReordenarCartao?(coluna: string, id: string, alvo: string | null, posicao: 'antes' | 'depois', ids: string[]): void;
   aoEditarAnotacao?(id: string): void;
   aoAlternarTarefa?(id: string, indiceLinha: number): void;
   aoAlternarColuna?(chave: string): void;
@@ -61,6 +62,27 @@ export interface PropsQuadro {
 
 const TIPO_DND = 'application/x-spro-cartao';
 const TIPO_DND_COL = 'application/x-spro-coluna';
+/**
+ * Cartão sendo arrastado (o dataTransfer não pode ser lido no dragover). `raia`: chave da raia de responsável em que
+ * o cartão está ('' sem raias). Reordenar só vale dentro da mesma coluna E da mesma raia.
+ */
+interface Arraste {
+  id: string;
+  de: string;
+  raia: string;
+}
+let arrasteAtual: Arraste | null = null;
+
+function lerArraste(ev: DragEvent): Arraste | null {
+  const bruto = ev.dataTransfer?.getData(TIPO_DND);
+  if (!bruto) return arrasteAtual;
+  try {
+    const d = JSON.parse(bruto) as Partial<Arraste>;
+    return typeof d.id === 'string' && typeof d.de === 'string' ? { id: d.id, de: d.de, raia: typeof d.raia === 'string' ? d.raia : '' } : null;
+  } catch {
+    return null;
+  }
+}
 
 function anotacaoEl(p: Processo, props: PropsQuadro): HTMLElement | null {
   const texto = p.anotacao?.texto?.trim();
@@ -111,7 +133,7 @@ function sinaisCartaoEl(p: Processo, de: string, props: PropsQuadro): HTMLElemen
   return itens.length ? h('div', { class: 'spro-cartao-sinais' }, ...itens) : null;
 }
 
-function cartao(p: Processo, de: string, props: PropsQuadro): HTMLElement {
+function cartao(p: Processo, de: string, raia: string, idsColuna: string[], props: PropsQuadro): HTMLElement {
   const r = resumoDoPrazo(p, props.ctx);
   const cb = h('input', { type: 'checkbox', class: 'spro-cb', 'aria-label': `Marcar ${p.protocolo}` });
   cb.checked = props.selecionados.has(p.id);
@@ -148,18 +170,51 @@ function cartao(p: Processo, de: string, props: PropsQuadro): HTMLElement {
       p.atribuicao ? h('span', { class: 'spro-avatar', title: p.atribuicao.nome }, p.atribuicao.sigla.slice(0, 2).toUpperCase()) : null));
   c.addEventListener('dragstart', (ev) => {
     ev.stopPropagation();
-    ev.dataTransfer?.setData(TIPO_DND, JSON.stringify({ id: p.id, de }));
+    arrasteAtual = { id: p.id, de, raia };
+    ev.dataTransfer?.setData(TIPO_DND, JSON.stringify(arrasteAtual));
     ev.dataTransfer?.setData('text/plain', p.protocolo);
     if (ev.dataTransfer) ev.dataTransfer.effectAllowed = 'move';
     c.classList.add('spro-arrastando');
   });
-  c.addEventListener('dragend', () => c.classList.remove('spro-arrastando'));
+  c.addEventListener('dragend', () => {
+    arrasteAtual = null;
+    c.classList.remove('spro-arrastando');
+  });
+  const limparIndicador = () => {
+    c.classList.remove('spro-cartao-antes', 'spro-cartao-depois');
+  };
+  const ladoDoDrop = (ev: DragEvent): 'antes' | 'depois' => {
+    const rect = c.getBoundingClientRect?.();
+    if (!rect || rect.height <= 0) return 'antes';
+    return ev.clientY < rect.top + rect.height / 2 ? 'antes' : 'depois';
+  };
+  c.addEventListener('dragover', (ev) => {
+    if (!props.aoReordenarCartao || !arrasteAtual || arrasteAtual.de !== de || arrasteAtual.raia !== raia || arrasteAtual.id === p.id) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    const lado = ladoDoDrop(ev);
+    c.classList.toggle('spro-cartao-antes', lado === 'antes');
+    c.classList.toggle('spro-cartao-depois', lado === 'depois');
+  });
+  c.addEventListener('dragleave', limparIndicador);
+  c.addEventListener('drop', (ev) => {
+    limparIndicador();
+    if (!props.aoReordenarCartao) return;
+    const dados = lerArraste(ev);
+    // Outra coluna: a coluna trata (move). Mesma coluna, outra raia: soltura ignorada (a coluna tambem ignora).
+    if (!dados || dados.de !== de || dados.raia !== raia) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    arrasteAtual = null;
+    if (dados.id !== p.id) props.aoReordenarCartao(de, dados.id, p.id, ladoDoDrop(ev), idsColuna);
+  });
   return c;
 }
 
-function colunaEl(col: ColunaQuadro, chaves: string[], props: PropsQuadro): HTMLElement {
+function colunaEl(col: ColunaQuadro, chaves: string[], raia: string, props: PropsQuadro): HTMLElement {
   const recolhida = props.cfg.colunasRecolhidas?.includes(col.chave) ?? false;
-  const corpo = h('div', { class: 'spro-col-corpo' }, ...col.itens.map((p) => cartao(p, col.chave, props)));
+  const idsColuna = col.itens.map((p) => p.id);
+  const corpo = h('div', { class: 'spro-col-corpo' }, ...col.itens.map((p) => cartao(p, col.chave, raia, idsColuna, props)));
   if (!col.itens.length) corpo.append(h('div', { class: 'spro-col-vazia' }, col.aceitaSoltar ? 'Solte aqui' : 'Vazia'));
   const lim = props.cfg.limite;
   const podeOrdenar = !!props.aoReordenarColuna;
@@ -206,9 +261,13 @@ function colunaEl(col: ColunaQuadro, chaves: string[], props: PropsQuadro): HTML
       return;
     }
     if (!ev.dataTransfer?.types.includes(TIPO_DND)) return;
-    if (!col.aceitaSoltar) return;
+    const mesmaColuna = !!arrasteAtual && arrasteAtual.de === col.chave;
+    // Mesma coluna em outra raia: nao e destino (nem move, nem reordena).
+    if (mesmaColuna && arrasteAtual!.raia !== raia) return;
+    if (mesmaColuna && !props.aoReordenarCartao) return;
+    if (!col.aceitaSoltar && !mesmaColuna) return;
     ev.preventDefault();
-    raiz.classList.add('spro-alvo');
+    if (!mesmaColuna) raiz.classList.add('spro-alvo');
   });
   raiz.addEventListener('dragleave', () => {
     raiz.classList.remove('spro-alvo');
@@ -225,14 +284,16 @@ function colunaEl(col: ColunaQuadro, chaves: string[], props: PropsQuadro): HTML
         return;
       }
     }
-    const bruto = ev.dataTransfer?.getData(TIPO_DND);
-    if (!bruto) return;
+    if (!ev.dataTransfer?.getData(TIPO_DND)) return;
+    const dados = lerArraste(ev);
+    arrasteAtual = null;
+    if (!dados) return; /* arraste de outra origem */
     ev.preventDefault();
-    try {
-      const { id, de } = JSON.parse(bruto) as { id: string; de: string };
-      props.aoMover(id, de, col.chave);
-    } catch {
-      /* arraste de outra origem */
+    if (dados.de === col.chave) {
+      // Soltar entre raias diferentes nao reordena (a ordem gravada e da coluna, e a raia mostra so parte dela).
+      if (dados.raia === raia && props.aoReordenarCartao) props.aoReordenarCartao(col.chave, dados.id, null, 'depois', idsColuna);
+    } else {
+      props.aoMover(dados.id, dados.de, col.chave);
     }
   });
   return raiz;
@@ -241,16 +302,16 @@ function colunaEl(col: ColunaQuadro, chaves: string[], props: PropsQuadro): HTML
 export function desenharQuadro(props: PropsQuadro): HTMLElement {
   const raiz = h('div', { class: 'spro-quadro' });
   raiz.style.setProperty('--spro-col-largura', `${props.cfg.larguraColuna ?? 280}px`);
-  const faixa = (processos: Processo[]) => {
+  const faixa = (processos: Processo[], raia: string) => {
     const cols = montarQuadro(processos, props.cfg, props.ctx, props.extras);
     const chaves = cols.map((c) => c.chave);
-    return h('div', { class: 'spro-colunas' }, ...cols.map((c) => colunaEl(c, chaves, props)));
+    return h('div', { class: 'spro-colunas' }, ...cols.map((c) => colunaEl(c, chaves, raia, props)));
   };
   if (props.cfg.raiasPorResponsavel && props.cfg.colunas !== 'responsavel') {
     for (const g of agrupar(props.processos, 'responsavel', props.ctx)) {
-      raiz.append(h('div', { class: 'spro-raia' }, h('div', { class: 'spro-raia-nome' }, g.rotulo, h('span', { class: 'spro-grupo-n' }, String(g.itens.length))), faixa(g.itens)));
+      raiz.append(h('div', { class: 'spro-raia' }, h('div', { class: 'spro-raia-nome' }, g.rotulo, h('span', { class: 'spro-grupo-n' }, String(g.itens.length))), faixa(g.itens, `r:${g.chave}`)));
     }
-  } else raiz.append(faixa(props.processos));
+  } else raiz.append(faixa(props.processos, ''));
   if (!props.processos.length) raiz.prepend(h('div', { class: 'spro-vazio' }, 'Nenhum processo corresponde ao filtro.'));
   return raiz;
 }

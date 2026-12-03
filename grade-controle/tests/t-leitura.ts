@@ -30,13 +30,23 @@ await teste('leitura: atribuição traz sigla e nome completo', () => {
   const p = lerTabelas(docFixture('caixa_prazos.html')).processos.find((x) => x.id === '157584')!;
   assert.deepEqual(p.atribuicao, { sigla: 'teste01', nome: 'Usuário de Teste 1' });
 });
-await teste('leitura: sigiloso não entrega especificação, marcadores nem anotação', () => {
+await teste('leitura: sigiloso vem sem especificação, mas com o controle de prazo que o SEI mostra na linha', () => {
   const p = lerTabelas(docFixture('caixa_prazos.html')).processos.find((x) => x.id === '157584')!;
   assert.equal(p.sigiloso, true);
   assert.equal(p.especificacao, '');
   assert.deepEqual(p.marcadores, []);
   assert.equal(p.anotacao, undefined);
-  assert.equal(p.prazo, undefined);
+  assert.equal(p.prazo?.origem, 'nativo');
+});
+await teste('leitura: sigiloso mostra os marcadores da linha (o SEI os exibe), sem link para ler as datas', () => {
+  const html = `<body><table id="tblProcessosRecebidos"><caption>Processos recebidos (1 registro):</caption>
+  <tr id="P7"><td><input type="checkbox" name="chkRecebidosItem0" title="1.2/2026-7" value="7" aria-label="Sigiloso / Tipo Ofício"></td>
+  <td><a href="controlador.php?acao=andamento_marcador_gerenciar&id_procedimento=7" onmouseover="return infraTooltipMostrar('aguarda parecer','Revisar','Marcador');" onmouseout="return infraTooltipOcultar();"><img src="svg/marcador_vermelho.svg" class="imagemStatus"></a></td>
+  <td><a class="processoVisualizadoSigiloso" href="controlador.php?acao=procedimento_trabalhar&id_procedimento=7" onmouseover="return infraTooltipMostrar('','Ofício');">1.2/2026-7</a></td></tr></table></body>`;
+  const p = lerTabelas(docDe(html)).processos[0]!;
+  assert.equal(p.sigiloso, true);
+  assert.deepEqual(p.marcadores.map((m) => [m.nome, m.cor, m.texto]), [['Revisar', 'vermelho', 'aguarda parecer']]);
+  assert.equal(p.linkMarcadores, undefined);
 });
 await teste('leitura: retorno programado e aguardando, com atraso', () => {
   const p = lerTabelas(docFixture('caixa_prazos.html')).processos.find((x) => x.id === '21831')!;

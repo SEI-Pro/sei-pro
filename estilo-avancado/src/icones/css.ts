@@ -1,4 +1,6 @@
 import { type Forma, ICONES } from "@comum/ui/dom";
+import { cssIconesEditorCk5 } from "@comum/icones/editor-pro";
+import { svgDeFormas } from "@comum/icones/svg";
 import { ICONES_EXTRAS } from "./extras";
 import { type ContextoIcone, type EntradaIcone, MAPA_ICONES, MAPA_MENU_PRO } from "./mapa";
 import { gerarCssPastilhas } from "./pastilhas";
@@ -43,20 +45,11 @@ export function nomesDeIcones(): string[] {
 export function svgDoIcone(nome: string, preenchido = 0, traco = 1.8): string {
   const formas = TODOS[nome] ?? DESENHOS_DUOTOM[nome];
   if (!formas) throw new Error(`Ícone desconhecido: ${nome}`);
-  const corpo = formas
-    .map(([tag, attrs]) => {
-      const fecha = tag === "circle" || tag === "rect" || (tag === "path" && /z/i.test(String(attrs.d ?? "")));
-      const extra = preenchido > 0 && fecha && !attrs.fill ? ` fill="#000" fill-opacity="${preenchido}"` : "";
-      const a = Object.entries(attrs)
-        .map(([k, v]) =>
-          k === "fill" && v === "currentColor" ? `fill="#000"` : k === "stroke" && v === "none" ? `stroke="none"` : `${k}="${v}"`,
-        )
-        .join(" ");
-      return `<${tag} ${a}${extra}/>`;
-    })
-    .join("");
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="${traco}" stroke-linecap="round" stroke-linejoin="round">${corpo}</svg>`;
+  return svgDeFormas(formas, preenchido, traco);
 }
+
+/** O SVG de um desenho qualquer (lista de formas): mora no sei-comum, que o editor também usa. */
+export { svgDeFormas };
 
 /** Opacidade do preenchimento por contexto: as barras de ações são preenchidas, o resto é só traço. */
 const PREENCHIMENTO: Partial<Record<ContextoIcone, number>> = { barra: 0.62 };
@@ -152,10 +145,33 @@ export const DUOTOM: EstiloIcones = {
   trocar: { megafone: "megafoneDuo", painel: "painelDuo", planilha: "graficoDuo", retorno: "calendario" },
 };
 
-/** O CSS de ícones conforme o conjunto escolhido ("originais" não troca nada). */
+/**
+ * Botões do SEI Pro na barra do editor do SEI 5 e três nativos do CK5 (cor do texto, cor de fundo, salvar), no traço e
+ * no preenchimento do conjunto (`estilo`) e na cor do tema. Os botões do SEI Pro já trocam de ícone sem o Estilo
+ * Avançado (recurso `icones-pro` do editor, na cor do CK5); aqui o tema só sobrepõe a cor, o traço e os nativos.
+ * O SEI 4 (CK4) fica com os ícones antigos.
+ */
+export function gerarCssIconesEditor(estilo: EstiloIcones = {}): string {
+  return cssIconesEditorCk5({
+    prefixo: ":root[data-spro-tema-ativo]",
+    cor: "var(--spro-texto)",
+    corLigado: "var(--spro-destaque)",
+    preenchido: estilo.preenchido ?? 0,
+    traco: estilo.traco,
+    nativos: true,
+  });
+}
+
+/**
+ * O CSS de ícones conforme o conjunto escolhido ("originais" não troca nada). Os botões do editor seguem o conjunto
+ * de traço: "moderno" (traço 1,8) e "duotom" (traço 1,5 com preenchimento suave). As "pastilhas" são quadrados
+ * coloridos por função e não têm variante para a barra do editor (que mistura botões nativos do CK em traço):
+ * lá a barra do editor fica com os ícones originais.
+ */
 export function cssDosIcones(conjunto: "moderno" | "duotom" | "pastilhas" | "originais"): string {
   if (conjunto === "originais") return "";
   if (conjunto === "pastilhas") return gerarCssPastilhas();
-  if (conjunto === "duotom") return `${gerarCssIcones(MAPA_ICONES, DUOTOM)}\n${gerarCssMenuPro(MAPA_MENU_PRO, DUOTOM)}`;
-  return `${gerarCssIcones()}\n${gerarCssMenuPro()}`;
+  if (conjunto === "duotom")
+    return `${gerarCssIcones(MAPA_ICONES, DUOTOM)}\n${gerarCssMenuPro(MAPA_MENU_PRO, DUOTOM)}\n${gerarCssIconesEditor(DUOTOM)}`;
+  return `${gerarCssIcones()}\n${gerarCssMenuPro()}\n${gerarCssIconesEditor()}`;
 }

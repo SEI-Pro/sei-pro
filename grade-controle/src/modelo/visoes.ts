@@ -1,4 +1,5 @@
 /** Visões: configuração nomeada da grade. Funções puras sobre listas imutáveis. */
+import { MAX_COLUNAS_COM_ORDEM, MAX_ORDEM_POR_COLUNA } from './quadro';
 import { COLUNAS, type Coluna, type ConfigQuadro, type CriterioOrdem, type Visao } from './tipos';
 
 export const MAX_VISOES = 30;
@@ -49,6 +50,17 @@ export function normalizarVisao(bruto: unknown): Visao {
   const ordemColunas = Array.isArray(q.ordemColunas)
     ? [...new Set(q.ordemColunas.filter((x): x is string => typeof x === 'string' && x.length > 0))].slice(0, 200)
     : undefined;
+  let ordemCartoes: Record<string, string[]> | undefined;
+  if (q.ordemCartoes && typeof q.ordemCartoes === 'object' && !Array.isArray(q.ordemCartoes)) {
+    const mapa: Record<string, string[]> = {};
+    for (const [k, v] of Object.entries(q.ordemCartoes as Record<string, unknown>)) {
+      if (!k || !Array.isArray(v)) continue;
+      const lista = [...new Set(v.filter((x): x is string => typeof x === 'string' && x.length > 0))].slice(0, MAX_ORDEM_POR_COLUNA);
+      if (lista.length) mapa[k] = lista;
+      if (Object.keys(mapa).length >= MAX_COLUNAS_COM_ORDEM) break;
+    }
+    if (Object.keys(mapa).length) ordemCartoes = mapa;
+  }
   const colunasRecolhidas = Array.isArray(q.colunasRecolhidas)
     ? [...new Set(q.colunasRecolhidas.filter((x): x is string => typeof x === 'string' && x.length > 0))].slice(0, 200)
     : undefined;
@@ -70,6 +82,7 @@ export function normalizarVisao(bruto: unknown): Visao {
       limite: typeof q.limite === 'number' && q.limite > 0 ? Math.min(99, Math.floor(q.limite)) : 0,
       raiasPorResponsavel: q.raiasPorResponsavel === true,
       ...(ordemColunas?.length ? { ordemColunas } : {}),
+      ...(ordemCartoes ? { ordemCartoes } : {}),
       ...(colunasRecolhidas?.length ? { colunasRecolhidas } : {}),
       ...(larguraColuna !== undefined ? { larguraColuna } : {}),
       ...(q.colunasVazias === true ? { colunasVazias: true } : {}),
@@ -91,9 +104,20 @@ export function normalizarLista(bruto: unknown): Visao[] {
   return saida;
 }
 
-/** Salva: com `id` existente substitui; sem, acrescenta com o id dado. Respeita o teto. */
+/**
+ * A ordem manual dos cartões (IDs de processo, inclusive sigilosos) é da unidade neste navegador: fica só na visão
+ * corrente, no storage.local. As visões salvas vão para o storage.sync (8 KB por item, sincronizado pela conta do
+ * navegador) e nunca a levam.
+ */
+export function semOrdemCartoes(v: Visao): Visao {
+  if (!v.quadro.ordemCartoes) return v;
+  const { ordemCartoes: _, ...quadro } = v.quadro;
+  return { ...v, quadro };
+}
+
+/** Salva: com `id` existente substitui; sem, acrescenta com o id dado. Respeita o teto. Sem a ordem dos cartões. */
 export function salvarVisao(lista: Visao[], visao: Visao, novoId: () => string): { lista: Visao[]; visao: Visao } | null {
-  const v = normalizarVisao(visao);
+  const v = semOrdemCartoes(normalizarVisao(visao));
   const i = v.id ? lista.findIndex((x) => x.id === v.id) : -1;
   if (i >= 0) {
     const copia = [...lista];
@@ -112,8 +136,8 @@ export function renomearVisao(lista: Visao[], id: string, nome: string): Visao[]
   return n ? lista.map((v) => (v.id === id ? { ...v, nome: n } : v)) : lista;
 }
 
-/** A visão corrente difere da salva? (para mostrar "alterada" e o botão Atualizar). */
+/** A visão corrente difere da salva? (para mostrar "alterada" e o botão Atualizar). A ordem dos cartões não conta. */
 export function mudouDe(a: Visao, b: Visao): boolean {
-  const chave = (v: Visao) => JSON.stringify({ ...v, id: '', nome: '' });
+  const chave = (v: Visao) => JSON.stringify({ ...semOrdemCartoes(v), id: '', nome: '' });
   return chave(a) !== chave(b);
 }

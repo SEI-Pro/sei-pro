@@ -1,6 +1,9 @@
 /**
  * Uma linha da tabela nativa do Controle de Processos vira um `Processo`. Zero requisição: tudo vem do que o
  * SEI já pôs na linha (aria-label, tooltip e nome do SVG). A tabela nativa não é alterada.
+ *
+ * Sigiloso: lê-se o que o SEI mostra. Ele apaga a especificação (e a anotação da unidade), mas mantém marcadores,
+ * controle de prazo e demais ícones (`ProcedimentoINT::montarIconeVisualizacao`). Quem bloqueia edição é a interface.
  */
 import { lerAnotacaoDaLinha } from '../../../anotacoes-controle/src/leitura';
 import { fundir } from '../../../prazos/src/modelo/fusao';
@@ -90,9 +93,9 @@ export function lerProcessoDaLinha(tr: Element, ctx: ContextoLinha): Processo | 
     especificacao: base.especificacao,
     sigiloso: base.sigiloso,
     naoVisualizado: base.novo,
-    marcadores: base.sigiloso ? [] : marcadores,
-    retornos: base.sigiloso ? [] : lerRetornos(tr),
-    acompanhamentoEspecial: !base.sigiloso && !!tr.querySelector('a[href*="acao=acompanhamento"] , img[src*="acompanhamento_especial"], .acompanhamentoesp_icon'),
+    marcadores,
+    retornos: lerRetornos(tr),
+    acompanhamentoEspecial: !!tr.querySelector('a[href*="acao=acompanhamento"] , img[src*="acompanhamento_especial"], .acompanhamentoesp_icon'),
     documentoNovo: base.documentoNovo,
     pagina: ctx.pagina,
     naPaginaAtual: ctx.naPaginaAtual,
@@ -108,6 +111,7 @@ export function lerProcessoDaLinha(tr: Element, ctx: ContextoLinha): Processo | 
   const href = tr.querySelector('a[href*="acao=procedimento_trabalhar"]')?.getAttribute('href');
   if (href) processo.link = decodificarEntidades(href);
   const hrefMarc = tr.querySelector('a[href*="acao=andamento_marcador_gerenciar"]')?.getAttribute('href');
+  // Sigiloso: os marcadores aparecem (o SEI os mostra na linha), mas a grade não abre a tela deles para ler datas.
   if (hrefMarc && !base.sigiloso) processo.linkMarcadores = decodificarEntidades(hrefMarc);
   const exclImg = tr.querySelector('img[src*="exclamacao"]');
   const excl = exclImg?.closest('a') ?? exclImg;
@@ -123,7 +127,7 @@ export function lerProcessoDaLinha(tr: Element, ctx: ContextoLinha): Processo | 
     if (dicaExcl) processo.documentoNovoDica = dicaExcl;
   }
   const pc = tr.querySelector('a[href*="andamento_situacao_gerenciar"]');
-  if (pc && !base.sigiloso) {
+  if (pc) {
     const argsPc = chamadas(pc.getAttribute('onmouseover') ?? '', 'infraTooltipMostrar')[0];
     const txtPc = (
       (typeof argsPc?.[0] === 'string' && argsPc[0] ? texto(argsPc[0]) : '') ||
@@ -133,11 +137,9 @@ export function lerProcessoDaLinha(tr: Element, ctx: ContextoLinha): Processo | 
   }
   const atribuicao = lerAtribuicao(tr);
   if (atribuicao) processo.atribuicao = atribuicao;
-  if (!base.sigiloso) {
-    const anotacao = lerAnotacaoDaLinha(tr);
-    if (anotacao) processo.anotacao = anotacao;
-    const prazo = fundir(processo.id, lerPrazoNativo(tr), marcadorComPrazo);
-    if (prazo) processo.prazo = prazo;
-  }
+  const anotacao = lerAnotacaoDaLinha(tr);
+  if (anotacao) processo.anotacao = anotacao;
+  const prazo = fundir(processo.id, lerPrazoNativo(tr), marcadorComPrazo);
+  if (prazo) processo.prazo = prazo;
   return processo;
 }

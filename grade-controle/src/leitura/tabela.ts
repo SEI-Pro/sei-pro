@@ -53,7 +53,7 @@ function completarDaDetalhada(p: Processo, tr: Element, mapa: Map<number, CampoC
     else if (campo === 'atribuicao' && !p.atribuicao) {
       const sigla = texto.replace(/^\(|\)$/g, '');
       p.atribuicao = { sigla, nome: sigla };
-    } else if (campo === 'marcador' && !p.marcadores.length && !p.sigiloso) p.marcadores = [{ nome: texto, cor: '', texto: '' }];
+    } else if (campo === 'marcador' && !p.marcadores.length) p.marcadores = [{ nome: texto, cor: '', texto: '' }];
     else if (p.sigiloso && (campo === 'interessados' || campo === 'observacao')) continue;
     else if (campo === 'prioridade') p.prioridade = texto;
     else if (campo === 'interessados') p.interessados = texto;

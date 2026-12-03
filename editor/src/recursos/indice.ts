@@ -11,6 +11,7 @@ import { recurso as escritaInterativa } from "./escrita-interativa";
 import { recurso as folhaPapel } from "./folha-papel";
 import { recurso as fontSize } from "./font-size";
 import { recurso as ghsUnlock } from "./ghs-unlock";
+import { recurso as iconesPro } from "./icones-pro";
 import { recurso as imageBackground } from "./image-background";
 import { recurso as imageBase64 } from "./image-base64";
 import { recurso as imageEditor } from "./image-editor";
@@ -20,6 +21,7 @@ import { recurso as latex } from "./latex";
 import { recurso as legis } from "./legis";
 import { recurso as linkPro } from "./link-pro";
 import { recurso as linkSeiLote } from "./link-sei-lote";
+import { recurso as miniToolbar } from "./mini-toolbar";
 import { recurso as minutaWatermark } from "./minuta-watermark";
 import { recurso as notaRodape } from "./nota-rodape";
 import { recurso as pageBreak } from "./page-break";
@@ -31,6 +33,7 @@ import { recurso as review } from "./review";
 import { recurso as sessionBreak } from "./session-break";
 import { recurso as sigilo } from "./sigilo";
 import { recurso as styleEditor } from "./style-editor";
+import { recurso as stylesFrequentes } from "./styles-frequentes";
 import { recurso as sumario } from "./sumario";
 import { recurso as tableStyles } from "./table-styles";
 import { recurso as tinyUrl } from "./tiny-url";
@@ -74,4 +77,7 @@ export const RECURSOS: readonly Recurso[] = [
   contextMenu,
   autoCleanup,
   escritaInterativa,
+  stylesFrequentes,
+  miniToolbar,
+  iconesPro,
 ];

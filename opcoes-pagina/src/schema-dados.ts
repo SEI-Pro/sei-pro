@@ -403,6 +403,20 @@ export const SECOES_GERAL: Secao[] = [
         padrao: false,
       },
       {
+        nome: "minibarraeditor",
+        rotulo: "Mini barra de formatação flutuante ao selecionar texto no editor",
+        tipo: "chave",
+        icone: "fas fa-wand-magic-sparkles",
+        padrao: false,
+      },
+      {
+        nome: "estilosfrequentes",
+        rotulo: "Estilos mais usados no topo da lista de estilos do editor",
+        tipo: "chave",
+        icone: "fas fa-star",
+        padrao: false,
+      },
+      {
         nome: "ditado",
         rotulo: "Ditado no editor de documentos",
         tipo: "chave",
@@ -674,6 +688,16 @@ export const SECOES_GERAL: Secao[] = [
         padrao: false,
       },
       {
+        nome: "exportargoogledocs",
+        rotulo: "Botão Exportar para Google Docs na visualização do documento",
+        ajuda:
+          "Copia o documento formatado para a área de transferência e abre um documento novo no Google Docs da sua conta, para colar. O conteúdo sai do SEI: não é oferecido em documento sigiloso e pede confirmação em documento restrito.",
+        tipo: "chave",
+        icone: "fab fa-google-drive",
+        manual: "BAIXARDOCUMENTO",
+        padrao: false,
+      },
+      {
         nome: "certidaosigilo",
         rotulo: "Gerar Certidão de Documento Oficial com Sigilo",
         tipo: "chave",
@@ -857,6 +881,79 @@ export const SECOES_GERAL: Secao[] = [
             de: "newdocnivel",
             quando: false,
             limparAoEsconder: true,
+          },
+        ],
+      },
+      {
+        nome: "docprocessonovo",
+        rotulo: "Documento de abertura do processo (ex.: Termo de Abertura): oferecer no processo novo e/ou criar por um botão",
+        ajuda:
+          "O SEI Pro inclui no processo o tipo de documento escolhido abaixo, público e com o modelo do próprio tipo, sempre com um clique seu: no aviso que aparece ao abrir um processo novo e/ou no botão da barra do processo, que o cria num processo já existente e o põe em primeiro na árvore. Para identificar os tipos, deixe o SEI aberto numa aba do navegador.",
+        tipo: "chave",
+        icone: "fa fa-file-medical",
+        manual: "TERMOABERTURA",
+        padrao: false,
+      },
+      {
+        nome: "docprocessonovo_tipo",
+        rotulo: "Tipo de documento: informe o nº SEI de um documento desse tipo e clique em Identificar tipo",
+        ajuda: "Qualquer documento do tipo que você quer criar serve, por exemplo um Termo de Abertura de outro processo.",
+        tipo: "identificar",
+        identificar: { alvo: "documento" },
+        icone: "fa fa-file-alt",
+        padrao: "",
+        dependencias: [
+          {
+            de: "docprocessonovo",
+            quando: true,
+          },
+        ],
+      },
+      {
+        nome: "docprocessonovo_auto",
+        rotulo: "Oferecer a criação ao abrir um processo novo",
+        ajuda:
+          "Logo depois de salvar um processo novo (Iniciar Processo), um aviso no canto da tela pergunta se quer criar o documento, com o botão Criar. Nada é enviado ao SEI antes do clique. Fechar o aviso (X) dispensa a oferta naquele processo.",
+        tipo: "chave",
+        icone: "fa fa-magic",
+        padrao: true,
+        dependencias: [
+          {
+            de: "docprocessonovo",
+            quando: true,
+          },
+        ],
+      },
+      {
+        nome: "docprocessonovo_processos",
+        rotulo: "Em quais tipos de processo oferecer: informe o número de um processo de cada tipo (nenhum = todos)",
+        tipo: "identificar",
+        identificar: { alvo: "processo", multiplo: true },
+        icone: "fa fa-folder-open",
+        padrao: "",
+        dependencias: [
+          {
+            de: "docprocessonovo",
+            quando: true,
+          },
+          {
+            de: "docprocessonovo_auto",
+            quando: true,
+          },
+        ],
+      },
+      {
+        nome: "docprocessonovo_botao",
+        rotulo: "Botão na barra do processo: criar o documento num processo já existente e pô-lo em primeiro na árvore",
+        ajuda:
+          'Aparece ao lado do "Incluir Documento". Se o processo já tiver um documento desse tipo, o botão oferece movê-lo para o primeiro lugar em vez de criar outro.',
+        tipo: "chave",
+        icone: "fa fa-sort-amount-up",
+        padrao: true,
+        dependencias: [
+          {
+            de: "docprocessonovo",
+            quando: true,
           },
         ],
       },

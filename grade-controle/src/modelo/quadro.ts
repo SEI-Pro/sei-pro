@@ -95,6 +95,21 @@ export function montarQuadro(processos: Processo[], cfg: ConfigQuadro, ctx: Ctx,
       return 0;
     });
   }
+  if (cfg.ordemCartoes) {
+    for (const c of lista) {
+      const ord = cfg.ordemCartoes[chaveOrdemCartoes(cfg.colunas, c.chave)];
+      if (!ord?.length || c.itens.length < 2) continue;
+      const pos = new Map(ord.map((id, i) => [id, i]));
+      c.itens.sort((a, b) => {
+        const pa = pos.get(a.id);
+        const pb = pos.get(b.id);
+        if (pa !== undefined && pb !== undefined) return pa - pb;
+        if (pa !== undefined) return -1;
+        if (pb !== undefined) return 1;
+        return 0;
+      });
+    }
+  }
   if (cfg.limite > 0) for (const c of lista) c.excedeu = c.itens.length > cfg.limite;
   return lista;
 }
@@ -111,6 +126,93 @@ export function reordenarColunas(chaves: string[], de: string, para: string): st
   return nova;
 }
 
+/** Reordena os IDs de cartões em uma coluna movendo `id` para antes ou depois de `alvo` (ou ao final se `alvo === null`). */
+export function reordenarCartoes(ids: string[], id: string, alvo: string | null, posicao: 'antes' | 'depois' = 'antes'): string[] {
+  const unicos = [...new Set(ids)];
+  const iDe = unicos.indexOf(id);
+  if (iDe < 0 || id === alvo) return unicos;
+  const nova = [...unicos];
+  nova.splice(iDe, 1);
+  if (alvo === null) {
+    nova.push(id);
+    return nova;
+  }
+  const iAlvo = nova.indexOf(alvo);
+  if (iAlvo < 0) {
+    nova.push(id);
+    return nova;
+  }
+  nova.splice(posicao === 'depois' ? iAlvo + 1 : iAlvo, 0, id);
+  return nova;
+}
+
+/** Teto de IDs guardados por coluna e de colunas com ordem manual (os mesmos da leitura, em normalizarVisao). */
+export const MAX_ORDEM_POR_COLUNA = 500;
+export const MAX_COLUNAS_COM_ORDEM = 100;
+
+/**
+ * Chave da ordem manual de uma coluna. Leva o modo do quadro porque a mesma chave de coluna existe em mais de um
+ * ("sem" é Sem marcador, Sem responsável e Sem prazo): sem o modo, ordenar uma bagunçaria a outra.
+ */
+export const chaveOrdemCartoes = (modo: ConfigQuadro['colunas'], coluna: string): string => `${modo}|${coluna}`;
+
+/**
+ * Aplica um arraste feito na tela sobre a ordem JÁ GRAVADA da coluna. A tela pode mostrar só parte da coluna
+ * (busca, filtros, raia de um responsável): gravar só o que está visível apagaria a posição dos demais. Aqui os IDs
+ * gravados que não estão na tela ficam onde estavam em relação aos outros; os visíveis que ainda não tinham posição
+ * entram no fim, na ordem em que aparecem (é onde o quadro os mostra). Soltar no fim da coluna (`alvo` null) põe o
+ * cartão logo depois do último visível, sem saltar os que estão fora da tela.
+ */
+export function moverNaOrdemGravada(
+  gravada: string[],
+  visiveis: string[],
+  id: string,
+  alvo: string | null,
+  posicao: 'antes' | 'depois',
+): string[] {
+  const base = [...new Set(gravada)];
+  const conhecidos = new Set(base);
+  for (const v of visiveis) {
+    if (!conhecidos.has(v)) {
+      base.push(v);
+      conhecidos.add(v);
+    }
+  }
+  if (alvo !== null) return reordenarCartoes(base, id, alvo, posicao);
+  const outros = visiveis.filter((v) => v !== id);
+  return outros.length ? reordenarCartoes(base, id, outros[outros.length - 1]!, 'depois') : reordenarCartoes(base, id, null);
+}
+
+/** IDs que estão hoje na coluna, contando TODOS os processos dados (sem busca, filtro nem raia). */
+export function idsNaColuna(processos: Processo[], cfg: ConfigQuadro, ctx: Ctx, coluna: string): Set<string> {
+  const cols = montarQuadro(processos, { colunas: cfg.colunas, limite: 0, raiasPorResponsavel: false }, ctx);
+  return new Set(cols.find((c) => c.chave === coluna)?.itens.map((p) => p.id) ?? []);
+}
+
+/**
+ * Grava a nova ordem de uma coluna no mapa, com a limpeza:
+ *  - `presentes` (só quando TODAS as páginas do Controle foram carregadas, ver app.ts): IDs que saíram da coluna
+ *    (mudaram de marcador, foram enviados, concluídos...) são descartados. Sem a carga completa, um ID ausente pode
+ *    estar numa página não lida, então fica;
+ *  - teto por coluna (MAX_ORDEM_POR_COLUNA) e de colunas (MAX_COLUNAS_COM_ORDEM): a coluna mexida vai para o fim do
+ *    mapa e, passando do teto, saem as mexidas há mais tempo (a leitura corta do fim, então o corte é feito aqui).
+ * Coluna que fica vazia sai do mapa; mapa vazio vira undefined.
+ */
+export function comOrdemDaColuna(
+  mapa: Record<string, string[]> | undefined,
+  chave: string,
+  ids: string[],
+  presentes?: Set<string>,
+): Record<string, string[]> | undefined {
+  const lista = (presentes ? ids.filter((id) => presentes.has(id)) : ids).slice(0, MAX_ORDEM_POR_COLUNA);
+  const novo: Record<string, string[]> = {};
+  for (const [k, v] of Object.entries(mapa ?? {})) if (k !== chave) novo[k] = v;
+  if (lista.length) novo[chave] = lista;
+  const chaves = Object.keys(novo);
+  for (const k of chaves.slice(0, Math.max(0, chaves.length - MAX_COLUNAS_COM_ORDEM))) delete novo[k];
+  return Object.keys(novo).length ? novo : undefined;
+}
+
 export type Movimento =
   | { tipo: 'marcador'; id: string; protocolo: string; remover?: string; adicionar?: string; texto?: string }
   | { tipo: 'atribuicao'; id: string; protocolo: string; para: string | null; de: string | null };
@@ -122,6 +224,7 @@ const nomeDe = (chave: string) => chave.slice(chave.indexOf(':') + 1);
 export function planejarMovimento(modo: ConfigQuadro['colunas'], p: Processo, de: string, para: string): PlanoMovimento {
   if (de === para) return { ok: false, motivo: 'Mesma coluna.' };
   if (modo === 'marcador') {
+    if (p.sigiloso) return { ok: false, motivo: 'O SEI Pro não altera marcadores de processo sigiloso.' };
     const origem = de === SEM ? undefined : nomeDe(de);
     const destino = para === SEM ? undefined : nomeDe(para);
     if (origem && !p.marcadores.some((m) => m.nome === origem)) return { ok: false, motivo: 'O processo já não tem esse marcador.' };

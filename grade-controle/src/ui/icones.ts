@@ -63,6 +63,11 @@ const FORMAS = {
     ['circle', { cx: '12', cy: '12', r: '8.5' }],
     ['path', { d: 'M6 6l12 12' }],
   ],
+  /** Processo sigiloso. */
+  cadeado: [
+    ['rect', { x: '5', y: '10.5', width: '14', height: '9.5', rx: '2' }],
+    ['path', { d: 'M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3' }],
+  ],
   informacao: [
     ['circle', { cx: '12', cy: '12', r: '8.5' }],
     ['path', { d: 'M12 11v5M12 8h.01' }],

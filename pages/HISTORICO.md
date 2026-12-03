@@ -2,6 +2,15 @@
 
 ## ![SEI Pro Histórico de Versões](../img/icon-historico.png) Histórico de versões
 
+### Versão 3.9.6
+Em preparação
+
+- **Novo — [Documento de abertura do processo](../pages/TERMOABERTURA.md)**, como o *Termo de Abertura de Processo Eletrônico* (desligado de fábrica). Nas Configurações, seção *Árvore e Visualização de Documentos*, informe o nº SEI de um documento do tipo que você quer e clique em *Identificar tipo* (o mesmo vale para os tipos de processo, pelo número de um processo). Ele pode ser criado **automaticamente em todo processo novo** (em todos os tipos de processo ou só nos escolhidos) e/ou por um **botão na barra do processo**, ao lado do *Incluir Documento*, que o cria num processo já existente e o põe em primeiro na árvore. Contribuição do IPPLAM (Maringá/PR), veja os [Créditos](../CREDITOS.md).
+- **Novo — [Bloquear células da tabela contra edição](../pages/TABELACOLUNAS.md#bloquear-células-contra-edição)** (SEI 5). Botão direito numa célula ou em várias selecionadas: *Bloquear célula* e *Desbloquear célula*. A célula bloqueada não aceita digitação, colagem, formatação, nem a exclusão da linha ou da coluna em que está. Serve para modelos e formulários e para proteger dados já conferidos. A marca é gravada na célula como `contenteditable="false"`. No SEI 5 ela só é mantida por quem usa o SEI Pro.
+- **Corrigido — no SEI 5, os itens do SEI Pro no botão direito do editor não faziam nada** (*Duplicar Tabela*, *Classificar A → Z*, *Bloquear célula*...): o menu fechava ao apertar o botão do mouse, antes de o clique chegar ao item.
+- **Corrigido — [Tabela com colunas em %](../pages/TABELACOLUNAS.md) não criava a tabela no SEI 5.0.4** ("setHeadingRowsCount is not a function"): o editor desse SEI é mais antigo, e a linha de cabeçalho agora é gravada do jeito que ele entende.
+- **Corrigido — [botões da barra de ações](../pages/BARRAACOES.md):** no Controle de Processos, *Enviar documentos em processos* e os demais botões de ação em lote sumiam ao tirar o mouse dos processos marcados em **Gerados**. Agora ficam enquanto houver processo marcado.
+
 ### Versão 3.9.5
 01/12/2026
 

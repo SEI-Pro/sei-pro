@@ -196,8 +196,13 @@
             });
             menu.appendChild(row);
         });
+        // Sem isto o mousedown no menu tira a selecao do editor, de que algumas acoes dependem.
+        menu.addEventListener('mousedown', function (ev) { ev.preventDefault(); });
         document.body.appendChild(menu);
-        var close = function () {
+        var close = function (ev) {
+            // No proprio menu o click ainda vai chegar: removido no mousedown, o navegador nao dispara o
+            // click no item e a acao nunca rodava (igual ao desenharMenu de editor/src/adaptador/menu.ts).
+            if (ev && ev.target && menu.contains(ev.target)) return;
             if (menu.parentNode) menu.parentNode.removeChild(menu);
             document.removeEventListener('mousedown', close);
         };

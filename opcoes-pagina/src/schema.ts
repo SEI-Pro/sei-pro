@@ -6,7 +6,11 @@
  */
 import { OPCOES_COMPLEMENTOS, SECOES_GERAL } from "./schema-dados";
 
-export type TipoControle = "chave" | "texto" | "numero" | "selecao";
+/**
+ * "identificar": a pessoa digita o numero de um processo (ou o nº SEI de um documento) e clica em "Identificar
+ * tipo"; o tipo vem do SEI (ver config.ts e identificar.ts).
+ */
+export type TipoControle = "chave" | "texto" | "numero" | "selecao" | "identificar";
 
 export interface Dependencia {
   /** `nome` da chave de que a linha depende. */
@@ -42,6 +46,8 @@ export interface Opcao {
   max?: number;
   maxLength?: number;
   escolhas?: Escolha[];
+  /** So no tipo "identificar": o que o numero identifica e se a lista aceita varios tipos. */
+  identificar?: { alvo: "documento" | "processo"; multiplo?: boolean };
 }
 
 export interface Secao {

@@ -185,6 +185,16 @@ await teste('tabela: células, colspan e borda do Google Docs; classe de tabela 
   igualHtml(html, '<table><tbody><tr><td colspan="2" style="border: 1px solid #000000;"><p class="Tabela_Texto_Centralizado"><strong>Uso</strong></p></td></tr></tbody></table>');
 });
 
+await teste('tabela: célula com contenteditable="false" continua bloqueada; as classes da célula saem', () => {
+  const { html } = limpar('<table><tbody><tr><td class="c42" contenteditable="false" style="color:red"><p class="Tabela_Texto_Centralizado">Nome</p></td><td class="c42" contenteditable="true"><p class="Tabela_Texto_Centralizado">x</p></td></tr></tbody></table>');
+  igualHtml(html, '<table><tbody><tr><td contenteditable="false"><p class="Tabela_Texto_Centralizado">Nome</p></td><td><p class="Tabela_Texto_Centralizado">x</p></td></tr></tbody></table>');
+});
+
+await teste('tabela: a classe da primeira versão do bloqueio vira contenteditable="false"', () => {
+  const { html } = limpar('<table><tbody><tr><td class="c42 celulaBloqueadaPro"><p class="Tabela_Texto_Centralizado">Nome</p></td></tr></tbody></table>');
+  igualHtml(html, '<table><tbody><tr><td contenteditable="false"><p class="Tabela_Texto_Centralizado">Nome</p></td></tr></tbody></table>');
+});
+
 await teste('links: redirecionador do Google vira o endereço real; link sem destino é desembrulhado', () => {
   const { html } = limpar('<p class="Texto_Justificado"><a href="https://www.google.com/url?q=https://leis.org/lei1&amp;sa=D">lei</a> e <a id="cmnt1">nota</a></p>');
   igualHtml(html, '<p class="Texto_Justificado"><a href="https://leis.org/lei1">lei</a> e nota</p>');
