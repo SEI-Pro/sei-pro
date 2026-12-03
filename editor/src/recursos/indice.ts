@@ -3,6 +3,7 @@ import { recurso as autoCleanup } from "./auto-cleanup";
 import { recurso as capLetter } from "./cap-letter";
 import { recurso as checkbox } from "./checkbox";
 import { recurso as citacao } from "./citacao";
+import { recurso as colarWordAbnt } from "./colar-word-abnt";
 import { recurso as contextMenu } from "./context-menu";
 import { recurso as copyStyle } from "./copy-style";
 import { recurso as dadosProcesso } from "./dados-processo";
@@ -74,4 +75,5 @@ export const RECURSOS: readonly Recurso[] = [
   contextMenu,
   autoCleanup,
   escritaInterativa,
+  colarWordAbnt,
 ];
