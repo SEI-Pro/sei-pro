@@ -142,3 +142,50 @@ Nada mais do sei5-local foi mexido (sem reset de base, sem rebuild, sem restart)
   `modulo.spec.ts`.
 - Resultados (fora do git): `modulo-sei/saida/e2e-resultados/medidas-fase3-{semIA,inativo,comIA,sessao,longa}.json`,
   `relatorio.json`.
+
+## Revisão final (correções)
+
+A revisão da branch inteira achou 2 problemas importantes e 9 menores; todos corrigidos numa rodada só.
+
+**Decisão I-1: a IA só liga no SEI 5.0 ou superior.** A leitura da sessão pelo `ia.php` (`SessaoSEI::getInstance(false)`,
+`getObjInfraSessaoDTO()`, `isBolUsuarioLogado()`) só foi conferida nas fontes do SEI 5; não há fonte do 4.x aqui, e
+um construtor diferente poderia validar a sessão ou chamar `sair()` (deslogar o usuário). A versão vem de
+`SEI_VERSAO` (`const SEI_VERSAO = '5.0.0'` em `sei/web/SEI.php:14`, passada a `inicializar()` dos módulos em
+`SEI.php:87`). `MdSeiProIA::versaoComIA()` vale para os dois lados: `MdSeiProIntegracao::temIA($strVersaoSEI)` (o
+Agente fica escondido) e o `ia.php`, que antes de tocar na sessão responde 404 `config` num SEI anterior ao 5.
+Com o SEI 5 e a `SessaoSEI` sem um dos métodos conferidos, o `ia.php` responde 500 `interno` com uma linha no LogSEI
+(e não 401 `sessao`, que mandaria recarregar a página para sempre). No SEI 4.x o resto do módulo segue como antes.
+
+- **I-2, emoji cortado trava a conversa:** o Agente cortava resultado de ferramenta (e o resumo do histórico, o
+  resultado antigo omitido e o detalhe de erro) com `slice`, podendo deixar metade de par UTF-16, que vira `\ud83d`
+  no JSON e o PHP recusa (`JSON_ERROR_UTF16`) — e o histórico vai em todo pedido. Agora `cortarSemPartir` /
+  `finalSemPartir` (`agente-ia/src/motor/motor.ts`) nunca partem o par, e o `ia.php`, diante de `JSON_ERROR_UTF16`,
+  troca a metade solta por U+FFFD (`MdSeiProIA::consertarSubstitutos`) e segue.
+- **407 do proxy de saída** vira 502 `provedor` ("O proxy de saída do SEI recusou a conexão (autenticação
+  exigida).") — o Chrome trataria 407 da origem como falha de rede.
+- **404 que não é `config`** não vira mais "IA não configurada pelo órgão" (`semIaNoOrgao` só aceita
+  `codigo: "config"`; `/models` sem código do repasse mostra o erro de servidor do SEI). O Agente passa a chamar
+  `ia.php?op=chat` e `ia.php?op=models` (não dependem de `PATH_INFO`); o `ia.php` continua aceitando a forma antiga.
+- **`Retry-After` de um 429 do provedor** passa (só ele, validado: segundos ou data HTTP); o Agente já o honrava.
+- **`LogUso` sem permissão de escrita** não vira mais uma exceção por chamada no LogSEI: no máximo uma linha por hora.
+- **`Modelos` como lista só de ids** (`array('gpt-4.1', 'gpt-4.1-mini')`) vale, com nome = id.
+- **Backup importado no modo módulo** não traz conectores MCP nem a seção de segredos (tokens) para o
+  armazenamento da origem do SEI; o arquivo segue com eles para a extensão.
+- **Sem timeout de inatividade da aplicação a replicar:** `InfraSessao::validarSessao()` só confere se o DTO existe
+  (`InfraSessao.php:244-302`, a checagem de saída forçada comentada em 287-290) e o `NumTimestampLogin` gravado no
+  login (`InfraSessao.php:484`) não é lido em lugar nenhum; a sessão expira só pelo PHP
+  (`session.gc_maxlifetime` 28800, `SEI.php:12`), e aí o `ia.php` já responde 401.
+- README: IA exige SEI 5.0; limites de simultâneas por servidor de aplicação e vagas (`flock`) fora de NFS; CA da
+  inspeção de TLS em `curl.cainfo`/`openssl.cafile`; `LogUso` com dados pessoais (retenção do órgão, LGPD); lista
+  de ids em `Modelos`; caminho `?op=`. Formatação em `provedor.ts` (`conferirChave`).
+
+Testes: `testar-ia.php` (versão, lista de ids, metade solta, `Retry-After`), `testar-integracao.php` (novo:
+`temIA` só no SEI 5), `verificar-ia.ts` (SEI falso com `SEI_VERSAO` 4.1.5 / vazia → 404 sem chamar
+`getInstance` nem o provedor; `SessaoSEI` sem `isBolUsuarioLogado` → 500 + 1 linha no LogSEI; metade solta →
+U+FFFD no provedor; 407 → 502; `Retry-After` repassado/recusado; `LogUso` sem gravar → 200 e 1 linha em 2 chamadas;
+o SEI falso agora lança exceção em warning, como o `infraGerarExcecao`), `agente-ia` (corte sem metade solta, pelo
+motor também; `?op=`; 404 HTML/JSON sem código; `Retry-After` honrado; importação no módulo sem conectores) →
+2026 ok. Ao vivo (sei5-local, SEI 5.0.0): fases 1, 2 e 3 → 10 passaram e 1 falhou só porque o próprio teste
+reconhecia o fluxo SSE pela URL `/chat/completions`; corrigido o filtro (e acrescentada a conferência de que o
+Agente usou `?op=chat` e `?op=models`), `fase3` → 5 passaram. `ConfiguracaoSEI.php` restaurado: `cmp` idêntico à
+cópia feita antes (MD5 `7ec16e69…`, igual dentro do container).

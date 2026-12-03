@@ -55,6 +55,9 @@ com a chave do orgao. A chave fica no `ConfiguracaoSEI.php` e nunca vai ao naveg
 cabecalho: o que volta do provedor passa por redacao). O usuario nao configura nada e nao pode usar chave propria.
 
 - Sem `IA` configurada (ou com `'Ativo' => false`): nenhuma entrada do Agente; o `ia.php` responde 404.
+- **A IA exige SEI 5.0 ou superior.** No SEI 4.x o modulo funciona como antes, mas o Agente nao aparece (mesmo com
+  `IA` configurada) e o `ia.php` responde 404 sem tocar na sessao: a leitura da sessao do SEI pelo `ia.php` (sem
+  validar, redirecionar nem deslogar) so foi conferida nas fontes do SEI 5.
 - Com `IA`: o icone "Agente de IA" (barra do processo, editor) abre o Agente numa **janela propria** (`seiProAgente`,
   420 px a direita da tela), que sobrevive a navegacao no SEI. Um novo clique na mesma aba do SEI (ou numa janela
   aberta por ela, como o editor) reaproveita essa janela, sem recarrega-la nem perder a conversa (ver os limites
@@ -93,6 +96,8 @@ No array de configuracoes do `ConfiguracaoSEI.php` (o mesmo do interruptor `Ativ
 
 - Validade minima: `Url` http(s), `Chave` e ao menos um modelo; um `ModeloPadrao` fora de `Modelos` invalida tudo.
   Configuracao invalida = sem IA (nada do Agente aparece).
+- `Modelos` tambem aceita uma lista so de ids: `'Modelos' => array('gpt-4.1', 'gpt-4.1-mini')` (o nome mostrado e o
+  proprio id e nenhum e tratado como modelo com imagem).
 - `imagem => true`: o modelo aceita imagens (o Agente so manda figuras de documentos a esses modelos).
 - O `ConfiguracaoSEI.php` passa a guardar um segredo: confira as permissoes do arquivo e onde ele e copiado
   (backups, repositorios).
@@ -116,13 +121,21 @@ Exemplos de `IA` (os ids de modelo sao ilustrativos; use os que o contrato do or
 - **Gateway ou servidor proprio** (LiteLLM, vLLM, Ollama com API compativel, API Management): `Url` do gateway;
   autenticacao propria em `Cabecalhos` (valores de `Cabecalhos` tambem sao redigidos nas respostas de erro).
   Servidor do SEI sem saida direta para a internet: `Proxy`.
+- **Inspecao de TLS na saida** (proxy ou firewall que reassina os certificados): a CA do orgao precisa estar no
+  `curl.cainfo` (e no `openssl.cafile`) do `php.ini` do servidor do SEI; sem isso o Agente mostra "Nao foi possivel
+  falar com o servico de IA do orgao". Proxy de saida que exige autenticacao (407): o Agente mostra "O proxy de saida
+  do SEI recusou a conexao (autenticacao exigida)."; libere o endereco do provedor para o servidor do SEI no proxy.
 
 ### Registro de uso (`LogUso`)
 
 Uma linha por chamada de `chat/completions`, separada por tabulacao: data, usuario (sigla), unidade, modelo, tokens
 de entrada, tokens de saida (quando o provedor informa), duracao (s), status. **Nunca** pergunta, resposta,
 documento ou chave. O arquivo precisa ser gravavel pelo usuario do servidor web; a rotacao fica com o orgao
-(ex.: `logrotate`). E o insumo para acompanhar consumo e custo por unidade.
+(ex.: `logrotate`). E o insumo para acompanhar consumo e custo por unidade. Se o arquivo nao puder ser gravado, as
+respostas seguem normalmente e o LogSEI recebe um aviso (no maximo um por hora).
+
+O `LogUso` tem **dados pessoais** (quem usou, de que unidade e quando): siga a politica de retencao e de acesso do
+orgao para registros desse tipo (LGPD), como para os demais logs do SEI.
 
 ### Servidor web: streaming, tempo, tamanho e processos
 
@@ -136,7 +149,7 @@ documento ou chave. O arquivo precisa ser gravavel pelo usuario do servidor web;
   - proxy reverso na frente do SEI: nginx respeita o `X-Accel-Buffering: no` (ou use `proxy_buffering off` no
     `location` do `ia.php`); PHP-FPM por `mod_proxy_fcgi`: `flushpackets=on` no `ProxyPass`/`SetHandler`.
   - Como conferir: abra o Agente, pergunte algo e veja a resposta aparecer por partes (ou, nas ferramentas do
-    navegador, o pedido `ia.php/chat/completions` com os eventos chegando ao longo do tempo). Se ela aparece toda de
+    navegador, o pedido `ia.php?op=chat` com os eventos chegando ao longo do tempo). Se ela aparece toda de
     uma vez no fim, ha um buffer no caminho.
 - **Tempo.** `TempoMaximo` (padrao 300 s) limita cada resposta; o `ia.php` ajusta o `set_time_limit` do PHP. Os
   tempos do servidor web e de proxies (`Timeout` do Apache, `ProxyTimeout`, `proxy_read_timeout` do nginx,
@@ -148,12 +161,17 @@ documento ou chave. O arquivo precisa ser gravavel pelo usuario do servidor web;
   segundos a minutos). `MaxSimultaneas` (padrao 10) e `MaxSimultaneasPorUsuario` (2) protegem os demais usuarios:
   acima disso, "Muitas consultas ao mesmo tempo" (429). Dimensione `MaxRequestWorkers` (Apache) ou
   `pm.max_children` (FPM) com folga para o pico normal do SEI **mais** `MaxSimultaneas`.
+  - Os dois limites valem **por servidor de aplicacao**: num SEI em cluster, o total do orgao e `MaxSimultaneas`
+    vezes o numero de servidores (e o de um usuario pode chegar a `MaxSimultaneasPorUsuario` vezes esse numero).
+  - As vagas sao arquivos travados com `flock` em `<DIR_SEI_TEMP>/seipro-ia-vagas` (o `temp` do SEI). Esse
+    diretorio **nao pode estar em NFS** ou outro disco de rede (`flock` nao e confiavel ali): use um `temp` local em
+    cada servidor.
 - **Sessao.** O `ia.php` le a sessao do SEI sem trava-la (a sessao e solta antes de chamar o provedor): o usuario
   continua navegando no SEI durante uma resposta longa. Sessao expirada: "Sua sessao do SEI expirou; recarregue a
   pagina." no Agente.
-- **Caminho.** O Agente chama `ia.php/chat/completions` e `ia.php/models` (`PATH_INFO`, aceito pelo Apache com
-  `mod_php` ou FPM no padrao). Com `AcceptPathInfo Off`, ligue-o para `modulos/seipro/` (o `ia.php` tambem atende
-  `?op=chat` e `?op=models`).
+- **Caminho.** O Agente chama `ia.php?op=chat` e `ia.php?op=models`, que nao dependem de `PATH_INFO`
+  (`AcceptPathInfo` do Apache, `fastcgi_split_path_info` do nginx). O `ia.php` tambem atende
+  `ia.php/chat/completions` e `ia.php/models` (`PATH_INFO`), para quem chama o repasse direto.
 - **Origem.** Atras de proxy reverso que reescreve o `Host`, o `ia.php` aceita tambem a origem da URL do SEI
   configurada (`SEI` / `URL`). Uma CSP com `connect-src` nas paginas `ext/` precisa incluir `'self'`.
 
