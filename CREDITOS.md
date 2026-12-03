@@ -20,14 +20,22 @@ mantenedor quiser.
 | Função | Manual | Código |
 | ------ | ------ | ------ |
 | Tabela com colunas em %: larguras, posição, temas personalizados, bordas para o "Gerar PDF", limpeza de tabela colada, bloqueio de células contra edição | [pages/TABELACOLUNAS.md](./pages/TABELACOLUNAS.md) | [tabela-colunas/](./tabela-colunas/) |
-| Documento de abertura do processo, como o Termo de Abertura: criado automaticamente em todo processo novo e/ou por um botão que o põe em primeiro na árvore (opção do painel) | [pages/TERMOABERTURA.md](./pages/TERMOABERTURA.md) | [termo-abertura/](./termo-abertura/) |
+| Documento de abertura do processo, como o Termo de Abertura: oferecido com um clique ao abrir um processo novo e/ou criado por um botão que o põe em primeiro na árvore (opção do painel), enviado no PR [#206](https://github.com/SEI-Pro/sei-pro/pull/206) | [pages/TERMOABERTURA.md](./pages/TERMOABERTURA.md) | [termo-abertura/](./termo-abertura/) |
 | Gerar documento com modelo limpo | [pages/MODELOLIMPO.md](./pages/MODELOLIMPO.md) | [modelo-limpo/](./modelo-limpo/) |
 | Núcleo: estilos do editor lidos de `infra.estilo`, como chegam no SEI 5.0.5 | n/a | [sei-nucleo/src/dominio/editor.ts](./sei-nucleo/src/dominio/editor.ts) |
 | Botões de tabela do SEI Pro num grupo próprio da barra do CK5, para não se sobreporem | n/a | `inserirGrupoTabelaCK5` em [dist/js/sei-pro-editor.js](./dist/js/sei-pro-editor.js) |
+| Menu do botão direito do editor no SEI 5 executando os itens do SEI Pro (PR #206) | n/a | [dist/js/sei-pro-editor-adapter.js](./dist/js/sei-pro-editor-adapter.js) |
+| Botões de ação em lote do Controle de Processos mantidos enquanto houver processo marcado (PR #206) | [pages/BARRAACOES.md](./pages/BARRAACOES.md) | `atualizarBotoesMarcadosPro` em [dist/js/sei-pro.js](./dist/js/sei-pro.js) |
 
 ### Contribuição de @willmedina87
 
 Melhorias no Quadro da Grade do Controle (colunas reordenáveis e recolhíveis, largura ajustável, último marcador, cartões com anotação e checklist), prazos nos cartões do Quadro, correção do botão "Exibir Menu do Sistema" do Estilo Avançado e tratamento de contexto de extensão invalidado, CSV completo na Grade do Controle, correções no envio de PDF ao processo, enviadas no PR [#193](https://github.com/SEI-Pro/sei-pro/pull/193) por [willmedina87](https://github.com/willmedina87).
+
+No PR [#205](https://github.com/SEI-Pro/sei-pro/pull/205): os ícones dos botões do SEI Pro na barra do editor (hoje o padrão no SEI 5), a mini barra de formatação ao selecionar texto, os estilos mais usados no topo da lista, a exportação DOCX reescrita (tabelas e numeração do SEI), a exportação para o Google Docs, a reordenação dos cartões dentro da coluna do Quadro e a limpeza da marca d'água de minuta. Ao incorporar, o SEI Pro portou as funções do editor para os módulos TypeScript atuais, deixou a mini barra, os estilos frequentes e o Google Docs desligados de fábrica (este último bloqueado em documento sigiloso) e manteve a ordem dos cartões só neste computador.
+
+### Contribuição de @adrianocortezz
+
+Correção dos nomes do menu lateral do SEI 5 cortados no meio da palavra com o Estilo Avançado ligado, com medição no SEI/RO 5.0.4, enviada no PR [#207](https://github.com/SEI-Pro/sei-pro/pull/207) por [adrianocortezz](https://github.com/adrianocortezz).
 
 ### Contribuição de @cainaogg
 
