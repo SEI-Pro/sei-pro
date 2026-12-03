@@ -4,6 +4,7 @@
  * verifyConfigValue do legado). Liga e desliga ao vivo quando as opções mudam.
  */
 import { opcaoLegadaMarcada } from '../../sei-comum/src/opcoes/legadas';
+import { extensaoDeveCeder } from '../../sei-comum/src/pagina/moduloSei';
 import { iniciar } from './controle';
 import css from './style.css';
 
@@ -11,6 +12,7 @@ const OPCAO = 'mostraranotacaocontrole';
 const COLUNA = 'anotacaocontrolecoluna';
 
 function montar() {
+  if (extensaoDeveCeder(document, window)) return;
   if (new URL(location.href).searchParams.get('acao') !== 'procedimento_controlar') return;
   const estilo = document.createElement('style');
   estilo.textContent = css;

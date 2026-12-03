@@ -8,6 +8,7 @@
 
 // Primeiro de tudo (efeito de importação): a marca do <html> antes de qualquer outro módulo.
 import "./marcar";
+import { aguardarDecisaoModulo } from "@comum/pagina/moduloSei";
 import { carregarDemandas, type PacotePagina } from "./carregador";
 import { lerOpcaoDemandas } from "./opcao";
 
@@ -25,6 +26,9 @@ if (!global.__seiProDemandas) {
       importar: (caminho) => import(chrome.runtime.getURL(caminho)) as Promise<PacotePagina>,
     }).catch((e) => console.warn("[SEI Pro] demandas:", e));
   };
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar, { once: true });
-  else iniciar();
+  void aguardarDecisaoModulo(document, window).then((ceder) => {
+    if (ceder) return;
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar, { once: true });
+    else iniciar();
+  });
 }

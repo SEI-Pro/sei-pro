@@ -33,6 +33,13 @@ export function verificarAplicar(): void {
   removerTema(doc);
   checar("remover duas vezes e inofensivo", doc.documentElement.outerHTML === antes);
 
+  secao("aplicar tema: posicao do <style> na cascata");
+  const comFolhas = instalarDom('<html><head><link rel="stylesheet" href="sei.css"><title>x</title></head><body></body></html>');
+  aplicarTema(comFolhas, ligado, false, "");
+  const folhaTema = comFolhas.querySelector("style[data-spro-tema-estilo]");
+  checar("o <style> fica em <html>, antes de <head> (antes das folhas do SEI, como em document_start)", folhaTema?.parentNode === comFolhas.documentElement && folhaTema?.nextElementSibling?.localName === "head");
+  checar("e antes de um <link> ja presente no head", !!folhaTema && !!(folhaTema.compareDocumentPosition(comFolhas.querySelector("link") as Node) & 4));
+
   secao("cache do tema");
   const mem = new Map<string, string>();
   const arm = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v) };

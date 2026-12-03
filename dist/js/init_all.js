@@ -1,3 +1,31 @@
+// Modulo SEI Pro (instalado no servidor do SEI). Ele poe <meta name="seipro-modulo"> como 1o filho de <head> e
+// carrega estes mesmos arquivos como scripts da pagina, onde window.SEIPRO_MODULO existe. Meta presente
+// (1a <meta> de <head>; um <style> posto antes dela pela pagina nao conta) e SEIPRO_MODULO invisivel = esta e a copia da extensao (mundo isolado), que cede. Mesma regra de
+// extensaoDeveCeder (sei-comum/src/pagina/moduloSei.ts). Sem a meta, nada muda.
+// Estas duas funcoes sao iguais em todos os pontos de entrada legados (modulo-sei/tests/verificar-legados.ts confere).
+function sproCedeAoModulo() {
+    var meta = document.head ? document.head.querySelector(':scope > meta') : null;
+    if (!meta || meta.getAttribute('name') !== 'seipro-modulo') return false;
+    return typeof window.SEIPRO_MODULO === 'undefined';
+}
+// Sem o modulo: exatamente $.getScript(getUrlExtension(caminho)[, callback]), como antes.
+// Com o modulo (SEIPRO_MODULO definido): nao pede o que o modulo ja carregou nesta pagina (SEIPRO_MODULO.carregados)
+// nem o que ja foi pedido aqui; o callback roda do mesmo jeito. Devolve sempre algo com .done/.then.
+function sproGetScript(caminho, callback) {
+    if (typeof window.SEIPRO_MODULO === 'undefined') {
+        return (typeof callback === 'undefined') ? $.getScript(getUrlExtension(caminho)) : $.getScript(getUrlExtension(caminho), callback);
+    }
+    var modulo = window.SEIPRO_MODULO;
+    var carregados = (modulo && Array.isArray(modulo.carregados)) ? modulo.carregados : [];
+    var pedidos = window.sproScriptsPedidosPro || (window.sproScriptsPedidosPro = {});
+    var pedido = pedidos[caminho];
+    if (!pedido) {
+        pedido = (carregados.indexOf(caminho) !== -1) ? $.Deferred().resolve().promise() : $.getScript(getUrlExtension(caminho));
+        pedidos[caminho] = pedido;
+    }
+    if (typeof callback === 'function') pedido.done(callback);
+    return pedido;
+}
 const compareVersionNumbers_initall = (v1, v2) => /^\d+(\.\d+)*$/.test(v1) && /^\d+(\.\d+)*$/.test(v2) ? ((a, b) => { for (let i = 0; i < Math.max(a.length, b.length); i++) { const n1 = +a[i] || 0, n2 = +b[i] || 0; if (n1 !== n2) return n1 > n2 ? 1 : -1; } return 0; })(v1.split('.'), v2.split('.')) : NaN;
 var isNewSEI = $('#divInfraSidebarMenu ul#infraMenu').length ? true : false;
 var isSEI_5 = isNewSEI && sessionStorage.getItem('versaoSei') && compareVersionNumbers_initall(sessionStorage.getItem('versaoSei'),'5') >= 0 ? true : false;
@@ -9,10 +37,12 @@ var frmEditor = isSEI_5 ? $('.infra-editor__editor-completo') : $('#frmEditor');
 // has already been declared" -, entao quem pede primeiro marca sfpPedidoPaginaPro (global do mundo isolado da
 // extensao, que os dois arquivos compartilham no mesmo documento) e o outro nao pede de novo. O <script> ainda
 // no DOM cobre um pedido feito por outro caminho que ainda nao terminou de carregar.
-if (!frmEditor.length 
-    // && (!isNewSEI || (isNewSEI && typeof loadFunctionsPro === 'undefined'))
-    && !window.sfpPedidoPaginaPro && !document.querySelector('script[src*="/js/sei-functions-pro.js"]')
-) { window.sfpPedidoPaginaPro = true; $.getScript(getUrlExtension("js/sei-functions-pro.js")); }
+if (!sproCedeAoModulo()) {
+    if (!frmEditor.length
+        // && (!isNewSEI || (isNewSEI && typeof loadFunctionsPro === 'undefined'))
+        && !window.sfpPedidoPaginaPro && !document.querySelector('script[src*="/js/sei-functions-pro.js"]')
+    ) { window.sfpPedidoPaginaPro = true; sproGetScript("js/sei-functions-pro.js"); }
+}
 
 function getUrlExtension(url) {
     if (typeof browser === "undefined") {
@@ -89,7 +119,7 @@ function loadStylePro(url, elementTo) {
     }
 }
 function loadFilesUI() {
-    if (typeof jQuery.ui === 'undefined') $.getScript(getUrlExtension('js/lib/jquery-ui.min.js'));
+    if (typeof jQuery.ui === 'undefined') sproGetScript('js/lib/jquery-ui.min.js');
     loadStylePro(getUrlExtension('css/jquery-ui.css'), 'head');
 }
 function pathExtensionSEIPro() {
@@ -143,31 +173,33 @@ function loadScriptProAll() {
     loadFilesUI();
 	if (!frmEditor.length) {
         loadFontIcons('head');
-        if (typeof jmespath === 'undefined') $.getScript(getUrlExtension("js/lib/jmespath.min.js"));
+        if (typeof jmespath === 'undefined') sproGetScript("js/lib/jmespath.min.js");
         // Sem "typeof DOMPurify": aqui e o mundo ISOLADO, onde o manifest ja carregou o purify, e a guarda
         // dava sempre falso -- o purify nunca chegava ao mundo da PAGINA, onde o sei-pro-all.js e o htmlPro
         // rodam (mesma armadilha documentada no init_arvore.js). O <script> ja no DOM evita pedir duas vezes.
-        if (!document.querySelector('script[src*="/js/lib/purify.min.js"]')) $.getScript(getUrlExtension("js/lib/purify.min.js"));
-        if (typeof moment === 'undefined') $.getScript(getUrlExtension("js/lib/moment.min.js"));
-        if (typeof $.tablesorter === 'undefined') $.getScript(getUrlExtension("js/lib/jquery.tablesorter.combined.min.js"));
-        if (typeof $().chosen === 'undefined') $.getScript(getUrlExtension("js/lib/chosen.jquery.min.js"));
-        if (typeof Favico === 'undefined') $.getScript(getUrlExtension("js/lib/favico-0.3.10.min.js"));
-        if (typeof loadSEIProAll === 'undefined') $.getScript(getUrlExtension("js/sei-pro-all.js"));
+        if (!document.querySelector('script[src*="/js/lib/purify.min.js"]')) sproGetScript("js/lib/purify.min.js");
+        if (typeof moment === 'undefined') sproGetScript("js/lib/moment.min.js");
+        if (typeof $.tablesorter === 'undefined') sproGetScript("js/lib/jquery.tablesorter.combined.min.js");
+        if (typeof $().chosen === 'undefined') sproGetScript("js/lib/chosen.jquery.min.js");
+        if (typeof Favico === 'undefined') sproGetScript("js/lib/favico-0.3.10.min.js");
+        if (typeof loadSEIProAll === 'undefined') sproGetScript("js/sei-pro-all.js");
     }
 }
-if (getManifestExtension().short_name == 'SPro') {
-    setTimeout(function(){ 
-        if (sessionStorage.getItem('new_extension') === null){
-            loadScriptProAll();
-        } else {
-            var URL_SPRO = pathExtensionSEIPro();
-            var manifest = getManifestExtension();
-            var VERSION_SPRO = manifest.version;
-            var NAMESPACE_SPRO = manifest.short_name;
-            setSessionNameSpace({URL_SPRO: URL_SPRO, NAMESPACE_SPRO: NAMESPACE_SPRO, VERSION_SPRO: VERSION_SPRO, ICON_SPRO: manifest.icons});
-        }
-    }, 1000);
-} else {
-    loadScriptProAll();
+if (!sproCedeAoModulo()) {
+    if (getManifestExtension().short_name == 'SPro') {
+        setTimeout(function(){
+            if (sessionStorage.getItem('new_extension') === null){
+                loadScriptProAll();
+            } else {
+                var URL_SPRO = pathExtensionSEIPro();
+                var manifest = getManifestExtension();
+                var VERSION_SPRO = manifest.version;
+                var NAMESPACE_SPRO = manifest.short_name;
+                setSessionNameSpace({URL_SPRO: URL_SPRO, NAMESPACE_SPRO: NAMESPACE_SPRO, VERSION_SPRO: VERSION_SPRO, ICON_SPRO: manifest.icons});
+            }
+        }, 1000);
+    } else {
+        loadScriptProAll();
+    }
+    loadStyleDesign();
 }
-loadStyleDesign();

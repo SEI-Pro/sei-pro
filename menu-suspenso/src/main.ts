@@ -3,12 +3,14 @@
  * mesmo `dataValues` da página de opções, desligada por padrão, e vale ao vivo sem recarregar o SEI.
  */
 import { opcaoLegadaMarcada } from '../../sei-comum/src/opcoes/legadas';
+import { extensaoDeveCeder } from '../../sei-comum/src/pagina/moduloSei';
 import { iniciar } from './controle';
 import css from './style.css';
 
 const OPCAO = 'menususpenso';
 
 function montar() {
+  if (extensaoDeveCeder(document, window)) return;
   if (!document.getElementById('divInfraAreaTelaE')) return;
   const estilo = document.createElement('style');
   estilo.textContent = css;

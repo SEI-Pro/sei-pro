@@ -16,9 +16,25 @@
 
 import { h, icone } from "../painel/dom";
 import { PontePainel } from "../ponte/cliente";
-import { criarProvedor, MODELO_PADRAO, type Ajustes, type Servico } from "../motor/provedor";
+import { criarProvedor, listarModelos, MODELO_PADRAO, type ModeloDisponivel } from "../motor/provedor";
+import { modoModulo } from "../motor/orgao";
+import { aplicarModoModulo } from "../painel/config";
+import { MSG_SEM_IA_NO_ORGAO, semIaNoOrgao } from "../painel/modulo";
 import { inferirFluxo, type ProcessoModelo } from "../fluxos/inferir";
-import { andamentosDoHistorico, comAcao, comDesvio, deLinhas, metadadosDaArvore, numerosDeProcesso, paraLinhas, resumoDoAlcance, textoDoDiagnostico } from "./campos";
+import {
+  andamentosDoHistorico,
+  comAcao,
+  comDesvio,
+  deLinhas,
+  iaDisponivel,
+  metadadosDaArvore,
+  numerosDeProcesso,
+  paraLinhas,
+  prepararInferencia,
+  resumoDoAlcance,
+  textoDoDiagnostico,
+  type ConfigIA,
+} from "./campos";
 import type { RespostaFluxo } from "../ponte/operacoes";
 import { deMarkdown, paraMarkdown } from "../fluxos/markdown";
 import { guardarColecoesDeFluxos, listarColecoesDeFluxos, mesclarColecaoDeFluxos, type ColecaoFluxos } from "../fluxos/colecao";
@@ -38,18 +54,6 @@ import {
   type Etapa,
   type Fluxo,
 } from "../fluxos/modelo";
-
-/** O que o estúdio precisa da configuração do agente (mesma chave, mesmo storage). */
-interface ConfigIA {
-  servico: Servico;
-  url: string;
-  chave: string;
-  modelo: string;
-  /** Modelo das tarefas auxiliares: inferir fluxo é trabalho mecânico de leitura. */
-  modeloAuxiliar: string;
-  ajustes: Ajustes;
-  cache: boolean;
-}
 
 const CHAVE_CONFIG = "agenteIA_config";
 
@@ -80,11 +84,14 @@ class Estudio {
   private chaveConferencia = "";
   private elLado!: HTMLElement;
   private elObra!: HTMLElement;
+  /** Modo módulo: a lista do `/models` do órgão, buscada uma vez (falha não fica guardada). */
+  private listaDoOrgao: Promise<ModeloDisponivel[]> | null = null;
 
   async iniciar(): Promise<void> {
     await this.ponte.iniciar();
     const salvo = (await chrome.storage.local.get(CHAVE_CONFIG))[CHAVE_CONFIG] as Partial<ConfigIA> | undefined;
-    this.config = { ...this.config, ...salvo };
+    // Modo módulo: sempre o serviço do órgão, sem chave nem endereço.
+    this.config = aplicarModoModulo({ ...this.config, ...salvo });
     this.fluxos = await listarFluxos();
     this.colecoes = await listarColecoesDeFluxos();
     this.ponte.aoMudar(() => {
@@ -109,7 +116,8 @@ class Estudio {
       ev.returnValue = "";
     });
     this.montar();
-    void this.sincronizarColecoes();
+    // Coleções vêm do GitHub: no modo módulo não se busca nada por endereço.
+    if (!modoModulo()) void this.sincronizarColecoes();
   }
 
   // --------------------------------------------------------------- estrutura
@@ -126,7 +134,7 @@ class Estudio {
         marca,
         h("span", { class: "marca" }, h("strong", {}, "Estúdio de Fluxo"), h("span", {}, "SEI Pro")),
         this.botaoImportar(),
-        h("button", { class: "plana", onclick: () => this.abrirColecoes() }, icone("baixar", 15), "Cole\u00E7\u00E3o da equipe"),
+        modoModulo() ? null : h("button", { class: "plana", onclick: () => this.abrirColecoes() }, icone("baixar", 15), "Cole\u00E7\u00E3o da equipe"),
         h("button", { class: "plana", onclick: () => this.aprenderDeModelo() }, icone("faisca", 15), "Aprender de processo modelo"),
         h("button", { class: "primario", onclick: () => this.abrir(fluxoNovo("Novo fluxo"), true) }, icone("mais", 16), "Novo fluxo"),
       ),
@@ -741,12 +749,12 @@ class Estudio {
         h("div", { class: "ajuda" }, "Informe processos que JÁ percorreram o rito inteiro, um por linha. O estúdio lê da árvore apenas METADADOS — títulos dos documentos na ordem, unidade geradora, se está assinado — e o histórico. O conteúdo dos documentos NÃO é lido nem enviado."),
         h("div", { class: "campo" }, h("label", {}, "Números de processo"), campo),
         h("div", { class: "nota" }, icone("lampada", 15), h("span", {}, "Dois ou três processos rendem um fluxo muito melhor: com um só, o estúdio não tem como distinguir o rito do que aconteceu naquele caso.")),
-        this.config.chave ? null : h("div", { class: "nota atencao" }, icone("alerta", 15), h("span", {}, SEM_CHAVE)),
+        iaDisponivel(this.config) ? null : h("div", { class: "nota atencao" }, icone("alerta", 15), h("span", {}, SEM_CHAVE)),
         h("div", { class: "nota atencao" }, icone("alerta", 15), h("span", {}, "O resultado é uma PROPOSTA desligada, para você editar: precedente não é norma.")),
       ],
       acoes: [estado, botao],
     });
-    if (!this.config.chave) {
+    if (!iaDisponivel(this.config)) {
       botao.disabled = true;
       botao.title = SEM_CHAVE;
       return;
@@ -766,22 +774,17 @@ class Estudio {
       }
       botao.disabled = true;
       try {
-        const modelos: ProcessoModelo[] = [];
-        for (const [i, numero] of numeros.entries()) {
-          estado.className = "status";
-          estado.replaceChildren(icone("relogio", 14), `Lendo ${numero} (${i + 1} de ${numeros.length})…`);
-          modelos.push(await this.lerModelo(numero));
-        }
-        estado.replaceChildren(icone("faisca", 14), "Propondo o fluxo…");
-        const provedor = criarProvedor({
-          servico: this.config.servico,
-          url: this.config.url,
-          chave: this.config.chave,
-          // Trabalho mecânico de leitura: usa o modelo auxiliar quando há um.
-          modelo: this.config.modeloAuxiliar || this.config.modelo,
-          ajustes: this.config.ajustes,
-          cache: this.config.cache,
+        // No módulo, o `/models` do órgão vem antes: sem IA lá, nada é lido do SEI.
+        const { opcoes, lidos: modelos } = await prepararInferencia<ProcessoModelo>(this.config, numeros, {
+          modelos: () => this.modelosDoOrgao(),
+          ler: (numero, i) => {
+            estado.className = "status";
+            estado.replaceChildren(icone("relogio", 14), `Lendo ${numero} (${i + 1} de ${numeros.length})…`);
+            return this.lerModelo(numero);
+          },
         });
+        estado.replaceChildren(icone("faisca", 14), "Propondo o fluxo…");
+        const provedor = criarProvedor(opcoes);
         const r = await inferirFluxo(provedor, modelos, ctl.signal);
         if (ctl.signal.aborted) return;
         // A proposta substitui o que está aberto: se havia edição em curso
@@ -801,6 +804,15 @@ class Estudio {
         botao.disabled = false;
       }
     });
+  }
+
+  /** Modo módulo: os modelos do órgão; sem IA configurada, a mensagem própria. */
+  private modelosDoOrgao(): Promise<ModeloDisponivel[]> {
+    this.listaDoOrgao ??= listarModelos({ servico: "orgao" }).catch((e: unknown) => {
+      this.listaDoOrgao = null;
+      throw semIaNoOrgao(e) ? new Error(MSG_SEM_IA_NO_ORGAO) : e;
+    });
+    return this.listaDoOrgao;
   }
 
   /**

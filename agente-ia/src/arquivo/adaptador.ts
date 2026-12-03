@@ -9,6 +9,7 @@
 
 import type { AdaptadorArquivo } from "@comum/sincronia/arquivo";
 import { assinatura, FORMATO, lerEnvelope, mesclar, VERSAO, type EnvelopeAgente } from "./envelope";
+import { modoModulo } from "../motor/orgao";
 import type { FontesRetrato } from "./retrato";
 import { validarItem } from "./validar";
 
@@ -23,7 +24,7 @@ export type AdaptadorAgente = AdaptadorArquivo<EnvelopeAgente> & {
   exportarSemArquivo(): Promise<EnvelopeAgente>;
 };
 
-export function adaptadorAgente(f: FontesRetrato, agora: () => number = Date.now): AdaptadorAgente {
+export function adaptadorAgente(f: FontesRetrato, agora: () => number = Date.now, modulo: () => boolean = () => modoModulo()): AdaptadorAgente {
   let removerSegredos = false;
 
   /** Lê o local, mescla com o lido, aplica o que mudou aqui e guarda o diário. */
@@ -35,6 +36,8 @@ export function adaptadorAgente(f: FontesRetrato, agora: () => number = Date.now
       agora: agora(),
       segredos,
       removerSegredos: remover,
+      // No módulo (sem MCP), os conectores e os segredos do arquivo não entram aqui.
+      modulo: modulo(),
       validar: validarItem,
       preservar: f.preservados?.() ?? {},
     });

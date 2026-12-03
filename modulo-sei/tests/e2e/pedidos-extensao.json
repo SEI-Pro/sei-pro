@@ -1,0 +1,150 @@
+{
+  "descricao": "pedidos ao SEI (METODO acao -> quantidade) por passo do roteiro-fase2.ts, extensao sozinha com o modulo desligado; gerado por gerar-pedidos-extensao.ts",
+  "geradoEm": "2026-12-02",
+  "falhas": {},
+  "obs": {
+    "paineis": {
+      "#favoritesPro": 1,
+      "#demandasPro": 1,
+      "#projetosPro": 1
+    },
+    "textoPaineis": {
+      "favoritos": "Quer ver os monitorados da TESTE também em outros computadores? O SEI Pro pode guardá-los num Texto Padrão da unidade, sem servidor nenhum. | Saiba mais e ligar | Agora não | TESTE | 0 | Pessoal | 0 | / | Pasta | Prazo | Situação | Minha ordem | Agrupar | Nenhum monitorado nesta lista ainda. | Cliqu",
+      "demandas": "As duas | Toda a unidade | Só eu | Nova demanda | Neste navegador | Tabela | Quadro | Cronograma | Painel | Responsável | Etiqueta | Não iniciadas | Iniciadas | Pausadas | Concluídas | Avaliadas | Atrasadas | Esta semana | Este mês | Urgente | Importante | Normal | Arquivadas | Crie a primeira deman",
+      "projetos": "sincronizado | Acompanhe um trabalho do começo ao fim | Divida em etapas, ponha as datas e veja tudo numa linha do tempo. Serve para uma revisão de norma, uma contratação, um plano anual… | Criar projeto | Começar de um modelo"
+    },
+    "alvoPressionado": "true",
+    "monitoradoListado": true,
+    "textoMonitorados": "Quer ver os monitorados da TESTE também em outros computadores? O SEI Pro pode guardá-los num Texto Padrão da unidade, sem servidor nenhum. | Saiba mais e ligar | Agora não | TESTE | 1 | Pessoal | 0 | / | Pasta | Prazo | Situação | Minha ordem | Agrupar | 1 monitorado | 26.0.000000001-8 | Acesso a Sistemas · Teste de instalação do ambiente local",
+    "projetoCriado": true,
+    "processos-lote": {
+      "ok": true,
+      "aindaAberto": true,
+      "texto": "Processos em Lote | Use com cautela. | A abertura de processos em lote gera uma sequência longa de requisições ao servidor. Em alguns órgãos isso deixa o SEI lento para todos os usuários, não só para você. Prefira executar fora do horário comercial, em blocos menores, e aumente a pausa entre process",
+      "fechou": true
+    },
+    "link-permanente": {
+      "ok": true,
+      "aindaAberto": true,
+      "texto": "Pesquisar Link Permanente | Processos e documentos | Reconhecidos: | 1 outro | (será pesquisado como está) | Pesquisar | Limpar | 1 de 1 pesquisados | Copiar com links | Baixar CSV | Situação\tProtocolo\tTipo\tLink Permanente | Encontrado\t26.0.000000001-8\tProcesso\thttp://localhost:8800/sei/controlador.",
+      "fechou": true
+    },
+    "acoes-lote": {
+      "ok": true,
+      "aindaAberto": true,
+      "texto": "Ações em Lote | 26.0.000000001-8 | Todos os tipos | Todas as unidades | Todas as assinaturas | Todos os níveis | Internos e externos | De | até | Atalhos: | Não assinados da minha unidade | Assinados por mim | Externos | 1 de 1 documento | Nº SEI\tDocumento\tTipo\tUnidade\tData\tAssinatura\tNível\tPasta | ",
+      "fechou": true
+    },
+    "documentos-lote": {
+      "ok": true,
+      "aindaAberto": true,
+      "texto": "Documentos em Lote | 1 | Modelo | 2 | Planilha | 3 | Cruzamento | 4 | Prévia | Escolha o modelo | O modelo é um documento gerado no SEI deste processo ou um Texto Padrão da unidade. Os trechos ##campo## do modelo serão trocados pelo valor da coluna de mesmo nome da planilha, em cada linha. | Modelo ",
+      "fechou": true
+    },
+    "comparador-documentos": {
+      "ok": true,
+      "aindaAberto": true,
+      "texto": "Comparar Documentos | A | Nenhum documento selecionado na árvore do processo | B | Selecione o documento para comparação | Inverter (A/B → B/A) | Feche o comparador, clique no documento A na árvore do processo e abra de novo. | Baixar | Criar Novo Documento",
+      "fechou": true
+    },
+    "pdfUrl": "chrome-extension://ID/html/ferramentas-pdf.html",
+    "pdfAchouSei": true,
+    "pdfDocumentos": "Documentos do processo | Estão listados os documentos externos em PDF. Os arquivos são lidos direto do SEI, nesta máquina. | Nota Técnica (0000004) | Nenhum documento marcado | Cancelar | Trazer selecionados",
+    "opcoesUrl": "chrome-extension://ID/html/options.html",
+    "opcaoAntes": true,
+    "opcaoDepoisDoClique": false,
+    "opcoesSalvas": true,
+    "menuHistoricoAposRecarregar": 0,
+    "opcaoAoReabrir": false
+  },
+  "porPasso": {
+    "controle": {
+      "GET /sip/login.php": 1,
+      "POST /sip/login.php": 1,
+      "GET /sei/inicializar.php": 1,
+      "GET procedimento_controlar": 1,
+      "GET texto_padrao_interno_listar": 4,
+      "GET acompanhamento_listar": 1
+    },
+    "monitorar-recarregar": {
+      "GET procedimento_controlar": 1
+    },
+    "processos-lote": {
+      "GET procedimento_escolher_tipo": 1,
+      "POST procedimento_escolher_tipo": 1
+    },
+    "link-permanente": {
+      "POST protocolo_pesquisa_rapida": 1,
+      "GET procedimento_trabalhar": 1
+    },
+    "processo": {
+      "POST protocolo_pesquisa_rapida": 1,
+      "GET procedimento_trabalhar": 6,
+      "GET procedimento_visualizar": 3,
+      "GET anotacao_registrar": 1,
+      "GET andamento_marcador_gerenciar": 2,
+      "GET acompanhamento_gerenciar": 1,
+      "GET acompanhamento_cadastrar": 1,
+      "GET andamento_marcador_cadastrar": 2,
+      "GET procedimento_alterar": 4,
+      "GET procedimento_consultar_historico": 5,
+      "GET arvore_visualizar": 3,
+      "GET arvore_processar_html": 39,
+      "GET procedimento_gerar_pdf": 2,
+      "GET protocolo_pesquisar": 2,
+      "GET procedimento_atribuicao_cadastrar": 2,
+      "POST /sei/controlador_ajax.php": 4
+    },
+    "acoes-lote": {
+      "GET procedimento_visualizar": 2,
+      "POST protocolo_pesquisa_rapida": 1,
+      "GET procedimento_trabalhar": 1,
+      "GET procedimento_consultar_historico": 2,
+      "POST procedimento_consultar_historico": 2
+    },
+    "documentos-lote": {
+      "GET procedimento_visualizar": 2,
+      "POST protocolo_pesquisa_rapida": 1,
+      "GET procedimento_trabalhar": 1,
+      "GET texto_padrao_interno_listar": 1,
+      "GET documento_escolher_tipo": 1,
+      "POST documento_escolher_tipo": 1
+    },
+    "ferramentas-pdf": {
+      "GET procedimento_controlar": 1,
+      "POST protocolo_pesquisa_rapida": 1,
+      "GET procedimento_trabalhar": 6,
+      "GET procedimento_visualizar": 4,
+      "GET anotacao_registrar": 1,
+      "GET andamento_marcador_gerenciar": 2,
+      "GET acompanhamento_gerenciar": 1,
+      "GET andamento_marcador_cadastrar": 2,
+      "GET acompanhamento_cadastrar": 1,
+      "GET procedimento_alterar": 4,
+      "GET arvore_visualizar": 3,
+      "GET arvore_processar_html": 57,
+      "GET procedimento_gerar_pdf": 2,
+      "GET procedimento_consultar_historico": 2,
+      "GET protocolo_pesquisar": 2,
+      "GET procedimento_atribuicao_cadastrar": 2,
+      "POST /sei/controlador_ajax.php": 4
+    },
+    "opcoes-recarregar": {
+      "GET procedimento_trabalhar": 6,
+      "GET procedimento_visualizar": 3,
+      "GET anotacao_registrar": 1,
+      "GET andamento_marcador_gerenciar": 1,
+      "GET acompanhamento_gerenciar": 1,
+      "GET acompanhamento_cadastrar": 1,
+      "GET andamento_marcador_cadastrar": 1,
+      "GET procedimento_alterar": 3,
+      "GET arvore_visualizar": 3,
+      "GET arvore_processar_html": 8,
+      "GET procedimento_gerar_pdf": 2,
+      "GET procedimento_consultar_historico": 2,
+      "GET protocolo_pesquisar": 2,
+      "GET procedimento_atribuicao_cadastrar": 2,
+      "POST /sei/controlador_ajax.php": 2
+    }
+  }
+}

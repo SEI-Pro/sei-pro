@@ -4,6 +4,7 @@
  * abas. Quem nunca configurou parte da ordem que o arrastar antigo do legado deixou (`optionsPro`).
  */
 import { iniciar } from './controle';
+import { extensaoDeveCeder } from '../../sei-comum/src/pagina/moduloSei';
 import { CHAVE, type Config, configVazia, deLegado, normalizar } from './modelo';
 import cssBase from '../../sei-comum/src/ui/base.css';
 import cssModal from './modal.css';
@@ -18,6 +19,7 @@ function inicial(): Config {
 }
 
 function montar() {
+  if (extensaoDeveCeder(document, window)) return;
   if (new URL(location.href).searchParams.get('acao') !== 'procedimento_controlar') return;
   const estilo = document.createElement('style');
   estilo.textContent = css;

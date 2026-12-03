@@ -39,7 +39,7 @@ function espiao(respostas: Array<{ status: number; corpo: string }>) {
 
 export async function verificarProvedor(): Promise<void> {
   secao("provedor: servicos prontos");
-  checar("cada servico tem endereco, menos o compativel", Object.entries(SERVICOS).every(([id, i]) => (id === "compativel" ? !i.url : /^https?:\/\//.test(i.url))));
+  checar("cada servico tem endereco, menos o compativel e o orgao", Object.entries(SERVICOS).every(([id, i]) => (id === "compativel" || id === "orgao" ? !i.url : /^https?:\/\//.test(i.url))));
   checar("endereco do gemini e o da camada compativel", enderecoDoServico("gemini") === "https://generativelanguage.googleapis.com/v1beta/openai");
   checar("compativel usa o endereco informado, sem barra final", enderecoDoServico("compativel", "http://localhost:11434/v1/") === "http://localhost:11434/v1");
 

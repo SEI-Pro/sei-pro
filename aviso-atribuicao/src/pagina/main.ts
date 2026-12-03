@@ -4,6 +4,7 @@
  * horario comercial, recarrega a propria tela. Nenhuma outra requisicao ao SEI.
  */
 import { lerConfigAviso } from "@comum/opcoes/avisoAtribuicao";
+import { extensaoDeveCeder } from "@comum/pagina/moduloSei";
 import { aoCarregar, type DepsAviso, type MensagemAviso, tentarRecarga } from "./controle";
 import { urlDeRecarga } from "./leitura";
 
@@ -47,6 +48,7 @@ const deps: DepsAviso = {
 
 if (window.top === window && /[?&]acao=procedimento_controlar(?:&|$)/.test(location.search)) {
   const iniciar = () => {
+    if (extensaoDeveCeder(document, window)) return;
     void aoCarregar(deps).catch((e) => console.warn("[SEI Pro] aviso de atribuicao:", e));
     setInterval(() => void tentarRecarga(deps).catch((e) => console.warn("[SEI Pro] aviso de atribuicao:", e)), 60_000);
   };

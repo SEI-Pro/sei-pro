@@ -22,6 +22,8 @@ export interface OpcoesArquivoUi {
   exportar(): Promise<void>;
   /** Devolve a mensagem para o usuário. */
   importar(arquivo: File): Promise<string>;
+  /** Modo módulo: sem chave de API nem conectores, a caixa dos segredos e o texto deles ficam de fora. */
+  modulo?: boolean;
 }
 
 const dois = (n: number) => String(n).padStart(2, "0");
@@ -121,6 +123,8 @@ export function secaoArquivo(o: OpcoesArquivoUi): { elemento: HTMLElement; redes
           h("button", { onclick: rodar(() => o.esquecer()) }, "Esquecer arquivo"),
         ),
       );
+    }
+    if (configurado && !o.modulo) {
       const caixa = h("input", { type: "checkbox", class: "switch", "aria-label": "Incluir a chave de API e os tokens dos conectores", ...(segredos ? { checked: true } : {}) });
       caixa.addEventListener("change", rodar(() => o.segredos.gravar(caixa.checked)));
       filhos.push(
@@ -157,7 +161,9 @@ export function secaoArquivo(o: OpcoesArquivoUi): { elemento: HTMLElement; redes
     h(
       "div",
       { class: "ajuda" },
-      "Grava tudo do agente — conversas, memória, instruções, skills, regras, rotinas, conectores e fluxos — num arquivo seu. Escolha um arquivo numa pasta do OneDrive ou do Google Drive e ele chega aos seus outros computadores.",
+      o.modulo
+        ? "Grava tudo do agente — conversas, memória, instruções, skills, regras e fluxos — num arquivo seu. Escolha um arquivo numa pasta do OneDrive ou do Google Drive e ele chega aos seus outros computadores."
+        : "Grava tudo do agente — conversas, memória, instruções, skills, regras, rotinas, conectores e fluxos — num arquivo seu. Escolha um arquivo numa pasta do OneDrive ou do Google Drive e ele chega aos seus outros computadores.",
     ),
     corpo,
   );

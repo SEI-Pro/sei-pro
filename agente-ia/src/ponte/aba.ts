@@ -11,6 +11,7 @@
  * abrem porta.
  */
 
+import { extensaoDeveCeder } from "@comum/pagina/moduloSei";
 import { comoErroSei, ErroSei } from "@nucleo/sessao/erros";
 import type { Pagina } from "@nucleo/sessao/http";
 import { Sei } from "@nucleo/sei";
@@ -186,6 +187,7 @@ function escutarPedidoDeAbertura(): void {
 }
 
 function iniciar(): void {
+  if (extensaoDeveCeder(document, window)) return;
   if (window.top !== window || window.__seiProAgente) return;
   if (/[?&]acao=editor_montar\b/.test(location.search)) {
     window.__seiProAgente = true;

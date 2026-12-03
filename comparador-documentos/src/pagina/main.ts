@@ -5,6 +5,7 @@
  * opção desligada, o clique no botão (se o legado o desenhar) mostra um aviso em vez de sumir.
  */
 
+import { aguardarDecisaoModulo } from "@comum/pagina/moduloSei";
 import { CANAL_COMPARADOR, OPCAO_LEGADA } from "@cd/modelo/constantes";
 import { lerOpcaoLegada } from "@comum/opcoes/legadas";
 import { corDoTemaSei, manterTemaNoContexto, seiEscuro } from "@comum/pagina/tema";
@@ -43,8 +44,11 @@ if (window === window.top && !global.__seiProComparador) {
       console.warn("[SEI Pro] comparador: opção ilegível", e);
       semModal();
     });
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar, { once: true });
-  else iniciar();
+  void aguardarDecisaoModulo(document, window).then((ceder) => {
+    if (ceder) return;
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar, { once: true });
+    else iniciar();
+  });
 }
 
 async function principal(): Promise<void> {

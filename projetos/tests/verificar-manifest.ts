@@ -56,7 +56,8 @@ export async function verificarManifest(): Promise<void> {
     "init.js: legado so sem o modulo novo ou com servidor do Atividades",
     texto.includes("hasAttribute('data-seipro-projetos')") &&
       texto.includes("configBasePro_atividades") &&
-      texto.includes('getUrlExtension("js/sei-pro-projetos.js")'),
+      // sproGetScript = $.getScript(getUrlExtension(...)) sem o modulo SEI Pro na pagina (dist/js/init.js)
+      texto.includes('sproGetScript("js/sei-pro-projetos.js")'),
   );
   checar(
     "init.js continua so ASCII",

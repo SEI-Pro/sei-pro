@@ -5,6 +5,7 @@
  * contexto, o clique no item mostra um aviso em vez de sumir.
  */
 
+import { aguardarDecisaoModulo } from "@comum/pagina/moduloSei";
 import { corDoTemaSei, manterTemaNoContexto, seiEscuro } from "@comum/pagina/tema";
 import type { PortaRpc } from "@comum/ponte/rpc";
 import { criarControleModal, ligarAvisoSemModal } from "@comum/ui/modalIframe";
@@ -33,8 +34,11 @@ if (window === window.top && !global.__seiProLinkPermanente) {
       console.warn("[SEI Pro] link permanente:", e);
       semModal();
     });
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar, { once: true });
-  else iniciar();
+  void aguardarDecisaoModulo(document, window).then((ceder) => {
+    if (ceder) return;
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar, { once: true });
+    else iniciar();
+  });
 }
 
 async function principal(): Promise<void> {

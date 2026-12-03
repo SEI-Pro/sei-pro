@@ -1,4 +1,5 @@
 import { verificarMotor } from "./verificar-motor";
+import { verificarOrgao } from "./verificar-orgao";
 import { verificarCampoModeloSelect, verificarErro403Local, verificarErro429, verificarProvedor, verificarImagemNoProvedor, verificarSelectEndereco, verificarRaciocinioComFerramentas } from "./verificar-provedor";
 import { verificarSkills } from "./verificar-skills";
 import { verificarMcp } from "./verificar-mcp";
@@ -46,6 +47,15 @@ import { verificarProjetosTool } from "./verificar-projetos-tool";
 import { verificarAdaptadorAgente, verificarArquivoAgente, verificarCamposDaConfig, verificarCoordenacaoArquivo, verificarEstadoDaMaquina, verificarGatilhoAgente, verificarSemPinguePongue, verificarSyncNoMeio } from "./verificar-arquivo-agente";
 import { verificarAnexo } from "./verificar-anexo";
 import { verificarAnexoUi } from "./verificar-anexo-ui";
+import {
+  verificarAplicarModoModulo,
+  verificarArquivoDoModuloNaExtensao,
+  verificarArquivoNoModulo,
+  verificarEstudioNoModulo,
+  verificarPainelNoModulo,
+  verificarSecaoArquivoNoModulo,
+  verificarSemChamadasExternasNoModulo,
+} from "./verificar-modo-modulo";
 import { resumo } from "./util";
 
 await verificarMotor();
@@ -53,6 +63,7 @@ await verificarFavoritosTool();
 await verificarHistoricoTool();
 await verificarProjetosTool();
 await verificarProvedor();
+await verificarOrgao();
 await verificarImagemNoProvedor();
 await verificarErro429();
 await verificarErro403Local();
@@ -126,4 +137,12 @@ verificarEstadoDaMaquina();
 verificarCamposDaConfig();
 verificarAnexo();
 verificarAnexoUi();
+await verificarAplicarModoModulo();
+await verificarArquivoNoModulo();
+await verificarArquivoDoModuloNaExtensao();
+await verificarSecaoArquivoNoModulo();
+await verificarSemChamadasExternasNoModulo();
+await verificarEstudioNoModulo();
+// Por último: monta o painel inteiro com globais trocadas (e o import do painel liga um, parado).
+await verificarPainelNoModulo();
 resumo();

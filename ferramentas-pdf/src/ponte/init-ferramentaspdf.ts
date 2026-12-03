@@ -17,6 +17,7 @@
  * atravessa entre eles — é o único caminho, já que não compartilham variáveis.
  */
 
+import { extensaoDeveCeder } from "../../../sei-comum/src/pagina/moduloSei";
 import { CANAL, CHAVE_ABERTURA, ehDoCanal } from "@/ponte/protocolo";
 
 const MARCA_INTERNA = "seipro-fpdf-interno";
@@ -71,71 +72,76 @@ function apresentar(): void {
   window.postMessage({ __marca: MARCA_INTERNA, direcao: "apresentar" }, "*");
 }
 
-// Respostas e apresentações vindas do mundo da página.
-window.addEventListener("message", (ev: MessageEvent) => {
-  // Só mensagens deste próprio documento: `postMessage` entre mundos tem a
-  // mesma origem, então qualquer outra origem aqui é de terceiro.
-  if (ev.source !== window) return;
-  const m = ev.data as { __marca?: string; direcao?: string; dados?: unknown };
-  if (m?.__marca !== MARCA_INTERNA) return;
+/** Liga os ouvintes e a batida de manutenção. Só roda se a extensão não cedeu ao módulo SEI Pro. */
+function iniciar(): void {
+  // Respostas e apresentações vindas do mundo da página.
+  window.addEventListener("message", (ev: MessageEvent) => {
+    // Só mensagens deste próprio documento: `postMessage` entre mundos tem a
+    // mesma origem, então qualquer outra origem aqui é de terceiro.
+    if (ev.source !== window) return;
+    const m = ev.data as { __marca?: string; direcao?: string; dados?: unknown };
+    if (m?.__marca !== MARCA_INTERNA) return;
 
-  if (m.direcao === "resposta" && porta) {
-    try {
-      porta.postMessage(m.dados);
-    } catch {
-      porta = null;
+    if (m.direcao === "resposta" && porta) {
+      try {
+        porta.postMessage(m.dados);
+      } catch {
+        porta = null;
+      }
+      return;
     }
-    return;
+
+    if (m.direcao === "ola" && porta) {
+      try {
+        porta.postMessage(m.dados);
+      } catch {
+        porta = null;
+      }
+    }
+  });
+
+  // A página avisa que abriu gravando no storage; é o gatilho para conectar.
+  try {
+    chrome.storage.onChanged.addListener((mudancas, area) => {
+      // Uma página NOVA abriu: trocar a porta, não manter a antiga.
+      if (area === "local" && mudancas[CHAVE_ABERTURA]) conectar(true);
+    });
+  } catch {
+    // Sem storage, resta a tentativa inicial abaixo.
   }
 
-  if (m.direcao === "ola" && porta) {
-    try {
-      porta.postMessage(m.dados);
-    } catch {
-      porta = null;
-    }
+  // Se a ferramenta já estava aberta quando esta aba do SEI carregou, conecta
+  // agora: o aviso de abertura veio antes de existir quem o escutasse.
+  try {
+    void chrome.storage.local.get(CHAVE_ABERTURA).then((v) => {
+      if (v && v[CHAVE_ABERTURA]) conectar();
+    });
+  } catch {
+    /* sem storage */
   }
-});
 
-// A página avisa que abriu gravando no storage; é o gatilho para conectar.
-try {
-  chrome.storage.onChanged.addListener((mudancas, area) => {
-    // Uma página NOVA abriu: trocar a porta, não manter a antiga.
-    if (area === "local" && mudancas[CHAVE_ABERTURA]) conectar(true);
+  // O contexto muda quando o usuário abre um processo sem trocar de aba ou alterna entre abas do SEI.
+  window.addEventListener("hashchange", apresentar);
+  window.addEventListener("focus", apresentar);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) apresentar();
   });
-} catch {
-  // Sem storage, resta a tentativa inicial abaixo.
+
+  /**
+   * Batida de manutenção.
+   *
+   * Com porta aberta, reapresenta o contexto -- o usuário pode ter aberto um
+   * processo desde a última vez. SEM porta, tenta abrir uma: o aviso de abertura
+   * pode ter chegado antes desta aba do SEI terminar de carregar, e sem esta
+   * tentativa a conexão nunca aconteceria.
+   */
+  setInterval(() => {
+    if (porta) apresentar();
+    else void tentarConectarSeHaPagina();
+  }, 5_000);
 }
 
-// Se a ferramenta já estava aberta quando esta aba do SEI carregou, conecta
-// agora: o aviso de abertura veio antes de existir quem o escutasse.
-try {
-  void chrome.storage.local.get(CHAVE_ABERTURA).then((v) => {
-    if (v && v[CHAVE_ABERTURA]) conectar();
-  });
-} catch {
-  /* sem storage */
-}
-
-// O contexto muda quando o usuário abre um processo sem trocar de aba ou alterna entre abas do SEI.
-window.addEventListener("hashchange", apresentar);
-window.addEventListener("focus", apresentar);
-document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) apresentar();
-});
-
-/**
- * Batida de manutenção.
- *
- * Com porta aberta, reapresenta o contexto -- o usuário pode ter aberto um
- * processo desde a última vez. SEM porta, tenta abrir uma: o aviso de abertura
- * pode ter chegado antes desta aba do SEI terminar de carregar, e sem esta
- * tentativa a conexão nunca aconteceria.
- */
-setInterval(() => {
-  if (porta) apresentar();
-  else void tentarConectarSeHaPagina();
-}, 5_000);
+if (!extensaoDeveCeder(document, window)) iniciar();
 
 /** Só tenta conectar se alguma página da ferramenta tiver se anunciado. */
 async function tentarConectarSeHaPagina(): Promise<void> {

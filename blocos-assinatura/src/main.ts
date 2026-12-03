@@ -1,6 +1,7 @@
 import { Sei } from '../../sei-nucleo/src/sei';
 import { documentoTopo, paginaDe } from '../../sei-nucleo/src/sessao/pagina';
 import { opcaoLegadaLigada } from '../../sei-comum/src/opcoes/legadas';
+import { extensaoDeveCeder } from '../../sei-comum/src/pagina/moduloSei';
 import { iniciar } from './controle';
 import cssBase from '../../sei-comum/src/ui/base.css';
 import cssModal from './modal.css';
@@ -8,6 +9,7 @@ import css from './style.css';
 
 const CHAVE = 'retornarblocodisponibilizado';
 function montar() {
+  if (extensaoDeveCeder(document, window)) return;
   if (new URL(location.href).searchParams.get('acao') !== 'bloco_escolher') return;
   const style = document.createElement('style'); style.textContent = css; document.head.append(style);
   const sei = new Sei(location.href, () => {

@@ -6,6 +6,7 @@
  * histórico antigo do localStorage.
  */
 import { areaChrome } from "@comum/armazenamento/area";
+import { aguardarDecisaoModulo } from "@comum/pagina/moduloSei";
 import { lerOpcaoLegada } from "@comum/opcoes/legadas";
 import { corDoTemaSei, manterTemaNoContexto, seiEscuro } from "@comum/pagina/tema";
 import type { PortaRpc } from "@comum/ponte/rpc";
@@ -46,8 +47,11 @@ if (!global.__seiProHistorico) {
       console.warn("[SEI Pro] histórico:", e);
       semModal();
     });
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar, { once: true });
-  else iniciar();
+  void aguardarDecisaoModulo(document, window).then((ceder) => {
+    if (ceder) return;
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar, { once: true });
+    else iniciar();
+  });
 }
 
 const naArvore = (doc: Document) => !!doc.querySelector("#topmenu") && !!doc.querySelector("#divArvore");

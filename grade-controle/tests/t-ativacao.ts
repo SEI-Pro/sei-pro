@@ -27,6 +27,14 @@ await teste('ativação: idempotente (um só <style>) e o escuro é marcado', ()
   ativarCedo(doc, false);
   assert.equal(doc.documentElement.hasAttribute(ESCURO), false);
 });
+await teste('ativação: o <style> da primeira pintura fica antes do <head> (antes das folhas do SEI), como em document_start', () => {
+  const doc = docDe('<html><head><link rel="stylesheet" href="sei.css"></head><body></body></html>');
+  ativarCedo(doc, false);
+  const estilo = doc.getElementById(ID_ESTILO)!;
+  assert.equal(estilo.parentNode, doc.documentElement);
+  assert.equal(estilo.nextElementSibling?.localName, 'head');
+  assert.ok(estilo.compareDocumentPosition(doc.querySelector('link')!) & 4, 'antes do <link> do head');
+});
 await teste('ativação: sem <head> ainda (document_start) injeta no <html>', () => {
   const doc = docDe('<html></html>');
   doc.documentElement.removeChild(doc.head ?? doc.documentElement.firstChild!);

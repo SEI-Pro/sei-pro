@@ -5,6 +5,7 @@
  */
 
 import { opcaoLegadaMarcada } from '../../sei-comum/src/opcoes/legadas';
+import { extensaoDeveCeder } from '../../sei-comum/src/pagina/moduloSei';
 import { ehTelaEditor, limparSeHouverPedido } from './editor';
 import { ehTelaGerar, montarBotoes, seiAntesDo5 } from './gerar';
 
@@ -28,6 +29,7 @@ async function ligada(): Promise<boolean> {
 }
 
 async function iniciar() {
+  if (extensaoDeveCeder(document, window)) return;
   const gerar = ehTelaGerar(document) && !seiAntesDo5(versaoSei());
   const editor = !gerar && ehTelaEditor(document);
   if (!gerar && !editor) return;

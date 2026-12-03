@@ -245,7 +245,7 @@ function verificarLigacaoNosFontes(): void {
   secao("carregador: a ligacao nos fontes (main.ts e principal.ts)");
   const main = fonte("main.ts");
   checar("main.ts: o primeiro import e o modulo que marca", importsDe(main)[0] === "./marcar", importsDe(main));
-  const permitidos = ["./marcar", "@comum/opcoes/legadas", "@comum/sincronia/controlePagina", "./carregador"];
+  const permitidos = ["./marcar", "@comum/opcoes/legadas", "@comum/pagina/moduloSei", "@comum/sincronia/controlePagina", "./carregador"];
   checar(
     "main.ts: so o carregador e as guardas baratas (nada do pacote pesado)",
     importsDe(main).every((m) => permitidos.includes(m)),

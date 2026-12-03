@@ -11,6 +11,7 @@ import { hojeISO } from '../../sei-comum/src/datas/dias';
 import { conjuntoDeFeriados } from '../../sei-comum/src/datas/feriados';
 import { opcaoLegadaLigada } from '../../sei-comum/src/opcoes/legadas';
 import { temaEscuroLegado } from '../../sei-comum/src/pagina/tema';
+import { extensaoDeveCeder } from '../../sei-comum/src/pagina/moduloSei';
 import cssBase from '../../sei-comum/src/ui/base.css';
 import { definirMarcador } from '../../sei-nucleo/src/dominio/acoesProcesso';
 import { Sei } from '../../sei-nucleo/src/sei';
@@ -28,6 +29,7 @@ const MARCA = 'data-spro-prazos';
 const ALVO = 'data-spro-prazos-alvo';
 
 function montar() {
+  if (extensaoDeveCeder(document, window)) return;
   if (new URL(location.href).searchParams.get('acao') !== 'procedimento_controlar') return;
   const raiz = document.documentElement;
   const sei = new Sei(location.href, () => paginaDe(document, location.href));

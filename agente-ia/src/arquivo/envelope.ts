@@ -111,6 +111,11 @@ export interface OpcoesMescla {
   /** O botão "Remover segredos do arquivo". */
   removerSegredos?: boolean;
   /**
+   * Modo módulo (SEI Pro instalado no SEI, sem MCP): os conectores do arquivo
+   * não entram aqui e a seção de segredos não é lida nem gravada.
+   */
+  modulo?: boolean;
+  /**
    * O item que o registro do arquivo vira aqui, já normalizado, ou `null` se
    * não serve: aí não entra (nada é gravado, nada é apagado) e o registro
    * fica no arquivo como estava. Sem `validar`, o dado entra como veio.
@@ -611,6 +616,13 @@ export function mesclar(
       registros.conversas = lidos;
       continue;
     }
+    if (tipo === "conectores" && o.modulo) {
+      // Modo módulo: sem MCP. Os conectores do arquivo (e os tokens deles)
+      // não entram no armazenamento da origem do SEI; o arquivo segue com os
+      // registros como estão, para a extensão nos outros computadores.
+      registros.conectores = lidos;
+      continue;
+    }
     const aceitar =
       tipo === "conversas" && limite !== null
         ? (r: Registro) => r.apagado === true || ((r.dado as Partial<ConversaSalva> | undefined)?.quando ?? 0) >= limite
@@ -624,7 +636,10 @@ export function mesclar(
 
   // -- segredos: importar só com a caixa marcada, e só onde falta aqui.
   const lidoSeg = lido?.segredos;
-  if (o.segredos && lidoSeg) {
+  // No modo módulo nada da seção de segredos entra (nem a chave, que lá não
+  // existe, nem os tokens dos conectores) nem sai: a seção do arquivo fica como veio.
+  const comSegredos = o.segredos && !o.modulo;
+  if (comSegredos && lidoSeg) {
     if (!config.chave && lidoSeg.chave) config = { ...config, chave: lidoSeg.chave };
     const tokens = lidoSeg.tokens ?? {};
     const regsConector = new Map((lido?.registros.conectores ?? []).map((r) => [r.id, r]));
@@ -661,7 +676,7 @@ export function mesclar(
   if (o.removerSegredos) {
     segredos = undefined;
     delete diario.segredos;
-  } else if (o.segredos) {
+  } else if (comSegredos) {
     const tokens = tokensDaqui(listas.conectores as Conector[]);
     const conteudo = limpo({ chave: config.chave || undefined, tokens: Object.keys(tokens).length ? tokens : undefined });
     const h = resumoDoSegredo(hash(conteudo));

@@ -26,6 +26,7 @@
  */
 
 import type { ChamadaTool, PedidoLLM, Provedor, RespostaLLM, Uso } from "./tipos";
+import { baseDoOrgao, CABECALHO_ORGAO, corpoEhHtml, ErroSessaoSei, erroDoRepasse, modoModulo, MSG_SERVIDOR_SEI, respostaDeLogin, urlDoOrgao } from "./orgao";
 
 export const URL_OPENROUTER = "https://openrouter.ai/api/v1";
 export const MODELO_PADRAO = "anthropic/claude-sonnet-5";
@@ -144,7 +145,7 @@ export class Acumulador {
   }
 }
 
-export type Servico = "openrouter" | "openai" | "gemini" | "anthropic" | "compativel";
+export type Servico = "openrouter" | "openai" | "gemini" | "anthropic" | "compativel" | "orgao";
 
 export interface ServicoInfo {
   nome: string;
@@ -218,6 +219,13 @@ export const SERVICOS: Record<Servico, ServicoInfo> = {
     exemploChave: "chave do servi\u00E7o",
     ajuda: "Endere\u00E7o que fala o protocolo da OpenAI, terminando em /v1 \u2014 NVIDIA, Groq, Ollama ou um servidor do pr\u00F3prio \u00F3rg\u00E3o.",
     ancoraDoc: "outro-servico-compativel",
+  },
+  // Modo módulo: a IA é a do órgão, pelo repasse do servidor (sem chave, sem endereço).
+  orgao: {
+    nome: "IA do órgão",
+    url: "",
+    exemploChave: "",
+    ajuda: "Serviço de IA configurado pelo órgão no módulo do SEI Pro; não precisa de chave.",
   },
 };
 
@@ -303,10 +311,24 @@ export function normalizarUrl(url: string): string {
   return url.trim().replace(/\/+$/, "");
 }
 
-const base = (o: { servico?: Servico; url?: string }) => enderecoDoServico(o.servico ?? "openrouter", o.url);
+/** Serviços que o seletor oferece: o "orgao" só existe no modo módulo. */
+export function servicosOferecidos(modulo: boolean = modoModulo()): Array<[Servico, ServicoInfo]> {
+  return (Object.entries(SERVICOS) as Array<[Servico, ServicoInfo]>).filter(([id]) => modulo || id !== "orgao");
+}
+
+const base = (o: { servico?: Servico; url?: string }) => (o.servico === "orgao" ? baseDoOrgao() : enderecoDoServico(o.servico ?? "openrouter", o.url));
+
+/** Endereço de uma operação; no "orgao" a URL é montada em `orgao.ts`. */
+function enderecoDe(o: { servico?: Servico; url?: string }, caminho: "/chat/completions" | "/models"): string {
+  return o.servico === "orgao" ? urlDoOrgao(caminho) : `${base(o)}${caminho}`;
+}
+
+/** Na IA do órgão não há chave: vale a sessão do SEI (cookie) e o cabeçalho do Agente. */
+const COM_SESSAO: { credentials: RequestCredentials } = { credentials: "same-origin" };
 
 /** Authorization mais o que o serviço exigir (a Anthropic exige dois cabeçalhos). */
 function cabecalhos(servico: Servico, chave: string): Record<string, string> {
+  if (servico === "orgao") return { ...CABECALHO_ORGAO };
   return { Authorization: `Bearer ${chave}`, ...(SERVICOS[servico]?.cabecalhos ?? {}) };
 }
 
@@ -426,6 +448,20 @@ export function valeRepetir(status: number, corpo: string): boolean {
 }
 
 /**
+ * Repetição na IA do órgão, sem martelar o servidor do SEI. Do repasse (traz
+ * `codigo`) só se repete `lotado` (429, honrando o `Retry-After`); `interno`,
+ * `config`, `provedor` etc. são definitivos. Erro do provedor repassado (sem
+ * `codigo`) é tratado como nos outros serviços: 429 sem falta de crédito e 5xx
+ * são transitórios — exceto página HTML de erro do servidor web.
+ */
+export function valeRepetirNoOrgao(status: number, corpo: string): boolean {
+  const meu = erroDoRepasse(corpo);
+  if (meu) return status === 429 && meu.codigo === "lotado";
+  if (corpoEhHtml(corpo)) return false;
+  return valeRepetir(status, corpo);
+}
+
+/**
  * O endereço aponta para esta máquina (ou para a rede local)? Num servidor
  * local, 403 quase nunca é chave: o Ollama, por exemplo, não confere chave e
  * devolve 403 quando a origem `chrome-extension://...` não está em
@@ -456,6 +492,16 @@ export function mensagemDeErro(status: number, corpo: string, servico: Servico =
     /* não é JSON */
   }
   const onde = SERVICOS[servico]?.nome.replace(/ \(.*\)$/, "") ?? "servi\u00E7o de IA";
+  if (servico === "orgao") {
+    // O repasse escreve em portugu\u00EAs o que \u00E9 dele (traz `codigo`); o resto \u00E9 erro do
+    // provedor repassado, e segue o fluxo comum abaixo (cr\u00E9dito, modelo sem ferramentas...).
+    const meu = erroDoRepasse(corpo);
+    if (meu) return meu.message;
+    if (corpoEhHtml(corpo)) return MSG_SERVIDOR_SEI;
+    // A chave \u00E9 do \u00F3rg\u00E3o: n\u00E3o adianta mandar o usu\u00E1rio conferir a dele.
+    if (status === 401 || status === 403) return `O servi\u00E7o de IA do \u00F3rg\u00E3o recusou o pedido (${status}). Avise quem administra o m\u00F3dulo do SEI Pro no \u00F3rg\u00E3o.`;
+    if (status === 404) return `O servi\u00E7o de IA do \u00F3rg\u00E3o respondeu 404. Confira o nome do modelo configurado no m\u00F3dulo.`;
+  }
   if (status === 403 && servico === "compativel" && enderecoLocal(url)) {
     return (
       `O servidor local (${url}) recusou o pedido (403). Se for o Ollama, a causa quase certa n\u00E3o \u00E9 a chave (ele n\u00E3o confere chave): ` +
@@ -549,6 +595,7 @@ export function criarProvedor(o: OpcoesProvedor): Provedor {
   const fazer = o.fetch ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
   const servico = o.servico ?? "openrouter";
   const openrouter = servico === "openrouter";
+  const orgao = servico === "orgao";
   const modelo = o.modelo || (openrouter ? MODELO_PADRAO : "");
   return {
     modelo,
@@ -572,8 +619,9 @@ export function criarProvedor(o: OpcoesProvedor): Provedor {
           ...(openrouter ? { parallel_tool_calls: true, usage: { include: true }, provider: { data_collection: "deny" } } : {}),
         });
       for (let tentativa = 0; ; tentativa += 1) {
-        const r = await fazer(`${base(o)}/chat/completions`, {
+        const r = await fazer(enderecoDe(o, "/chat/completions"), {
           method: "POST",
+          ...(orgao ? COM_SESSAO : {}),
           headers: {
             ...cabecalhos(servico, o.chave),
             "Content-Type": "application/json",
@@ -582,12 +630,13 @@ export function criarProvedor(o: OpcoesProvedor): Provedor {
           body: montar(),
           signal: sinal,
         });
+        if (orgao && respostaDeLogin(r)) throw new ErroSessaoSei();
         if (r.status === 429 || r.status >= 500) {
           // O corpo só pode ser lido uma vez: lê-se aqui e o texto é
           // reaproveitado tanto para decidir quanto para a mensagem final.
           const texto = await r.text();
           const quando = r.headers?.get?.("retry-after") ?? null;
-          if (valeRepetir(r.status, texto) && tentativa < 3) {
+          if ((orgao ? valeRepetirNoOrgao(r.status, texto) : valeRepetir(r.status, texto)) && tentativa < 3) {
             await esperar(esperaDaTentativa(tentativa, quando), sinal);
             continue;
           }
@@ -619,6 +668,7 @@ export function criarProvedor(o: OpcoesProvedor): Provedor {
         }
         if (!r.ok || !r.body) {
           const texto = await r.text();
+          if (orgao && r.status === 401 && erroDoRepasse(texto)?.codigo === "sessao") throw new ErroSessaoSei();
           throw new ErroProvedor(mensagemDeErro(r.status, texto, servico, r.headers?.get?.("retry-after") ?? null, base(o)), r.status, texto.slice(0, 500));
         }
         const acc = new Acumulador();
@@ -665,6 +715,9 @@ export interface ModeloDisponivel {
   precoSaida: number;
   /** Aceita imagem na entrada; `null` quando o serviço não informa. */
   imagem: boolean | null;
+  /** Só no serviço "orgao": o modelo padrão e o das tarefas auxiliares, marcados pelo órgão. */
+  padrao?: boolean;
+  auxiliar?: boolean;
 }
 
 /**
@@ -677,7 +730,8 @@ export interface ModeloDisponivel {
 export async function listarModelos(o: { servico?: Servico; url?: string; chave?: string; fetch?: typeof fetch } = {}): Promise<ModeloDisponivel[]> {
   const f = o.fetch ?? fetch;
   const servico = o.servico ?? "openrouter";
-  const endereco = `${base({ servico, url: o.url })}/models`;
+  const endereco = enderecoDe({ servico, url: o.url }, "/models");
+  if (servico === "orgao") return listarModelosDoOrgao(f, endereco);
   if (servico !== "openrouter") {
     const r = await f(endereco, { headers: o.chave ? cabecalhos(servico, o.chave) : {} });
     if (!r.ok) throw new Error(mensagemDeErro(r.status, await r.text(), servico, null, endereco));
@@ -703,6 +757,49 @@ export async function listarModelos(o: { servico?: Servico; url?: string; chave?
     .sort((a, b) => a.nome.localeCompare(b.nome));
 }
 
+/**
+ * `/models` do repasse: `{data:[{id,name,imagem,padrao,auxiliar}]}`, nunca URL nem chave.
+ * Erro do repasse sai com a mensagem dele e `codigo` (o painel reconhece só o
+ * `codigo: "config"` como "IA não configurada pelo órgão"); o que não é do repasse
+ * (HTML, JSON sem `codigo`) é erro do servidor do SEI; sessão caída vira `ErroSessaoSei`.
+ */
+const listasDoOrgao = new WeakMap<typeof fetch, Promise<ModeloDisponivel[]>>();
+
+/** A lista do órgão, uma vez por sessão da página (por `fetch`); falha não fica guardada. "Atualizar" refaz. */
+function listarModelosDoOrgao(f: typeof fetch, endereco: string): Promise<ModeloDisponivel[]> {
+  const p = buscarModelosDoOrgao(f, endereco);
+  listasDoOrgao.set(f, p);
+  p.catch(() => {
+    if (listasDoOrgao.get(f) === p) listasDoOrgao.delete(f);
+  });
+  return p;
+}
+
+async function buscarModelosDoOrgao(f: typeof fetch, endereco: string): Promise<ModeloDisponivel[]> {
+  const r = await f(endereco, { headers: cabecalhos("orgao", ""), ...COM_SESSAO });
+  if (respostaDeLogin(r)) throw new ErroSessaoSei();
+  if (!r.ok) {
+    const texto = await r.text();
+    const meu = erroDoRepasse(texto);
+    if (meu?.codigo === "sessao") throw new ErroSessaoSei();
+    // O `/models` nunca chama o provedor: erro sem `codigo` do repasse veio do servidor web (ou de um proxy).
+    throw Object.assign(new Error(meu ? meu.message : MSG_SERVIDOR_SEI), { status: r.status, codigo: meu?.codigo });
+  }
+  const j = (await r.json()) as { data?: Array<{ id: string; name?: string; imagem?: boolean | null; padrao?: boolean; auxiliar?: boolean }> };
+  return (j.data ?? [])
+    .map((m) => ({
+      id: m.id,
+      nome: m.name ?? m.id,
+      contexto: 0,
+      precoEntrada: 0,
+      precoSaida: 0,
+      imagem: typeof m.imagem === "boolean" ? m.imagem : null,
+      ...(m.padrao === true ? { padrao: true } : {}),
+      ...(m.auxiliar === true ? { auxiliar: true } : {}),
+    }))
+    .sort((a, b) => a.nome.localeCompare(b.nome));
+}
+
 interface ModeloDoOpenRouter {
   id: string;
   name: string;
@@ -722,6 +819,12 @@ const catalogosDeVisao = new WeakMap<typeof fetch, Promise<Map<string, boolean |
  * nos demais serviços a resposta é `null` e quem decide é a tentativa (ver `ehErroDeImagem`).
  */
 export async function aceitaImagem(o: { servico: Servico; modelo: string; fetch?: typeof fetch }): Promise<boolean | null> {
+  if (o.servico === "orgao") {
+    // A lista do órgão já diz quem enxerga imagem; falha da lista não decide nada (cai na tentativa).
+    const f = o.fetch ?? fetch;
+    const lista = await (listasDoOrgao.get(f) ?? listarModelos({ servico: "orgao", fetch: o.fetch })).catch(() => []);
+    return lista.find((m) => m.id === o.modelo)?.imagem ?? null;
+  }
   if (o.servico !== "openrouter") return null;
   const f = o.fetch ?? fetch;
   let catalogo = catalogosDeVisao.get(f);
@@ -758,6 +861,7 @@ export function traduzirErroDeVisao(erro: unknown, modelo: string): unknown {
 export async function conferirChave(o: { chave: string; servico?: Servico; url?: string; fetch?: typeof fetch }): Promise<{ ok: boolean; limite?: number | null; usado?: number }> {
   const f = o.fetch ?? fetch;
   const servico = o.servico ?? "openrouter";
+  if (servico === "orgao") return { ok: true }; // sem chave: quem autoriza é a sessão do SEI
   if (servico !== "openrouter") {
     const r = await f(`${base({ servico, url: o.url })}/models`, { headers: cabecalhos(servico, o.chave) });
     return { ok: r.ok };

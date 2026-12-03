@@ -207,7 +207,7 @@ export class Motor {
     let t = typeof valor === "string" ? valor : JSON.stringify(valor);
     t = this.o.privacidade.anonimizar(t ?? "");
     const limite = this.o.limiteResultado ?? 12_000;
-    if (t.length > limite) t = `${t.slice(0, limite)}\n[... resultado cortado: ${t.length - limite} caracteres omitidos. Pe\u00E7a um trecho menor ou use os par\u00E2metros de pagina\u00E7\u00E3o da ferramenta.]`;
+    if (t.length > limite) t = `${cortarSemPartir(t, limite)}\n[... resultado cortado: ${t.length - limite} caracteres omitidos. Pe\u00E7a um trecho menor ou use os par\u00E2metros de pagina\u00E7\u00E3o da ferramenta.]`;
     try {
       for (const f of finais) t = f(t);
     } catch {
@@ -457,10 +457,10 @@ export class Motor {
     if (corte < 2) return;
     const antigas = this.historico.slice(0, corte);
     const resumoAnterior = antigas.find((m) => typeof m.content === "string" && m.content.startsWith(MARCA_RESUMO));
-    const texto = antigas
-      .map((m) => `${m.role}: ${typeof m.content === "string" ? m.content.slice(0, 4000) : "(chamada de ferramenta)"}`)
-      .join("\n")
-      .slice(-120_000);
+    const texto = finalSemPartir(
+      antigas.map((m) => `${m.role}: ${typeof m.content === "string" ? cortarSemPartir(m.content, 4000) : "(chamada de ferramenta)"}`).join("\n"),
+      120_000,
+    );
     try {
       const r = await this.o.provedor.conversar(
         {
@@ -496,17 +496,39 @@ export class Motor {
       const m = copia[i];
       if (m.role === "tool" && m.content.length > 400) {
         total -= m.content.length - 120;
-        copia[i] = { ...m, content: `[resultado antigo omitido para caber no contexto: ${m.content.slice(0, 100)}...]` };
+        copia[i] = { ...m, content: `[resultado antigo omitido para caber no contexto: ${cortarSemPartir(m.content, 100)}...]` };
       }
     }
     return copia;
   }
 }
 
+const ehMetadeAlta = (c: number): boolean => c >= 0xd800 && c <= 0xdbff;
+const ehMetadeBaixa = (c: number): boolean => c >= 0xdc00 && c <= 0xdfff;
+
+/**
+ * Os primeiros `n` caracteres (unidades UTF-16) sem partir um par substituto
+ * (emoji e outros fora do plano básico): se o corte cairia entre as duas
+ * metades, cai antes da primeira. Uma metade solta vira `\ud83d` no
+ * `JSON.stringify` e o servidor pode recusar o pedido inteiro — e o histórico
+ * vai de novo em todo pedido.
+ */
+export function cortarSemPartir(t: string, n: number): string {
+  if (t.length <= n) return t;
+  return t.slice(0, n > 0 && ehMetadeAlta(t.charCodeAt(n - 1)) ? n - 1 : Math.max(0, n));
+}
+
+/** Os últimos `n` caracteres, sem começar pela segunda metade de um par substituto. */
+export function finalSemPartir(t: string, n: number): string {
+  if (t.length <= n) return t;
+  const inicio = t.length - Math.max(0, n);
+  return t.slice(ehMetadeBaixa(t.charCodeAt(inicio)) ? inicio + 1 : inicio);
+}
+
 /** Erro → objeto curto que o modelo entende (código + mensagem + dica). */
 export function erroParaModelo(e: unknown): { erro: string; codigo?: string; detalhe?: string } {
   const x = e as { codigo?: string; message?: string; detalhe?: string };
-  return { erro: x?.message ?? String(e), ...(x?.codigo ? { codigo: x.codigo } : {}), ...(x?.detalhe ? { detalhe: x.detalhe.slice(0, 800) } : {}) };
+  return { erro: x?.message ?? String(e), ...(x?.codigo ? { codigo: x.codigo } : {}), ...(x?.detalhe ? { detalhe: cortarSemPartir(x.detalhe, 800) } : {}) };
 }
 
 /** `"$2.dados.numero"` → valor; `"Despacho {$1.numero}"` → interpolação. Índices 1-based. */
