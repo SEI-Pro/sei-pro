@@ -26,13 +26,23 @@ export function abrirJanelaDoAgente(janela: JanelaLike, url: string, aviso: (tex
     const altura = Number(janela.screen?.availHeight) || ALTURA_PADRAO;
     const larguraTela = Number(janela.screen?.availWidth) || LARGURA_TELA_PADRAO;
     const esquerda = Math.max(0, larguraTela - LARGURA);
-    const aberta = janela.open(url, NOME_JANELA_AGENTE, `popup,width=${LARGURA},height=${altura},left=${esquerda},top=0`) as {
+    // Abre em branco: se a janela de nome fixo ja existe, o navegador devolve a mesma sem navega-la (a conversa do
+    // Agente nao se perde). So uma janela nova (about:blank) e levada ao Agente.
+    const aberta = janela.open("", NOME_JANELA_AGENTE, `popup,width=${LARGURA},height=${altura},left=${esquerda},top=0`) as {
       focus?: () => void;
+      location?: { href?: string; replace?: (u: string) => void };
     } | null;
     if (!aberta) {
       aviso(TEXTO_POPUP_BLOQUEADO);
       return;
     }
+    let nova = false;
+    try {
+      nova = aberta.location?.href === "about:blank";
+    } catch {
+      // janela de outra origem: nao e a nossa em branco; so traz para a frente
+    }
+    if (nova) aberta.location?.replace?.(url);
     aberta.focus?.();
   } catch {
     aviso(TEXTO_POPUP_BLOQUEADO);

@@ -101,7 +101,8 @@ const shim = readFileSync(join(pacote, "compat/chrome-shim.js"));
 assert.ok(!shim.some((b) => b > 0x7f), "chrome-shim.js deve ser ASCII");
 assert.ok(shim.toString("latin1").includes(versao), "chrome-shim.js deve conter a versao do manifesto");
 assert.ok(
-  !shim.toString("latin1").includes("init_agente"),
+  // uma unica ocorrencia: a constante do filtro em execucao (instalar.ts); o manifesto embutido nao traz nenhuma
+  shim.toString("latin1").split("init_agente").length - 1 === 1,
   "manifesto embutido no chrome-shim.js nunca lista init_agente.js (a gaveta nao tem aba Agente)",
 );
 assert.ok(shim.toString("latin1").includes("init_all.js"), "manifesto embutido ainda traz os demais scripts");

@@ -125,10 +125,12 @@ export function instalarShim(alvo: Qualquer, opcoes: OpcoesShim): void {
     };
   };
 
+  const manifesto = semAgenteNoManifesto(opcoes.manifesto);
+
   const runtime: Qualquer = {
     id: ID,
     getURL: (caminho: string) => `${base}ext/${String(caminho).replace(/^\/+/, "")}`,
-    getManifest: () => opcoes.manifesto,
+    getManifest: () => manifesto,
     sendMessage(...args: unknown[]) {
       const cb = ultimoCallback(args.slice(1));
       if (ponte) {
@@ -205,7 +207,7 @@ export function instalarShim(alvo: Qualquer, opcoes: OpcoesShim): void {
     alvo.chrome = chrome;
   }
   alvo.browser = alvo.chrome;
-  gravarNamespace(opcoes.sessao, opcoes.manifesto as Manifesto, runtime.getURL("js/sei-pro.js").replace("js/sei-pro.js", ""));
+  gravarNamespace(opcoes.sessao, manifesto as Manifesto, runtime.getURL("js/sei-pro.js").replace("js/sei-pro.js", ""));
 }
 
 /** Nome da central no quadro de topo; os outros quadros da aba a procuram em window.top. */
@@ -259,6 +261,20 @@ function ligarPonte(
   } catch {
     return undefined;
   }
+}
+
+/**
+ * No modo modulo o manifesto servido nunca lista js/init_agente.js (a gaveta decide a aba "Agente" por ele; o Agente
+ * abre em janela propria). Tira o arquivo de cada content_scripts[].js e descarta a entrada que fica sem js e css.
+ */
+const ARQUIVO_AGENTE = "js/init_agente.js";
+function semAgenteNoManifesto(manifesto: object): object {
+  const m = manifesto as { content_scripts?: Array<{ js?: string[]; css?: string[] }> };
+  if (!Array.isArray(m?.content_scripts)) return manifesto;
+  const content_scripts = m.content_scripts
+    .map((bloco) => (Array.isArray(bloco.js) ? { ...bloco, js: bloco.js.filter((a) => a !== ARQUIVO_AGENTE) } : bloco))
+    .filter((bloco) => (bloco.js?.length ?? 0) + (bloco.css?.length ?? 0) > 0);
+  return { ...m, content_scripts };
 }
 
 /** O orgao configurou IA? O injetor PHP poe `ia` (booleano) em SEIPRO_MODULO; so true estrito conta. */
