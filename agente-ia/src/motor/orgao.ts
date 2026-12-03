@@ -25,12 +25,14 @@ export function baseDoOrgao(w: JanelaDoModulo = JANELA()): string {
 }
 
 /**
- * Endereço de cada operação do repasse. É o único lugar que monta essa URL: se o
- * Apache do órgão não entregar `PATH_INFO`, a troca para `ia.php?op=chat` e
- * `ia.php?op=models` é aqui.
+ * Endereço de cada operação do repasse. É o único lugar que monta essa URL.
+ * Usa `ia.php?op=chat` e `ia.php?op=models`, que não dependem do servidor web
+ * entregar `PATH_INFO` (`AcceptPathInfo` do Apache, `fastcgi_split_path_info`
+ * do nginx); o `ia.php` continua aceitando `ia.php/chat/completions` e
+ * `ia.php/models`.
  */
 export function urlDoOrgao(caminho: "/chat/completions" | "/models", w: JanelaDoModulo = JANELA()): string {
-  return `${baseDoOrgao(w)}${caminho}`;
+  return `${baseDoOrgao(w)}?op=${caminho === "/models" ? "models" : "chat"}`;
 }
 
 /** Marca o pedido como do Agente (o repasse recusa o que não traz isto). */

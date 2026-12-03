@@ -4,7 +4,8 @@
  */
 
 import { aceitaImagem, conferirChave, criarProvedor, listarModelos, mensagemDeErro, servicosOferecidos, SERVICOS } from "../src/motor/provedor";
-import { baseDoOrgao, CABECALHO_ORGAO, ErroSessaoSei, modoModulo, urlDoOrgao } from "../src/motor/orgao";
+import { baseDoOrgao, CABECALHO_ORGAO, ErroSessaoSei, modoModulo, MSG_SERVIDOR_SEI, urlDoOrgao } from "../src/motor/orgao";
+import { semIaNoOrgao } from "../src/painel/modulo";
 import type { PedidoLLM } from "../src/motor/tipos";
 import { checar, secao, lanca } from "./util";
 
@@ -86,13 +87,13 @@ export async function verificarOrgao(): Promise<void> {
   checar("sem painelChave nem url fixa", !SERVICOS.orgao.painelChave && SERVICOS.orgao.url === "");
 
   await noModulo(async () => {
-    checar("urlDoOrgao centraliza o caminho", urlDoOrgao("/models") === "http://host/sei/modulos/seipro/ia.php/models");
+    checar("urlDoOrgao centraliza o caminho", urlDoOrgao("/models") === "http://host/sei/modulos/seipro/ia.php?op=models" && urlDoOrgao("/chat/completions") === "http://host/sei/modulos/seipro/ia.php?op=chat");
 
     // Pedido normal
     const a = espiao([]);
     const resp = await conversar(a.f);
     const c = a.chamadas[0];
-    checar("chat vai ao ia.php", c.url === "http://host/sei/modulos/seipro/ia.php/chat/completions", c.url);
+    checar("chat vai ao ia.php", c.url === "http://host/sei/modulos/seipro/ia.php?op=chat", c.url);
     checar("sem Authorization", !Object.keys(c.cabecalhos).some((k) => k.toLowerCase() === "authorization"), c.cabecalhos);
     checar("com X-SEIPro-Agente", c.cabecalhos["X-SEIPro-Agente"] === "1", c.cabecalhos);
     checar("credentials same-origin", c.init.credentials === "same-origin", String(c.init.credentials));
@@ -139,7 +140,7 @@ export async function verificarOrgao(): Promise<void> {
       { corpo: JSON.stringify({ data: [{ id: "b", name: "Beta", imagem: false, padrao: true }, { id: "a", name: "Alfa", imagem: true, auxiliar: true }] }), tipo: "application/json" },
     ]);
     const lista = await listarModelos({ servico: "orgao", fetch: m.f });
-    checar("listarModelos vai ao ia.php/models", m.chamadas[0].url === "http://host/sei/modulos/seipro/ia.php/models", m.chamadas[0].url);
+    checar("listarModelos vai ao ia.php?op=models", m.chamadas[0].url === "http://host/sei/modulos/seipro/ia.php?op=models", m.chamadas[0].url);
     checar(
       "listarModelos sem Authorization e com credentials",
       !("Authorization" in m.chamadas[0].cabecalhos) && m.chamadas[0].cabecalhos["X-SEIPro-Agente"] === "1" && m.chamadas[0].init.credentials === "same-origin",
@@ -152,11 +153,24 @@ export async function verificarOrgao(): Promise<void> {
     checar("aceitaImagem pela lista", (await aceitaImagem({ servico: "orgao", modelo: "a", fetch: im.f })) === true);
     checar("aceitaImagem pela lista: nao", (await aceitaImagem({ servico: "orgao", modelo: "b", fetch: im.f })) === false);
     checar("aceitaImagem: desconhecido e null", (await aceitaImagem({ servico: "orgao", modelo: "z", fetch: im.f })) === null);
-    checar("aceitaImagem so usou o /models do orgao", im.chamadas.length > 0 && im.chamadas.every((x) => x.url.includes("ia.php/models")));
+    checar("aceitaImagem so usou o /models do orgao", im.chamadas.length > 0 && im.chamadas.every((x) => x.url.includes("ia.php?op=models")));
 
     const m404 = espiao([{ status: 404, corpo: json("config", MSG_CONFIG), tipo: "application/json" }]);
     const e404 = await lanca(() => listarModelos({ servico: "orgao", fetch: m404.f }));
     checar("/models 404 config: mensagem e codigo", e404?.message === MSG_CONFIG && e404.codigo === "config", e404?.message);
+    checar("semIaNoOrgao: 404 config", semIaNoOrgao(e404));
+    // Outro 404 (servidor web, JSON sem codigo do repasse): erro do servidor, nunca "IA nao configurada"
+    const m404h = espiao([{ status: 404, corpo: "<html><body>Not Found</body></html>", tipo: "text/html" }]);
+    const e404h = await lanca(() => listarModelos({ servico: "orgao", fetch: m404h.f }));
+    checar("/models 404 HTML: mensagem de servidor, sem codigo", e404h !== null && !(e404h instanceof ErroSessaoSei) && e404h.message === MSG_SERVIDOR_SEI && e404h.codigo === undefined, e404h?.message);
+    checar("semIaNoOrgao: 404 HTML nao e 'sem IA'", !semIaNoOrgao(e404h));
+    const m404j = espiao([{ status: 404, corpo: '{"error":{"message":"Not Found"}}', tipo: "application/json" }]);
+    const e404j = await lanca(() => listarModelos({ servico: "orgao", fetch: m404j.f }));
+    checar("/models 404 JSON sem codigo: mensagem de servidor", e404j?.message === MSG_SERVIDOR_SEI && !semIaNoOrgao(e404j), e404j?.message);
+    const m404c = espiao([{ status: 404, corpo: json("caminho", "Caminho não encontrado."), tipo: "application/json" }]);
+    const e404c = await lanca(() => listarModelos({ servico: "orgao", fetch: m404c.f }));
+    checar("/models 404 'caminho' do repasse: mensagem dele, nao 'sem IA'", e404c?.message === "Caminho não encontrado." && !semIaNoOrgao(e404c), e404c?.message);
+    checar("semIaNoOrgao: so o codigo vale (status 404 sozinho nao)", !semIaNoOrgao({ status: 404 }) && semIaNoOrgao({ codigo: "config" }) && !semIaNoOrgao(null));
     const msess = espiao([{ status: 200, redirecionada: true, tipo: "text/html", corpo: "<html/>" }]);
     checar("/models redirecionado -> ErroSessaoSei", (await lanca(() => listarModelos({ servico: "orgao", fetch: msess.f }))) instanceof ErroSessaoSei);
 
@@ -181,6 +195,12 @@ export async function verificarOrgao(): Promise<void> {
       await lanca(() => conversar(x.f));
       checar(`${status} ${codigo} do repasse: uma unica chamada`, x.chamadas.length === 1, x.chamadas.length);
     }
+    // 429 do provedor repassado pelo ia.php (sem codigo) com o Retry-After dele: o Agente espera esse tempo
+    const p429 = espiao([{ status: 429, corpo: '{"error":{"message":"Rate limit reached"}}', tipo: "application/json", retryAfter: "1" }, {}]);
+    const t429 = Date.now();
+    const r429 = await conversar(p429.f);
+    const espera429 = Date.now() - t429;
+    checar("429 do provedor: repete honrando o Retry-After (1 s)", r429.texto === "ola" && p429.chamadas.length === 2 && espera429 >= 900 && espera429 < 1900, espera429);
     const p503 = espiao([{ status: 503, corpo: '{"error":{"message":"overloaded"}}', tipo: "application/json", retryAfter: "0" }, {}]);
     checar("5xx do provedor (sem codigo) repete", (await conversar(p503.f)).texto === "ola" && p503.chamadas.length === 2);
 

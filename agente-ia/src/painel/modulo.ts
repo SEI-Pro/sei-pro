@@ -10,8 +10,12 @@ export const LINHA_DO_ORGAO = "Serviço de IA fornecido pelo órgão";
 export const MSG_SEM_IA_NO_ORGAO = "Agente de IA não configurado pelo órgão.";
 export const MSG_SEM_URL_NO_MODULO = "Buscar por endereço (GitHub) não está disponível no SEI Pro instalado no SEI.";
 
-/** `/models` do órgão recusou porque a IA não está configurada (o repasse responde 404 `config`). */
+/**
+ * `/models` do órgão recusou porque a IA não está configurada (o repasse responde
+ * 404 com `codigo: "config"`). Outro 404 (página HTML do servidor web, JSON sem
+ * esse código) é erro do servidor, não "IA não configurada".
+ */
 export function semIaNoOrgao(e: unknown): boolean {
-  const x = e as { codigo?: unknown; status?: unknown } | null;
-  return x?.codigo === "config" || x?.status === 404;
+  const x = e as { codigo?: unknown } | null;
+  return x?.codigo === "config";
 }

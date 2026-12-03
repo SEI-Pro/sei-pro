@@ -759,8 +759,9 @@ export async function listarModelos(o: { servico?: Servico; url?: string; chave?
 
 /**
  * `/models` do repasse: `{data:[{id,name,imagem,padrao,auxiliar}]}`, nunca URL nem chave.
- * Erro do repasse sai com a mensagem dele e `codigo` (o painel reconhece `config`,
- * 404, como "IA não configurada pelo órgão"); sessão caída vira `ErroSessaoSei`.
+ * Erro do repasse sai com a mensagem dele e `codigo` (o painel reconhece só o
+ * `codigo: "config"` como "IA não configurada pelo órgão"); o que não é do repasse
+ * (HTML, JSON sem `codigo`) é erro do servidor do SEI; sessão caída vira `ErroSessaoSei`.
  */
 const listasDoOrgao = new WeakMap<typeof fetch, Promise<ModeloDisponivel[]>>();
 
@@ -781,7 +782,8 @@ async function buscarModelosDoOrgao(f: typeof fetch, endereco: string): Promise<
     const texto = await r.text();
     const meu = erroDoRepasse(texto);
     if (meu?.codigo === "sessao") throw new ErroSessaoSei();
-    throw Object.assign(new Error(mensagemDeErro(r.status, texto, "orgao")), { status: r.status, codigo: meu?.codigo });
+    // O `/models` nunca chama o provedor: erro sem `codigo` do repasse veio do servidor web (ou de um proxy).
+    throw Object.assign(new Error(meu ? meu.message : MSG_SERVIDOR_SEI), { status: r.status, codigo: meu?.codigo });
   }
   const j = (await r.json()) as { data?: Array<{ id: string; name?: string; imagem?: boolean | null; padrao?: boolean; auxiliar?: boolean }> };
   return (j.data ?? [])
@@ -861,7 +863,7 @@ export async function conferirChave(o: { chave: string; servico?: Servico; url?:
   const servico = o.servico ?? "openrouter";
   if (servico === "orgao") return { ok: true }; // sem chave: quem autoriza é a sessão do SEI
   if (servico !== "openrouter") {
-    const r = await f(`${base({ servico, url: o.url })}/models`,{ headers: cabecalhos(servico, o.chave) });
+    const r = await f(`${base({ servico, url: o.url })}/models`, { headers: cabecalhos(servico, o.chave) });
     return { ok: r.ok };
   }
   const r = await f(`${URL_OPENROUTER}/key`, { headers: { Authorization: `Bearer ${o.chave}` } });

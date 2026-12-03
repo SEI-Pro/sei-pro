@@ -406,7 +406,7 @@ const porRotulo = (raiz: ParentNode, rotulo: string) => raiz.querySelector(`[ari
 const botao = (raiz: ParentNode, texto: string) => [...raiz.querySelectorAll("button")].find((b) => b.textContent === texto) as HTMLButtonElement | undefined;
 const rotulos = (raiz: ParentNode) => [...raiz.querySelectorAll("label")].map((l) => l.textContent ?? "");
 
-const MODELOS_OK = (url: string): Resp => (url.endsWith("/ia.php/models") ? { corpo: JSON.stringify({ data: MODELOS_DO_ORGAO }) } : { status: 500, corpo: "{}" });
+const MODELOS_OK = (url: string): Resp => (url.endsWith("/ia.php?op=models") ? { corpo: JSON.stringify({ data: MODELOS_DO_ORGAO }) } : { status: 500, corpo: "{}" });
 
 export async function verificarPainelNoModulo(): Promise<void> {
   secao("modo modulo: painel com IA do órgão");
@@ -416,7 +416,7 @@ export async function verificarPainelNoModulo(): Promise<void> {
       // Uma config que veio de fora (arquivo de backup, outra janela) com chave e endereço.
       local: { [CHAVE_CONFIG]: { ...configPadrao(), servico: "openai", url: "https://api.x/v1", chave: "sk-velha" } },
       rota: (url) => {
-        if (url.endsWith("/ia.php/chat/completions")) return { status: 200, redirecionada: true, tipo: "text/html", corpo: "<html>login</html>" };
+        if (url.endsWith("/ia.php?op=chat")) return { status: 200, redirecionada: true, tipo: "text/html", corpo: "<html>login</html>" };
         return MODELOS_OK(url);
       },
     });
@@ -425,8 +425,8 @@ export async function verificarPainelNoModulo(): Promise<void> {
       checar("a config lida vira a do órgão", cfg.servico === "orgao" && cfg.chave === "" && cfg.url === "", cfg);
       checar("modelo de fora da lista vira o padrão do órgão", cfg.modelo === "m-a" && cfg.modeloAuxiliar === "m-b", cfg);
       checar("não abre a configuração obrigatória (não há chave a pedir)", !p.doc.querySelector("dialog"));
-      checar("só o repasse do órgão é consultado (nada de câmbio, GitHub, OpenRouter)", p.fetch.chamadas.every((c) => c.url.includes("/sei/modulos/seipro/ia.php/")), p.fetch.chamadas.map((c) => c.url));
-      checar("a lista de modelos é buscada uma vez", p.fetch.chamadas.filter((c) => c.url.endsWith("/models")).length === 1);
+      checar("só o repasse do órgão é consultado (nada de câmbio, GitHub, OpenRouter)", p.fetch.chamadas.every((c) => c.url.includes("/sei/modulos/seipro/ia.php?op=")), p.fetch.chamadas.map((c) => c.url));
+      checar("a lista de modelos é buscada uma vez", p.fetch.chamadas.filter((c) => c.url.endsWith("?op=models")).length === 1);
       checar("rotinas: nenhum alarme e nenhuma conexão com o background", p.alarmes.length === 0 && p.conexoes.length === 0, { alarmes: p.alarmes, conexoes: p.conexoes });
       checar("MCP: nenhuma ferramenta de conector para o modelo", (p.app.toolsDeConectores() as unknown[]).length === 0);
       checar("com IA do órgão, dá para enviar sem chave", (() => {
@@ -454,7 +454,7 @@ export async function verificarPainelNoModulo(): Promise<void> {
       const opcoes = [...modelo.querySelectorAll("option")].map((op) => op.getAttribute("value"));
       checar("config: seletor de modelo com a lista do órgão", opcoes.join(",") === "m-a,m-b,m-c", opcoes);
       checar("config: modelo escolhido é o padrão do órgão", modelo.value === "m-a", modelo.value);
-      checar("config: lista vem da memória (sem nova consulta ao abrir)", p.fetch.chamadas.filter((c) => c.url.endsWith("/models")).length === 1);
+      checar("config: lista vem da memória (sem nova consulta ao abrir)", p.fetch.chamadas.filter((c) => c.url.endsWith("?op=models")).length === 1);
 
       // Salvar: nada de conferir chave, e a chave nunca vai ao storage.
       const antes = p.fetch.chamadas.length;
@@ -478,7 +478,7 @@ export async function verificarPainelNoModulo(): Promise<void> {
       // Sessão do SEI caída: mensagem própria, sem cartão de diagnóstico de provedor.
       await p.app.enviar("Resuma o processo");
       await tique();
-      const chat = p.fetch.chamadas.find((c) => c.url.endsWith("/chat/completions"));
+      const chat = p.fetch.chamadas.find((c) => c.url.endsWith("?op=chat"));
       const nomes = ((chat?.corpo.tools as Array<{ function: { name: string } }>) ?? []).map((t) => t.function.name);
       checar("motor: pedido vai ao repasse do órgão com o modelo do órgão", chat?.corpo.model === "m-a", chat?.corpo.model);
       checar("motor: nenhuma ferramenta MCP oferecida ao modelo", nomes.length > 0 && !nomes.some((n) => n.startsWith("mcp_")), nomes.filter((n) => n.startsWith("mcp_")));
@@ -498,11 +498,11 @@ export async function verificarPainelNoModulo(): Promise<void> {
     const p = await montarPainel({
       modulo: true,
       rota: async (url) => {
-        if (url.endsWith("/ia.php/models")) {
+        if (url.endsWith("/ia.php?op=models")) {
           await lista;
           return { corpo: JSON.stringify({ data: MODELOS_DO_ORGAO }) };
         }
-        if (url.endsWith("/ia.php/chat/completions")) return { corpo: SSE, tipo: "text/event-stream" };
+        if (url.endsWith("/ia.php?op=chat")) return { corpo: SSE, tipo: "text/event-stream" };
         return { status: 500 };
       },
     });
@@ -513,7 +513,7 @@ export async function verificarPainelNoModulo(): Promise<void> {
       liberar();
       await Promise.all([um, dois]);
       await tique();
-      const chats = p.fetch.chamadas.filter((c) => c.url.endsWith("/chat/completions"));
+      const chats = p.fetch.chamadas.filter((c) => c.url.endsWith("?op=chat"));
       const pedidos = (p.app.transcricao as Array<{ tipo: string }>).filter((i) => i.tipo === "usuario");
       checar("enter duplo na espera: um pedido só", chats.length === 1 && pedidos.length === 1, { chats: chats.length, pedidos: pedidos.length });
       checar("enter duplo na espera: o pedido vai com o modelo do órgão", chats[0]?.corpo.model === "m-a", chats[0]?.corpo.model);
@@ -527,7 +527,7 @@ export async function verificarPainelNoModulo(): Promise<void> {
     const p = await montarPainel({
       modulo: true,
       rota: (url) =>
-        url.endsWith("/ia.php/models") ? { status: 404, corpo: JSON.stringify({ error: { message: MSG_SEM_IA_NO_ORGAO, codigo: "config" } }) } : { status: 500 },
+        url.endsWith("/ia.php?op=models") ? { status: 404, corpo: JSON.stringify({ error: { message: MSG_SEM_IA_NO_ORGAO, codigo: "config" } }) } : { status: 500 },
     });
     try {
       const conversa = p.app.elConversa as HTMLElement;
@@ -536,6 +536,21 @@ export async function verificarPainelNoModulo(): Promise<void> {
       p.app.elEntrada.value = "oi";
       p.app.estadoEnvio();
       checar("/models 404: não dá para enviar", p.app.elEnviar.disabled === true);
+    } finally {
+      p.desfazer();
+    }
+  }
+
+  secao("modo modulo: /models 404 que não é do repasse (servidor web)");
+  {
+    const p = await montarPainel({
+      modulo: true,
+      rota: (url) => (url.endsWith("/ia.php?op=models") ? { status: 404, tipo: "text/html", corpo: "<html><body>Not Found</body></html>" } : { status: 500 }),
+    });
+    try {
+      const conversa = p.app.elConversa as HTMLElement;
+      checar("/models 404 HTML: não diz 'não configurado pelo órgão'", !(conversa.textContent ?? "").includes(MSG_SEM_IA_NO_ORGAO), conversa.textContent);
+      checar("/models 404 HTML: o painel não marca o órgão como sem IA", (p.app.orgao as { semIA: boolean }).semIA === false);
     } finally {
       p.desfazer();
     }

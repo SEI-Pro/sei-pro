@@ -304,6 +304,20 @@ export function verificarArquivoAgente(): void {
     const preservado = mesclar(retrato({ conectores: [conector()] }), dCon, envRenomeado, { agora: 600, segredos: false });
     const auth3 = preservado.retrato.listas.conectores[0];
     checar("versao do arquivo entra sem apagar o token daqui", auth3?.nome === "Renomeado" && auth3.auth.tipo === "token" && auth3.auth.valor === "Bearer segredo", auth3);
+
+    // l) modo módulo (sem MCP): conectores e tokens do arquivo não entram no armazenamento da origem do SEI
+    const noModulo = retrato({ config: { chave: "" } });
+    const importado = mesclar(noModulo, diario(), com.envelope, { agora: 200, segredos: true, modulo: true });
+    checar("modulo: nenhum conector do arquivo entra", importado.retrato.listas.conectores.length === 0, importado.retrato.listas.conectores);
+    checar("modulo: nada dos segredos entra (nem token, nem chave)", !JSON.stringify(importado.retrato).includes("Bearer segredo") && importado.retrato.config.chave === "");
+    checar(
+      "modulo: o arquivo segue com os conectores e os segredos como vieram",
+      JSON.stringify(importado.envelope.registros.conectores) === JSON.stringify(com.envelope.registros.conectores) &&
+        JSON.stringify(importado.envelope.segredos) === JSON.stringify(com.envelope.segredos),
+    );
+    checar("modulo: o resto do arquivo entra", importado.retrato.listas.skills.length === com.retrato.listas.skills.length);
+    const naExtensao = mesclar(noModulo, diario(), com.envelope, { agora: 200, segredos: true });
+    checar("controle: na extensao o conector e o token entram", naExtensao.retrato.listas.conectores[0]?.auth.tipo === "token" && JSON.stringify(naExtensao.retrato).includes("Bearer segredo"));
   }
 
   secao("arquivo do agente: arquivo adulterado");
