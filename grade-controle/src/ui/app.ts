@@ -23,7 +23,16 @@ import { achatar, type LinhaLista } from '../modelo/linhas';
 import { alternarOrdem, ordenar } from '../modelo/ordem';
 import { alternarFeito, escreverNota, lerNota } from '../modelo/checklist';
 import { aplicarAnotacao } from '../modelo/edicoes';
-import { aplicarMovimento, type ExtrasQuadro, planejarMovimento, reordenarCartoes, reordenarColunas } from '../modelo/quadro';
+import {
+  aplicarMovimento,
+  chaveOrdemCartoes,
+  comOrdemDaColuna,
+  type ExtrasQuadro,
+  idsNaColuna,
+  moverNaOrdemGravada,
+  planejarMovimento,
+  reordenarColunas,
+} from '../modelo/quadro';
 import { type AgruparPor, type CampoOrdem, COLUNAS, type Coluna, type LeituraTabela, type Processo, ROTULO_COLUNA, type Visao } from '../modelo/tipos';
 import { excluirVisao, mudouDe, salvarVisao, visaoPadrao } from '../modelo/visoes';
 import type { Grupo, SelecaoDaPagina } from '../modelo/tipos';
@@ -411,6 +420,21 @@ export function criarApp(d: DepsApp) {
     alterar({ quadro: prox.length ? { ...resto, colunasRecolhidas: prox } : resto });
   }
 
+  /**
+   * Arraste dentro da coluna: o movimento é aplicado sobre a ordem já gravada (não só sobre o que está na tela; ver
+   * moverNaOrdemGravada). Limpeza: só com TODAS as páginas do Controle carregadas (`completo`) a coluna inteira é
+   * conhecida, e aí os IDs que saíram dela são descartados; sem isso, vale o teto por coluna (comOrdemDaColuna).
+   */
+  function reordenarCartao(coluna: string, id: string, alvo: string | null, posicao: 'antes' | 'depois', visiveis: string[]) {
+    const q = visao.quadro;
+    const chave = chaveOrdemCartoes(q.colunas, coluna);
+    const nova = moverNaOrdemGravada(q.ordemCartoes?.[chave] ?? [], visiveis, id, alvo, posicao);
+    const presentes = completo ? idsNaColuna(todos, q, ctx(), coluna) : undefined;
+    const ordemCartoes = comOrdemDaColuna(q.ordemCartoes, chave, nova, presentes);
+    const { ordemCartoes: _, ...resto } = q;
+    alterar({ quadro: ordemCartoes ? { ...resto, ordemCartoes } : resto });
+  }
+
   function renderConteudo() {
     const lista = ordenados();
     if (visao.modo === 'quadro') {
@@ -424,10 +448,7 @@ export function criarApp(d: DepsApp) {
         aoSelecionar: (i, m) => selecionar([i], m),
         aoAbrirPrazo: (i) => d.abrirPrazo(i),
         aoReordenarColuna: (de, para, chaves) => alterar({ quadro: { ...visao.quadro, ordemColunas: reordenarColunas(chaves, de, para) } }),
-        aoReordenarCartao: (coluna, id, alvo, posicao, ids) => {
-          const nova = reordenarCartoes(ids, id, alvo, posicao);
-          alterar({ quadro: { ...visao.quadro, ordemCartoes: { ...(visao.quadro.ordemCartoes ?? {}), [coluna]: nova } } });
-        },
+        aoReordenarCartao: (coluna, id, alvo, posicao, visiveis) => reordenarCartao(coluna, id, alvo, posicao, visiveis),
         aoEditarAnotacao: (i) => { const p = todos.find((x) => x.id === i); if (p && !p.sigiloso) editarAnotacao(edicao, p); },
         aoAlternarTarefa: (i, idx) => void alternarTarefa(i, idx),
         aoAlternarColuna: (chave) => alternarColunaQuadro(chave),
@@ -654,11 +675,17 @@ export function criarApp(d: DepsApp) {
     painel.replaceChildren(
       h('strong', {}, 'Visões salvas'),
       salvas.length ? h('ul', { class: 'spro-lista-visoes' }, ...salvas.map((v) => h('li', {},
-        h('button', { type: 'button', class: `spro-link${v.id === visaoSalvaId ? ' spro-ativa' : ''}`, onclick: () => { visaoSalvaId = v.id; busca.value = v.busca; alterar({ ...v, id: '' }); } }, v.nome),
+        h('button', { type: 'button', class: `spro-link${v.id === visaoSalvaId ? ' spro-ativa' : ''}`, onclick: () => { visaoSalvaId = v.id; busca.value = v.busca; alterar(aplicarVisaoSalva(v)); } }, v.nome),
         h('button', { type: 'button', class: 'spro-aviso-x', 'aria-label': `Excluir ${v.nome}`, title: 'Excluir', onclick: async () => { await gravar(excluirVisao(salvas, v.id), salvas); if (visaoSalvaId === v.id) visaoSalvaId = ''; abrirPainel('visoes'); abrirPainel('visoes'); } }, '×')))) : h('p', { class: 'spro-suave' }, 'Nenhuma visão salva ainda.'),
       h('div', { class: 'spro-linha-form' }, nome,
         h('button', { type: 'button', class: 'spro-bt', onclick: () => void salvar('nova') }, 'Salvar como nova'),
         atual && mudouDe(visao, atual) ? h('button', { type: 'button', class: 'spro-bt', onclick: () => void salvar('atualizar') }, 'Atualizar') : null));
+  }
+
+  /** A visão salva não leva a ordem manual dos cartões (é local): aplicá-la mantém a que já existe neste navegador. */
+  function aplicarVisaoSalva(v: Visao): Visao {
+    const ordemCartoes = visao.quadro.ordemCartoes;
+    return { ...v, id: '', quadro: ordemCartoes ? { ...v.quadro, ordemCartoes } : v.quadro };
   }
 
   function exportar() {
