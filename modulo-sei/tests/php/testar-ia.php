@@ -170,6 +170,23 @@ iguais('texto ' . MARCA, $r[0], 'redigirFluxo: comeco longo de segredo no fim vi
 $r = MdSeiProIA::redigirFluxo('', 'texto sk', $formas, true);
 iguais('texto sk', $r[0], 'redigirFluxo: comeco curto no fim vai como esta');
 
+// --- no fluxo de sucesso, so segredos de verdade: a Chave e valores cujo NOME parece sigiloso (Azure: api-version
+// "2024-10-21" aparece em texto e em argumentos de ferramenta e nao pode virar a marca); no erro, tudo continua
+$cfgAz = $cfg;
+$cfgAz['ParametrosUrl'] = array('api-version' => '2024-10-21', 'subscription-key' => 'gw-segredo/+123', 'g' => array('sig' => 'assinatura-xyz-1'));
+$cfgAz['Cabecalhos'] = array('OpenAI-Organization' => 'org-abcdefgh123', 'X-Api-Token' => 'tok-ultra-secreto', 'Authorization2' => 'Basic dXNlcjpzZW5oYQ==');
+$fs = MdSeiProIA::formasDosSegredos($cfgAz, true);
+afirmar(in_array(CHAVE, $fs, true), 'fluxo: Chave sempre');
+afirmar(in_array('gw-segredo/+123', $fs, true) && in_array('assinatura-xyz-1', $fs, true), 'fluxo: ParametrosUrl de nome sigiloso (key, sig)');
+afirmar(in_array('tok-ultra-secreto', $fs, true) && in_array('Basic dXNlcjpzZW5oYQ==', $fs, true), 'fluxo: Cabecalhos de nome sigiloso (token, auth)');
+afirmar(!in_array('2024-10-21', $fs, true), 'fluxo: api-version nao e segredo');
+afirmar(!in_array('org-abcdefgh123', $fs, true), 'fluxo: OpenAI-Organization nao e segredo');
+$r = MdSeiProIA::redigirFluxo('', "data: {\"tool_calls\":[{\"function\":{\"arguments\":\"{\\\"data\\\":\\\"2024-10-21\\\"}\"}}]}\n\n", $fs, true);
+afirmar(strpos($r[0], '2024-10-21') !== false && strpos($r[0], MARCA) === false, 'fluxo: data igual ao api-version passa intacta');
+$ff = MdSeiProIA::formasDosSegredos($cfgAz);
+afirmar(in_array('2024-10-21', $ff, true) && in_array('org-abcdefgh123', $ff, true), 'erro: redacao completa continua');
+afirmar(strpos(MdSeiProIA::redigir('versao 2024-10-21 org org-abcdefgh123', $cfgAz), '2024-10-21') === false, 'erro: redigir continua completo');
+
 // --- modelosParaNavegador
 $cfgM = $cfg;
 $cfgM['ModeloAuxiliar'] = 'gpt-b';

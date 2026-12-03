@@ -8,12 +8,14 @@ import net from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { gzipSync } from "node:zlib";
 
 const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const CHAVE = "sk-ORGAO-SEGREDO/xyz+987";
 const SEGREDO_URL = "gw-segredo-da-query-555";
 const CABECALHO_ORGAO = "cabecalho-do-orgao-123";
 const SIGILO = "TEXTO-SIGILOSO-DO-PROCESSO";
+const VERSAO_AZURE = "2024-10-21";
 
 // ---------- arvore do SEI falso: <tmp>/web/SEI.php + <tmp>/web/modulos/seipro/{ia.php,MdSeiProIA.php}
 const tmp = mkdtempSync(join(tmpdir(), "seipro-ia-"));
@@ -38,7 +40,7 @@ function limparEstado(nome: string) {
 }
 
 // ---------- provedor falso
-type Modo = "stream" | "longo" | "erro401" | "erroBinario" | "ecoaChave";
+type Modo = "stream" | "longo" | "erro401" | "erroBinario" | "ecoaChave" | "erroGzip" | "streamGzip";
 interface Recebido {
   metodo: string;
   url: string;
@@ -85,9 +87,17 @@ const provedor = http.createServer((req, res) => {
         r.fim = Date.now();
         res.end(PEDACO_2);
       }, 800);
+    } else if (modo === "erroGzip") {
+      res.writeHead(401, { "Content-Type": "application/json", "Content-Encoding": "gzip" });
+      res.end(gzipSync(Buffer.from(JSON.stringify({ error: { message: `Incorrect API key provided: ${CHAVE} (gzip)` } }))));
+    } else if (modo === "streamGzip") {
+      res.writeHead(200, { "Content-Type": "text/event-stream", "Content-Encoding": "gzip" });
+      res.end(gzipSync(Buffer.from(`data: {"choices":[{"delta":{"content":"gz ${CHAVE} fim"}}]}\n\ndata: [DONE]\n\n`)));
     } else if (modo === "ecoaChave") {
       // Provedor/gateway que ecoa a chave numa resposta de SUCESSO, partida entre dois pedacos.
-      const eco = `data: {"choices":[{"delta":{"content":"eco ${CHAVE} fim"}}]}\n\n`;
+      const eco =
+        `data: {"choices":[{"delta":{"content":"eco ${CHAVE} fim"}}]}\n\n` +
+        `data: {"choices":[{"delta":{"tool_calls":[{"function":{"arguments":"{\\"data\\":\\"${VERSAO_AZURE}\\"}"}}]}}]}\n\n`;
       const corte = eco.indexOf("SEGREDO") + 3;
       res.writeHead(200, { "Content-Type": "text/event-stream" });
       res.write(eco.slice(0, corte));
@@ -263,6 +273,26 @@ async function testes() {
   assert.equal(r.status, 403, "Origin null: 403");
   r = await pedir("ia.php/models", { cabecalhos: { ...legitimos(), Origin: `http://127.0.0.1:${portaSei + 1}` } });
   assert.equal(r.status, 403, "Origin com outra porta: 403");
+  // Proxy reverso que reescreve o Host (nginx proxy_pass) e nao manda X-Forwarded-Host: vale a origem da URL do SEI
+  configurar(cfgPadrao(), { SEI: { URL: "https://sei.orgao.gov.br/sei" } });
+  const atrasDoProxy = { ...legitimos(), Host: "backend-interno:8080" };
+  r = await pedir("ia.php/models", { cabecalhos: { ...atrasDoProxy, Origin: "https://sei.orgao.gov.br" } });
+  assert.equal(r.status, 200, `Host reescrito, Origin = URL do SEI: ${r.status} ${r.corpo}`);
+  r = await pedir("ia.php/models", { cabecalhos: { ...atrasDoProxy, Origin: "https://sei.orgao.gov.br:443" } });
+  assert.equal(r.status, 200, "Origin = URL do SEI com a porta padrao explicita");
+  r = await pedir("ia.php/models", { cabecalhos: { ...atrasDoProxy, Origin: "https://mal.example" } });
+  assert.equal(r.status, 403, "Host reescrito, Origin de outro site: 403");
+  r = await pedir("ia.php/models", { cabecalhos: { ...atrasDoProxy, Origin: "http://sei.orgao.gov.br" } });
+  assert.equal(r.status, 403, "Origin com esquema diferente do da URL do SEI: 403");
+  r = await pedir("ia.php/models", { cabecalhos: { ...atrasDoProxy, Origin: "https://sei.orgao.gov.br:8443" } });
+  assert.equal(r.status, 403, "Origin com porta diferente da URL do SEI: 403");
+  r = await pedir("ia.php/models", { cabecalhos: { ...atrasDoProxy, Origin: "https://sei.orgao.gov.br", "Sec-Fetch-Site": "cross-site" } });
+  assert.equal(r.status, 403, "URL do SEI nao afrouxa o Sec-Fetch-Site");
+  const semAgente2 = { ...atrasDoProxy, Origin: "https://sei.orgao.gov.br" } as Record<string, string>;
+  delete semAgente2["X-SEIPro-Agente"];
+  r = await pedir("ia.php/models", { cabecalhos: semAgente2 });
+  assert.equal(r.status, 403, "URL do SEI nao dispensa o X-SEIPro-Agente");
+  configurar(cfgPadrao());
   assert.equal(recebidos.length, 0, "origem recusada: o provedor nao pode receber nada");
 
   // ---------- config, caminhos e metodos
@@ -361,6 +391,24 @@ async function testes() {
   semSegredo(r.corpo, "streaming com a chave ecoada");
   assert.ok(Buffer.from(r.corpo, "latin1").toString("utf8").includes("eco [chave do órgão] fim"), `eco redigido: ${r.corpo}`);
   assert.ok(r.corpo.endsWith("data: [DONE]\n\n"), "eco: fluxo completo");
+  // Azure: api-version (nao sigiloso) igual a uma data num argumento de ferramenta passa intacto no fluxo
+  assert.ok(r.corpo.includes(`{\\"data\\":\\"${VERSAO_AZURE}\\"}`), `argumento de ferramenta alterado: ${r.corpo}`);
+
+  // ---------- provedor comprimido: pedimos identity; se comprimir assim mesmo, o cURL descomprime antes da redacao
+  modo = "erroGzip";
+  recebidos.length = 0;
+  r = await pedir("ia.php/chat/completions", { corpo: corpoChat() });
+  assert.equal(recebidos[0].cabecalhos["accept-encoding"], "identity", "pedido ao provedor com Accept-Encoding: identity");
+  assert.equal(r.status, 401, `erro gzip: ${r.status}`);
+  assert.ok(r.corpo.includes("Incorrect API key provided") && r.corpo.includes("(gzip)"), `erro gzip descomprimido: ${r.corpo}`);
+  assert.equal(r.cabecalhos["content-encoding"], undefined, "erro gzip: sem Content-Encoding");
+  semSegredo(r.corpo, "erro gzip");
+  modo = "streamGzip";
+  r = await pedir("ia.php/chat/completions", { corpo: corpoChat() });
+  assert.equal(r.status, 200, "stream gzip: 200");
+  assert.ok(Buffer.from(r.corpo, "latin1").toString("utf8").includes("gz [chave do \u00f3rg\u00e3o] fim"), `stream gzip: ${r.corpo}`);
+  assert.equal(r.cabecalhos["content-encoding"], undefined, "stream gzip: sem Content-Encoding");
+  semSegredo(r.corpo, "stream gzip");
 
   // ---------- erro do provedor: mesmo status, corpo sem a chave, sem cabecalhos do provedor
   modo = "erro401";

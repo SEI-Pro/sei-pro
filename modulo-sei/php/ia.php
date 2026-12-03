@@ -51,7 +51,7 @@ class MdSeiProIARepasse
     private $numUltimaEscrita = 0.0;
     private $strResto = '';
     private $arrUso = null;
-    private $arrFormas = array(); // formas dos segredos (MdSeiProIA::formasDosSegredos)
+    private $arrFormas = array(); // formas dos segredos redigidas no fluxo de sucesso (formasDosSegredos(cfg, true))
     private $strGuardado = ''; // fim segurado pela redacao em fluxo
     private $bolFimDeLinha = false; // o ultimo byte enviado foi "\n"
 
@@ -177,7 +177,8 @@ class MdSeiProIARepasse
      * Contra pedido forjado por outro site: exige X-SEIPro-Agente: 1 (cabecalho proprio: entre origens forca um
      * preflight, que este arquivo nao atende), recusa Sec-Fetch-Site diferente de same-origin e Origin de outro host.
      * Origin e comparado por host[:porta] com o Host do pedido (ou X-Forwarded-Host, atras de proxy reverso), sem o
-     * esquema: o SEI atras de um proxy que termina o TLS ve http; o Sec-Fetch-Site ja separa http de https.
+     * esquema: o SEI atras de um proxy que termina o TLS ve http; o Sec-Fetch-Site ja separa http de https. Se nao
+     * bater, vale a origem (esquema, host e porta) da URL configurada do SEI (proxy que reescreve o Host).
      */
     private static function origemPermitida()
     {
@@ -205,7 +206,30 @@ class MdSeiProIARepasse
             $arrPartes = explode(',', (string) $_SERVER['HTTP_X_FORWARDED_HOST']);
             $arrHosts[] = self::hostPorta(trim($arrPartes[0]), $numPadrao);
         }
-        return $strOrigem !== '' && in_array($strOrigem, $arrHosts, true);
+        if ($strOrigem !== '' && in_array($strOrigem, $arrHosts, true)) {
+            return true;
+        }
+        // Atras de proxy reverso que reescreve o Host e nao manda X-Forwarded-Host (nginx proxy_pass padrao), o SEI
+        // segue funcionando porque monta os links pela URL da propria configuracao (ConfiguracaoSEI > SEI > URL):
+        // vale entao a origem dessa URL, comparada por inteiro (esquema, host e porta).
+        $strUrlSei = ConfiguracaoSEI::getInstance()->getValor('SEI', 'URL', false, '');
+        $strOrigemSei = is_string($strUrlSei) ? self::origemDaUrl($strUrlSei) : '';
+        return $strOrigemSei !== '' && self::origemDaUrl((string) $_SERVER['HTTP_ORIGIN']) === $strOrigemSei;
+    }
+
+    /** "esquema://host[:porta]" (minusculas, sem a porta padrao) de uma URL http(s); '' se nao for uma. */
+    private static function origemDaUrl($strUrl)
+    {
+        $arr = parse_url(trim($strUrl));
+        if (!is_array($arr) || !isset($arr['scheme'], $arr['host'])) {
+            return '';
+        }
+        $strEsquema = strtolower($arr['scheme']);
+        if ($strEsquema !== 'http' && $strEsquema !== 'https') {
+            return '';
+        }
+        $strHost = self::hostPorta($arr['host'] . (isset($arr['port']) ? ':' . $arr['port'] : ''), $strEsquema === 'https' ? 443 : 80);
+        return $strHost === '' ? '' : $strEsquema . '://' . $strHost;
     }
 
     /** "Host:porta" em minusculas, sem a porta padrao do esquema. */
@@ -404,9 +428,15 @@ class MdSeiProIARepasse
         if ($arrCfg['ParametrosUrl']) {
             $strUrl .= '?' . http_build_query($arrCfg['ParametrosUrl'], '', '&', PHP_QUERY_RFC3986);
         }
-        $arrCab = array('Content-Type: application/json', 'Accept: text/event-stream', 'Expect:');
+        // Accept-Encoding: identity - a redacao precisa ver o texto, nao bytes comprimidos. Se um gateway comprimir
+        // assim mesmo, CURLOPT_ENCODING (abaixo) faz o cURL descomprimir ANTES do WRITEFUNCTION; o Content-Encoding
+        // do provedor nunca e repassado (nenhum cabecalho do provedor e).
+        $arrCab = array('Content-Type: application/json', 'Accept: text/event-stream', 'Accept-Encoding: identity', 'Expect:');
         $arrCab[] = $arrCfg['Autenticacao'] === 'api-key' ? 'api-key: ' . $arrCfg['Chave'] : 'Authorization: Bearer ' . $arrCfg['Chave'];
         foreach ($arrCfg['Cabecalhos'] as $strNome => $strValor) {
+            if (strcasecmp($strNome, 'Accept-Encoding') === 0) {
+                continue;
+            }
             if (preg_match('/^[A-Za-z0-9!#$%&\'*+.^_`|~-]+$/', $strNome) && strpbrk($strValor, "\r\n\0") === false) {
                 $arrCab[] = $strNome . ': ' . $strValor;
             }
@@ -424,6 +454,8 @@ class MdSeiProIARepasse
             CURLOPT_HEADERFUNCTION => array($this, 'aoCabecalho'),
             CURLOPT_WRITEFUNCTION => array($this, 'aoPedaco'),
             CURLOPT_NOPROGRESS => false,
+            // '' = descomprimir qualquer codificacao suportada (o Accept-Encoding enviado continua o "identity" acima).
+            CURLOPT_ENCODING => '',
         );
         $arrOpc[defined('CURLOPT_XFERINFOFUNCTION') ? CURLOPT_XFERINFOFUNCTION : CURLOPT_PROGRESSFUNCTION] = array($this, 'aoProgresso');
         if (defined('CURLOPT_PROTOCOLS_STR')) {
@@ -435,7 +467,9 @@ class MdSeiProIARepasse
             $arrOpc[CURLOPT_PROXY] = $arrCfg['Proxy'];
         }
 
-        $this->arrFormas = MdSeiProIA::formasDosSegredos($arrCfg);
+        // Fluxo de sucesso: so a Chave e valores de nome sigiloso (um api-version "2024-10-21" aparece de verdade na
+        // resposta do modelo). O corpo de erro usa a redacao completa (redigir).
+        $this->arrFormas = MdSeiProIA::formasDosSegredos($arrCfg, true);
         $this->numUltimaEscrita = microtime(true);
         $resCurl = curl_init();
         curl_setopt_array($resCurl, $arrOpc);
@@ -599,7 +633,8 @@ class MdSeiProIARepasse
         if ($this->bolErroCortado) {
             // O corte bruto pode ter partido um segredo ao meio no fim do texto: descarta o rabo do tamanho da maior
             // forma de um segredo, para nao sobrar pedaco que redigir() nao reconheca.
-            $numMargem = $this->arrFormas ? strlen($this->arrFormas[0]) : 0;
+            $arrTodas = MdSeiProIA::formasDosSegredos($this->arrCfg);
+            $numMargem = $arrTodas ? strlen($arrTodas[0]) : 0;
             $strCorpo = substr($strCorpo, 0, max(0, strlen($strCorpo) - $numMargem));
         }
         $strCorpo = MdSeiProIA::redigir($strCorpo, $this->arrCfg);

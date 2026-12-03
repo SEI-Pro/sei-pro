@@ -167,6 +167,14 @@ class MdSeiProIA
      */
     const MIN_VALOR_REDIGIDO = 8;
 
+    /** Nome de cabecalho/parametro que indica segredo (redacao do fluxo de sucesso; ver formasDosSegredos). */
+    const NOME_SIGILOSO = '/key|token|secret|sig|pass|auth|senha|chave|credential|cookie/i';
+
+    public static function nomeSigiloso($mixNome)
+    {
+        return is_string($mixNome) && preg_match(self::NOME_SIGILOSO, $mixNome) === 1;
+    }
+
     /**
      * Tira de um texto do provedor toda ocorrencia da Chave (crua, escapada em
      * JSON, em URL), dos valores de Cabecalhos e dos valores de ParametrosUrl
@@ -202,26 +210,40 @@ class MdSeiProIA
      * Todas as formas em que um segredo da configuracao (Chave; valores de Cabecalhos e de ParametrosUrl com
      * MIN_VALOR_REDIGIDO ou mais) pode aparecer num texto: crua, em URL (rawurlencode/urlencode) e escapada em
      * JSON (com e sem "\/"). Sem repeticoes, mais longas primeiro (uma forma curta nao pode quebrar uma longa).
+     *
+     * $bolSoNomesSigilosos (redacao do fluxo de SUCESSO): so a Chave e os valores cujo NOME (do cabecalho ou do
+     * parametro) parece sigiloso (NOME_SIGILOSO: key, token, secret, sig, pass, auth...). Um api-version
+     * "2024-10-21" do Azure ou um OpenAI-Organization nao sao segredo e aparecem de verdade no texto do modelo e em
+     * argumentos de ferramenta: troca-los corromperia a resposta. No corpo de erro (redigir) continua tudo.
      */
-    public static function formasDosSegredos($arrCfg)
+    public static function formasDosSegredos($arrCfg, $bolSoNomesSigilosos = false)
     {
         $arrOrigens = array();
         if (isset($arrCfg['Chave'])) {
             $arrOrigens[] = (string) $arrCfg['Chave'];
         }
         if (isset($arrCfg['Cabecalhos']) && is_array($arrCfg['Cabecalhos'])) {
-            foreach ($arrCfg['Cabecalhos'] as $strV) {
-                if (is_scalar($strV) && strlen((string) $strV) >= self::MIN_VALOR_REDIGIDO) {
+            foreach ($arrCfg['Cabecalhos'] as $strN => $strV) {
+                if (is_scalar($strV) && strlen((string) $strV) >= self::MIN_VALOR_REDIGIDO
+                    && (!$bolSoNomesSigilosos || self::nomeSigiloso($strN))) {
                     $arrOrigens[] = (string) $strV;
                 }
             }
         }
         if (isset($arrCfg['ParametrosUrl']) && is_array($arrCfg['ParametrosUrl'])) {
-            array_walk_recursive($arrCfg['ParametrosUrl'], function ($mixV) use (&$arrOrigens) {
-                if (is_scalar($mixV) && strlen((string) $mixV) >= MdSeiProIA::MIN_VALOR_REDIGIDO) {
-                    $arrOrigens[] = (string) $mixV;
+            // Aninhado: vale o nome da folha ou de qualquer nivel acima (ex.: auth[id]).
+            $fnColetar = function ($arr, $bolPaiSigiloso) use (&$fnColetar, &$arrOrigens, $bolSoNomesSigilosos) {
+                foreach ($arr as $mixN => $mixV) {
+                    $bolSigiloso = $bolPaiSigiloso || MdSeiProIA::nomeSigiloso($mixN);
+                    if (is_array($mixV)) {
+                        $fnColetar($mixV, $bolSigiloso);
+                    } elseif (is_scalar($mixV) && strlen((string) $mixV) >= MdSeiProIA::MIN_VALOR_REDIGIDO
+                        && (!$bolSoNomesSigilosos || $bolSigiloso)) {
+                        $arrOrigens[] = (string) $mixV;
+                    }
                 }
-            });
+            };
+            $fnColetar($arrCfg['ParametrosUrl'], false);
         }
         $arrFormas = array();
         foreach ($arrOrigens as $strS) {
