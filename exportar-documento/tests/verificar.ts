@@ -3,8 +3,23 @@ import { readFileSync } from 'node:fs';
 import { inflateRawSync } from 'node:zlib';
 import vm from 'node:vm';
 import { parseHTML } from 'linkedom';
-import { prepararDocumentoParaExportacao, normalizarCor } from '../src/sanitizar';
-import { gerarBlobDocx, exportarParaGoogleDocs, URL_GOOGLE_DOCS_NOVO, type HtmlToDocxFn } from '../src/exportar';
+import {
+  prepararDocumentoParaExportacao,
+  normalizarCor,
+  paraLetra,
+  textoJaTemPrefixo,
+  origemDoDocumento,
+  urlDaMesmaOrigem,
+} from '../src/sanitizar';
+import {
+  gerarBlobDocx,
+  exportarParaGoogleDocs,
+  copiarRichTextSincrono,
+  OPCOES_DOCX_A4,
+  URL_GOOGLE_DOCS_NOVO,
+  type ConteudoCopia,
+  type HtmlToDocxFn,
+} from '../src/exportar';
 
 let total = 0;
 async function teste(nome: string, fn: () => void | Promise<void>) {
@@ -231,34 +246,221 @@ await teste('suspende modo escuro durante leitura de estilos e restaura DOM orig
   assert.equal(doc.documentElement.hasAttribute('data-spro-original'), false);
 });
 
-await teste('exportarParaGoogleDocs copia Rich Text limpo e abre docs.new', async () => {
+await teste('exportarParaGoogleDocs pede a copia ANTES de a preparacao terminar e so depois abre docs.new', async () => {
   const html = `<!DOCTYPE html><html><head><style>body{color:red}</style></head><body>
     <p style="font-weight:bold;text-align:center">OFICIO 01/2026</p>
+    <img src="/sei/imagens/logo.png">
     <table border="1"><tr><td>Coluna A</td><td>Coluna B</td></tr></table>
   </body></html>`;
   const { document } = parseHTML(html);
+  Object.defineProperty(document, 'URL', { value: 'https://sei.exemplo.gov.br/sei/controlador.php?acao=documento_visualizar', configurable: true });
 
+  let imagemResolvida = false;
+  let copiaPedidaAntesDaImagem = false;
   let htmlCopiado = '';
   let textoCopiado = '';
   let urlAberta = '';
+  const ordem: string[] = [];
 
-  const res = await exportarParaGoogleDocs(document as unknown as Document, {
-    copiar: async (h, t) => {
-      htmlCopiado = h;
-      textoCopiado = t;
+  const promessa = exportarParaGoogleDocs(document as unknown as Document, {
+    resolverImagem: async () => {
+      await new Promise((r) => setTimeout(r, 20));
+      imagemResolvida = true;
+      return 'data:image/png;base64,AAAA';
+    },
+    copiar: async (conteudo: Promise<ConteudoCopia>) => {
+      copiaPedidaAntesDaImagem = !imagemResolvida;
+      ordem.push('copiar');
+      const c = await conteudo;
+      htmlCopiado = c.htmlCompleto;
+      textoCopiado = c.textoPlano;
       return true;
     },
     abrirAba: (u) => {
+      ordem.push('abrir');
       urlAberta = u;
+      return true;
     },
   });
+  // A copia foi pedida na mesma volta do "clique" (sem await antes)
+  assert.deepEqual(ordem, ['copiar']);
+  const res = await promessa;
 
+  assert.equal(copiaPedidaAntesDaImagem, true, 'a copia deve ser pedida antes de as imagens serem buscadas');
+  assert.deepEqual(ordem, ['copiar', 'abrir'], 'a aba so abre depois da copia');
   assert.equal(res.copiado, true);
+  assert.equal(res.aberto, true);
   assert.equal(urlAberta, URL_GOOGLE_DOCS_NOVO);
   assert.ok(htmlCopiado.includes('OFICIO 01/2026'));
+  assert.ok(htmlCopiado.includes('data:image/png;base64,AAAA'), 'imagem ja embutida no HTML copiado');
   assert.ok(htmlCopiado.includes('border-collapse:collapse'));
   assert.ok(!htmlCopiado.includes('<style'));
   assert.ok(textoCopiado.includes('Coluna A'));
+});
+
+await teste('exportarParaGoogleDocs: copia falhou -> nao abre a aba e devolve o HTML pronto para um segundo clique', async () => {
+  const { document } = parseHTML('<!DOCTYPE html><html><body><p>Texto</p></body></html>');
+  let abriu = false;
+  const res = await exportarParaGoogleDocs(document as unknown as Document, {
+    copiar: async () => false,
+    abrirAba: () => {
+      abriu = true;
+      return true;
+    },
+  });
+  assert.equal(res.copiado, false);
+  assert.equal(res.aberto, false);
+  assert.equal(abriu, false);
+  assert.ok(res.htmlCompleto.includes('Texto'));
+
+  const res2 = await exportarParaGoogleDocs(document as unknown as Document, {
+    copiar: async () => {
+      throw new Error('NotAllowedError');
+    },
+    abrirAba: () => true,
+  });
+  assert.equal(res2.copiado, false, 'erro da area de transferencia vira "nao copiou"');
+
+  const res3 = await exportarParaGoogleDocs(document as unknown as Document, {
+    copiar: async () => true,
+    abrirAba: () => false,
+  });
+  assert.equal(res3.copiado, true);
+  assert.equal(res3.aberto, false, 'pop-up bloqueado e informado');
+});
+
+await teste('copiarRichTextSincrono monta o conteudo com DOMParser/importNode (sem innerHTML) e usa execCommand', () => {
+  const { document, window, DOMParser } = parseHTML('<!DOCTYPE html><html><body><p>pagina</p></body></html>');
+  const g = globalThis as Record<string, unknown>;
+  const antes = { document: g.document, window: g.window, DOMParser: g.DOMParser };
+  let conteudoNoMomentoDaCopia = '';
+  let comando = '';
+  (document as unknown as { execCommand: (c: string) => boolean }).execCommand = (c: string) => {
+    comando = c;
+    const ultimo = document.body.lastChild as unknown as Element;
+    conteudoNoMomentoDaCopia = ultimo.innerHTML;
+    return true;
+  };
+  const sel = { rangeCount: 0, removeAllRanges() {}, addRange() {}, getRangeAt() { return null; } };
+  (window as unknown as { getSelection: () => unknown }).getSelection = () => sel;
+  (document as unknown as { createRange: () => unknown }).createRange = () => ({ selectNodeContents() {} });
+  g.document = document;
+  g.window = window;
+  g.DOMParser = DOMParser;
+  try {
+    const ok = copiarRichTextSincrono('<!DOCTYPE html><html><body><table><tr><td>Coluna A</td></tr></table></body></html>', 'Coluna A');
+    assert.equal(ok, true);
+    assert.equal(comando, 'copy');
+    assert.ok(conteudoNoMomentoDaCopia.includes('<td>Coluna A</td>'), conteudoNoMomentoDaCopia);
+    assert.equal(document.body.children.length, 1, 'o container temporario e removido');
+  } finally {
+    g.document = antes.document;
+    g.window = antes.window;
+    g.DOMParser = antes.DOMParser;
+  }
+  const fonte = readFileSync(new URL('../src/exportar.ts', import.meta.url), 'utf8');
+  assert.ok(!/\.innerHTML\s*=[^=]/.test(fonte), 'exportar.ts nao pode atribuir innerHTML (linter da AMO)');
+});
+
+await teste('alineas passam de z para aa, ab... (como o CSS lower-latin)', async () => {
+  assert.equal(paraLetra(1), 'a');
+  assert.equal(paraLetra(26), 'z');
+  assert.equal(paraLetra(27), 'aa');
+  assert.equal(paraLetra(28), 'ab');
+  assert.equal(paraLetra(52), 'az');
+  assert.equal(paraLetra(53), 'ba');
+  assert.equal(paraLetra(702), 'zz');
+  assert.equal(paraLetra(703), 'aaa');
+
+  const alineas = Array.from({ length: 28 }, (_, i) => `<p class="Item_Alinea_Letra">Alinea ${i + 1}</p>`).join('');
+  const { document } = parseHTML(`<!DOCTYPE html><html><body>${alineas}</body></html>`);
+  const prep = await prepararDocumentoParaExportacao(document as unknown as Document, { destino: 'docx' });
+  assert.ok(prep.textoPlano.includes('z) Alinea 26'));
+  assert.ok(prep.textoPlano.includes('aa) Alinea 27'));
+  assert.ok(prep.textoPlano.includes('ab) Alinea 28'));
+});
+
+await teste('numeracao: "1.000 toneladas" num paragrafo numerado nao e confundido com o prefixo "1."', async () => {
+  assert.equal(textoJaTemPrefixo('1. Texto', '1. '), true);
+  assert.equal(textoJaTemPrefixo('  1. Texto', '1. '), true);
+  assert.equal(textoJaTemPrefixo('1.000 toneladas', '1. '), false);
+  assert.equal(textoJaTemPrefixo('1.1. Item', '1. '), false);
+  assert.equal(textoJaTemPrefixo('I - Inciso', 'I - '), true);
+  assert.equal(textoJaTemPrefixo('II - Inciso', 'I - '), false);
+  assert.equal(textoJaTemPrefixo('a) alinea', 'a) '), true);
+  assert.equal(textoJaTemPrefixo('a)b', 'a) '), false);
+
+  const { document } = parseHTML(`<!DOCTYPE html><html><body>
+    <p class="Paragrafo_Numerado_Nivel1">1.000 toneladas foram movimentadas.</p>
+    <p class="Paragrafo_Numerado_Nivel1">2. Paragrafo ja numerado a mao.</p>
+  </body></html>`);
+  const prep = await prepararDocumentoParaExportacao(document as unknown as Document, { destino: 'docx' });
+  assert.ok(prep.textoPlano.includes('1. 1.000 toneladas'), prep.textoPlano);
+  assert.ok(prep.textoPlano.includes('2. Paragrafo ja numerado'));
+  assert.ok(!prep.textoPlano.includes('2. 2.'), 'numeracao manual identica nao e duplicada');
+});
+
+await teste('texto pre-formatado mantem white-space pre/pre-wrap; nowrap e descartado', async () => {
+  const { document } = parseHTML(`<!DOCTYPE html><html><body>
+    <p style="white-space:pre-wrap">linha 1
+    linha    2</p>
+    <pre style="white-space: pre">a   b</pre>
+    <p style="white-space:nowrap">sem quebra</p>
+  </body></html>`);
+  const prep = await prepararDocumentoParaExportacao(document as unknown as Document, { destino: 'gdocs' });
+  assert.ok(prep.htmlCorpo.includes('white-space:pre-wrap'), prep.htmlCorpo);
+  assert.ok(prep.htmlCorpo.includes('white-space:pre;') || prep.htmlCorpo.includes('white-space:pre"'));
+  assert.ok(prep.htmlCorpo.includes('linha    2'), 'espacos internos preservados');
+  assert.ok(!prep.htmlCorpo.includes('nowrap'));
+});
+
+await teste('imagens: busca so as da mesma origem do documento, com credentials same-origin', async () => {
+  assert.equal(origemDoDocumento({ URL: 'https://sei.exemplo.gov.br/sei/controlador.php?acao=x' } as unknown as Document), 'https://sei.exemplo.gov.br');
+  assert.equal(origemDoDocumento({ URL: 'about:blank' } as unknown as Document), null);
+  assert.equal(urlDaMesmaOrigem('https://outro.host/a.png', 'https://sei.exemplo.gov.br'), null);
+  assert.equal(
+    urlDaMesmaOrigem('imagens/a.png', 'https://sei.exemplo.gov.br', 'https://sei.exemplo.gov.br/sei/controlador.php'),
+    'https://sei.exemplo.gov.br/sei/imagens/a.png',
+  );
+  assert.equal(urlDaMesmaOrigem('/a.png', null), null, 'sem origem conhecida nada e buscado');
+
+  const { document } = parseHTML(`<!DOCTYPE html><html><body>
+    <img src="/sei/imagens/logo.png">
+    <img src="https://sei.exemplo.gov.br/sei/imagens/brasao.png">
+    <img src="https://rastreador.exemplo.com/pixel.png">
+    <img src="data:image/gif;base64,R0lGOD">
+  </body></html>`);
+  const chamadas: Array<{ url: string; credentials?: string }> = [];
+  const fetchAntes = globalThis.fetch;
+  globalThis.fetch = (async (url: string, init?: RequestInit) => {
+    chamadas.push({ url: String(url), credentials: init?.credentials });
+    return new Response(new Uint8Array([137, 80, 78, 71]), { status: 200, headers: { 'content-type': 'image/png' } });
+  }) as typeof fetch;
+  try {
+    const prep = await prepararDocumentoParaExportacao(document as unknown as Document, {
+      destino: 'gdocs',
+      origem: 'https://sei.exemplo.gov.br',
+    });
+    assert.deepEqual(
+      chamadas.map((c) => c.url),
+      ['https://sei.exemplo.gov.br/sei/imagens/logo.png', 'https://sei.exemplo.gov.br/sei/imagens/brasao.png'],
+    );
+    assert.ok(chamadas.every((c) => c.credentials === 'same-origin'));
+    assert.equal((prep.htmlCorpo.match(/data:image\/png;base64,iVBORw==/g) ?? []).length, 2, prep.htmlCorpo);
+    assert.ok(prep.htmlCorpo.includes('https://rastreador.exemplo.com/pixel.png'), 'imagem de outro host nao e buscada (fica como estava)');
+    assert.ok(prep.htmlCorpo.includes('data:image/gif;base64,R0lGOD'));
+  } finally {
+    globalThis.fetch = fetchAntes;
+  }
+});
+
+await teste('DOCX: linhas de tabela podem quebrar entre paginas (cantSplit no padrao do Word)', async () => {
+  assert.equal((OPCOES_DOCX_A4.table as { row: { cantSplit: boolean } }).row.cantSplit, false);
+  const { document } = parseHTML('<!DOCTYPE html><html><body><table border="1"><tr><td>Linha alta</td></tr></table></body></html>');
+  const blob = await gerarBlobDocx(document as unknown as Document, htmlToDocxReal);
+  const xml = lerEntradaZip(Buffer.from(await blob.arrayBuffer()), 'word/document.xml');
+  assert.ok(xml && xml.includes('Linha alta'));
+  assert.ok(!xml.includes('<w:cantSplit'), 'nao pode emitir w:cantSplit');
 });
 
 console.log(`Todos os ${total} testes de exportar-documento passaram!`);

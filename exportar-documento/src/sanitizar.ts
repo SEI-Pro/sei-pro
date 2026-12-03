@@ -19,6 +19,11 @@ export interface ResultadoPreparacao {
 export interface OpcoesPreparacao {
   destino: DestinoExportacao;
   resolverImagem?: (url: string) => Promise<string | null>;
+  /**
+   * Origem (protocolo://host:porta) cujas imagens podem ser buscadas e embutidas. Padrao: a do
+   * proprio documento. Imagens de outros hosts nao sao buscadas (ficam com o endereco original).
+   */
+  origem?: string | null;
 }
 
 const MAX_LARGURA_CONTEUDO_PX = 620;
@@ -87,10 +92,15 @@ const PROPRIEDADES_DESCARTAR = new Set([
   'overflow-y',
   'word-wrap',
   'overflow-wrap',
-  'white-space',
   'counter-increment',
   'counter-reset',
 ]);
+
+/**
+ * white-space: so os valores que preservam espacos e quebras de linha (texto pre-formatado)
+ * seguem para a exportacao; nowrap/normal sao descartados.
+ */
+const WHITE_SPACE_PRESERVAR = new Set(['pre', 'pre-wrap', 'pre-line', 'break-spaces']);
 
 /** Converte rgb/rgba/hex/nome simples para #rrggbb (ou null se transparente). */
 export function normalizarCor(cor: string | null | undefined): string | null {
@@ -155,6 +165,7 @@ function lerEstiloInline(el: Element): Map<string, string> {
     const val = parte.slice(idx + 1).trim();
     if (!prop || !val) continue;
     if (prop.startsWith('-') || PROPRIEDADES_DESCARTAR.has(prop)) continue;
+    if (prop === 'white-space' && !WHITE_SPACE_PRESERVAR.has(val.toLowerCase())) continue;
     mapa.set(prop, val);
   }
   return mapa;
@@ -199,9 +210,32 @@ function paraRomano(num: number): string {
   return out;
 }
 
-function paraLetra(num: number): string {
-  const idx = Math.max(1, num) - 1;
-  return String.fromCharCode(97 + (idx % 26));
+/** Como o CSS lower-latin: 1=a ... 26=z, 27=aa, 28=ab ... 702=zz, 703=aaa. */
+export function paraLetra(num: number): string {
+  let n = Math.max(1, Math.floor(num));
+  let out = '';
+  while (n > 0) {
+    n -= 1;
+    out = String.fromCharCode(97 + (n % 26)) + out;
+    n = Math.floor(n / 26);
+  }
+  return out;
+}
+
+function escaparRegex(texto: string): string {
+  return texto.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/**
+ * O texto ja traz a numeracao escrita a mao? So quando comeca com o prefixo exato seguido de
+ * espaco ("1. Texto") ou quando e so o prefixo. "1.000 toneladas" num paragrafo numerado "1."
+ * nao e duplicata: o prefixo tem de ser inserido.
+ */
+export function textoJaTemPrefixo(texto: string, prefixo: string): boolean {
+  const alvo = prefixo.trim();
+  if (!alvo) return false;
+  const t = texto.replace(/^[\s\u00a0]+/, '');
+  return new RegExp(`^${escaparRegex(alvo)}(?:[\\s\\u00a0]|$)`).test(t);
 }
 
 /**
@@ -255,8 +289,7 @@ function materializarContadoresSei(raiz: Element): void {
     }
 
     if (prefixo) {
-      const textoAtual = (p.textContent ?? '').trimStart();
-      if (!textoAtual.startsWith(prefixo.trim())) {
+      if (!textoJaTemPrefixo(p.textContent ?? '', prefixo)) {
         const doc = p.ownerDocument;
         p.insertBefore(doc.createTextNode(prefixo), p.firstChild);
       }
@@ -356,23 +389,66 @@ function removerLinksSemHref(raiz: Element): void {
   }
 }
 
+/** Origem (protocolo://host:porta) do documento, ou null se nao houver uma utilizavel. */
+export function origemDoDocumento(doc: Document): string | null {
+  const candidatos = [doc.URL, doc.location?.href, doc.baseURI];
+  for (const href of candidatos) {
+    if (!href) continue;
+    try {
+      const origem = new URL(href).origin;
+      if (origem && origem !== 'null') return origem;
+    } catch {
+      /* endereco invalido: tenta o proximo */
+    }
+  }
+  return null;
+}
+
 /**
- * Converte URLs de imagens (mesma origem / relativas) para data: URI para que
- * o DOCX e o Rich Text colado no Google Docs sejam 100% autossuficientes.
+ * Endereco absoluto da imagem se ela for da origem indicada; null se for de outro host (ou sem
+ * origem). Enderecos relativos sao resolvidos pela base do documento (ou pela propria origem).
+ */
+export function urlDaMesmaOrigem(url: string, origem: string | null, base?: string | null): string | null {
+  if (!url || !origem || url.startsWith('data:')) return null;
+  let referencia = origem;
+  if (base) {
+    try {
+      if (new URL(base).origin === origem) referencia = base;
+    } catch {
+      /* base invalida: usa a origem */
+    }
+  }
+  try {
+    const abs = new URL(url, referencia);
+    return abs.origin === origem ? abs.href : null;
+  } catch {
+    return null;
+  }
+}
+
+async function blobParaDataUri(blob: Blob, tipoPadrao: string): Promise<string> {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let binario = '';
+  const passo = 0x8000;
+  for (let i = 0; i < bytes.length; i += passo) {
+    binario += String.fromCharCode(...bytes.subarray(i, i + passo));
+  }
+  return `data:${blob.type || tipoPadrao};base64,${btoa(binario)}`;
+}
+
+/**
+ * Converte imagens da MESMA ORIGEM do documento (o SEI) em data: URI para que o DOCX e o Rich Text
+ * colado no Google Docs sejam autossuficientes. Quem chama ja filtrou a origem; aqui o cookie vai
+ * so com credentials 'same-origin' (nunca para outros hosts).
  */
 async function resolverImagemPadrao(url: string): Promise<string | null> {
   if (!url || url.startsWith('data:')) return null;
   if (typeof fetch !== 'function') return null;
   try {
-    const resp = await fetch(url, { credentials: 'include' });
+    const resp = await fetch(url, { credentials: 'same-origin' });
     if (!resp.ok) return null;
     const blob = await resp.blob();
-    return await new Promise<string | null>((resolve) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : null);
-      reader.onerror = () => resolve(null);
-      reader.readAsDataURL(blob);
-    });
+    return await blobParaDataUri(blob, resp.headers.get('content-type') ?? 'application/octet-stream');
   } catch {
     return null;
   }
@@ -392,6 +468,7 @@ export async function prepararDocumentoParaExportacao(
   }
 
   const imagensPendentes: ImagemPendente[] = [];
+  const origemImagens = opcoes.origem !== undefined ? opcoes.origem : origemDoDocumento(origDoc);
 
   const cloneBody = suspenderModoEscuro(origDoc, () => {
     const clone = origBody.cloneNode(true) as HTMLElement;
@@ -506,6 +583,12 @@ export async function prepararDocumentoParaExportacao(
           }
         }
 
+        // Texto pre-formatado (<pre>, white-space:pre-wrap): sem isto os espacos e quebras colapsam.
+        const ws = cs.whiteSpace;
+        if (ws && WHITE_SPACE_PRESERVAR.has(ws)) {
+          estilo.set('white-space', ws);
+        }
+
         const tt = cs.textTransform;
         if (tt === 'uppercase' || tt === 'lowercase' || tt === 'capitalize') {
           transformarTextoDireto(ce, tt);
@@ -616,8 +699,10 @@ export async function prepararDocumentoParaExportacao(
         const cloneImg = ce as HTMLImageElement;
         const srcBruto = origImg.getAttribute('src') ?? '';
         const srcResolvido = origImg.currentSrc || origImg.src || srcBruto;
-        if (srcResolvido && !srcResolvido.startsWith('data:')) {
-          imagensPendentes.push({ elemento: cloneImg, url: srcResolvido });
+        // So busca imagens do proprio SEI; as de outros hosts ficam com o endereco original.
+        const urlMesmaOrigem = urlDaMesmaOrigem(srcResolvido, origemImagens, origDoc.baseURI || origDoc.URL);
+        if (urlMesmaOrigem) {
+          imagensPendentes.push({ elemento: cloneImg, url: urlMesmaOrigem });
         }
         // Preserva dimensoes reais renderizadas, limitadas a largura da pagina A4
         let w = 0;

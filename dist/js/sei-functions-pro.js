@@ -4843,27 +4843,57 @@ function insertIconNewTab() {
     var arrayLinksArvoreAll = (typeof ifrArvore[0] !== 'undefined') ? ifrArvore[0].contentWindow.arrayLinksArvoreAll : [];
     var docSelected = ifrArvore.contents().find('.infraArvoreNoSelecionado');
     var id_documento = getParamsUrlPro(docSelected.closest('a').attr('href')).id_documento;
-    
+
     if (typeof id_documento !== 'undefined') {
         var listLinks = arrayLinksArvoreAll.filter(function(v){ return (v.indexOf('id_documento='+id_documento) !== -1 && v.indexOf('documento_visualizar') !== -1) });
         if (listLinks.length > 0 && listLinks[0] != '') {
-            var html =  '<a class="openNewTab" style="margin: 10px 5px;padding: 5px;border-radius: 5px 0 0 5px;background-color: #eaeaea;color: #666;text-decoration: none;right: 84px;position: absolute;user-select: none;" href="'+url_host.replace('controlador.php','')+listLinks[0]+'" target="_blank">'+
+            // "Exportar para Google Docs" leva o conteudo para fora do SEI: so aparece com a opcao ligada (padrao desligado;
+            // verifyConfigValue so devolve true com a opcao gravada como ligada) e nunca em documento sigiloso.
+            var comGoogleDocs = verifyConfigValue('exportargoogledocs') && nivelAcessoDocExportacaoPro(id_documento) !== 'sigiloso';
+            var right = comGoogleDocs ? [84, 62, 41, 20] : [60, 40, 20];
+            var estiloBotao = 'margin: 10px 5px;padding: 5px;background-color: #eaeaea;color: #666;text-decoration: none;position: absolute;user-select: none;';
+            var html =  '<a class="openNewTab" style="'+estiloBotao+'border-radius: 5px 0 0 5px;right: '+right[0]+'px;" href="'+url_host.replace('controlador.php','')+listLinks[0]+'" target="_blank">'+
                         '   <i class="fas fa-external-link-square-alt" style="color:#4285f4"></i> Abrir documento em nova aba'+
                         '</a>'+
-                        '<a class="openNewTab" data-id_protocolo="'+id_documento+'" data-spro-tip="Baixar documento (HTML)" style="margin: 10px 5px;padding: 5px;border-radius: 0;background-color: #eaeaea;color: #666;text-decoration: none;right: 62px;position: absolute;user-select: none;" data-spro-click="parent.downloadDocumentVisualizacao" target="_blank">'+
+                        '<a class="openNewTab" data-id_protocolo="'+id_documento+'" data-spro-tip="Baixar documento (HTML)" style="'+estiloBotao+'border-radius: 0;right: '+right[1]+'px;" data-spro-click="parent.downloadDocumentVisualizacao" target="_blank">'+
                         '   <i class="fas fa-download" style="color:#4285f4"></i>'+
                         '</a>'+
-                        '<a class="openNewTab" data-id_protocolo="'+id_documento+'" data-spro-tip="Baixar documento (DOCX)" style="margin: 10px 5px;padding: 5px;border-radius: 0;background-color: #eaeaea;color: #666;text-decoration: none;right: 41px;position: absolute;user-select: none;" data-spro-click="parent.downloadDocxVisualizacao" target="_blank">'+
+                        '<a class="openNewTab" data-id_protocolo="'+id_documento+'" data-spro-tip="Baixar documento (DOCX)" style="'+estiloBotao+'border-radius: '+(comGoogleDocs ? '0' : '0 5px 5px 0')+';right: '+right[2]+'px;" data-spro-click="parent.downloadDocxVisualizacao" target="_blank">'+
                         '   <i class="fas fa-file-word" style="color:#4285f4"></i>'+
                         '</a>'+
-                        '<a class="openNewTab" data-id_protocolo="'+id_documento+'" data-spro-tip="Exportar para Google Docs" style="margin: 10px 5px;padding: 5px;border-radius: 0 5px 5px 0;background-color: #eaeaea;color: #666;text-decoration: none;right: 20px;position: absolute;user-select: none;" data-spro-click="parent.exportarGoogleDocsVisualizacao" target="_blank">'+
+                        (comGoogleDocs ?
+                        '<a class="openNewTab" data-id_protocolo="'+id_documento+'" data-spro-tip="Exportar para Google Docs" style="'+estiloBotao+'border-radius: 0 5px 5px 0;right: '+right[3]+'px;" data-spro-click="parent.exportarGoogleDocsVisualizacao" target="_blank">'+
                         '   <i class="fab fa-google-drive" style="color:#4285f4"></i>'+
-                        '</a>';
+                        '</a>' : '');
 
                 ifrVisualizacao.find('.openNewTab').remove()
                 htmlPro(ifrVisualizacao.find('#divArvoreAcoes'), html, 'after');
+                // Carrega o modulo de exportacao ja agora: no clique ele precisa estar pronto para a copia acontecer
+                // ainda dentro do gesto do usuario (sem a espera do download do script).
+                if (comGoogleDocs) preCarregarExportacaoDocPro();
         }
     }
+}
+// Nivel de acesso de um documento lido da arvore do processo (sem requisicao ao SEI). O SEI poe ao lado do documento
+// o icone NIVEL_ACESSO (#anchorNA<id>), com titulo "Acesso Restrito\n<hipotese legal>" ou de sigilo e icone
+// *_restrito.svg / *_sigiloso.svg. Mesmo criterio do sei-nucleo (dominio/arvore.ts): so a 1a linha do titulo e o icone
+// contam, porque a hipotese legal de um restrito pode conter "sigilo". Processo sigiloso vale para todos os documentos.
+// Devolve 'publico', 'restrito' ou 'sigiloso'.
+function nivelAcessoDocExportacaoPro(id_documento) {
+    if (typeof checkProcessoSigiloso === 'function' && checkProcessoSigiloso()) return 'sigiloso';
+    var ifrArvore = $('#ifrArvore').contents();
+    var nivelDe = function(id) {
+        if (typeof id === 'undefined' || id === null || id === '') return 'publico';
+        var alvo = ifrArvore.find('#anchorNA'+id);
+        if (!alvo.length) return 'publico';
+        var img = alvo.find('img');
+        var titulo = String(img.attr('title') || alvo.attr('title') || '').split('\n')[0];
+        var icone = String(img.attr('src') || '');
+        return (/sigilos/i.test(titulo) || /sigilos/i.test(icone)) ? 'sigiloso' : 'restrito';
+    };
+    var idProcedimento = getParamsUrlPro(window.location.href).id_procedimento;
+    if (nivelDe(idProcedimento) === 'sigiloso') return 'sigiloso';
+    return nivelDe(id_documento);
 }
 function getNomeSei(nameDoc) {
     var documento = nameDoc.split(' ');
@@ -4902,12 +4932,30 @@ function downloadDocumentVisualizacao(this_) {
     downloadLink.click();
     document.body.removeChild(downloadLink);
 }
-function carregarScriptsExportacaoDoc(libs, onReady) {
+// Carrega os scripts em fila. Se um falhar, chama onErro (sem ele, o botao ficaria girando sem aviso).
+function carregarScriptsExportacaoDoc(libs, onReady, onErro) {
     var fila = libs.slice();
     (function loadNext() {
         if (!fila.length) { onReady(); return; }
-        $.getScript(URL_SPRO + fila.shift(), loadNext);
+        var lib = fila.shift();
+        $.getScript(URL_SPRO + lib)
+            .done(function() { loadNext(); })
+            .fail(function(jqxhr, settings, erro) {
+                console.error('SEI Pro: falha ao carregar '+lib, erro);
+                if (typeof onErro === 'function') onErro(lib);
+            });
     })();
+}
+var exportacaoDocCarregandoPro = false;
+function preCarregarExportacaoDocPro() {
+    if (typeof SeiProExportarDoc !== 'undefined' || exportacaoDocCarregandoPro) return;
+    exportacaoDocCarregandoPro = true;
+    carregarScriptsExportacaoDoc(['js/lib/sei-pro-exportar-doc.js'],
+        function() { exportacaoDocCarregandoPro = false; },
+        function() { exportacaoDocCarregandoPro = false; });
+}
+function avisoFalhaCarregarExportacaoDocPro() {
+    mostrarAvisoExportacaoDoc('N\u00E3o foi poss\u00EDvel carregar o m\u00F3dulo de exporta\u00E7\u00E3o do SEI Pro. Recarregue a p\u00E1gina e tente de novo.', true);
 }
 function mostrarAvisoExportacaoDoc(mensagem, erro) {
     var anterior = document.getElementById('spro-aviso-exportar-doc');
@@ -4925,9 +4973,9 @@ function mostrarAvisoExportacaoDoc(mensagem, erro) {
     setTimeout(function() {
         aviso.style.opacity = '0';
         setTimeout(function() { aviso.remove(); }, 280);
-    }, 5000);
+    }, erro ? 8000 : 5000);
 }
-async function downloadDocxVisualizacao(this_) {
+function downloadDocxVisualizacao(this_) {
     var this_ = $(this_);
     var data = this_.data();
     var ifrVisualizacao = $($ifrVisualizacao).contents();
@@ -4946,8 +4994,14 @@ async function downloadDocxVisualizacao(this_) {
     icon.attr('class','fas fa-spinner fa-spin');
 
     var build = function() {
-        if (!origDoc || !origDoc.body || typeof SeiProExportarDoc === 'undefined') {
+        if (!origDoc || !origDoc.body) {
             icon.attr('class','fas fa-file-word');
+            mostrarAvisoExportacaoDoc('N\u00E3o foi poss\u00EDvel ler o documento. Aguarde ele carregar e tente de novo.', true);
+            return;
+        }
+        if (typeof SeiProExportarDoc === 'undefined' || typeof HTMLToDOCX === 'undefined') {
+            icon.attr('class','fas fa-file-word');
+            avisoFalhaCarregarExportacaoDocPro();
             return;
         }
         SeiProExportarDoc.gerarBlobDocx(origDoc, HTMLToDOCX, { titulo: nameFile })
@@ -4965,7 +5019,7 @@ async function downloadDocxVisualizacao(this_) {
             })
             .catch(function(err) {
                 console.error('SEI Pro: erro ao gerar DOCX', err);
-                mostrarAvisoExportacaoDoc('Nao foi possivel gerar o arquivo DOCX.', true);
+                mostrarAvisoExportacaoDoc('N\u00E3o foi poss\u00EDvel gerar o arquivo DOCX.', true);
                 icon.attr('class','fas fa-file-word');
             });
     };
@@ -4976,42 +5030,89 @@ async function downloadDocxVisualizacao(this_) {
     if (typeof Buffer === 'undefined') libs.push('js/lib/buffer.min.js');
     if (typeof HTMLToDOCX === 'undefined') libs.push('js/lib/html-to-docx.browser.js');
     if (typeof SeiProExportarDoc === 'undefined') libs.push('js/lib/sei-pro-exportar-doc.js');
-    carregarScriptsExportacaoDoc(libs, build);
+    carregarScriptsExportacaoDoc(libs, build, function() {
+        icon.attr('class','fas fa-file-word');
+        avisoFalhaCarregarExportacaoDocPro();
+    });
 }
-async function exportarGoogleDocsVisualizacao(this_) {
+// Exportar para Google Docs: o conteudo sai do SEI (area de transferencia + Google Docs da conta do usuario).
+// Opcao "exportargoogledocs" (desligada por padrao); sigiloso e recusado; restrito pede confirmacao.
+function exportarGoogleDocsVisualizacao(this_) {
     var this_ = $(this_);
-    var ifrVisualizacao = $($ifrVisualizacao).contents();
-    var ifrArvoreHtml = ifrVisualizacao.find($ifrArvoreHtml).contents();
-    var origDoc = ifrArvoreHtml[0];
-
+    var data = this_.data();
     var icon = this_.find('i');
+    if (!verifyConfigValue('exportargoogledocs')) return;
+    var nivel = nivelAcessoDocExportacaoPro(data.id_protocolo);
+    if (nivel === 'sigiloso') {
+        alertaBoxPro('Error', 'user-lock', 'Documento sigiloso n\u00E3o pode ser exportado para o Google Docs: o conte\u00FAdo sairia do SEI.');
+        return;
+    }
+    if (nivel === 'restrito') {
+        // O clique em "Exportar" e um gesto novo do usuario: a copia acontece dentro dele.
+        confirmaBoxPro('Este documento tem <b>acesso restrito</b>. Ao exportar, o conte\u00FAdo sai do SEI: vai para a \u00E1rea de transfer\u00EAncia e para um documento novo no Google Docs da sua conta. Deseja continuar?',
+            function() { executarExportacaoGoogleDocsPro(icon); }, 'Exportar');
+        return;
+    }
+    executarExportacaoGoogleDocsPro(icon);
+}
+// Chamada de dentro de um clique e SEM espera antes de exportarParaGoogleDocs: a copia e pedida ainda no gesto do
+// usuario (o modulo ja foi carregado quando o botao apareceu) e a aba so abre depois da copia. Se a copia nao puder
+// ser feita nesse clique (Firefox sem a API assincrona, preparo demorado), o HTML pronto vai para um botao de aviso
+// que copia e abre a aba dentro de um clique novo.
+function executarExportacaoGoogleDocsPro(icon) {
+    var iconeOriginal = 'fab fa-google-drive';
+    var ifrVisualizacao = $($ifrVisualizacao).contents();
+    var origDoc = ifrVisualizacao.find($ifrArvoreHtml).contents()[0];
+    if (!origDoc || !origDoc.body) {
+        mostrarAvisoExportacaoDoc('N\u00E3o foi poss\u00EDvel ler o documento. Aguarde ele carregar e tente de novo.', true);
+        return;
+    }
+    if (typeof SeiProExportarDoc === 'undefined') {
+        icon.attr('class','fas fa-spinner fa-spin');
+        carregarScriptsExportacaoDoc(['js/lib/sei-pro-exportar-doc.js'], function() {
+            icon.attr('class', iconeOriginal);
+            if (typeof SeiProExportarDoc === 'undefined') { avisoFalhaCarregarExportacaoDocPro(); return; }
+            executarExportacaoGoogleDocsPro(icon);
+        }, function() {
+            icon.attr('class', iconeOriginal);
+            avisoFalhaCarregarExportacaoDocPro();
+        });
+        return;
+    }
     icon.attr('class','fas fa-spinner fa-spin');
-
-    var executar = function() {
-        if (!origDoc || !origDoc.body || typeof SeiProExportarDoc === 'undefined') {
-            icon.attr('class','fab fa-google-drive');
-            return;
-        }
-        SeiProExportarDoc.exportarParaGoogleDocs(origDoc)
-            .then(function(res) {
-                if (res && res.copiado) {
-                    icon.attr('class','fas fa-thumbs-up');
-                    mostrarAvisoExportacaoDoc('Documento copiado com formatacao! Pressione Ctrl+V na aba do Google Docs.', false);
-                } else {
-                    mostrarAvisoExportacaoDoc('Nao foi possivel copiar o documento para a area de transferencia.', true);
-                }
-                setTimeout(function(){ icon.attr('class','fab fa-google-drive'); }, 1200);
-            })
-            .catch(function(err) {
-                console.error('SEI Pro: erro ao exportar para Google Docs', err);
-                mostrarAvisoExportacaoDoc('Erro ao preparar documento para o Google Docs.', true);
-                icon.attr('class','fab fa-google-drive');
-            });
-    };
-
-    var libs = [];
-    if (typeof SeiProExportarDoc === 'undefined') libs.push('js/lib/sei-pro-exportar-doc.js');
-    carregarScriptsExportacaoDoc(libs, executar);
+    SeiProExportarDoc.exportarParaGoogleDocs(origDoc)
+        .then(function(res) {
+            icon.attr('class', iconeOriginal);
+            if (res.copiado && res.aberto) {
+                mostrarAvisoExportacaoDoc('Documento copiado com formata\u00E7\u00E3o! Pressione Ctrl+V na aba do Google Docs.', false);
+            } else if (res.copiado) {
+                confirmaBoxPro('Documento copiado com formata\u00E7\u00E3o, mas o navegador bloqueou a abertura do Google Docs. Clique em <b>Abrir o Google Docs</b> e cole com Ctrl+V.',
+                    function() { abrirGoogleDocsExportacaoPro(); }, 'Abrir o Google Docs');
+            } else {
+                confirmaBoxPro('O documento est\u00E1 pronto para o Google Docs. Clique em <b>Copiar e abrir o Google Docs</b> e, na nova aba, cole com Ctrl+V.',
+                    function() { copiarEAbrirGoogleDocsPro(res.htmlCompleto, res.textoPlano); }, 'Copiar e abrir o Google Docs');
+            }
+        })
+        .catch(function(err) {
+            console.error('SEI Pro: erro ao exportar para Google Docs', err);
+            icon.attr('class', iconeOriginal);
+            mostrarAvisoExportacaoDoc('Erro ao preparar o documento para o Google Docs.', true);
+        });
+}
+// Dentro do clique do aviso: copia sincrona (execCommand, funciona no Firefox) e so depois abre a aba.
+function copiarEAbrirGoogleDocsPro(html, textoPlano) {
+    if (!SeiProExportarDoc.copiarRichTextSincrono(html, textoPlano)) {
+        mostrarAvisoExportacaoDoc('N\u00E3o foi poss\u00EDvel copiar o documento para a \u00E1rea de transfer\u00EAncia. Use o bot\u00E3o Baixar documento (DOCX) e abra o arquivo no Google Docs.', true);
+        return;
+    }
+    abrirGoogleDocsExportacaoPro();
+}
+function abrirGoogleDocsExportacaoPro() {
+    if (SeiProExportarDoc.abrirGoogleDocs()) {
+        mostrarAvisoExportacaoDoc('Documento copiado com formata\u00E7\u00E3o! Pressione Ctrl+V na aba do Google Docs.', false);
+    } else {
+        mostrarAvisoExportacaoDoc('Documento copiado, mas o navegador bloqueou a nova aba. Permita pop-ups para o SEI ou abra docs.new e cole com Ctrl+V.', true);
+    }
 }
 function setHtmlProtocoloAlterar() {
     var ifrVisualizacao = getContentsVisualizacaoPro();

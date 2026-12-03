@@ -681,6 +681,16 @@ export const SECOES_GERAL: Secao[] = [
         padrao: false,
       },
       {
+        nome: "exportargoogledocs",
+        rotulo: "Botão Exportar para Google Docs na visualização do documento",
+        ajuda:
+          "Copia o documento formatado para a área de transferência e abre um documento novo no Google Docs da sua conta, para colar. O conteúdo sai do SEI: não é oferecido em documento sigiloso e pede confirmação em documento restrito.",
+        tipo: "chave",
+        icone: "fab fa-google-drive",
+        manual: "BAIXARDOCUMENTO",
+        padrao: false,
+      },
+      {
         nome: "certidaosigilo",
         rotulo: "Gerar Certidão de Documento Oficial com Sigilo",
         tipo: "chave",
