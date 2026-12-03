@@ -1,4 +1,14 @@
-import { gerarCssIcones, gerarCssMenuPro, nomesDeIcones, svgDoIcone } from "../src/icones/css";
+import {
+  cssDosIcones,
+  DUOTOM,
+  gerarCssIcones,
+  gerarCssIconesEditor,
+  gerarCssMenuPro,
+  nomesDeIcones,
+  svgDeFormas,
+  svgDoIcone,
+} from "../src/icones/css";
+import { ICONES_EDITOR, ICONES_NATIVOS_EDITOR } from "../src/icones/editor";
 import { engrenagem } from "../src/icones/extras";
 import { MAPA_ICONES, MAPA_MENU_PRO } from "../src/icones/mapa";
 import { ICONES_PROPRIOS } from "../src/icones/proprios";
@@ -84,4 +94,57 @@ export function verificarIcones(): void {
       }
     })(),
   );
+
+  secao("icones do editor (PR #205)");
+  const desenhosEditor = [...Object.values(ICONES_EDITOR), ...ICONES_NATIVOS_EDITOR.map((n) => n.formas)];
+  let editorRuins = 0;
+  for (const formas of desenhosEditor) {
+    const svg = svgDeFormas(formas);
+    const abre = (svg.match(/<(path|circle|rect|line|polyline|ellipse)\b/g) ?? []).length;
+    const fecha = (svg.match(/\/>/g) ?? []).length;
+    if (!svg.startsWith("<svg ") || !svg.endsWith("</svg>") || abre === 0 || abre !== fecha || /NaN|undefined/.test(svg)) editorRuins++;
+  }
+  checar(
+    `icones do editor: ${desenhosEditor.length} SVGs bem formados, sem NaN`,
+    desenhosEditor.length >= 42 && editorRuins === 0,
+    editorRuins,
+  );
+  const cssEditor = gerarCssIconesEditor();
+  checar("icones do editor: so ASCII e sem recurso externo", !/[\u0080-\uffff]/.test(cssEditor) && !/url\("(?!data:)/.test(cssEditor));
+  checar(
+    "icones do editor: uma mascara por botao mapeado e tudo sob tema ativo",
+    (cssEditor.match(/-webkit-mask-image:/g) ?? []).length === desenhosEditor.length &&
+      (cssEditor.match(/^:root\[data-spro-tema-ativo\]/gm) ?? []).length >= desenhosEditor.length,
+  );
+  checar(
+    "icones do editor: o <i> do CK5 guarda o tamanho contra o width:auto da barra em cartoes (sei-slim.css)",
+    /button\.cke_buttonPro > i \{[^}]*width: 17px !important;[^}]*height: 17px !important;/.test(cssEditor),
+  );
+  checar(
+    "icones do editor: CK5 (<i> do botao) e CK4 (.cke_button_icon) para cada classe",
+    Object.keys(ICONES_EDITOR).every(
+      (cl) => cssEditor.includes(`button.cke_buttonPro.${cl} > i`) && cssEditor.includes(`a.${cl}.cke_buttonPro > .cke_button_icon`),
+    ),
+  );
+
+  secao("icones do editor: conforme o conjunto escolhido");
+  const temEditor = (css: string) => css.includes("button.cke_buttonPro.getCopyStyleButtom > i");
+  checar(
+    "moderno: botoes do editor no traco do conjunto",
+    temEditor(cssDosIcones("moderno")) && cssDosIcones("moderno").includes(gerarCssIconesEditor()),
+  );
+  const duo = gerarCssIconesEditor(DUOTOM);
+  checar(
+    "duotom: a variante do proprio conjunto (traco 1,5 e preenchimento suave), nao a do moderno",
+    temEditor(cssDosIcones("duotom")) &&
+      cssDosIcones("duotom").includes(duo) &&
+      duo !== cssEditor &&
+      duo.includes(encodeURIComponent('stroke-width="1.5"').replace(/"/g, "%22")) &&
+      duo.includes(encodeURIComponent('fill-opacity="0.3"').replace(/"/g, "%22")),
+  );
+  checar(
+    "pastilhas: a barra do editor fica com os icones originais",
+    !temEditor(cssDosIcones("pastilhas")) && !cssDosIcones("pastilhas").includes("cke_buttonPro"),
+  );
+  checar("originais: nada no editor", cssDosIcones("originais") === "");
 }
