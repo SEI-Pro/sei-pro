@@ -395,6 +395,15 @@ export const SECOES_GERAL: Secao[] = [
         padrao: true,
       },
       {
+        nome: "colarwordabnt",
+        rotulo: "Ao colar do Word, ajustar a numeração à ABNT NBR 6024",
+        ajuda:
+          "A numeração automática do Word (3.3, 5.1.1...) vira texto, em vez de virar lista do SEI (1), a), I.). Os números ficam alinhados à margem esquerda, as alíneas (a), b)...) ficam recuadas e a numeração vai até o 5.º nível (seção quinária). O sinal depois do número (travessão, hífen) fica como está no documento.",
+        tipo: "chave",
+        icone: "fa fa-paste",
+        padrao: true,
+      },
+      {
         nome: "escrivainterativa",
         rotulo: "Escrita interativa no editor de documentos (digite # ou @ para ativar menu rápido)",
         tipo: "chave",
