@@ -1566,7 +1566,9 @@ function getInfoArvoreLastDoc(dataResult, urlParent, arrayDropzone = arvoreDropz
             $.ajax({ url: urlArvore }).done(function (htmlArvore) {
                 var arrayArvore = [];
                 $.each(htmlArvore.split('\n'), function(index, value) {
-                    if (value.indexOf('new infraArvoreNo("DOCUMENTO","'+param.id_documento+'","'+param.id_procedimento+'"') !== -1) {
+                    // O 3o argumento e o no PAI: o processo ou, num processo com pastas, a pasta ("PASTA4"). Procurar
+                    // pelo processo nao achava o documento e o titulo ficava o nome do arquivo ate recarregar (#108).
+                    if (value.indexOf('new infraArvoreNo("DOCUMENTO","'+param.id_documento+'",') !== -1) {
                         arrayArvore = value.split('"');
                         return false;
                     }
