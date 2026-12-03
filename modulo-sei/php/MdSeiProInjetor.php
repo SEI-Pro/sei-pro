@@ -207,6 +207,10 @@ class MdSeiProInjetor
             if ($bolQuadro && empty($arrBloco['all_frames'])) {
                 continue;
             }
+            // Bloco do Agente de IA: so quando o orgao configurou IA (true estrito).
+            if (!empty($arrBloco['so_com_ia']) && !$this->temIA()) {
+                continue;
+            }
             if (!$this->casaAlgum(isset($arrBloco['incluir']) ? $arrBloco['incluir'] : array(), $strUri)) {
                 continue;
             }
@@ -216,6 +220,11 @@ class MdSeiProInjetor
             $arrSaida[] = $arrBloco;
         }
         return $arrSaida;
+    }
+
+    private function temIA()
+    {
+        return isset($this->arrConfig['ia']) && $this->arrConfig['ia'] === true;
     }
 
     private function destino()
@@ -317,7 +326,7 @@ class MdSeiProInjetor
         }
 
         $strObj = json_encode(
-            array('versao' => $strVersao, 'base' => $strBase, 'carregados' => $arrCarregados),
+            array('versao' => $strVersao, 'base' => $strBase, 'carregados' => $arrCarregados, 'ia' => $this->temIA()),
             self::JSON_SEGURO
         );
         if ($strObj === false) {

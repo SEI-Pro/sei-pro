@@ -28,8 +28,9 @@ const distDir = dirname(manifestoCaminho);
 const manifesto = JSON.parse(await readFile(manifestoCaminho, "utf8"));
 const versao = manifesto.version;
 const pacote = join(saida, "seipro");
-// O Agente de IA fica fora do modo modulo ate a fase 3: sai da tabela e do manifesto embutido no shim.
-// (O ext/manifest.json copiado para o pacote continua o original.)
+// O Agente de IA vem na tabela, marcado so_com_ia (o injetor so o emite quando o orgao configurou IA). O manifesto
+// embutido no shim NUNCA lista js/init_agente.js: a gaveta decide a aba "Agente" por ele, e no modo modulo o Agente
+// abre em janela propria. (O ext/manifest.json copiado para o pacote continua o original.)
 const manifestoModulo = semArquivos(manifesto, ["js/init_agente.js"]);
 
 // Esvazia saida/seipro SEM recria-la: o bind mount do Docker segue o inode da pasta.
@@ -38,7 +39,10 @@ for (const nome of await readdir(pacote)) await rm(join(pacote, nome), { recursi
 await mkdir(join(pacote, "compat"), { recursive: true });
 
 // 1. Tabela de injecao (jQuery fica de fora: a pagina do SEI ja carrega a dela)
-const tabela = gerarTabela(manifestoModulo, { removerJs: ["js/lib/jquery-3.4.1.min.js", "js/lib/jquery-ui.min.js"] });
+const tabela = gerarTabela(manifesto, {
+  removerJs: ["js/lib/jquery-3.4.1.min.js", "js/lib/jquery-ui.min.js"],
+  soComIA: ["js/init_agente.js"],
+});
 await writeFile(join(pacote, "injecao.php"), tabelaParaPhp(tabela, versao));
 
 // 2. Cola de PHP (por ultimo entre os PHP: a classe so e valida com a tabela ja no lugar)

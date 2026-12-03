@@ -47,6 +47,22 @@ assert.ok(t.some((b) => b.allFrames));
   assert.equal(misto.content_scripts[0].js.length, 2);
 }
 
+// soComIA: so o bloco do Agente (js/init_agente.js) leva a marca; os outros nao
+{
+  const ia = gerarTabela(m, { removerJs: [jquery], soComIA: ["js/init_agente.js"] });
+  const doAgente = ia.filter((b) => b.js.includes("js/init_agente.js"));
+  assert.equal(doAgente.length, 1);
+  assert.equal(doAgente[0].soComIA, true);
+  assert.ok(ia.filter((b) => !b.js.includes("js/init_agente.js")).every((b) => b.soComIA !== true));
+  assert.equal(ia.length, m.content_scripts.length, "o bloco do Agente continua na tabela");
+  assert.ok(
+    t.every((b) => b.soComIA !== true),
+    "sem a opcao, nenhum bloco e marcado",
+  );
+  const phpIa = tabelaParaPhp(ia, m.version);
+  assert.equal(phpIa.split("'so_com_ia'=>true").length - 1, 1, "so um bloco so_com_ia no PHP");
+}
+
 // tabelaParaPhp: ASCII puro e PHP valido
 const php = tabelaParaPhp(t, m.version);
 assert.ok([...php].every((c) => c.charCodeAt(0) < 128));

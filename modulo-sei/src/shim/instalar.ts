@@ -2,6 +2,7 @@
 // rodarem como scripts comuns. So o que os content scripts alcancam.
 
 import { type ContextoErro, criarArmazenamento, criarEvento, executar } from "./armazenamento";
+import { mostrarAviso, registrarAgente } from "./background/agente";
 import { ligarCarimbo } from "./background/atividade";
 import { criarGaveta, registrarGaveta } from "./background/gaveta";
 import { criarPermissoes } from "./background/permissoes";
@@ -73,7 +74,7 @@ export function instalarShim(alvo: Qualquer, opcoes: OpcoesShim): void {
 
   const storage = { ...arm.areas, onChanged: arm.onChanged };
   const base = opcoes.base.endsWith("/") ? opcoes.base : `${opcoes.base}/`;
-  if (papelDoQuadro(alvo, base) === "pagina") esconderEntradasDoAgente(alvo.document);
+  if (papelDoQuadro(alvo, base) === "pagina" && !iaDoOrgao(alvo)) esconderEntradasDoAgente(alvo.document);
 
   const ultimoCallback = (args: unknown[]): unknown => {
     const u = args[args.length - 1];
@@ -239,6 +240,11 @@ function ligarPonte(
         urlIcone: `${base}ext/icons/icon-128.png`,
         focar: () => alvo.focus?.(),
       });
+      registrarAgente(central, {
+        janela: alvo,
+        url: `${base}ext/html/agente.html`,
+        aviso: (texto) => mostrarAviso(alvo.document, texto),
+      });
       // App de topo (painel.html, opcoes, Ferramentas de PDF numa aba) nao tem gaveta: seria o painel dentro do painel.
       if (papel === "pagina") ligarGaveta(alvo, base, opcoes.sessao, central, areaSessao, !abertaPeloMesmoSite(alvo));
       Object.defineProperty(alvo, NOME_CENTRAL, { value: central, configurable: true });
@@ -255,11 +261,20 @@ function ligarPonte(
   }
 }
 
+/** O orgao configurou IA? O injetor PHP poe `ia` (booleano) em SEIPRO_MODULO; so true estrito conta. */
+function iaDoOrgao(alvo: Qualquer): boolean {
+  try {
+    return alvo.SEIPRO_MODULO?.ia === true;
+  } catch {
+    return false;
+  }
+}
+
 /**
- * O Agente de IA fica fora do modo modulo (fase 3; js/init_agente.js nao vem no pacote). As entradas visiveis dele no
- * legado -- icone da barra do processo (.iconPro_agenteia), icone da arvore (#iconAIActions) e botao do editor
- * (.getPlataformAIButtom) -- fazem postMessage ao topo que so o init_agente.js ouvia: clicar nao faria nada. Esconde
- * por CSS, sem mudar os apps. So nos quadros "pagina" do modo modulo (o shim nao roda com a extensao).
+ * Sem IA configurada pelo orgao o Agente nao existe no modo modulo (js/init_agente.js nem e injetado). As entradas
+ * visiveis dele no legado -- icone da barra do processo (.iconPro_agenteia), icone da arvore (#iconAIActions) e botao
+ * do editor (.getPlataformAIButtom) -- fazem postMessage ao topo que so o init_agente.js ouvia: clicar nao faria nada.
+ * Esconde por CSS, sem mudar os apps. So nos quadros "pagina" (nunca em ext/html, como o agente.html) do modo modulo.
  */
 export const ID_ESTILO_SEM_AGENTE = "seipro-modulo-sem-agente";
 const CSS_SEM_AGENTE = ".iconPro_agenteia,#iconAIActions,.getPlataformAIButtom{display:none!important}";

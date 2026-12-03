@@ -83,6 +83,30 @@ class MdSeiProIntegracao extends SeiIntegracao
     }
 
     /**
+     * O orgao configurou IA (MdSeiPro/IA valida)? Qualquer falha ao carregar MdSeiProIA.php ou ler a configuracao
+     * vale false: nunca derruba a pagina do SEI.
+     */
+    private static function temIA()
+    {
+        try {
+            if (!class_exists('MdSeiProIA', false)) {
+                $strArq = dirname(__FILE__) . '/MdSeiProIA.php';
+                if (!is_file($strArq)) {
+                    return false;
+                }
+                include_once $strArq;
+                if (!class_exists('MdSeiProIA', false)) {
+                    return false;
+                }
+            }
+            $arrIA = ConfiguracaoSEI::getInstance()->getValor('MdSeiPro', 'IA', false);
+            return is_array($arrIA) && MdSeiProIA::configuracao($arrIA) !== array();
+        } catch (Throwable $e) {
+            return false;
+        }
+    }
+
+    /**
      * Leva ao LogSEI o motivo de o modulo estar inerte: uma vez por pedido e, entre pedidos, no maximo uma vez por
      * INTERVALO_LOG_FALHA (marca com a data no diretorio temporario). Sem conseguir gravar a marca, registra assim mesmo.
      */
@@ -144,6 +168,7 @@ class MdSeiProIntegracao extends SeiIntegracao
             $arrConfig = array(
                 'versao' => isset($arrTabela['versao']) ? $arrTabela['versao'] : '',
                 'base' => rtrim(dirname($strScript), '/') . '/modulos/seipro/',
+                'ia' => self::temIA(),
             );
 
             self::$objInjetor = new MdSeiProInjetor($arrTabela, $arrContexto, $arrConfig);

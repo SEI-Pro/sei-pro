@@ -340,7 +340,7 @@ caso("z-index da gaveta: acima da barra do SEI, abaixo dos dialogos do SEI Pro e
 
 // Quadro de topo com o shim de verdade (instalarShim), para ver onde a gaveta e ligada e restaurada.
 const BASE = "/sei/modulos/seipro/";
-function topoComShim(o: { caminho?: string; opener?: unknown; gavetaSalva?: boolean } = {}) {
+function topoComShim(o: { caminho?: string; opener?: unknown; gavetaSalva?: boolean; ia?: boolean } = {}) {
   const { document } = parseHTML("<!doctype html><html><head></head><body><p>SEI</p></body></html>");
   const caminho = o.caminho ?? "/sei/controlador.php";
   const janela = new JanelaFalsa();
@@ -349,6 +349,7 @@ function topoComShim(o: { caminho?: string; opener?: unknown; gavetaSalva?: bool
     location: { href: `https://sei.gov${caminho}?acao=x`, pathname: caminho, origin: "https://sei.gov" },
     opener: o.opener ?? null,
   });
+  if (o.ia !== undefined) alvo.SEIPRO_MODULO = { versao: "9.9.9", base: BASE, carregados: [], ia: o.ia };
   const sessao = new StorageFalso();
   if (o.gavetaSalva !== false) sessao.setItem(CHAVE_GAVETA, JSON.stringify({ aberta: true, aba: "historico", largura: 400 }));
   instalarShim(alvo, { base: BASE, manifesto: { version: "9.9.9" }, local: new StorageFalso() as Qualquer, sessao: sessao as Qualquer });
@@ -402,7 +403,7 @@ caso("topo de app (ext/html) nao liga a gaveta: nem restaura nem abre por abrirP
   t.sair();
 });
 
-// Agente de IA fica fora do modo modulo (fase 3): as entradas visiveis dele no legado (icone da barra do processo,
+// Sem IA do orgao o Agente nao existe no modo modulo (fase 3): as entradas visiveis dele no legado (icone da barra do processo,
 // icone da arvore, botao do editor) fazem postMessage ao topo que so o init_agente.js ouvia. O shim as esconde.
 const SELETORES_AGENTE = [".iconPro_agenteia", "#iconAIActions", ".getPlataformAIButtom"];
 caso("modo modulo: quadro pagina esconde as entradas do Agente de IA", () => {
@@ -413,10 +414,28 @@ caso("modo modulo: quadro pagina esconde as entradas do Agente de IA", () => {
   t.sair();
 });
 
+caso("modo modulo com IA do orgao: as entradas do Agente ficam visiveis", () => {
+  const t = topoComShim({ gavetaSalva: false, ia: true });
+  assert.equal(t.document.getElementById("seipro-modulo-sem-agente"), null);
+  t.sair();
+});
+
+caso("modo modulo com ia=false ou ausente: esconde as entradas do Agente", () => {
+  for (const ia of [false, undefined]) {
+    const t = topoComShim({ gavetaSalva: false, ia });
+    assert.ok(t.document.getElementById("seipro-modulo-sem-agente"), `ia=${ia}`);
+    t.sair();
+  }
+});
+
 caso("app (ext/html) e pagina com a extensao de verdade: sem o estilo do Agente", () => {
   const app = topoComShim({ caminho: `${BASE}ext/html/favoritos.html`, gavetaSalva: false });
   assert.equal(app.document.getElementById("seipro-modulo-sem-agente"), null);
   app.sair();
+  // agente.html (app) nunca leva o CSS, nem sem IA
+  const agente = topoComShim({ caminho: `${BASE}ext/html/agente.html`, gavetaSalva: false, ia: false });
+  assert.equal(agente.document.getElementById("seipro-modulo-sem-agente"), null);
+  agente.sair();
   const { document } = parseHTML("<!doctype html><html><head></head><body></body></html>");
   const comExtensao: Qualquer = { chrome: { runtime: { id: "real" } }, document, addEventListener() {} };
   instalarShim(comExtensao, { base: BASE, manifesto: {}, local: new StorageFalso() as Qualquer, sessao: new StorageFalso() as Qualquer });

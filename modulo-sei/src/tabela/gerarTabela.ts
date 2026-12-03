@@ -9,6 +9,8 @@ export interface BlocoInjecao {
   css: string[];
   runAt: RunAt;
   allFrames: boolean;
+  /** Bloco que o injetor so emite quando o orgao configurou IA (o do Agente). */
+  soComIA?: boolean;
 }
 
 // Corpo PCRE ancorado (sem delimitadores) sobre caminho+query; o PHP usa o delimitador '#'.
@@ -54,15 +56,21 @@ export function semArquivos<M extends { content_scripts: any[] }>(manifesto: M, 
   return { ...manifesto, content_scripts };
 }
 
-export function gerarTabela(manifesto: { content_scripts: any[] }, opcoes: { removerJs: string[] }): BlocoInjecao[] {
-  return manifesto.content_scripts.map((bloco) => ({
-    incluir: regexes(bloco.matches),
-    excluir: regexes(bloco.exclude_matches),
-    js: ((bloco.js ?? []) as string[]).filter((arquivo) => !opcoes.removerJs.includes(arquivo)),
-    css: bloco.css ?? [],
-    runAt: bloco.run_at ?? "document_idle",
-    allFrames: bloco.all_frames === true,
-  }));
+// soComIA: arquivos js que marcam o bloco como "so com IA" (o bloco que traz algum deles).
+export function gerarTabela(manifesto: { content_scripts: any[] }, opcoes: { removerJs: string[]; soComIA?: string[] }): BlocoInjecao[] {
+  return manifesto.content_scripts.map((bloco) => {
+    const js = ((bloco.js ?? []) as string[]).filter((arquivo) => !opcoes.removerJs.includes(arquivo));
+    const entrada: BlocoInjecao = {
+      incluir: regexes(bloco.matches),
+      excluir: regexes(bloco.exclude_matches),
+      js,
+      css: bloco.css ?? [],
+      runAt: bloco.run_at ?? "document_idle",
+      allFrames: bloco.all_frames === true,
+    };
+    if (js.some((arquivo) => (opcoes.soComIA ?? []).includes(arquivo))) entrada.soComIA = true;
+    return entrada;
+  });
 }
 
 function textoPhp(valor: string): string {
@@ -81,7 +89,8 @@ function blocoPhp(b: BlocoInjecao): string {
     `'js'=>${listaPhp(b.js)},`,
     `'css'=>${listaPhp(b.css)},`,
     `'run_at'=>${textoPhp(b.runAt)},`,
-    `'all_frames'=>${b.allFrames ? "true" : "false"}`,
+    `'all_frames'=>${b.allFrames ? "true" : "false"}${b.soComIA ? "," : ""}`,
+    ...(b.soComIA ? ["'so_com_ia'=>true"] : []),
     ")",
   ].join("");
 }

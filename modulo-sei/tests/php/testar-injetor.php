@@ -445,6 +445,34 @@ $o = new MdSeiProInjetor($tab, contexto(), config());
 $o->processarPedaco($html, PHP_OUTPUT_HANDLER_START | PHP_OUTPUT_HANDLER_FINAL);
 afirmar(strpos((string) $o->ultimoErro(), 'expressao invalida na tabela') === 0, 'regex invalida no log: ' . $o->ultimoErro());
 
+// --- Agente de IA: bloco so_com_ia so entra com 'ia' => true; SEIPRO_MODULO.ia e booleano
+$tabIa = tabela();
+$tabIa['blocos'][] = array(
+    'incluir' => array('^/sei/.*$'),
+    'excluir' => array(),
+    'js' => array('js/agente.js'),
+    'css' => array('css/agente.css'),
+    'run_at' => 'document_idle',
+    'all_frames' => true,
+    'so_com_ia' => true,
+);
+foreach (array(array(array(), false), array(array('ia' => false), false), array(array('ia' => true), true)) as $arrCaso) {
+    $arrCfg = array_merge(config(), $arrCaso[0]);
+    $o = new MdSeiProInjetor($tabIa, contexto(), $arrCfg);
+    $r = $o->processarPedaco($html, PHP_OUTPUT_HANDLER_START | PHP_OUTPUT_HANDLER_FINAL);
+    $strRot = json_encode($arrCaso[0]);
+    afirmar($o->ultimoErro() === null, 'ia ' . $strRot . ' sem erro: ' . $o->ultimoErro());
+    afirmar(strpos($r, '"ia":' . ($arrCaso[1] ? 'true' : 'false')) !== false, 'SEIPRO_MODULO.ia booleano ' . $strRot);
+    afirmar((strpos($r, 'js/agente.js') !== false) === $arrCaso[1], 'js do Agente so com ia ' . $strRot);
+    afirmar((strpos($r, 'css/agente.css') !== false) === $arrCaso[1], 'css do Agente so com ia ' . $strRot);
+    afirmar((strpos($r, 'js\\/agente.js') !== false) === false, 'barras nao escapadas ' . $strRot);
+    afirmar(strpos($r, 'js/a.js') !== false, 'os demais blocos seguem ' . $strRot);
+}
+// ia truthy mas nao booleano: so true estrito conta
+$o = new MdSeiProInjetor($tabIa, contexto(), array_merge(config(), array('ia' => 'sim')));
+$r = $o->processarPedaco($html, PHP_OUTPUT_HANDLER_START | PHP_OUTPUT_HANDLER_FINAL);
+afirmar(strpos($r, '"ia":false') !== false && strpos($r, 'js/agente.js') === false, 'ia nao booleano vale false');
+
 // --- o fonte do injetor: ASCII e sem mb_/iconv
 $fonte = file_get_contents(__DIR__ . '/../../php/MdSeiProInjetor.php');
 afirmar(!preg_match('/[^\x00-\x7F]/', $fonte), 'fonte ASCII');

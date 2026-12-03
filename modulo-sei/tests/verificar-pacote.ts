@@ -100,13 +100,16 @@ assert.ok(existsSync(join(pacote, "compat", "chrome-shim.js")), "o shim apontado
 const shim = readFileSync(join(pacote, "compat/chrome-shim.js"));
 assert.ok(!shim.some((b) => b > 0x7f), "chrome-shim.js deve ser ASCII");
 assert.ok(shim.toString("latin1").includes(versao), "chrome-shim.js deve conter a versao do manifesto");
-assert.ok(!shim.toString("latin1").includes("init_agente"), "manifesto embutido no chrome-shim.js sem init_agente.js");
+assert.ok(
+  !shim.toString("latin1").includes("init_agente"),
+  "manifesto embutido no chrome-shim.js nunca lista init_agente.js (a gaveta nao tem aba Agente)",
+);
 assert.ok(shim.toString("latin1").includes("init_all.js"), "manifesto embutido ainda traz os demais scripts");
 assert.ok(
   readFileSync(join(pacote, "ext", "manifest.json"), "utf8").includes("init_agente.js"),
   "ext/manifest.json copiado continua o original",
 );
-assert.ok(existsSync(join(pacote, "ext", "js", "init_agente.js")), "init_agente.js continua no pacote (so sai da tabela)");
+assert.ok(existsSync(join(pacote, "ext", "js", "init_agente.js")), "init_agente.js continua no pacote (so vem na tabela com IA)");
 
 // php -l em todos os .php do pacote
 for (const arq of listar(pacote).filter((f) => f.endsWith(".php"))) {
@@ -121,7 +124,16 @@ const json = execFileSync("php", ["-r", `echo json_encode(require '${join(pacote
 const tabela = JSON.parse(json);
 assert.equal(tabela.versao, versao);
 assert.ok(!json.includes("jquery-3.4.1.min.js"), "jquery deve ser removido da tabela");
-assert.ok(!json.includes("init_agente.js"), "injecao.php sem init_agente.js");
+{
+  type B = { js: string[]; so_com_ia?: boolean };
+  const doAgente = tabela.blocos.filter((b: B) => b.js.includes("js/init_agente.js"));
+  assert.equal(doAgente.length, 1, "injecao.php traz o bloco do Agente");
+  assert.equal(doAgente[0].so_com_ia, true, "bloco do Agente marcado so_com_ia");
+  assert.ok(
+    tabela.blocos.filter((b: B) => !b.js.includes("js/init_agente.js")).every((b: B) => !b.so_com_ia),
+    "so o bloco do Agente e so_com_ia",
+  );
+}
 assert.ok(json.includes("init_all.js"), "injecao.php ainda traz os demais scripts");
 
 // Injetor contra a tabela REAL gerada: a Controle de Processos tem de receber os scripts da extensao
