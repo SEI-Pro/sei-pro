@@ -69,6 +69,59 @@ $a = minima(); unset($a['ModeloPadrao']);
 $c3 = MdSeiProIA::configuracao($a);
 iguais('gpt-a', $c3['ModeloPadrao'], 'ModeloPadrao ausente = primeiro');
 
+// Modelos como lista so de ids (erro facil de configuracao): id = valor, nome = id, sem imagem
+$a = minima(); $a['Modelos'] = array('gpt-4.1', 'gpt-4.1-mini'); $a['ModeloPadrao'] = 'gpt-4.1-mini';
+$c4 = MdSeiProIA::configuracao($a);
+afirmar($c4 !== array(), 'Modelos em lista vale');
+iguais(array('gpt-4.1', 'gpt-4.1-mini'), array_keys($c4['Modelos']), 'Modelos em lista: ids sao os valores (nada de "0", "1")');
+iguais(array('nome' => 'gpt-4.1', 'imagem' => false), $c4['Modelos']['gpt-4.1'], 'Modelos em lista: nome = id, sem imagem');
+iguais('gpt-4.1-mini', $c4['ModeloPadrao'], 'Modelos em lista: ModeloPadrao pelo id');
+$a = minima(); $a['Modelos'] = array('gpt-4.1'); unset($a['ModeloPadrao']);
+$c5 = MdSeiProIA::configuracao($a);
+iguais('gpt-4.1', $c5['ModeloPadrao'], 'Modelos em lista: padrao = primeiro id');
+$a = minima(); $a['Modelos'] = array('gpt-a' => array('nome' => 'GPT A', 'imagem' => true), 'gpt-z');
+$c6 = MdSeiProIA::configuracao($a);
+iguais(array('gpt-a', 'gpt-z'), array_keys($c6['Modelos']), 'Modelos misturados (chave => opcoes e so id)');
+$a = minima(); $a['Modelos'] = array('', '  '); unset($a['ModeloPadrao']);
+iguais(array(), MdSeiProIA::configuracao($a), 'Modelos em lista so com ids vazios: invalida');
+
+// --- versao do SEI: IA so a partir do 5.0
+foreach (array('5.0.0' => true, '5.0.4' => true, '5.1.0' => true, '6.0' => true, '5.0.0-rc1' => true,
+    '4.1.5' => false, '4.0.0' => false, '3.1.7' => false, '' => false, 'x' => false) as $strV => $bolEsperado) {
+    iguais($bolEsperado, MdSeiProIA::versaoComIA((string) $strV), 'versaoComIA(' . $strV . ')');
+}
+iguais(false, MdSeiProIA::versaoComIA(null), 'versaoComIA(null)');
+iguais(false, MdSeiProIA::versaoComIA(5), 'versaoComIA(numero)');
+
+// --- metade solta de par UTF-16 no JSON vira U+FFFD; pares e o resto ficam ("~" = barra invertida)
+function comBarras($str)
+{
+    return strtr($str, array('~' => "\x5C"));
+}
+$j = comBarras('{"a":"x~ud83d","b":"~ud83d~ude00","c":"~ude00y","d":"~~ud83d","e":"~~~ud83d","f":"~u00e9~n~"~ud83d~u0041"}');
+$mixRecusado = json_decode($j);
+$numErroJson = json_last_error();
+iguais(null, $mixRecusado, 'o JSON com metade solta e recusado pelo PHP');
+iguais(JSON_ERROR_UTF16, $numErroJson, 'erro JSON_ERROR_UTF16');
+$o = json_decode(MdSeiProIA::consertarSubstitutos($j), true);
+afirmar(is_array($o), 'consertado decodifica');
+iguais("x\xEF\xBF\xBD", $o['a'], 'alta solta no fim vira U+FFFD');
+iguais("\xF0\x9F\x98\x80", $o['b'], 'par valido fica');
+iguais("\xEF\xBF\xBDy", $o['c'], 'baixa solta vira U+FFFD');
+iguais(comBarras('~ud83d'), $o['d'], 'barra escapada seguida de texto nao e escape');
+iguais(comBarras('~') . "\xEF\xBF\xBD", $o['e'], 'barra escapada e depois escape solto');
+iguais("\xC3\xA9\n\"\xEF\xBF\xBDA", $o['f'], 'outros escapes intactos');
+$sem = comBarras('{"a":"~ud83d~ude00 ok"}');
+iguais($sem, MdSeiProIA::consertarSubstitutos($sem), 'JSON sem metade solta nao muda');
+
+// --- Retry-After do provedor: so segundos ou data HTTP
+iguais('30', MdSeiProIA::retryAfterValido(' 30 '), 'Retry-After em segundos');
+iguais('Wed, 21 Oct 2015 07:28:00 GMT', MdSeiProIA::retryAfterValido('Wed, 21 Oct 2015 07:28:00 GMT'), 'Retry-After data HTTP');
+foreach (array('', '-1', '1.5', 'abc', "30\r\nX-Injetado: 1", 'Wed, 21 Oct 2015 07:28:00', str_repeat('9', 12)) as $strR) {
+    iguais('', MdSeiProIA::retryAfterValido($strR), 'Retry-After recusado: ' . json_encode($strR));
+}
+iguais('', MdSeiProIA::retryAfterValido(null), 'Retry-After null');
+
 // --- sanearCorpo
 $corpo = array(
     'model' => 'gpt-b', 'messages' => array(array('role' => 'user', 'content' => 'oi')),

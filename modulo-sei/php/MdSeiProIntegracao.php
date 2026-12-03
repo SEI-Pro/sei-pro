@@ -83,10 +83,11 @@ class MdSeiProIntegracao extends SeiIntegracao
     }
 
     /**
-     * O orgao configurou IA (MdSeiPro/IA valida)? Qualquer falha ao carregar MdSeiProIA.php ou ler a configuracao
+     * O orgao configurou IA (MdSeiPro/IA valida) e o SEI e 5.0 ou superior (MdSeiProIA::versaoComIA: a leitura da
+     * sessao do ia.php so foi conferida no SEI 5)? Qualquer falha ao carregar MdSeiProIA.php ou ler a configuracao
      * vale false: nunca derruba a pagina do SEI.
      */
-    private static function temIA()
+    private static function temIA($strVersaoSEI)
     {
         try {
             if (!class_exists('MdSeiProIA', false)) {
@@ -98,6 +99,9 @@ class MdSeiProIntegracao extends SeiIntegracao
                 if (!class_exists('MdSeiProIA', false)) {
                     return false;
                 }
+            }
+            if (!MdSeiProIA::versaoComIA($strVersaoSEI)) {
+                return false;
             }
             $arrIA = ConfiguracaoSEI::getInstance()->getValor('MdSeiPro', 'IA', false);
             return is_array($arrIA) && MdSeiProIA::configuracao($arrIA) !== array();
@@ -168,7 +172,7 @@ class MdSeiProIntegracao extends SeiIntegracao
             $arrConfig = array(
                 'versao' => isset($arrTabela['versao']) ? $arrTabela['versao'] : '',
                 'base' => rtrim(dirname($strScript), '/') . '/modulos/seipro/',
-                'ia' => self::temIA(),
+                'ia' => self::temIA($strVersaoSEI),
             );
 
             self::$objInjetor = new MdSeiProInjetor($arrTabela, $arrContexto, $arrConfig);

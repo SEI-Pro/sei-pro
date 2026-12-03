@@ -7,10 +7,12 @@
  * Nada mais: o navegador nao escolhe destino, caminho nem cabecalhos do pedido ao provedor.
  *
  * Ordem (cada etapa so roda se a anterior passou; recusa = JSON curto, sem chamar o provedor nem ocupar vaga):
- * sessao do SEI (usuario logado) -> origem (X-SEIPro-Agente, Sec-Fetch-Site, Origin) -> configuracao -> metodo e
- * caminho -> tamanho -> corpo (lista branca, modelo) -> vaga (simultaneas) -> sessao fechada -> repasse.
+ * versao do SEI (>= 5.0) -> sessao do SEI (usuario logado) -> origem (X-SEIPro-Agente, Sec-Fetch-Site, Origin) ->
+ * configuracao -> metodo e caminho -> tamanho -> corpo (lista branca, modelo) -> vaga (simultaneas) -> sessao fechada
+ * -> repasse.
  *
- * Segredos: nenhuma mensagem de excecao, pilha ou caminho vai ao navegador; nenhum cabecalho do provedor e repassado;
+ * Segredos: nenhuma mensagem de excecao, pilha ou caminho vai ao navegador; nenhum cabecalho do provedor e repassado
+ * (so o Retry-After de um 429, validado: segundos ou data HTTP);
  * o corpo do provedor (de erro e tambem o fluxo SSE de sucesso) vai com a chave e os demais segredos da configuracao
  * redigidos (MdSeiProIA::redigir / redigirFluxo).
  *
@@ -35,8 +37,12 @@ class MdSeiProIARepasse
     /** Quanto de uma linha SSE incompleta guardar para achar o "usage" (alem disso, descarta). */
     const LIMITE_RESTO_SSE = 1048576;
 
+    /** LogUso que nao pode ser gravado: no maximo um registro no LogSEI por este intervalo (s) em todo o servidor. */
+    const INTERVALO_LOG_USO = 3600;
+
     private $arrCfg = array();
     private $arrUsuario = null;
+    private $strFaltaNaSessao = '';
     private $fnLiberar = null;
     private $bolRespondeu = false;
     private $numStatusResposta = 0;
@@ -44,6 +50,7 @@ class MdSeiProIARepasse
     // estado do repasse
     private $numStatusProvedor = 0;
     private $strTipoProvedor = '';
+    private $strRetryAfterProvedor = '';
     private $bolTransmitindo = false;
     private $bolDesconectou = false;
     private $strErro = '';
@@ -66,8 +73,23 @@ class MdSeiProIARepasse
         // do proprio SEI Pro so liga o buffer em controlador.php - MdSeiProIntegracao::inicializar -, nunca aqui.)
         $this->desligarBuffers();
 
+        // 0. Versao do SEI: a leitura da sessao abaixo so foi conferida nas fontes do SEI 5. Antes dele nada da
+        // sessao e tocado (nem SessaoSEI::getInstance): IA indisponivel, como sem configuracao.
+        if (!MdSeiProIA::versaoComIA(defined('SEI_VERSAO') ? constant('SEI_VERSAO') : '')) {
+            $this->erro(404, 'config', "Agente de IA indispon\xC3\xADvel: exige o SEI 5.0 ou superior.");
+            return;
+        }
+
         // 1. Usuario logado no SEI
         $this->arrUsuario = $this->usuarioLogado();
+        if ($this->arrUsuario === false) {
+            // API de sessao diferente da conferida (SEI de versao nova que mudou a SessaoSEI): erro do servidor, nao
+            // "sessao expirada" (que pediria ao usuario recarregar a pagina para sempre).
+            $this->gravarLog('SEIPRO{ia}: a SessaoSEI deste SEI (' . (defined('SEI_VERSAO') ? (string) constant('SEI_VERSAO') : '?')
+                . ') nao tem ' . $this->strFaltaNaSessao . '; o repasse de IA nao consegue ler o usuario logado.');
+            $this->erro(500, 'interno', "Erro interno no repasse de IA do SEI Pro.");
+            return;
+        }
         if ($this->arrUsuario === null) {
             $this->erro(401, 'sessao', "Sua sess\xC3\xA3o do SEI expirou; recarregue a p\xC3\xA1gina.");
             return;
@@ -127,7 +149,12 @@ class MdSeiProIARepasse
      *  - getObjInfraSessaoDTO() (InfraSessao.php:566-575): so le $_SESSION. Os getters de SessaoSEI com
      *    bolHabilitada=false devolvem os valores "simulados" (null; SessaoSEI.php:180-245), por isso lemos o DTO.
      *  - isBolUsuarioLogado() (InfraSessao.php:113-116): getBolLoginSip()/getBolLoginSso(), leitura do DTO.
-     * Devolve ['id', 'sigla', 'unidade'] ou null.
+     * Sem timeout de inatividade proprio da aplicacao: validarSessao() so confere se o DTO existe
+     * (InfraSessao.php:244-302; a checagem que forcaria a saida esta comentada em 287-290) e o NumTimestampLogin
+     * gravado no login (InfraSessao.php:484) nao e lido em lugar nenhum. A sessao expira so pelo PHP
+     * (session.gc_maxlifetime = 28800, SEI.php:12): sem o arquivo de sessao, o DTO falta e aqui da 401.
+     * Devolve ['id', 'sigla', 'unidade'], null (sem usuario logado) ou false (a SessaoSEI nao tem a API conferida;
+     * o que falta fica em strFaltaNaSessao).
      */
     private function usuarioLogado()
     {
@@ -140,10 +167,20 @@ class MdSeiProIARepasse
                 return null;
             }
         }
+        if (!class_exists('SessaoSEI') || !method_exists('SessaoSEI', 'getInstance')) {
+            $this->strFaltaNaSessao = 'SessaoSEI::getInstance';
+            return false;
+        }
         $objSessao = SessaoSEI::getInstance(false);
         // Sessao aberta antes de nos (session.auto_start): solta ja, antes de qualquer coisa demorada.
         if (session_status() === PHP_SESSION_ACTIVE) {
             session_write_close();
+        }
+        foreach (array('getObjInfraSessaoDTO', 'isBolUsuarioLogado') as $strMetodo) {
+            if (!is_object($objSessao) || !method_exists($objSessao, $strMetodo)) {
+                $this->strFaltaNaSessao = $strMetodo . '()';
+                return false;
+            }
         }
         $objDTO = $objSessao->getObjInfraSessaoDTO();
         if (!is_object($objDTO) || !method_exists($objDTO, 'getNumIdUsuario')) {
@@ -153,7 +190,7 @@ class MdSeiProIARepasse
         if (!is_scalar($mixId) || (string) $mixId === '' || (string) $mixId === '0') {
             return null;
         }
-        if (method_exists($objSessao, 'isBolUsuarioLogado') && !$objSessao->isBolUsuarioLogado()) {
+        if (!$objSessao->isBolUsuarioLogado()) {
             return null;
         }
         $strSigla = method_exists($objDTO, 'getStrSiglaUsuario') ? (string) $objDTO->getStrSiglaUsuario() : '';
@@ -347,6 +384,11 @@ class MdSeiProIARepasse
 
         // 6. Corpo: objetos JSON continuam objetos ({} nao vira [] ao reenviar, o que quebraria esquemas de ferramentas).
         $objCorpo = is_string($strEntrada) ? json_decode($strEntrada) : null;
+        if ($objCorpo === null && is_string($strEntrada) && json_last_error() === JSON_ERROR_UTF16) {
+            // Metade solta de um par UTF-16 (um emoji cortado ao meio no historico): vira U+FFFD em vez de travar
+            // a conversa inteira, que reenvia o historico a cada pedido.
+            $objCorpo = json_decode(MdSeiProIA::consertarSubstitutos($strEntrada));
+        }
         unset($strEntrada);
         if (!is_object($objCorpo)) {
             $this->erro(400, 'corpo', "Corpo do pedido inv\xC3\xA1lido (JSON esperado).");
@@ -519,15 +561,21 @@ class MdSeiProIARepasse
         $this->erro(502, 'provedor', "O servi\xC3\xA7o de IA do \xC3\xB3rg\xC3\xA3o deu uma resposta inesperada (HTTP " . (int) $this->numStatusProvedor . ").");
     }
 
-    /** cURL: cada linha de cabecalho do provedor. So o status e o tipo sao lidos; nada e repassado. */
+    /**
+     * cURL: cada linha de cabecalho do provedor. So o status, o tipo e o Retry-After sao lidos; so o Retry-After
+     * (validado: segundos ou data HTTP) e repassado, e so num 429.
+     */
     public function aoCabecalho($resCurl, $strLinha)
     {
         if (preg_match('#^HTTP/\S+\s+(\d{3})#', $strLinha, $arrM)) {
             // Um novo status (100 Continue, CONNECT de proxy) recomeca a leitura.
             $this->numStatusProvedor = (int) $arrM[1];
             $this->strTipoProvedor = '';
+            $this->strRetryAfterProvedor = '';
         } elseif (stripos($strLinha, 'content-type:') === 0) {
             $this->strTipoProvedor = strtolower(trim(substr($strLinha, 13)));
+        } elseif (stripos($strLinha, 'retry-after:') === 0) {
+            $this->strRetryAfterProvedor = MdSeiProIA::retryAfterValido(substr($strLinha, 12));
         }
         return strlen($strLinha);
     }
@@ -623,7 +671,8 @@ class MdSeiProIARepasse
 
     /**
      * Erro do provedor: mesmo status, corpo redigido (redigir() troca toda forma da chave, dos Cabecalhos e dos
-     * ParametrosUrl do orgao e corta em 16 KB), nenhum cabecalho do provedor. O corpo vai como veio (bytes), com
+     * ParametrosUrl do orgao e corta em 16 KB), nenhum cabecalho do provedor alem do Retry-After de um 429. O 407
+     * (proxy de saida pedindo autenticacao) vira 502 "provedor". O corpo vai como veio (bytes), com
      * Content-Type escolhido aqui (JSON se o provedor disse JSON, senao texto): nada de json_encode, entao um corpo
      * com UTF-8 invalido nunca impede a resposta.
      */
@@ -641,6 +690,16 @@ class MdSeiProIARepasse
         $numStatus = (int) $this->numStatusProvedor;
         if ($numStatus > 599) {
             $numStatus = 502;
+        }
+        if ($numStatus === 407) {
+            // 407 vindo da origem o Chrome trata como falha de rede ("Failed to fetch"): e o proxy de saida do SEI
+            // (Proxy da configuracao) pedindo autenticacao, nao o provedor.
+            $this->erro(502, 'provedor', "O proxy de sa\xC3\xADda do SEI recusou a conex\xC3\xA3o (autentica\xC3\xA7\xC3\xA3o exigida).");
+            return;
+        }
+        if ($numStatus === 429 && $this->strRetryAfterProvedor !== '') {
+            // O unico cabecalho do provedor que passa: o Agente espera esse tempo antes de repetir.
+            header('Retry-After: ' . $this->strRetryAfterProvedor);
         }
         if (trim($strCorpo) === '') {
             $this->erro($numStatus, 'provedor', "O servi\xC3\xA7o de IA do \xC3\xB3rg\xC3\xA3o recusou o pedido (HTTP " . $numStatus . ").");
@@ -721,7 +780,46 @@ class MdSeiProIARepasse
             'duracao' => round(microtime(true) - $numInicio, 3),
             'status' => $this->numStatusResposta,
         );
-        @file_put_contents($this->arrCfg['LogUso'], MdSeiProIA::linhaDeUso($arrLinha), FILE_APPEND | LOCK_EX);
+        // O tratador de erros do SEI (infraGerarExcecao, Infra.php:206-271) lanca excecao ate com "@": um LogUso que
+        // nao pode ser gravado nunca derruba a resposta, e vai ao LogSEI no maximo uma vez por INTERVALO_LOG_USO.
+        try {
+            $bolGravou = @file_put_contents($this->arrCfg['LogUso'], MdSeiProIA::linhaDeUso($arrLinha), FILE_APPEND | LOCK_EX) !== false;
+        } catch (Throwable $e) {
+            $bolGravou = false;
+        }
+        if (!$bolGravou) {
+            $this->registrarFalhaDoLogUso();
+        }
+    }
+
+    /** LogUso sem gravar: uma linha no LogSEI por INTERVALO_LOG_USO em todo o servidor (marca no diretorio temporario). */
+    private function registrarFalhaDoLogUso()
+    {
+        try {
+            $strDir = defined('DIR_SEI_TEMP') ? DIR_SEI_TEMP : sys_get_temp_dir();
+            $strMarca = rtrim($strDir, '/\\') . '/seipro-ia-loguso.marca';
+            $numAgora = time();
+            $numUltimo = is_file($strMarca) ? (int) @filemtime($strMarca) : 0;
+            if ($numUltimo > 0 && $numAgora - $numUltimo >= 0 && $numAgora - $numUltimo < self::INTERVALO_LOG_USO) {
+                return;
+            }
+            @touch($strMarca, $numAgora);
+        } catch (Throwable $e) {
+            // sem a marca: registra assim mesmo (uma vez neste pedido)
+        }
+        $this->gravarLog('SEIPRO{ia}: nao foi possivel gravar o registro de uso (MdSeiPro > IA > LogUso); confira o caminho e a permissao de escrita.');
+    }
+
+    /** Uma linha no LogSEI; sem log disponivel, segue sem. */
+    private function gravarLog($strMsg)
+    {
+        try {
+            if (class_exists('LogSEI') && class_exists('InfraLog')) {
+                LogSEI::getInstance()->gravar($strMsg, InfraLog::$ERRO);
+            }
+        } catch (Throwable $e) {
+            // sem log: segue
+        }
     }
 
     /**
@@ -734,13 +832,7 @@ class MdSeiProIARepasse
         if ($this->arrCfg) {
             $strMsg .= ' - ' . MdSeiProIA::redigir((string) $e->getMessage(), $this->arrCfg);
         }
-        try {
-            if (class_exists('LogSEI') && class_exists('InfraLog')) {
-                LogSEI::getInstance()->gravar($strMsg, InfraLog::$ERRO);
-            }
-        } catch (Throwable $e2) {
-            // sem log: segue
-        }
+        $this->gravarLog($strMsg);
         $this->liberarVaga();
         if (!$this->bolTransmitindo) {
             $this->desligarBuffers();

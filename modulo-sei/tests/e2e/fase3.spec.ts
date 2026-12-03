@@ -155,7 +155,7 @@ class Varredura {
   fluxosVarridos(): string[] {
     const varridos = new Set(this.textos.filter((t) => t.onde.startsWith("resposta ")).map((t) => t.texto));
     return this.ia
-      .filter((r) => r.lido && /event-stream/.test(r.tipo) && /\/chat\/completions/.test(r.url))
+      .filter((r) => r.lido && /event-stream/.test(r.tipo) && /\/chat\/completions|[?&]op=chat\b/.test(r.url))
       .map((r) => r.corpo)
       .filter((c) => c.length > 0 && /^data: /m.test(c) && c.includes("data: [DONE]") && varridos.has(c));
   }
@@ -715,8 +715,21 @@ test("com IA: janela propria, resposta aos poucos, ferramenta na aba do SEI, con
   expect.soft(ch.fluxosVarridos, "fluxos SSE do chat lidos (data: ... [DONE]) e varridos").toBeGreaterThanOrEqual(6);
   expect.soft(ch.ecoNoFluxoVarrido, "o fluxo com o eco da chave foi varrido e chegou redigido").toBe(true);
   expect.soft(ch.erroVarrido, "o erro 400 com a chave foi varrido e chegou redigido").toBe(true);
-  const ia = obs.respostasIA as { status: number; sseLimpo: boolean | null; lixoPhp: boolean }[];
+  const ia = obs.respostasIA as { caminho: string; status: number; sseLimpo: boolean | null; lixoPhp: boolean }[];
   expect.soft(ia.length, "o navegador falou com o ia.php").toBeGreaterThan(0);
+  // O Agente usa a forma ?op= (independe de PATH_INFO no servidor web).
+  expect
+    .soft(
+      ia.some((r) => r.caminho === "?op=chat" && r.status === 200),
+      "o Agente chamou ia.php?op=chat",
+    )
+    .toBe(true);
+  expect
+    .soft(
+      ia.some((r) => r.caminho === "?op=models" && r.status === 200),
+      "o Agente chamou ia.php?op=models",
+    )
+    .toBe(true);
   expect
     .soft(
       ia.filter((r) => r.status >= 500),

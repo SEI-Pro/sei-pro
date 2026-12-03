@@ -6,7 +6,7 @@
   "description": "Modulo SEI (PHP) que injeta o JS/CSS do SEI Pro no servidor, no lugar da extensao",
   "scripts": {
     "tipos": "tsc --noEmit",
-    "verificar": "tsx tests/verificar.ts && php tests/php/testar-injetor.php && php tests/php/testar-ia.php",
+    "verificar": "tsx tests/verificar.ts && php tests/php/testar-injetor.php && php tests/php/testar-ia.php && php tests/php/testar-integracao.php",
     "build": "tsx build.mjs",
     "checar": "biome check src tests"
   },

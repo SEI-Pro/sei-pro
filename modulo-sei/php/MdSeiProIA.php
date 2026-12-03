@@ -19,6 +19,23 @@ class MdSeiProIA
     const MAX_SIMULTANEAS_POR_USUARIO = 2;
     const LIMITE_ERRO = 16384;
     const MAX_ID_MODELO_NA_MENSAGEM = 100;
+    /**
+     * A IA so liga a partir desta versao do SEI: a leitura da sessao sem validar (ia.php, usuarioLogado) foi
+     * conferida so nas fontes do SEI 5. No SEI 4.x o Agente fica escondido e o ia.php responde 404 "config".
+     */
+    const VERSAO_MINIMA_SEI = '5.0.0';
+
+    /**
+     * A versao do SEI (SEI_VERSAO, definida em sei/web/SEI.php e passada a inicializar() dos modulos) permite a IA?
+     * Versao vazia, ausente ou que nao seja numero de versao: nao.
+     */
+    public static function versaoComIA($mixVersao)
+    {
+        if (!is_string($mixVersao) || !preg_match('/^\d+(\.\d+)*/', trim($mixVersao), $arrM)) {
+            return false;
+        }
+        return version_compare($arrM[0], self::VERSAO_MINIMA_SEI, '>=');
+    }
 
     /**
      * Lista branca dos campos do corpo chat/completions. Conferida contra
@@ -50,7 +67,8 @@ class MdSeiProIA
     /**
      * Valida a configuracao IA do orgao e aplica os padroes. Devolve [] se
      * Url, Chave ou Modelos faltarem ou forem invalidos.
-     * Modelos: ['id' => ['nome' => '...', 'imagem' => true], ...].
+     * Modelos: ['id' => ['nome' => '...', 'imagem' => true], ...]. Uma lista so de ids (['gpt-4.1', 'gpt-4.1-mini'])
+     * tambem vale: cada id vira um modelo com nome = id e sem imagem (sem isso, o modelo viraria "0", "1"...).
      */
     public static function configuracao($arrIA)
     {
@@ -67,8 +85,14 @@ class MdSeiProIA
         }
         $arrModelos = array();
         if (isset($arrIA['Modelos']) && is_array($arrIA['Modelos'])) {
-            foreach ($arrIA['Modelos'] as $strId => $arrM) {
-                $strId = (string) $strId;
+            foreach ($arrIA['Modelos'] as $mixChave => $arrM) {
+                if (is_int($mixChave) && is_string($arrM)) {
+                    // Lista so de ids: array('gpt-4.1', 'gpt-4.1-mini').
+                    $strId = trim($arrM);
+                    $arrM = array();
+                } else {
+                    $strId = (string) $mixChave;
+                }
                 if ($strId === '') {
                     continue;
                 }
@@ -375,6 +399,48 @@ class MdSeiProIA
             'prompt_tokens' => isset($arrU['prompt_tokens']) ? (int) $arrU['prompt_tokens'] : 0,
             'completion_tokens' => isset($arrU['completion_tokens']) ? (int) $arrU['completion_tokens'] : 0,
         );
+    }
+
+    /**
+     * JSON com escape de metade de par UTF-16 ("\ud83d" sem o "\udexx" que o completa, ou o contrario): o
+     * json_decode do PHP recusa (JSON_ERROR_UTF16) e, como o Agente reenvia o historico inteiro a cada pedido, a
+     * conversa inteira travaria. Troca cada metade solta por "\ufffd" (U+FFFD, caractere de substituicao) e deixa
+     * todo o resto como esta. Percorre os escapes da esquerda para a direita, cada barra invertida com o caractere
+     * que ela escapa: "\\ud83d" (barra escapada seguida de texto) nao e escape de unicode e nao e mexido.
+     */
+    public static function consertarSubstitutos($strJson)
+    {
+        $strRet = preg_replace_callback(
+            '/\\\\(?:(u[dD][89abAB][0-9a-fA-F]{2}\\\\u[dD][c-fC-F][0-9a-fA-F]{2})|(u[dD][89a-fA-F][0-9a-fA-F]{2})|(.))/s',
+            array('MdSeiProIA', 'substitutoSolto'),
+            (string) $strJson
+        );
+        return is_string($strRet) ? $strRet : (string) $strJson;
+    }
+
+    /** preg_replace_callback de consertarSubstitutos: so a metade solta (grupo 2) muda. */
+    public static function substitutoSolto($arrM)
+    {
+        if (isset($arrM[2]) && $arrM[2] !== '' && (!isset($arrM[3]) || $arrM[3] === '')) {
+            return '\\ufffd';
+        }
+        return $arrM[0];
+    }
+
+    /**
+     * Valor do Retry-After do provedor que pode ir ao navegador: so segundos (digitos) ou data HTTP
+     * ("Wed, 21 Oct 2015 07:28:00 GMT"). Qualquer outra coisa: '' (nao repassa).
+     */
+    public static function retryAfterValido($mixValor)
+    {
+        $str = is_string($mixValor) ? trim($mixValor) : '';
+        if (preg_match('/^\d{1,9}$/', $str)) {
+            return $str;
+        }
+        if (preg_match('/^[A-Z][a-z]{2}, \d{2} [A-Z][a-z]{2} \d{4} \d{2}:\d{2}:\d{2} GMT$/', $str) && strtotime($str) !== false) {
+            return $str;
+        }
+        return '';
     }
 }
 

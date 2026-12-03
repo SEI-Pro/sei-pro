@@ -40,7 +40,9 @@ function limparEstado(nome: string) {
 }
 
 // ---------- provedor falso
-type Modo = "stream" | "longo" | "erro401" | "erroBinario" | "ecoaChave" | "erroGzip" | "streamGzip";
+type Modo = "stream" | "longo" | "erro401" | "erroBinario" | "ecoaChave" | "erroGzip" | "streamGzip" | "erro407" | "erro429";
+/** Retry-After do 429 do provedor falso ("" = sem o cabecalho). */
+let retryAfterProvedor = "";
 interface Recebido {
   metodo: string;
   url: string;
@@ -77,6 +79,16 @@ const provedor = http.createServer((req, res) => {
     if (modo === "erro401") {
       res.writeHead(401, { "Content-Type": "application/json", ...extras });
       res.end(JSON.stringify({ error: { message: `Incorrect API key provided: ${CHAVE}. Url: /v1?key=${SEGREDO_URL}` } }));
+    } else if (modo === "erro407") {
+      res.writeHead(407, { "Content-Type": "text/html", "Proxy-Authenticate": 'Basic realm="proxy"', ...extras });
+      res.end("<html>Proxy Authentication Required</html>");
+    } else if (modo === "erro429") {
+      res.writeHead(429, {
+        "Content-Type": "application/json",
+        ...(retryAfterProvedor ? { "Retry-After": retryAfterProvedor } : {}),
+        ...extras,
+      });
+      res.end(JSON.stringify({ error: { message: "Rate limit reached for requests" } }));
     } else if (modo === "erroBinario") {
       res.writeHead(400, { "Content-Type": "text/plain", ...extras });
       res.end(Buffer.concat([Buffer.from([0x66, 0xff, 0xfe, 0x20]), Buffer.from(`chave ${CHAVE} fim`)]));
@@ -469,6 +481,94 @@ async function testes() {
   assert.deepEqual([c1.status, c2.status], [200, 200], "vagas devolvidas apos a desconexao");
   await esperar(() => recebidos.every((x) => x.fechou), 5000, "provedor fechado (2a rodada)");
   assert.ok(lerEstado("uso.log").includes("\t499\n"), `desconexao registrada como 499: ${lerEstado("uso.log")}`);
+
+  // ---------- versao do SEI: antes do 5.0 a IA fica indisponivel (404 config) e a sessao nem e tocada
+  recebidos.length = 0;
+  for (const versaoSei of ["4.1.5", "4.0.0", ""]) {
+    configurar(cfgPadrao(), { versaoSei });
+    limparEstado("getinstance.log");
+    r = await pedir("ia.php/chat/completions", { corpo: corpoChat() });
+    assert.equal(r.status, 404, `SEI "${versaoSei}": chat ${r.status} ${r.corpo}`);
+    assert.equal(json(r).error.codigo, "config", `SEI "${versaoSei}": codigo config`);
+    r = await pedir("ia.php?op=models");
+    assert.equal(r.status, 404, `SEI "${versaoSei}": models ${r.status}`);
+    assert.equal(json(r).error.codigo, "config");
+    assert.equal(lerEstado("getinstance.log"), "", `SEI "${versaoSei}": SessaoSEI::getInstance nao pode ser chamada`);
+  }
+  assert.equal(recebidos.length, 0, "SEI anterior ao 5: o provedor nao recebeu nada");
+  configurar(cfgPadrao(), { versaoSei: "5.1.0" });
+  r = await pedir("ia.php?op=models");
+  assert.equal(r.status, 200, `SEI 5.1.0: models ${r.status}`);
+
+  // ---------- SessaoSEI sem a API conferida: 500 interno com uma linha no LogSEI (nao 401 "sessao")
+  configurar(cfgPadrao(), { sessaoSemMetodo: true });
+  limparEstado("logsei.log");
+  recebidos.length = 0;
+  r = await pedir("ia.php/chat/completions", { corpo: corpoChat() });
+  assert.equal(r.status, 500, `sessao sem metodo: ${r.status} ${r.corpo}`);
+  assert.equal(json(r).error.codigo, "interno");
+  const logApi = lerEstado("logsei.log").split("\n").filter(Boolean);
+  assert.equal(logApi.length, 1, `uma linha no LogSEI: ${logApi.join(" | ")}`);
+  assert.match(logApi[0], /isBolUsuarioLogado/);
+  assert.equal(recebidos.length, 0, "sessao sem metodo: o provedor nao recebeu nada");
+
+  // ---------- metade solta de par UTF-16 (emoji cortado no historico): vai ao provedor como U+FFFD, sem 400
+  configurar(cfgPadrao());
+  modo = "stream";
+  recebidos.length = 0;
+  const alta = String.fromCharCode(0xd83d);
+  const corpoSolto = corpoChat({
+    messages: [
+      { role: "user", content: `antes ${alta}` },
+      { role: "assistant", content: "ok" },
+    ],
+  });
+  assert.ok(corpoSolto.includes("\\ud83d"), "o JSON do navegador leva o escape da metade solta");
+  r = await pedir("ia.php?op=chat", { corpo: corpoSolto }); // forma ?op= (a que o Agente usa)
+  assert.equal(r.status, 200, `metade solta: ${r.status} ${r.corpo}`);
+  assert.equal(recebidos.length, 1, "metade solta: repassado ao provedor");
+  assert.equal(JSON.parse(recebidos[0].corpo).messages[0].content, `antes ${String.fromCharCode(0xfffd)}`, "metade solta vira U+FFFD");
+
+  // ---------- 407 (proxy de saida pedindo autenticacao): 502 provedor, nunca 407 ao navegador
+  modo = "erro407";
+  r = await pedir("ia.php/chat/completions", { corpo: corpoChat() });
+  assert.equal(r.status, 502, `407: ${r.status} ${r.corpo}`);
+  assert.equal(json(r).error.codigo, "provedor");
+  assert.match(json(r).error.message, /proxy de saída do SEI recusou a conexão \(autenticação exigida\)/);
+  assert.equal(r.cabecalhos["proxy-authenticate"], undefined, "407: sem Proxy-Authenticate");
+
+  // ---------- 429 do provedor: so o Retry-After (validado) acompanha o erro
+  modo = "erro429";
+  retryAfterProvedor = "7";
+  r = await pedir("ia.php/chat/completions", { corpo: corpoChat() });
+  assert.equal(r.status, 429, `429 do provedor: ${r.status}`);
+  assert.equal(r.cabecalhos["retry-after"], "7", "Retry-After do provedor repassado");
+  assert.ok(r.corpo.includes("Rate limit"), `corpo do 429: ${r.corpo}`);
+  semCabecalhosDoProvedor(r, "429 do provedor");
+  retryAfterProvedor = "Wed, 21 Oct 2015 07:28:00 GMT";
+  r = await pedir("ia.php/chat/completions", { corpo: corpoChat() });
+  assert.equal(r.cabecalhos["retry-after"], "Wed, 21 Oct 2015 07:28:00 GMT", "Retry-After em data HTTP repassado");
+  retryAfterProvedor = "logo mais";
+  r = await pedir("ia.php/chat/completions", { corpo: corpoChat() });
+  assert.equal(r.status, 429);
+  assert.equal(r.cabecalhos["retry-after"], undefined, "Retry-After invalido nao passa");
+  retryAfterProvedor = "";
+
+  // ---------- LogUso que nao pode ser gravado: resposta normal, no maximo uma linha no LogSEI
+  configurar({ ...cfgPadrao(), LogUso: join(estado, "nao-existe", "uso.log") });
+  limparEstado("logsei.log");
+  limparEstado("temp/seipro-ia-loguso.marca");
+  modo = "stream";
+  for (let i = 0; i < 2; i += 1) {
+    r = await pedir("ia.php/chat/completions", { corpo: corpoChat() });
+    assert.equal(r.status, 200, `LogUso sem gravar (${i + 1}): ${r.status} ${r.corpo}`);
+    assert.equal(r.corpo, PEDACO_1 + PEDACO_2, "LogUso sem gravar: fluxo completo");
+  }
+  const logUso = lerEstado("logsei.log").split("\n").filter(Boolean);
+  assert.equal(logUso.length, 1, `LogUso sem gravar: uma linha no LogSEI em duas chamadas: ${logUso.join(" | ")}`);
+  assert.match(logUso[0], /registro de uso/);
+  semSegredo(lerEstado("logsei.log"), "LogSEI do LogUso");
+  limparEstado("logsei.log");
 
   // ---------- excecao: 500 curto, sem pilha, sem chave, sem caminho; nem no LogSEI
   configurar(cfgPadrao(), { lancar: true });
