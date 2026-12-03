@@ -395,6 +395,24 @@ export const SECOES_GERAL: Secao[] = [
         padrao: true,
       },
       {
+        nome: "numeracaosubitens",
+        rotulo: "Corrigir a numeração de subitens que não reinicia (ex.: 2. seguido de 2.6)",
+        ajuda:
+          "Nos estilos de parágrafo numerado do órgão, um item de nível 1 que veio de texto colado pode ficar preso num bloco invisível, e os subitens seguintes continuam a contagem anterior. A extensão desfaz esse bloco ao abrir o documento e ao colar, como o recortar e colar faz à mão. Vale também para o documento salvo.",
+        tipo: "chave",
+        icone: "fa fa-list-ol",
+        padrao: true,
+      },
+      {
+        nome: "numerolistafonte",
+        rotulo: "Número da lista na mesma fonte do parágrafo",
+        ajuda:
+          "No SEI 5 o número das listas (1), a), I.) sai na fonte do editor, e não na do estilo do parágrafo. Com esta opção, o número acompanha a fonte e o tamanho do parágrafo. Muda só a tela do editor, não o documento salvo.",
+        tipo: "chave",
+        icone: "fa fa-font",
+        padrao: true,
+      },
+      {
         nome: "escrivainterativa",
         rotulo: "Escrita interativa no editor de documentos (digite # ou @ para ativar menu rápido)",
         tipo: "chave",
