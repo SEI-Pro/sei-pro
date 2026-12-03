@@ -3,7 +3,7 @@
  * `ia.php` do modulo SEI Pro, sem chave e sem OpenRouter. Sem rede: `fetch` falso.
  */
 
-import { aceitaImagem, conferirChave, criarProvedor, listarModelos, mensagemDeErro, SERVICOS } from "../src/motor/provedor";
+import { aceitaImagem, conferirChave, criarProvedor, listarModelos, mensagemDeErro, servicosOferecidos, SERVICOS } from "../src/motor/provedor";
 import { baseDoOrgao, CABECALHO_ORGAO, ErroSessaoSei, modoModulo, urlDoOrgao } from "../src/motor/orgao";
 import type { PedidoLLM } from "../src/motor/tipos";
 import { checar, secao, lanca } from "./util";
@@ -133,7 +133,6 @@ export async function verificarOrgao(): Promise<void> {
     const l2 = espiao([lot, lot, lot, lot, lot]);
     const el = await lanca(() => conversar(l2.f));
     checar("429 lotado: texto proprio", el?.message === MSG_LOTADO, el?.message);
-    checar("mensagemDeErro orgao 429 sem corpo JSON", mensagemDeErro(429, "", "orgao") === MSG_LOTADO);
 
     // Modelos
     const m = espiao([
@@ -160,10 +159,56 @@ export async function verificarOrgao(): Promise<void> {
     const msess = espiao([{ status: 200, redirecionada: true, tipo: "text/html", corpo: "<html/>" }]);
     checar("/models redirecionado -> ErroSessaoSei", (await lanca(() => listarModelos({ servico: "orgao", fetch: msess.f }))) instanceof ErroSessaoSei);
 
+    // Erro do provedor repassado (sem codigo): mesmos textos do fluxo comum
+    const cred = (status: number, corpo: string) => espiao(Array.from({ length: 5 }, () => ({ status, corpo, tipo: "application/json", retryAfter: "0" })));
+    const corpoCredito = '{"error":{"message":"You exceeded your current quota","type":"insufficient_quota"}}';
+    const c402 = cred(402, '{"error":{"message":"payment required"}}');
+    checar("402 do provedor: sem credito", /Sem crédito/.test((await lanca(() => conversar(c402.f)))?.message ?? ""));
+    checar("402 nao repete", c402.chamadas.length === 1, c402.chamadas.length);
+    const c429 = cred(429, corpoCredito);
+    const e429 = await lanca(() => conversar(c429.f));
+    checar("429 sem credito: mesmo texto do fluxo comum, sem repetir", e429?.message === mensagemDeErro(429, corpoCredito, "orgao") && /sem crédito/.test(e429?.message ?? "") && c429.chamadas.length === 1, e429?.message);
+    const corpoFerr = '{"error":{"message":"This model does not support tools with reasoning"}}';
+    const c400 = cred(400, corpoFerr);
+    const e400 = await lanca(() => conversar(c400.f));
+    checar("400 modelo sem ferramentas: texto comum", /não aceita, neste serviço, combinar raciocínio/.test(e400?.message ?? ""), e400?.message);
+    checar("401 do provedor: nao manda conferir a chave do usuario", /recusou o pedido \(401\)/.test(mensagemDeErro(401, '{"error":{"message":"bad key"}}', "orgao")));
+
+    // Repeticao: so `lotado` e erro transitorio do provedor
+    for (const [status, codigo] of [[500, "interno"], [404, "config"], [502, "provedor"], [504, "provedor"], [403, "origem"]] as const) {
+      const x = cred(status, json(codigo, "m"));
+      await lanca(() => conversar(x.f));
+      checar(`${status} ${codigo} do repasse: uma unica chamada`, x.chamadas.length === 1, x.chamadas.length);
+    }
+    const p503 = espiao([{ status: 503, corpo: '{"error":{"message":"overloaded"}}', tipo: "application/json", retryAfter: "0" }, {}]);
+    checar("5xx do provedor (sem codigo) repete", (await conversar(p503.f)).texto === "ola" && p503.chamadas.length === 2);
+
+    // HTML: sessao so em 2xx/3xx/401/403; 5xx e erro do servidor web
+    const h502 = espiao(Array.from({ length: 5 }, () => ({ status: 502, corpo: "<html><body>Bad Gateway</body></html>", tipo: "text/html" })));
+    const eh = await lanca(() => conversar(h502.f));
+    checar("HTML 502: nao e sessao, mensagem de servidor, sem repetir", eh !== null && !(eh instanceof ErroSessaoSei) && /servidor do SEI/.test(eh.message ?? "") && h502.chamadas.length === 1, eh?.message);
+    const h403 = espiao([{ status: 403, corpo: "<html>login</html>", tipo: "text/html" }]);
+    checar("HTML 403 e sessao", (await lanca(() => conversar(h403.f))) instanceof ErroSessaoSei);
+    const h504m = espiao([{ status: 504, corpo: "<html>timeout</html>", tipo: "text/html" }]);
+    const em = await lanca(() => listarModelos({ servico: "orgao", fetch: h504m.f }));
+    checar("/models HTML 504: nao e sessao", em !== null && !(em instanceof ErroSessaoSei) && /servidor do SEI/.test(em.message ?? ""), em?.message);
+
+    // Cache da lista de modelos
+    const cm = espiao([{ corpo: JSON.stringify({ data: [{ id: "a", name: "A", imagem: true }] }), tipo: "application/json" }]);
+    checar("aceitaImagem 2x: um unico /models", (await aceitaImagem({ servico: "orgao", modelo: "a", fetch: cm.f })) === true && (await aceitaImagem({ servico: "orgao", modelo: "a", fetch: cm.f })) === true && cm.chamadas.length === 1, cm.chamadas.length);
+    const cf = espiao([{ status: 500, corpo: json("interno", "x"), tipo: "application/json" }, { corpo: JSON.stringify({ data: [{ id: "a", name: "A", imagem: true }] }), tipo: "application/json" }]);
+    checar("falha da lista nao fica no cache", (await aceitaImagem({ servico: "orgao", modelo: "a", fetch: cf.f })) === null && (await aceitaImagem({ servico: "orgao", modelo: "a", fetch: cf.f })) === true && cf.chamadas.length === 2, cf.chamadas.length);
+
+    // Seletor
+    checar("seletor no modulo inclui orgao", servicosOferecidos(true).some(([id]) => id === "orgao"));
+
     // Chave
     const k = espiao([]);
     checar("conferirChave orgao: ok sem chamada", (await conferirChave({ chave: "", servico: "orgao", fetch: k.f })).ok === true && k.chamadas.length === 0);
   });
+
+  checar("seletor fora do modulo nao oferece orgao", !servicosOferecidos(false).some(([id]) => id === "orgao") && servicosOferecidos(false).length === Object.keys(SERVICOS).length - 1);
+  checar("seletor sem argumento, fora do modulo, nao oferece orgao", !servicosOferecidos().some(([id]) => id === "orgao"));
 
   // Fora do modulo, o servico antigo segue igual
   const o = espiao([]);

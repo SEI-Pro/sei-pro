@@ -47,10 +47,21 @@ export class ErroSessaoSei extends Error {
   }
 }
 
-/** Resposta que não veio do repasse: redirecionada ou HTML (tela de login do SEI). */
-export function respostaDeLogin(r: { redirected?: boolean; headers?: { get?: (k: string) => string | null } }): boolean {
-  return r.redirected === true || /text\/html/i.test(r.headers?.get?.("content-type") ?? "");
+/**
+ * Resposta que não veio do repasse: redirecionada ou HTML (tela de login do SEI).
+ * HTML com 5xx é página de erro do Apache/proxy, não sessão caída.
+ */
+export function respostaDeLogin(r: { redirected?: boolean; status?: number; headers?: { get?: (k: string) => string | null } }): boolean {
+  if (r.redirected === true) return true;
+  const s = r.status ?? 200;
+  if (s >= 400 && s !== 401 && s !== 403) return false;
+  return /text\/html/i.test(r.headers?.get?.("content-type") ?? "");
 }
+
+/** O corpo é uma página HTML (erro do servidor web, não do repasse nem do provedor). */
+export const corpoEhHtml = (corpo: string): boolean => /^\s*(<!doctype html|<html|<head|<body)/i.test(corpo);
+
+export const MSG_SERVIDOR_SEI = "O servidor do SEI não respondeu como esperado. Tente de novo em instantes ou avise quem administra o SEI.";
 
 /** `{error:{message,codigo}}` do repasse; `null` quando o corpo não é dele (erro do provedor). */
 export function erroDoRepasse(corpo: string): { message: string; codigo: string } | null {
