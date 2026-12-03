@@ -86,10 +86,12 @@ function celula(p: Processo, c: Coluna, ctx: Ctx, props: PropsTabela): HTMLEleme
       if (!props.semOrigem) td.append(h('span', { class: `spro-origem spro-origem-${p.grupo}`, title: rec ? 'Processo recebido: veio de outra unidade' : 'Processo gerado: autuado nesta unidade', role: 'img', 'aria-label': rec ? 'Processo recebido' : 'Processo gerado' }, iconeGrade(rec ? 'recebido' : 'gerado', 16)));
       const a = h('a', { class: `spro-proc${p.naoVisualizado ? ' spro-novo' : ''}`, href: p.link ?? '#', title: 'Abrir o processo' }, p.protocolo);
       td.append(a);
-      td.append(acoesDoNumero({ protocolo: p.protocolo, doc: document, href: p.link }));
-      if (p.sigiloso) td.append(h('span', { class: 'spro-sigilo', title: 'Processo sigiloso' }, 'sigiloso'));
+      // As etiquetas vêm antes dos botões de abrir/copiar: eles só aparecem ao passar o mouse, e numa coluna estreita
+      // é melhor que o fim da célula corte um deles do que a etiqueta. Sigiloso é um cadeado (cabe em qualquer número).
+      if (p.sigiloso) td.append(h('span', { class: 'spro-sigilo spro-sigilo-ic', 'data-tip': 'Processo sigiloso', role: 'img', 'aria-label': 'Processo sigiloso' }, iconeGrade('cadeado', 13)));
       if (p.urgente) td.append(h('span', { class: 'spro-urgente', title: 'Marcado como urgente' }, 'urgente'));
       if (p.trancado) td.append(h('span', { class: 'spro-sigilo', title: 'Processo trancado' }, 'trancado'));
+      td.append(acoesDoNumero({ protocolo: p.protocolo, doc: document, href: p.link }));
       break;
     }
     case 'tipo':

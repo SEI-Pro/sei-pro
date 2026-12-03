@@ -458,6 +458,17 @@ await teste('app: sigiloso nao tem lapis de especificacao (o SEI nao a entrega)'
   assert.equal(sig.querySelector('.spro-c-especificacao .spro-lapis'), null);
   app.fechar();
 });
+await teste('app: etiqueta de sigiloso e um cadeado com dica, antes dos botoes de abrir/copiar (nao e cortada)', async () => {
+  const { app } = await montar();
+  const cel = qa(app, '.spro-linha').find((l) => l.getAttribute('data-id') === '157584')!.querySelector('.spro-c-processo')!;
+  const etiqueta = cel.querySelector('.spro-sigilo-ic')!;
+  assert.equal(etiqueta.getAttribute('aria-label'), 'Processo sigiloso');
+  assert.equal(etiqueta.getAttribute('data-tip'), 'Processo sigiloso');
+  assert.ok(etiqueta.querySelector('svg'));
+  const filhos = [...cel.children];
+  assert.ok(filhos.indexOf(etiqueta) < filhos.findIndex((c) => c.classList.contains('spro-nova-guia')));
+  app.fechar();
+});
 await teste('app: clicar no prazo abre o menu do modulo de prazos para aquele processo', async () => {
   prazosAbertos.length = 0;
   const { app } = await montar();
