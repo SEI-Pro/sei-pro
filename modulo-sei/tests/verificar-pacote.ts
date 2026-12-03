@@ -26,6 +26,8 @@ const pacote = join(saida, "seipro");
 for (const arq of [
   "MdSeiProIntegracao.php",
   "MdSeiProInjetor.php",
+  "MdSeiProIA.php",
+  "ia.php",
   "injecao.php",
   "compat/chrome-shim.js",
   "ext/manifest.json",
@@ -109,6 +111,9 @@ assert.ok(existsSync(join(pacote, "ext", "js", "init_agente.js")), "init_agente.
 // php -l em todos os .php do pacote
 for (const arq of listar(pacote).filter((f) => f.endsWith(".php"))) {
   execFileSync("php", ["-l", arq], { stdio: "pipe" });
+  // O SEI roda em ISO-8859-1: os .php do pacote sao ASCII puro (UTF-8 so por escapes "\xC3\xA3").
+  const i = readFileSync(arq).findIndex((b) => b > 0x7f);
+  assert.ok(i < 0, `${relative(pacote, arq)}: byte nao-ASCII na posicao ${i}`);
 }
 
 // injecao.php devolve a tabela com a versao do manifesto e sem as libs removidas

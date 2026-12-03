@@ -42,7 +42,7 @@ const tabela = gerarTabela(manifestoModulo, { removerJs: ["js/lib/jquery-3.4.1.m
 await writeFile(join(pacote, "injecao.php"), tabelaParaPhp(tabela, versao));
 
 // 2. Cola de PHP (por ultimo entre os PHP: a classe so e valida com a tabela ja no lugar)
-for (const f of ["MdSeiProIntegracao.php", "MdSeiProInjetor.php"]) {
+for (const f of ["MdSeiProIntegracao.php", "MdSeiProInjetor.php", "MdSeiProIA.php", "ia.php"]) {
   await cp(join(AQUI, "php", f), join(pacote, f));
 }
 
