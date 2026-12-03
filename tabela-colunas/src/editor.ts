@@ -22,6 +22,7 @@ import {
 } from './larguras';
 import { MARCAS, pinturaZebra } from './zebra';
 import { BRANCO_HEX, ehMarca, escuro, hexValido, lerListras, type Personalizacao, pinturaPersonalizada } from './personalizar';
+import { celulaBloqueada, dentroDeBloqueada } from './bloqueio';
 import { caixasDasCelulas, type Desenho, LADOS, ladosDasCelulas, mesclarLados, regiaoDe, valoresDosLados } from './bordas';
 
 // O CKEditor 5 do SEI não publica tipos: a superfície usada aqui é pequena e checada em tempo de execução.
@@ -165,6 +166,48 @@ function utils(editor: Editor): Qualquer {
   return plugin(editor, 'TableUtils');
 }
 
+// O CKEditor 5 muda de um SEI para outro (o SEI 5.0.4 traz um mais antigo que o do 5.0.5): o método do
+// TableUtils é usado quando existe; sem ele, a mesma conta é feita no model.
+
+/** Colunas da tabela: a soma dos `colspan` da 1ª linha, como o `TableUtils#getColumns` do CK5. */
+function contarColunas(editor: Editor, tabela: ElementoModel): number {
+  const tu = utils(editor);
+  if (typeof tu?.getColumns === 'function') return tu.getColumns(tabela);
+  const primeira = filhos(tabela, 'tableRow')[0];
+  return primeira ? filhos(primeira, 'tableCell').reduce((s, c) => s + (Number(c.getAttribute('colspan') ?? 1) || 1), 0) : 0;
+}
+
+function contarLinhas(editor: Editor, tabela: ElementoModel): number {
+  const tu = utils(editor);
+  if (typeof tu?.getRows === 'function') return tu.getRows(tabela);
+  return filhos(tabela, 'tableRow').length;
+}
+
+/**
+ * Linhas de cabeçalho que cobrem as `n` primeiras sem cortar célula mesclada: uma célula do cabeçalho que
+ * desce além dele (rowspan) leva as linhas que ela ocupa junto, como o `autoExpand` do CK5 novo.
+ */
+export function cabecalhoSemCorte(linhasRowspan: number[][], n: number): number {
+  let fim = Math.min(n, linhasRowspan.length);
+  for (let r = 0; r < fim; r++) {
+    for (const rowspan of linhasRowspan[r]) fim = Math.min(linhasRowspan.length, Math.max(fim, r + rowspan));
+  }
+  return fim;
+}
+
+/** Quantas linhas são cabeçalho: `TableUtils#setHeadingRowsCount` (CK5 novo) ou o atributo `headingRows`. */
+function definirLinhasDeCabecalho(editor: Editor, writer: Qualquer, tabela: ElementoModel, n: number): void {
+  const tu = utils(editor);
+  if (typeof tu?.setHeadingRowsCount === 'function') {
+    tu.setHeadingRowsCount(writer, tabela, n);
+    return;
+  }
+  const rowspans = filhos(tabela, 'tableRow').map((r) => filhos(r, 'tableCell').map((c) => Number(c.getAttribute('rowspan') ?? 1) || 1));
+  const total = n > 0 ? cabecalhoSemCorte(rowspans, n) : 0;
+  if (total > 0) writer.setAttribute('headingRows', total, tabela);
+  else if (tabela.hasAttribute('headingRows')) writer.removeAttribute('headingRows', tabela);
+}
+
 function domDaTabela(editor: Editor, tabela: ElementoModel): HTMLTableElement | null {
   try {
     const vista = editor.editing.mapper.toViewElement(tabela);
@@ -219,7 +262,9 @@ function linhasDaTabela(tabela: ElementoModel): { cabecalho: ElementoModel[]; co
 
 function paragrafos(editor: Editor, linhas: ElementoModel[]): ElementoModel[] {
   const saida: ElementoModel[] = [];
-  for (const linha of linhas) for (const item of itensDaTabela(editor, linha)) if (item.name === 'paragraph') saida.push(item);
+  for (const linha of linhas) {
+    for (const item of itensDaTabela(editor, linha)) if (item.name === 'paragraph' && !dentroDeBloqueada(item)) saida.push(item);
+  }
   return saida;
 }
 
@@ -303,9 +348,8 @@ function aplicarPosicao(editor: Editor, writer: Qualquer, tabela: ElementoModel,
 }
 
 export function lerTabela(editor: Editor, tabela: ElementoModel): Leitura {
-  const tu = utils(editor);
-  const colunas: number = tu.getColumns(tabela);
-  const linhas: number = tu.getRows(tabela);
+  const colunas = contarColunas(editor, tabela);
+  const linhas = contarLinhas(editor, tabela);
   const larguraTabela =
     lerPorcentagem(tabela.getAttribute('tableWidth')) ?? medirLarguraTabela(editor, tabela) ?? 100;
 
@@ -381,6 +425,8 @@ export function sujeiraDaTabela(editor: Editor, tabela: ElementoModel): Sujeira[
   const faixa = editor.model.createRangeOn(tabela);
   for (const { item } of faixa.getWalker({ ignoreElementEnd: true })) {
     if (!item) continue;
+    // Célula bloqueada (ver bloqueio.ts): nem ela nem o que está dentro; a marca está no html*Attributes dela.
+    if (celulaBloqueada(item) || dentroDeBloqueada(item.parent)) continue;
     const texto = item.is?.('$textProxy') || item.is?.('$text');
     const nome: string = item.name ?? '';
     if (!texto && SEM_LIMPEZA.test(nome)) continue;
@@ -534,10 +580,9 @@ function aplicarEstilosNasCelulas(editor: Editor, writer: Qualquer, tabela: Elem
 }
 
 function ajustarCabecalho(editor: Editor, writer: Qualquer, tabela: ElementoModel, cabecalho: boolean): void {
-  const tu = utils(editor);
   const atual = tabela.getAttribute('headingRows') ?? 0;
-  if (cabecalho && atual < 1) tu.setHeadingRowsCount(writer, tabela, 1);
-  else if (!cabecalho && atual > 0) tu.setHeadingRowsCount(writer, tabela, 0);
+  if (cabecalho && atual < 1) definirLinhasDeCabecalho(editor, writer, tabela, 1);
+  else if (!cabecalho && atual > 0) definirLinhasDeCabecalho(editor, writer, tabela, 0);
 }
 
 // ---------------------------------------------------------------- zebra pela 1ª coluna (ver zebra.ts)

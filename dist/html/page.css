@@ -68,6 +68,21 @@ a.manual:hover { color: var(--azul); }
 .controle { display: flex; justify-content: flex-end; min-width: 46px; }
 .controle input[type="text"], .controle input[type="number"], .controle select { width: min(280px, 100%); min-height: 38px; padding: 0 10px; border: 1px solid var(--linha); border-radius: 8px; background: var(--superficie); color: var(--tinta); font: 14px var(--texto); }
 .controle input[type="number"] { width: 110px; }
+/* "Identificar tipo" pelo numero (documento de abertura do processo) */
+.identificar { display: flex; flex-direction: column; gap: 6px; width: min(380px, 100%); }
+.identificar-linha { display: flex; gap: 8px; }
+.controle .identificar-linha input[type="text"] { flex: 1; min-width: 0; width: auto; }
+.identificar-botao { flex: none; min-height: 38px; padding: 0 12px; border: 1px solid var(--azul); border-radius: 8px; background: var(--superficie); color: var(--azul); font: 600 13px var(--texto); cursor: pointer; }
+.identificar-botao:hover { background: var(--azul); color: #fff; }
+.identificar-botao:disabled { opacity: .5; cursor: wait; }
+.identificar-resultado { display: flex; flex-wrap: wrap; gap: 6px; }
+.identificar-item { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 2px 4px 2px 10px; border: 1px solid var(--linha); border-radius: 14px; background: var(--papel); color: var(--tinta); font: 13px var(--texto); }
+.identificar-item > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.identificar-tirar { flex: none; width: 22px; height: 22px; border: 0; border-radius: 11px; background: transparent; color: var(--cinza-icone); font: 16px/1 var(--texto); cursor: pointer; }
+.identificar-tirar:hover { background: var(--linha); color: var(--tinta); }
+.identificar-vazio { color: var(--cinza-icone); font: italic 13px var(--texto); }
+.identificar-status { min-height: 1em; color: var(--cinza-icone); font: 12px var(--texto); }
+.identificar-status.erro { color: #a4262c; }
 
 /* Toggle switch nativo */
 .chave { position: relative; display: inline-block; width: 46px; height: 26px; }

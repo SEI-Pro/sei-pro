@@ -644,11 +644,18 @@ function limparImagem(img: Element, p: Propriedades): boolean {
   return true;
 }
 
+const CLASSE_CELULA_BLOQUEADA = 'celulaBloqueadaPro';
+
 function limparCelula(td: Element, p: Propriedades) {
   const colspan = td.getAttribute('colspan');
   const rowspan = td.getAttribute('rowspan');
   const temBorda = borda(p);
+  // Célula bloqueada (tabela-colunas/src/bloqueio.ts): o modelo de formulário continua travado. A marca é
+  // contenteditable="false"; a classe é a da primeira versão e vira o atributo.
+  const bloqueada =
+    td.classList?.contains(CLASSE_CELULA_BLOQUEADA) || (td.getAttribute('contenteditable') ?? '').trim().toLowerCase() === 'false';
   limparAtributos(td);
+  if (bloqueada) td.setAttribute('contenteditable', 'false');
   if (colspan && colspan !== '1') td.setAttribute('colspan', colspan);
   if (rowspan && rowspan !== '1') td.setAttribute('rowspan', rowspan);
   if (temBorda) td.setAttribute('style', 'border: 1px solid #000000;');

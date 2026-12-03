@@ -55,6 +55,146 @@ function montarEscolhas(sel: HTMLSelectElement, nome: string, salvo = ""): void 
   }
 }
 
+// ---------------------------------------------------------------- "identificar": tipo lido do SEI pelo numero
+
+/**
+ * A pessoa digita o numero de um processo (ou o nº SEI de um documento) do tipo que quer e clica em "Identificar
+ * tipo". A consulta e feita por uma aba aberta do SEI (ver identificar.ts); aqui so a tela e o valor gravado:
+ * - documento: `"id|nome"` do tipo (o id cria; o nome confere, na hora, que e o mesmo tipo);
+ * - processo (varios): JSON com os nomes (`["A","B"]`); nenhum = todos, e nada e gravado.
+ */
+export type AlvoIdentificar = "documento" | "processo";
+export interface TipoIdentificado {
+  nome: string;
+  /** Id do tipo (so documento). */
+  id?: string;
+}
+export type Identificador = (alvo: AlvoIdentificar, numero: string) => Promise<TipoIdentificado>;
+
+let identificador: Identificador | null = null;
+export function definirIdentificador(fn: Identificador | null): void {
+  identificador = fn;
+}
+
+export const ROTULO_TODOS_PROCESSOS = "Todos os tipos de processo";
+export const ROTULO_SEM_TIPO = "Nenhum tipo identificado";
+
+/** Nomes gravados (JSON); vazio ou ilegivel = nenhum. */
+export function lerNomes(valor: string): string[] {
+  if (!valor) return [];
+  try {
+    const lista = JSON.parse(valor) as unknown;
+    return Array.isArray(lista) ? [...new Set(lista.filter((n): n is string => typeof n === "string" && n.trim() !== ""))] : [];
+  } catch {
+    return [];
+  }
+}
+
+/** `"id|nome"` gravado para o tipo de documento. */
+export function lerTipoGravado(valor: string): { id: string; nome: string } | null {
+  const i = valor.indexOf("|");
+  if (i < 1) return null;
+  const id = valor.slice(0, i);
+  const nome = valor.slice(i + 1);
+  return /^\d+$/.test(id) && nome ? { id, nome } : null;
+}
+
+const ehIdentificar = (c: Element | null): c is HTMLInputElement => !!c && c.tagName === "INPUT" && tipoDe(c) === "identificar";
+const multiplo = (c: Element): boolean => c.getAttribute("data-multiplo") === "1";
+
+function disparar(input: HTMLInputElement): void {
+  const Ev = input.ownerDocument.defaultView?.Event ?? Event;
+  input.dispatchEvent(new Ev("change", { bubbles: true }));
+}
+
+function mostrarStatus(caixa: Element, texto: string, erro = false): void {
+  const st = caixa.querySelector(".identificar-status");
+  if (!st) return;
+  st.textContent = texto;
+  st.classList.toggle("erro", erro);
+}
+
+/** Remonta o que esta escolhido (lista com "x" para tirar) a partir do input oculto. */
+function montarIdentificar(input: HTMLInputElement): void {
+  const caixa = input.closest(".identificar");
+  const res = caixa?.querySelector(".identificar-resultado");
+  if (!caixa || !res) return;
+  const item = (nome: string) =>
+    h(
+      "span",
+      { class: "identificar-item" },
+      h("span", {}, nome),
+      h("button", { type: "button", class: "identificar-tirar", "data-nome": nome, title: "Tirar", "aria-label": `Tirar ${nome}` }, "\u00D7"),
+    );
+  if (multiplo(input)) {
+    const nomes = lerNomes(input.value);
+    res.replaceChildren(...(nomes.length ? nomes.map(item) : [h("span", { class: "identificar-vazio" }, ROTULO_TODOS_PROCESSOS)]));
+  } else {
+    const t = lerTipoGravado(input.value);
+    res.replaceChildren(t ? item(t.nome) : h("span", { class: "identificar-vazio" }, ROTULO_SEM_TIPO));
+  }
+  if (caixa.hasAttribute("data-ligada")) return;
+  caixa.setAttribute("data-ligada", "");
+  caixa.addEventListener("click", (ev) => {
+    const alvo = (ev.target as Element | null)?.closest?.("button");
+    if (!alvo) return;
+    if (alvo.classList.contains("identificar-botao")) void identificar(input, caixa);
+    else if (alvo.classList.contains("identificar-tirar")) {
+      const nome = alvo.getAttribute("data-nome") ?? "";
+      const resto = multiplo(input) ? lerNomes(input.value).filter((n) => n !== nome) : [];
+      input.value = resto.length ? JSON.stringify(resto) : "";
+      mostrarStatus(caixa, "");
+      montarIdentificar(input);
+      disparar(input);
+    }
+  });
+  caixa.addEventListener("keydown", (ev) => {
+    const k = ev as KeyboardEvent;
+    if (k.key !== "Enter" || !(k.target as Element | null)?.classList?.contains("identificar-numero")) return;
+    k.preventDefault();
+    void identificar(input, caixa);
+  });
+}
+
+async function identificar(input: HTMLInputElement, caixa: Element): Promise<void> {
+  const campo = caixa.querySelector<HTMLInputElement>(".identificar-numero");
+  const botao = caixa.querySelector<HTMLButtonElement>(".identificar-botao");
+  const numero = campo?.value.trim() ?? "";
+  const alvo = (input.getAttribute("data-alvo") ?? "documento") as AlvoIdentificar;
+  if (!numero) {
+    mostrarStatus(caixa, alvo === "processo" ? "Digite o número de um processo." : "Digite o nº SEI de um documento.", true);
+    campo?.focus();
+    return;
+  }
+  if (!identificador) {
+    mostrarStatus(caixa, "Não foi possível consultar o SEI nesta página.", true);
+    return;
+  }
+  if (botao) botao.disabled = true;
+  mostrarStatus(caixa, "Consultando o SEI...");
+  try {
+    const t = await identificador(alvo, numero);
+    const nome = t.nome.replace(/\|/g, "/").replace(/\s+/g, " ").trim();
+    if (!nome) throw new Error("O SEI não informou o tipo.");
+    if (multiplo(input)) {
+      const nomes = lerNomes(input.value);
+      if (!nomes.includes(nome)) nomes.push(nome);
+      input.value = JSON.stringify(nomes);
+    } else {
+      if (!t.id || !/^\d+$/.test(t.id)) throw new Error("O SEI não informou o código do tipo.");
+      input.value = `${t.id}|${nome}`;
+    }
+    if (campo) campo.value = "";
+    mostrarStatus(caixa, `Identificado: ${nome}`);
+    montarIdentificar(input);
+    disparar(input);
+  } catch (e) {
+    mostrarStatus(caixa, e instanceof Error ? e.message : String(e), true);
+  } finally {
+    if (botao) botao.disabled = false;
+  }
+}
+
 /** Define as opcoes dinamicas de um combo e o aviso do item vazio (mostrado so enquanto nao ha lista nem valor gravado). */
 export function definirEscolhasDinamicas(raiz: ParentNode, nome: string, escolhas: EscolhaDinamica[], aviso: string): void {
   dinamicas.set(nome, { escolhas, aviso });
@@ -65,7 +205,10 @@ export function definirEscolhasDinamicas(raiz: ParentNode, nome: string, escolha
 /** Esvazia um controle como o legado fazia ao esconder uma linha dependente. */
 function limpar(c: Controle): void {
   if (tipoDe(c) === "chave") (c as HTMLInputElement).checked = false;
-  else if (c.tagName === "SELECT") {
+  else if (ehIdentificar(c)) {
+    c.value = "";
+    montarIdentificar(c);
+  } else if (c.tagName === "SELECT") {
     if (dinamicas.has(nomeDe(c))) montarEscolhas(c as HTMLSelectElement, nomeDe(c));
     else c.replaceChildren(h("option", { value: "" }));
   } else c.value = "";
@@ -108,7 +251,8 @@ export function atualizarCores(raiz: ParentNode): void {
     const c = controleDe(linha, linha.getAttribute("data-opcao") ?? "");
     const ico = linha.querySelector(".ico");
     if (!c || !ico) continue;
-    const ligado = tipoDe(c) === "chave" ? (c as HTMLInputElement).checked : c.value !== "";
+    // Lista de tipos de processo vazia e "todos": uma escolha valida, nao a falta dela.
+    const ligado = tipoDe(c) === "chave" ? (c as HTMLInputElement).checked : (ehIdentificar(c) && multiplo(c)) || c.value !== "";
     ico.classList.toggle("ligado", ligado);
     ico.classList.toggle("desligado", !ligado);
   }
@@ -141,6 +285,7 @@ export function coletarConfigGeral(raiz: ParentNode): ItemConfig[] {
     ...preenchidos("texto").map((c) => ({ name: nomeDe(c), value: c.value })),
     ...numeros,
     ...preenchidos("selecao").map((c) => ({ name: nomeDe(c), value: c.value })),
+    ...preenchidos("identificar").map((c) => ({ name: nomeDe(c), value: c.value })),
   ];
 }
 
@@ -169,8 +314,11 @@ export function aplicarConfigGeral(raiz: ParentNode, itens: ItemConfig[]): void 
     if (tipo === "chave") {
       if (typeof value === "boolean") (c as HTMLInputElement).checked = value;
     } else if (tipo === "selecao") definirSelecao(c as HTMLSelectElement, name, value);
+    else if (ehIdentificar(c)) c.value = typeof value === "string" ? value : "";
     else if (value !== null && value !== undefined) c.value = String(value);
   }
+  // Monta (e liga) toda caixa de identificar, com ou sem valor gravado.
+  for (const c of raiz.querySelectorAll('[data-tipo="identificar"][data-name]')) if (ehIdentificar(c)) montarIdentificar(c);
   atualizarDependencias(raiz);
   atualizarCores(raiz);
   atualizarContagens(raiz);

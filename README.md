@@ -100,6 +100,7 @@ O SEI do órgão precisa ter o módulo **mod-wssei**, o mesmo do aplicativo SEI 
 - ![Avisar quando um processo for atribuído a mim](/img/icon-acoeslote.png) [Avisar quando um processo for atribuído a mim](./pages/AVISOATRIBUICAO.md)
 - ![Ações em Lote: assinar, dar ciência, excluir e alterar sigilo de vários documentos](/img/icon-acoeslote.png) [Ações em Lote: assinar, dar ciência, excluir e alterar sigilo de vários documentos](./pages/ACOESEMLOTE.md)
 - ![Documentos em Lote: criar vários documentos a partir de um modelo e uma planilha](/img/icon-acoeslote.png) [Documentos em Lote: criar vários documentos a partir de um modelo e uma planilha](./pages/DOCUMENTOSEMLOTE.md)
+- ![Documento de abertura do processo (ex.: Termo de Abertura): criado em todo processo novo ou por um botão, em primeiro na árvore](/img/icon-numerardocsarvore.png) [Documento de abertura do processo (ex.: Termo de Abertura): criado em todo processo novo ou por um botão, em primeiro na árvore](./pages/TERMOABERTURA.md)
 - ![Comparador de Documentos](/img/icon-comparardocumentos.png) [Comparador de Documentos](./pages/COMPARARDOCUMENTOS.md)
 - ![Ferramentas de PDF: tarjar, juntar, dividir, comprimir, organizar, OCR e conferir PDF/A — tudo no seu computador](/img/icon-ferramentaspdf.png) [Ferramentas de PDF: tarjar, juntar, dividir, comprimir, organizar, OCR e conferir PDF/A — tudo no seu computador](./pages/FERRAMENTASPDF.md)
 - ![Agente de IA: pergunte em português e ele consulta, escreve e altera o processo — sempre com a sua aprovação](/img/icon-agenteia.png) [Agente de IA: pergunte em português e ele consulta, escreve e altera o processo — sempre com a sua aprovação](./pages/AGENTEIA.md)
@@ -207,7 +208,7 @@ Confira nosso [Histórico de versões](./pages/HISTORICO.md)
 
 ## Créditos
 
-O SEI Pro é criado e mantido por Pedro Soares e colaboradores. As funções [Tabela com colunas em %](./pages/TABELACOLUNAS.md) e [Gerar documento com modelo limpo](./pages/MODELOLIMPO.md) são contribuição do IPPLAM (Instituto de Pesquisa e Planejamento Urbano de Maringá), autarquia do Município de Maringá/PR. Veja os [Créditos](./CREDITOS.md).
+O SEI Pro é criado e mantido por Pedro Soares e colaboradores. As funções [Tabela com colunas em %](./pages/TABELACOLUNAS.md), [Gerar documento com modelo limpo](./pages/MODELOLIMPO.md) e [Documento de abertura do processo](./pages/TERMOABERTURA.md) são contribuição do IPPLAM (Instituto de Pesquisa e Planejamento Urbano de Maringá), autarquia do Município de Maringá/PR. Veja os [Créditos](./CREDITOS.md).
 
 ## Licença
 

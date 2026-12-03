@@ -157,6 +157,28 @@ Ela só aparece ao ajustar uma tabela que já existe. Na tabela nova não há o 
 
 ---
 
+### Bloquear células contra edição
+
+Numa tabela, clique com o **botão direito** numa célula e escolha **Bloquear célula**. Para bloquear várias de uma vez, selecione as células (arrastando o mouse por elas) e clique com o botão direito numa delas: o item mostra quantas serão bloqueadas. Para liberar, use **Desbloquear célula** do mesmo jeito.
+
+No editor, a célula bloqueada fica com um contorno tracejado e um cadeado pequeno no canto. Isso não aparece no documento, nem na impressão, nem no "Gerar PDF".
+
+Na célula bloqueada **não** dá para:
+
+* digitar, apagar, colar, recortar ou arrastar texto para dentro ou para fora;
+* mudar a formatação do texto (negrito, estilo, cor, alinhamento) nem as propriedades da célula;
+* excluir a linha, a coluna ou a tabela que tem a célula, mesclar ou dividir a célula.
+
+Continua livre: inserir linhas e colunas, mudar a largura, o tema e a posição da tabela, e todo o resto do documento. Desfazer (Ctrl+Z) também funciona: logo depois de bloquear, ele desbloqueia.
+
+Serve para **modelos e formulários** (os rótulos ficam travados e só as células de preenchimento ficam livres) e para proteger **dados já conferidos** de uma alteração sem querer. Se uma seleção grande, como o documento inteiro, incluir uma célula bloqueada, a ação toda é recusada, e um aviso aparece no rodapé da tela.
+
+A marca fica gravada no próprio HTML da célula, como `contenteditable="false"`, o mesmo atributo que o *Bloquear Edição* do SEI 4 usa nos parágrafos. No **Gerar documento com modelo limpo**, as células bloqueadas do modelo continuam bloqueadas no documento novo.
+
+> **Atenção:** é uma proteção contra engano, não uma trava de segurança. No SEI 5, o editor do próprio SEI não aceita esse atributo: quem abre o documento **sem o SEI Pro** edita a célula normalmente e, ao salvar, apaga a marca. Com o SEI Pro, a marca é mantida e a célula continua travada.
+
+---
+
 ### Bom saber
 
 * Nada é salvo sem você: a janela muda só o que está no editor aberto. **Revise e salve** o documento.
