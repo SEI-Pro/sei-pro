@@ -227,6 +227,23 @@ class MdSeiProIA
     }
 
     /**
+     * UTF-8 invalido -> UTF-8 valido (sequencias quebradas trocadas ou descartadas), para o json_decode. Sem mbstring,
+     * iconv com //IGNORE; sem nenhum dos dois (ou se o iconv recusar), '' - o JSON fica ilegivel e o erro vira a
+     * mensagem generica com o status, como um corpo cortado.
+     */
+    public static function utf8Consertado($str)
+    {
+        if (function_exists('mb_convert_encoding')) {
+            return (string) mb_convert_encoding($str, 'UTF-8', 'UTF-8');
+        }
+        if (function_exists('iconv')) {
+            $strSaida = @iconv('UTF-8', 'UTF-8//IGNORE', $str);
+            return is_string($strSaida) ? $strSaida : '';
+        }
+        return '';
+    }
+
+    /**
      * Erro do provedor como vai ao navegador: so a mensagem. Corpo JSON em qualquer das formas conhecidas
      * ({"error":{"message",...}}, {"error":"..."}, {"message":"..."}) vira {"error":{"message","type","code","param"}}
      * (type, code e param so quando escalares: o Agente reconhece por eles falta de credito e parametro recusado). O
@@ -240,7 +257,7 @@ class MdSeiProIA
     public static function erroParaNavegador($strCorpo, $bolTipoJson, $numStatus, $arrCfg)
     {
         $strCorpo = self::redigir($strCorpo, $arrCfg);
-        $strUtf8 = preg_match('//u', $strCorpo) === 1 ? $strCorpo : mb_convert_encoding($strCorpo, 'UTF-8', 'UTF-8');
+        $strUtf8 = preg_match('//u', $strCorpo) === 1 ? $strCorpo : self::utf8Consertado($strCorpo);
         $mixJson = json_decode($strUtf8, true);
         if (!is_array($mixJson)) {
             if (!$bolTipoJson) {

@@ -241,6 +241,9 @@ iguais("O servi\xC3\xA7o de IA do \xC3\xB3rg\xC3\xA3o respondeu HTTP 500.", $d['
 // UTF-8 invalido dentro do JSON: consertado, a mensagem passa
 list($j, $d) = erroNav("{\"error\":{\"message\":\"a\xFFb fim\"}}", true, 400, $cfg);
 afirmar($j && strpos($d['error']['message'], 'fim') !== false, 'JSON com UTF-8 invalido: mensagem passa');
+$strConsertado = MdSeiProIA::utf8Consertado("a\xFFb \xC3\xA9 \xC3");
+afirmar(preg_match('//u', $strConsertado) === 1 && strpos($strConsertado, "b \xC3\xA9") !== false, 'utf8Consertado: UTF-8 valido, o que era valido fica');
+iguais('', MdSeiProIA::utf8Consertado(''), 'utf8Consertado: vazio continua vazio');
 // mensagem enorme: cortada sem partir caractere
 list($j, $d, $cru) = erroNav(json_encode(array('error' => array('message' => str_repeat("\xC3\xA9", 5000)))), true, 400, $cfg);
 afirmar(strlen($d['error']['message']) <= 2000 && preg_match('//u', $d['error']['message']) === 1, 'mensagem cortada em 2000 bytes, UTF-8 valido');
