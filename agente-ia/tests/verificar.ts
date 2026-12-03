@@ -47,7 +47,15 @@ import { verificarProjetosTool } from "./verificar-projetos-tool";
 import { verificarAdaptadorAgente, verificarArquivoAgente, verificarCamposDaConfig, verificarCoordenacaoArquivo, verificarEstadoDaMaquina, verificarGatilhoAgente, verificarSemPinguePongue, verificarSyncNoMeio } from "./verificar-arquivo-agente";
 import { verificarAnexo } from "./verificar-anexo";
 import { verificarAnexoUi } from "./verificar-anexo-ui";
-import { verificarAplicarModoModulo, verificarArquivoNoModulo, verificarEstudioNoModulo, verificarPainelNoModulo, verificarSemChamadasExternasNoModulo } from "./verificar-modo-modulo";
+import {
+  verificarAplicarModoModulo,
+  verificarArquivoDoModuloNaExtensao,
+  verificarArquivoNoModulo,
+  verificarEstudioNoModulo,
+  verificarPainelNoModulo,
+  verificarSecaoArquivoNoModulo,
+  verificarSemChamadasExternasNoModulo,
+} from "./verificar-modo-modulo";
 import { resumo } from "./util";
 
 await verificarMotor();
@@ -131,6 +139,8 @@ verificarAnexo();
 verificarAnexoUi();
 await verificarAplicarModoModulo();
 await verificarArquivoNoModulo();
+await verificarArquivoDoModuloNaExtensao();
+await verificarSecaoArquivoNoModulo();
 await verificarSemChamadasExternasNoModulo();
 await verificarEstudioNoModulo();
 // Por último: monta o painel inteiro com globais trocadas (e o import do painel liga um, parado).

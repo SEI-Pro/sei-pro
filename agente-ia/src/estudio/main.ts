@@ -29,8 +29,8 @@ import {
   iaDisponivel,
   metadadosDaArvore,
   numerosDeProcesso,
-  opcoesDoProvedor,
   paraLinhas,
+  prepararInferencia,
   resumoDoAlcance,
   textoDoDiagnostico,
   type ConfigIA,
@@ -774,14 +774,17 @@ class Estudio {
       }
       botao.disabled = true;
       try {
-        const modelos: ProcessoModelo[] = [];
-        for (const [i, numero] of numeros.entries()) {
-          estado.className = "status";
-          estado.replaceChildren(icone("relogio", 14), `Lendo ${numero} (${i + 1} de ${numeros.length})…`);
-          modelos.push(await this.lerModelo(numero));
-        }
+        // No módulo, o `/models` do órgão vem antes: sem IA lá, nada é lido do SEI.
+        const { opcoes, lidos: modelos } = await prepararInferencia<ProcessoModelo>(this.config, numeros, {
+          modelos: () => this.modelosDoOrgao(),
+          ler: (numero, i) => {
+            estado.className = "status";
+            estado.replaceChildren(icone("relogio", 14), `Lendo ${numero} (${i + 1} de ${numeros.length})…`);
+            return this.lerModelo(numero);
+          },
+        });
         estado.replaceChildren(icone("faisca", 14), "Propondo o fluxo…");
-        const provedor = criarProvedor(await opcoesDoProvedor(this.config, { modelos: () => this.modelosDoOrgao() }));
+        const provedor = criarProvedor(opcoes);
         const r = await inferirFluxo(provedor, modelos, ctl.signal);
         if (ctl.signal.aborted) return;
         // A proposta substitui o que está aberto: se havia edição em curso

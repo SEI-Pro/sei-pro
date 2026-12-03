@@ -21,6 +21,7 @@
  */
 
 import type { Conector, Permissao } from "../mcp/conectores";
+import { modoModulo } from "../motor/orgao";
 import type { Fluxo } from "../fluxos/modelo";
 import type { Config } from "./main";
 import type { Lembranca } from "./memoria";
@@ -180,6 +181,11 @@ export function configParaSync(c: Config): Omit<Config, "chave"> {
   return resto;
 }
 
+function semServicoDoOrgao(bruto: Record<string, unknown>): Record<string, unknown> {
+  const { servico: _s, url: _u, chave: _c, modelo: _m, modeloAuxiliar: _a, ...resto } = bruto;
+  return resto;
+}
+
 /**
  * A configuração que o `local` passa a ter, com a chave daqui.
  *
@@ -190,8 +196,10 @@ export function configParaSync(c: Config): Omit<Config, "chave"> {
  * aqui, o serviço, o endereço e os modelos daqui são preservados — o resto
  * (instruções, limites, privacidade, cache) vem do sync como de hábito.
  */
-export function configDoSync(bruto: Record<string, unknown>, local: Config): Config {
-  const vindo = bruto as Partial<Config>;
+export function configDoSync(bruto: Record<string, unknown>, local: Config, modulo: boolean = modoModulo()): Config {
+  // "orgao" só existe no modo módulo: na extensão, a config de um backup feito
+  // lá não traz o serviço (nem o endereço e os modelos do órgão); fica o daqui.
+  const vindo = (!modulo && bruto.servico === "orgao" ? semServicoDoOrgao(bruto) : bruto) as Partial<Config>;
   const outroServico = Boolean(vindo.servico) && vindo.servico !== local.servico;
   const preservar: Partial<Config> =
     outroServico && local.chave ? { servico: local.servico, url: local.url, modelo: local.modelo, modeloAuxiliar: local.modeloAuxiliar } : {};

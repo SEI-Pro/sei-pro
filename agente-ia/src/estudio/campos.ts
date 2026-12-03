@@ -183,3 +183,19 @@ export async function opcoesDoProvedor(c: ConfigIA, o: { modulo?: boolean; model
     cache: cfg.cache,
   };
 }
+
+/**
+ * "Aprender de processo modelo": primeiro o provedor — no módulo, o `/models`
+ * do órgão; sem IA lá, para aqui, antes de qualquer leitura no SEI —, depois a
+ * leitura de cada processo, na ordem.
+ */
+export async function prepararInferencia<T>(
+  c: ConfigIA,
+  numeros: string[],
+  o: { modulo?: boolean; modelos: () => Promise<ModeloDisponivel[]>; ler: (numero: string, i: number) => Promise<T> },
+): Promise<{ opcoes: OpcoesProvedor; lidos: T[] }> {
+  const opcoes = await opcoesDoProvedor(c, { modulo: o.modulo, modelos: o.modelos });
+  const lidos: T[] = [];
+  for (const [i, numero] of numeros.entries()) lidos.push(await o.ler(numero, i));
+  return { opcoes, lidos };
+}

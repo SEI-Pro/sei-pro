@@ -15,7 +15,10 @@ import type { Config } from "../src/painel/main";
 import { cotacaoDolar } from "../src/painel/cambio";
 import { baixarColecao, baixarSkillSeMudou, sincronizarSkills, type SkillUsuario } from "../src/painel/skills";
 import { LINHA_DO_ORGAO, MSG_SEM_IA_NO_ORGAO } from "../src/painel/modulo";
-import { iaDisponivel, opcoesDoProvedor } from "../src/estudio/campos";
+import { iaDisponivel, opcoesDoProvedor, prepararInferencia } from "../src/estudio/campos";
+import { secaoArquivo, type OpcoesArquivoUi } from "../src/painel/arquivo-ui";
+import { configDoSync, configParaSync } from "../src/painel/espelho";
+import { carimbar, mesclar, type Retrato } from "../src/arquivo/envelope";
 import { MODELO_PADRAO, type ModeloDisponivel } from "../src/motor/provedor";
 import { MSG_SESSAO_EXPIRADA } from "../src/motor/orgao";
 import { checar, lanca, secao } from "./util";
@@ -64,11 +67,11 @@ interface Resp {
 }
 
 /** `fetch` falso: anota cada chamada e responde pela rota. */
-function fetchFalso(rota: (url: string) => Resp) {
+function fetchFalso(rota: (url: string) => Resp | Promise<Resp>) {
   const chamadas: Array<{ url: string; corpo: Record<string, unknown> }> = [];
   const f = (async (url: string, init: RequestInit = {}) => {
     chamadas.push({ url: String(url), corpo: init.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {} });
-    const r = rota(String(url));
+    const r = await rota(String(url));
     const status = r.status ?? 200;
     const corpo = r.corpo ?? "{}";
     return {
@@ -151,6 +154,68 @@ export async function verificarArquivoNoModulo(): Promise<void> {
   }
 }
 
+/** Backup feito no módulo (servico "orgao") lido na extensão: a extensão fica com o serviço dela. */
+export async function verificarArquivoDoModuloNaExtensao(): Promise<void> {
+  secao("extensao: backup feito no modulo nao traz o servico do orgao");
+  const doModulo: Config = { ...configPadrao(), servico: "orgao", url: "", chave: "", modelo: "m-a", modeloAuxiliar: "m-b", instrucoes: "do módulo" };
+  const daqui: Config = { ...configPadrao(), servico: "openai", url: "", chave: "", modelo: "gpt-5", modeloAuxiliar: "gpt-5-mini" };
+  const bruto = (c: Config) => configParaSync(c) as unknown as Record<string, unknown>;
+  const sync = configDoSync(bruto(doModulo), daqui, false);
+  checar("sync/arquivo: serviço, endereço e modelos daqui ficam", sync.servico === "openai" && sync.url === "" && sync.modelo === "gpt-5" && sync.modeloAuxiliar === "gpt-5-mini", sync);
+  checar("sync/arquivo: o resto vem do arquivo", sync.instrucoes === "do módulo");
+  const comChave = configDoSync(bruto(doModulo), { ...daqui, chave: "sk-x" }, false);
+  checar("sync/arquivo: com chave aqui, idem e a chave fica", comChave.servico === "openai" && comChave.chave === "sk-x" && comChave.modelo === "gpt-5");
+  const deOutro = configDoSync({ ...bruto(daqui), servico: "gemini", modelo: "gemini-2.5-flash" }, { ...daqui, servico: "openrouter" }, false);
+  checar("sync/arquivo: outro serviço da extensão (sem chave aqui) continua entrando", deOutro.servico === "gemini" && deOutro.modelo === "gemini-2.5-flash");
+  checar("modulo: o serviço do órgão entra", configDoSync(bruto(doModulo), daqui, true).servico === "orgao");
+
+  // Pelo caminho inteiro do arquivo (mesclar), extensão sem chave aqui.
+  const retrato = (c: Config): Retrato => ({
+    config: c,
+    ignorados: {},
+    listas: { skills: [], colecoes: [], regras: [], memoria: [], rotinas: [], conectores: [], fluxos: [], colecoesFluxos: [], conversas: [] },
+  });
+  const diarioEm = (r: Retrato, em: number) =>
+    Object.fromEntries(Object.entries(carimbar(r, {}, 0)).map(([t, m]) => [t, Object.fromEntries(Object.entries(m ?? {}).map(([id, x]) => [id, { ...x, em }]))]));
+  const doArquivo = mesclar(retrato(doModulo), diarioEm(retrato(doModulo), 500), null, { agora: 500, segredos: false }).envelope;
+  const lido = mesclar(retrato(daqui), diarioEm(retrato(daqui), 100), doArquivo, { agora: 600, segredos: false }).retrato.config;
+  checar("arquivo: extensão fica com o serviço dela", lido.servico === "openai" && lido.modelo === "gpt-5", lido);
+  checar("arquivo: instruções do arquivo entram", lido.instrucoes === "do módulo");
+}
+
+/** A seção do backup em arquivo, já com arquivo escolhido: no módulo sem a caixa da chave. */
+export async function verificarSecaoArquivoNoModulo(): Promise<void> {
+  secao("modo modulo: secao do backup em arquivo");
+  const doc = new DOMParser().parseFromString("<html><body></body></html>", "text/html") as unknown as Document;
+  const desfazer = trocar({ document: doc });
+  try {
+    const opcoes = (modulo: boolean): OpcoesArquivoUi => ({
+      temSeletor: true,
+      modulo,
+      configurado: async () => true,
+      status: async () => ({ estado: "ok", quando: 1, nome: "agente.json" }) as never,
+      escolher: async () => undefined,
+      reconectar: async () => undefined,
+      agora: async () => undefined,
+      esquecer: async () => undefined,
+      segredos: { ler: async () => false, gravar: async () => undefined },
+      removerSegredos: async () => undefined,
+      exportar: async () => undefined,
+      importar: async () => "",
+    });
+    const mod = secaoArquivo(opcoes(true)).elemento;
+    const ext = secaoArquivo(opcoes(false)).elemento;
+    await new Promise((r) => setTimeout(r, 10));
+    const caixa = '[aria-label="Incluir a chave de API e os tokens dos conectores"]';
+    checar("modulo: sem a caixa da chave e dos tokens", !mod.querySelector(caixa) && !/Remover segredos/.test(mod.textContent ?? ""), mod.textContent);
+    checar("modulo: texto sem rotinas, conectores nem chave", !/rotina|conector|chave/i.test(mod.textContent ?? ""), mod.textContent);
+    checar("modulo: o backup continua (sincronizar, exportar)", /Sincronizar agora/.test(mod.textContent ?? "") && /Exportar/.test(mod.textContent ?? ""));
+    checar("extensão: caixa da chave e texto como hoje", Boolean(ext.querySelector(caixa)) && /rotinas, conectores e fluxos/.test(ext.textContent ?? ""));
+  } finally {
+    desfazer();
+  }
+}
+
 // ---------------------------------------------------------------- chamadas externas desligadas
 
 export async function verificarSemChamadasExternasNoModulo(): Promise<void> {
@@ -197,6 +262,21 @@ export async function verificarEstudioNoModulo(): Promise<void> {
   checar("extensão: sem chave, sem IA", !iaDisponivel({ chave: "" }, false));
   checar("extensão: com chave, com IA", iaDisponivel({ chave: "k" }, false));
   checar("modulo: sem chave, com IA (a do órgão)", iaDisponivel({ chave: "" }, true));
+
+  // Órgão sem IA: nenhum processo é lido do SEI.
+  const lidos: string[] = [];
+  const ler = async (n: string) => {
+    lidos.push(n);
+    return n;
+  };
+  const semIa = await lanca(() => prepararInferencia(cfg, ["1", "2"], { modulo: true, modelos: () => Promise.reject(new Error(MSG_SEM_IA_NO_ORGAO)), ler }));
+  checar("modulo sem IA: para com a mensagem do órgão", semIa?.message === MSG_SEM_IA_NO_ORGAO, semIa?.message);
+  checar("modulo sem IA: nenhum processo lido do SEI", lidos.length === 0, lidos);
+  const comIa = await prepararInferencia(cfg, ["1", "2"], { modulo: true, modelos, ler });
+  checar("modulo com IA: lê os processos e usa o órgão", lidos.join(",") === "1,2" && comIa.lidos.join(",") === "1,2" && comIa.opcoes.servico === "orgao");
+  lidos.length = 0;
+  const naExt = await prepararInferencia(cfg, ["3"], { modulo: false, modelos, ler });
+  checar("extensão: lê e usa a config de hoje", lidos.join(",") === "3" && naExt.opcoes.servico === "openrouter" && naExt.opcoes.chave === "sk-or");
 }
 
 // ---------------------------------------------------------------- painel montado
@@ -238,7 +318,7 @@ function area(m: Map<string, unknown>) {
   };
 }
 
-async function montarPainel(o: { modulo: boolean; local?: Record<string, unknown>; rota: (url: string) => Resp }): Promise<Painel> {
+async function montarPainel(o: { modulo: boolean; local?: Record<string, unknown>; rota: (url: string) => Resp | Promise<Resp> }): Promise<Painel> {
   const doc = new DOMParser().parseFromString('<html><body><div id="app"></div></body></html>', "text/html") as unknown as Document;
   const local = new Map<string, unknown>(Object.entries(o.local ?? {}));
   const alarmes: string[] = [];
@@ -359,11 +439,9 @@ export async function verificarPainelNoModulo(): Promise<void> {
       p.app.abrirConfig();
       await tique();
       const dlg = p.doc.querySelector("dialog")!;
-      // O backup em arquivo é à parte (descreve o que o arquivo leva, inclusive de outro computador).
-      const texto = [...dlg.querySelectorAll("details.grupo")]
-        .filter((d) => d.querySelector("summary strong")?.textContent !== "Backup em arquivo")
-        .map((d) => d.textContent ?? "")
-        .join(" ");
+      const texto = [...dlg.querySelectorAll("details.grupo")].map((d) => d.textContent ?? "").join(" ");
+      checar("config: backup em arquivo presente", [...dlg.querySelectorAll("summary strong")].some((e) => e.textContent === "Backup em arquivo"));
+      checar("config: sem caixa da chave de API no backup", !porRotulo(dlg, "Incluir a chave de API e os tokens dos conectores") && !/conector/i.test(texto));
       checar("config: sem escolha de serviço", !porRotulo(dlg, "Serviço de IA"));
       checar("config: sem endereço", !porRotulo(dlg, "Endereço do serviço") && !porRotulo(dlg, "Atalho de endereço"));
       checar("config: sem chave", !porRotulo(dlg, "Chave do serviço") && !rotulos(dlg).includes("Chave"));
@@ -407,6 +485,38 @@ export async function verificarPainelNoModulo(): Promise<void> {
       const conversa = p.app.elConversa as HTMLElement;
       checar("sessão expirada: mensagem própria na conversa", (conversa.textContent ?? "").includes(MSG_SESSAO_EXPIRADA), conversa.textContent);
       checar("sessão expirada: sem cartão de diagnóstico", !conversa.querySelector(".erro-acoes"));
+    } finally {
+      p.desfazer();
+    }
+  }
+
+  secao("modo modulo: envio duplo enquanto a lista do órgão chega");
+  {
+    let liberar: () => void = () => undefined;
+    const lista = new Promise<void>((r) => (liberar = r));
+    const SSE = 'data: {"choices":[{"delta":{"content":"ola"},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n';
+    const p = await montarPainel({
+      modulo: true,
+      rota: async (url) => {
+        if (url.endsWith("/ia.php/models")) {
+          await lista;
+          return { corpo: JSON.stringify({ data: MODELOS_DO_ORGAO }) };
+        }
+        if (url.endsWith("/ia.php/chat/completions")) return { corpo: SSE, tipo: "text/event-stream" };
+        return { status: 500 };
+      },
+    });
+    try {
+      const um = p.app.enviar("Resuma o processo");
+      const dois = p.app.enviar("Resuma o processo");
+      await tique();
+      liberar();
+      await Promise.all([um, dois]);
+      await tique();
+      const chats = p.fetch.chamadas.filter((c) => c.url.endsWith("/chat/completions"));
+      const pedidos = (p.app.transcricao as Array<{ tipo: string }>).filter((i) => i.tipo === "usuario");
+      checar("enter duplo na espera: um pedido só", chats.length === 1 && pedidos.length === 1, { chats: chats.length, pedidos: pedidos.length });
+      checar("enter duplo na espera: o pedido vai com o modelo do órgão", chats[0]?.corpo.model === "m-a", chats[0]?.corpo.model);
     } finally {
       p.desfazer();
     }

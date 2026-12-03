@@ -212,6 +212,8 @@ class App {
   /** Modo módulo: a lista do `/models` do órgão (`null` enquanto não chega) e se o órgão não tem IA. */
   private orgao: { modelos: ModeloDisponivel[] | null; semIA: boolean } = { modelos: null, semIA: false };
   private orgaoPronto: Promise<void> = Promise.resolve();
+  /** Um envio está esperando a lista do órgão (ver `enviar`). */
+  private esperandoOrgao = false;
   private config: Config = configPadrao();
   private privacidade = new Pseudonimos();
   private motor: Motor | null = null;
@@ -424,6 +426,7 @@ class App {
     const controle = this.controleArquivo;
     return {
       temSeletor: Boolean(controle),
+      modulo: this.modulo,
       configurado: async () => (controle ? controle.configurado() : false),
       status: async () => (controle ? controle.status() : null),
       // Escolher, reconectar e "agora" pedem o seletor ou a permissão, que só
@@ -2928,9 +2931,17 @@ ${INSTRUCAO_FIGURAS_AUXILIAR}`,
       return;
     }
     // Módulo: o modelo precisa ser da lista do órgão antes do primeiro pedido.
+    // Enquanto ela chega o motor ainda não está ocupado: um segundo Enter ou
+    // clique nessa espera não manda o mesmo pedido de novo.
     if (this.modulo) {
-      await this.orgaoPronto;
-      if (!this.orgao.modelos && !this.orgao.semIA) await this.carregarOrgao();
+      if (this.esperandoOrgao) return;
+      this.esperandoOrgao = true;
+      try {
+        await this.orgaoPronto;
+        if (!this.orgao.modelos && !this.orgao.semIA) await this.carregarOrgao();
+      } finally {
+        this.esperandoOrgao = false;
+      }
     }
     if (this.motorDesatualizado) this.refazerMotor();
     if (!this.temIA()) {
