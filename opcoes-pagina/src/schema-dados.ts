@@ -407,7 +407,14 @@ export const SECOES_GERAL: Secao[] = [
         rotulo: "Mini barra de formatação flutuante ao selecionar texto no editor",
         tipo: "chave",
         icone: "fas fa-wand-magic-sparkles",
-        padrao: true,
+        padrao: false,
+      },
+      {
+        nome: "estilosfrequentes",
+        rotulo: "Estilos mais usados no topo da lista de estilos do editor",
+        tipo: "chave",
+        icone: "fas fa-star",
+        padrao: false,
       },
       {
         nome: "ditado",

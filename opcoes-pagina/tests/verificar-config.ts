@@ -80,8 +80,8 @@ export async function verificarConfig(): Promise<void> {
   checar("66 itens legados na pagina intocada (69 menos as 3 removidas)", atualSemNovas.length === 66, atualSemNovas.length);
   const iProj = nomes(atual).indexOf("gerenciarprojetos");
   checar(
-    "gerenciardemandas gravada LIGADA (padrao novo), logo depois de gerenciarprojetos (82 itens)",
-    atual.length === 82 && atual[iProj + 1]?.name === "gerenciardemandas" && atual[iProj + 1]?.value === true,
+    "gerenciardemandas gravada LIGADA (padrao novo), logo depois de gerenciarprojetos (83 itens)",
+    atual.length === 83 && atual[iProj + 1]?.name === "gerenciardemandas" && atual[iProj + 1]?.value === true,
   );
 
   secao("config: dependencias");

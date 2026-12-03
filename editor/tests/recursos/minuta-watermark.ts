@@ -1,6 +1,7 @@
+import { parseHTML } from "linkedom";
 import { criarAdaptador } from "../../src/adaptador";
 import { htmlParaNos } from "../../src/adaptador/html";
-import { htmlDaMarca, recurso as minuta } from "../../src/recursos/minuta-watermark";
+import { htmlDaMarca, recurso as minuta, removerEstilosOrfaos } from "../../src/recursos/minuta-watermark";
 import type { Contexto } from "../../src/recursos/tipos";
 import { type CasoEditor, type FalsoCk4, type FalsoCk5, nosDoisEditores } from "../falsos";
 import { checar, igual, secao } from "../util";
@@ -14,10 +15,24 @@ function preparar(c: CasoEditor): void {
   const el = (c.ed as FalsoCk5).elemento("main");
   inst.dadosPorRaiz.main = el.innerHTML;
   const original = inst.data.set;
+  const ouvintes: Array<() => void> = [];
+  (inst.model.document as unknown as { on(ev: string, fn: () => void): void }).on = (ev, fn) => {
+    if (ev === "change:data") ouvintes.push(fn);
+  };
   inst.data.set = (v) => {
     original(v);
     el.replaceChildren(...htmlParaNos(el.ownerDocument, inst.dadosPorRaiz.main));
+    for (const fn of ouvintes) fn();
   };
+}
+
+/** Avisa o editor de que o conteudo mudou (CK4: evento `change`; CK5: `change:data`, pelo `data.set`). */
+function mudou(c: CasoEditor): void {
+  if (c.versao === 4) (c.ed as FalsoCk4).instancia("txaEditor_1").fire("change");
+  else {
+    const inst = (c.ed as FalsoCk5).instancia();
+    inst.data.set({ main: (c.ed as FalsoCk5).elemento("main").innerHTML });
+  }
 }
 
 function ctxDe(c: CasoEditor): Contexto {
@@ -60,7 +75,7 @@ export async function verificarMinutaWatermark(): Promise<void> {
   await nosDoisEditores("minuta-watermark: contrato", (c) => {
     const g = minuta.globais(ctxDe(c));
     igual("globais do contrato", Object.keys(g).sort(), ["getMinutaWatermark", "insertAutomaticMinutaWatermark", "insertMinutaWatermark"]);
-    igual("id do recurso e sem iniciar", [minuta.id, minuta.iniciar], ["minuta-watermark", undefined]);
+    igual("id do recurso e iniciar (vigia do <style> orfao)", [minuta.id, typeof minuta.iniciar], ["minuta-watermark", "function"]);
   });
 
   // HTML/CSS da marca
@@ -204,6 +219,84 @@ export async function verificarMinutaWatermark(): Promise<void> {
     checar(
       "regras html.dark-mode e tema claro presentes",
       css.includes("html.dark-mode .minutaAncora") && css.includes("background: #e4e4e4"),
+    );
+  });
+
+  // PR #205: o <style> da marca que sobra sozinho tambem sai
+  {
+    const { document: d } = parseHTML(
+      `<html><body><p><style data-style="seipro-watermark">x</style>&nbsp;</p><p>texto <style data-style="seipro-watermark">y</style></p><p>outro</p></body></html>`,
+    );
+    igual(
+      "removerEstilosOrfaos: sem ancora, tira os <style> da marca e o paragrafo que ficou vazio (o com texto fica)",
+      [
+        removerEstilosOrfaos(d.body as unknown as ParentNode),
+        d.querySelectorAll("style").length,
+        [...d.querySelectorAll("p")].map((p) => p.textContent?.trim()),
+      ],
+      [2, 0, ["texto", "outro"]],
+    );
+    const { document: d2 } = parseHTML(
+      `<html><body><p><span class="minutaAncora">* MINUTA</span></p><p><style data-style="seipro-watermark">x</style></p></body></html>`,
+    );
+    igual(
+      "removerEstilosOrfaos: com ancora no corpo nada sai",
+      [removerEstilosOrfaos(d2.body as unknown as ParentNode), d2.querySelectorAll("style").length],
+      [0, 1],
+    );
+  }
+
+  await nosDoisEditores("minuta-watermark: remover a marca leva junto o <style> separado dela", (c) => {
+    const g = minuta.globais(ctxDe(c)) as Record<string, Fn>;
+    documentoAtual(c, "Minuta de Oficio");
+    g.insertAutomaticMinutaWatermark();
+    // como o CK5 pode guardar: o <style> num paragrafo proprio, fora do span da ancora
+    const st = corpoDe(c).querySelector('style[data-style="seipro-watermark"]') as Element;
+    const solto = c.doc.createElement("p");
+    corpoDe(c).append(solto);
+    solto.append(st);
+    if (c.versao === 5) (c.ed as FalsoCk5).instancia().dadosPorRaiz.main = corpoDe(c).innerHTML;
+    documentoAtual(c, "Oficio");
+    g.insertAutomaticMinutaWatermark();
+    igual(
+      "deixou de ser minuta: ancora, <style> solto e paragrafo vazio saem",
+      [ancoras(c).length, estilos(c), corpoDe(c).querySelectorAll("p").length],
+      [0, 0, 1],
+    );
+  });
+
+  await nosDoisEditores("minuta-watermark: ancora apagada a mao -> o <style> orfao sai depois da mudanca", async (c) => {
+    const ctx = ctxDe(c);
+    const g = minuta.globais(ctx) as Record<string, Fn>;
+    minuta.iniciar?.(ctx);
+    documentoAtual(c, "Oficio");
+    g.insertMinutaWatermark(null, "manual", "modelo");
+    // o usuario apaga so o span (o <style> fica, num paragrafo proprio)
+    const st = corpoDe(c).querySelector('style[data-style="seipro-watermark"]') as Element;
+    const solto = c.doc.createElement("p");
+    corpoDe(c).prepend(solto);
+    solto.append(st);
+    for (const a of ancoras(c)) a.closest("p")?.remove();
+    mudou(c);
+    await new Promise((r) => setTimeout(r, 350));
+    igual(
+      "sem ancora: o <style> e o paragrafo dele saem",
+      [estilos(c), corpoDe(c).querySelectorAll("p").length, corpoDe(c).textContent?.includes("texto")],
+      [0, 1, true],
+    );
+
+    g.insertMinutaWatermark(null, "manual", "modelo");
+    mudou(c);
+    await new Promise((r) => setTimeout(r, 350));
+    igual(
+      "com a ancora no lugar: nada sai, e o modo MODELO continua",
+      [
+        ancoras(c).length,
+        estilos(c),
+        ancoras(c)[0]?.textContent?.includes("* MODELO DE DOCUMENTO"),
+        ancoras(c)[0]?.getAttribute("contenteditable"),
+      ],
+      [1, 1, true, "false"],
     );
   });
 
