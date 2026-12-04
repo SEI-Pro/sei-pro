@@ -58,6 +58,14 @@ export async function verificarDocumentos(): Promise<void> {
     doc.querySelectorAll("style[data-spro-tema-doc]").length === 1 && doc.querySelectorAll("[data-spro-ver-original]").length === 1,
   );
 
+  const regras = doc.querySelector("style[data-spro-tema-doc]")?.textContent ?? "";
+  const tela = /@media screen \{([\s\S]*?)\n\}/.exec(regras)?.[1] ?? "";
+  checar(
+    "cores adaptadas so na tela: impresso, o documento sai com as cores de origem",
+    tela.includes(VAR_TEXTO) && tela.includes(VAR_FUNDO) && regras.replace(tela, "").indexOf(`var(${VAR_TEXTO})`) < 0,
+  );
+  checar("botao Ver original some na impressao", /@media print \{ \[data-spro-ver-original\] \{ display: none/.test(regras));
+
   iniciarRemapeamento(doc, { botao: true });
   await tique(10);
   checar(

@@ -278,19 +278,41 @@
   background: transparent;
 }
 
-/* ---------- O documento como papel (só nas telas de leitura) ---------- */
-:root[data-spro-tema-ativo][data-spro-papel] {
-  background-color: var(--spro-pagina);
+/* ---------- O documento como papel (só nas telas de leitura, e só na tela: a impressão segue a do SEI) ---------- */
+@media screen {
+  :root[data-spro-tema-ativo][data-spro-papel] {
+    background-color: var(--spro-pagina);
+  }
+  :root[data-spro-tema-ativo][data-spro-papel] body {
+    box-sizing: border-box;
+    max-width: 940px;
+    margin: 52px auto 28px;
+    padding: 40px 56px;
+    background-color: var(--spro-fundo);
+    border: 1px solid var(--spro-borda);
+    border-radius: var(--spro-raio-g);
+    box-shadow: var(--spro-sombra-2);
+  }
+  :root[data-spro-tema-ativo][data-spro-papel][data-spro-papel-largo] body {
+    max-width: none;
+    margin: 52px 16px 16px;
+  }
 }
-:root[data-spro-tema-ativo][data-spro-papel] body {
-  box-sizing: border-box;
-  max-width: 940px;
-  margin: 52px auto 28px;
-  padding: 40px 56px;
-  background-color: var(--spro-fundo);
-  border: 1px solid var(--spro-borda);
-  border-radius: var(--spro-raio-g);
-  box-shadow: var(--spro-sombra-2);
+/* Impressão (e PDF pelo navegador) do documento de leitura: sem o papel, sem a tela cinza e com as cores do SEI.
+   O tema escuro põe color-scheme: dark inline na raiz, que pintaria a folha impressa de escuro e faria o "initial"
+   da cor ser texto claro: só um !important vence o inline (única exceção da folha, e só na impressão). */
+@media print {
+  :root[data-spro-tema-ativo][data-spro-papel] {
+    color-scheme: light !important;
+    background: none;
+  }
+  :root[data-spro-tema-ativo][data-spro-papel] body {
+    color: initial;
+    background: none;
+  }
+  :root[data-spro-tema-ativo] div.spro-doc-acoes {
+    display: none;
+  }
 }
 
 /* ---------- Visualização do documento: uma caixa só (o papel), e a largura escolhida ---------- */
@@ -304,10 +326,6 @@
 }
 :root[data-spro-tema-ativo] #divArvoreConteudoIfr iframe.ifrVisualizacao {
   background-color: transparent;
-}
-:root[data-spro-tema-ativo][data-spro-papel][data-spro-papel-largo] body {
-  max-width: none;
-  margin: 52px 16px 16px;
 }
 /* Grupo de botões no canto do documento: o de largura e os do SEI Pro, no mesmo estilo (aba presa ao papel) */
 :root[data-spro-tema-ativo] div.spro-doc-acoes {

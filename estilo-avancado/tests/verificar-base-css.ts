@@ -49,6 +49,65 @@ export function verificarCascaCss(): void {
     "casca: menu recolhido (.infraAreaTelaEEscondeGrande) zera border-right para offsetWidth ser 0 no infraClicarMenuBootstrap",
     /#divInfraAreaTelaE\.infraAreaTelaEEscondeGrande\s*\{\s*border-right:\s*0/.test(casca),
   );
+  verificarPapelSoNaTela();
+}
+
+/** Regras de topo (fora de qualquer @media) e as de cada @media, com o seletor e o corpo. */
+function regrasPorMidia(css: string): { midia: string; seletor: string; corpo: string }[] {
+  const regras: { midia: string; seletor: string; corpo: string }[] = [];
+  let i = 0;
+  const ler = (midia: string, fim: number) => {
+    while (i < fim) {
+      const abre = css.indexOf("{", i);
+      if (abre < 0 || abre >= fim) return;
+      const cabeca = css.slice(i, abre).trim();
+      if (cabeca.startsWith("@media")) {
+        // acha o "}" que fecha o bloco de @media (contando profundidade)
+        let prof = 1;
+        let j = abre + 1;
+        while (j < css.length && prof > 0) {
+          if (css[j] === "{") prof++;
+          else if (css[j] === "}") prof--;
+          j++;
+        }
+        i = abre + 1;
+        ler(cabeca.replace(/^@media\s*/, ""), j - 1);
+        i = j;
+        continue;
+      }
+      const fecha = css.indexOf("}", abre);
+      regras.push({ midia, seletor: cabeca, corpo: css.slice(abre + 1, fecha) });
+      i = fecha + 1;
+    }
+  };
+  ler("", css.length);
+  return regras;
+}
+
+function verificarPapelSoNaTela(): void {
+  const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "estatico", "controles.css"), "utf8").replace(
+    /\/\*[\s\S]*?\*\//g,
+    "",
+  );
+  const papel = regrasPorMidia(css).filter((r) => r.seletor.includes("[data-spro-papel]"));
+  const vazadas = papel.filter((r) => r.midia !== "screen" && r.midia !== "print");
+  checar("controles: o papel (borda, sombra, margem) so vale em @media screen", vazadas.length === 0, vazadas.map((r) => r.seletor));
+  const naImpressao = papel.filter((r) => r.midia === "print");
+  checar(
+    "controles: impressao do documento sem o papel (nada de borda, sombra, padding ou margem)",
+    naImpressao.length > 0 && naImpressao.every((r) => !/box-shadow|border|padding|margin|max-width/.test(r.corpo)),
+  );
+  checar(
+    "controles: impressao do documento clara mesmo no tema escuro (color-scheme claro vence o inline da raiz, texto initial)",
+    naImpressao.some((r) => /\[data-spro-papel\]$/.test(r.seletor) && /color-scheme:\s*light\s*!important/.test(r.corpo)) &&
+      naImpressao.some((r) => /\bbody$/.test(r.seletor) && /color:\s*initial/.test(r.corpo)),
+  );
+  const importantes = regrasPorMidia(css).filter((r) => /!important/.test(r.corpo));
+  checar(
+    "controles: o unico !important e o color-scheme da impressao",
+    importantes.every((r) => r.midia === "print" && r.corpo.replace(/color-scheme:\s*light\s*!important/, "").indexOf("!important") < 0),
+    importantes.map((r) => r.seletor),
+  );
 }
 
 function verificarFolhaSemExcecoes(arquivo: string): void {
@@ -57,7 +116,9 @@ function verificarFolhaSemExcecoes(arquivo: string): void {
   const semComentario = css.replace(/\/\*[\s\S]*?\*\//g, "");
   checar(`${arquivo}: nenhuma cor literal`, !/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i.test(semComentario));
   checar(`${arquivo}: sem recurso externo`, !/@import|url\((?!\s*["']?data:)/i.test(semComentario));
-  checar(`${arquivo}: sem !important`, !/!important/.test(semComentario));
+  // Única exceção: na impressão do documento, o color-scheme claro precisa vencer o inline que o tema põe na raiz.
+  const excecaoImpressao = arquivo === "controles" ? /color-scheme:\s*light\s*!important/g : /$^/g;
+  checar(`${arquivo}: sem !important`, !/!important/.test(semComentario.replace(excecaoImpressao, "")));
   const seletores = semComentario
     .split("{")
     .slice(0, -1)
@@ -68,6 +129,6 @@ function verificarFolhaSemExcecoes(arquivo: string): void {
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
-  const fora = seletores.filter((s) => !s.startsWith(":root[data-spro-tema-ativo]") && !/^(@keyframes|from|to|\d+%)/.test(s));
+  const fora = seletores.filter((s) => !s.startsWith(":root[data-spro-tema-ativo]") && !/^(@keyframes|@media|from|to|\d+%)/.test(s));
   checar(`${arquivo}: todo seletor fica sob o tema ativo`, fora.length === 0, fora.slice(0, 3));
 }

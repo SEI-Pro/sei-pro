@@ -19,9 +19,13 @@ const LOTE = 400;
 const CANDIDATOS = "[style],[bgcolor],[color],font,td,th,table";
 const IGNORADOS = new Set(["IMG", "CANVAS", "SVG", "IFRAME", "EMBED", "OBJECT", "VIDEO", "SCRIPT", "STYLE", "LINK"]);
 
+// As cores adaptadas são só da tela: impresso (ou salvo em PDF pelo navegador), o documento sai com as cores de origem.
 const REGRAS = `
+@media screen {
 :root[data-spro-tema="escuro"]:not([${ATRIBUTO_ORIGINAL}]) [${ATRIBUTO_ADAPTADO}~="t"] { color: var(${VAR_TEXTO}) !important; }
 :root[data-spro-tema="escuro"]:not([${ATRIBUTO_ORIGINAL}]) [${ATRIBUTO_ADAPTADO}~="f"] { background-color: var(${VAR_FUNDO}) !important; }
+}
+@media print { [${MARCA_BOTAO}] { display: none !important; } }
 :root[${ATRIBUTO_ORIGINAL}] body { background: #fff; color: #000; }
 [${MARCA_BOTAO}] { position: fixed; bottom: 12px; left: 12px; z-index: 2147483000; padding: 4px 10px;
   font: 12px/1.4 var(--spro-fonte, system-ui, sans-serif); color: var(--spro-texto); background: var(--spro-fundo);
