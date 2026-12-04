@@ -94,7 +94,7 @@ Tamanho = linhas do arquivo em `dist/js/`; "restantes" = funções que **não** 
 ### 2.9 Infraestrutura
 
 - `init.js` (529 linhas): carrega o legado, a configuração (`loadConfigPro`, `ouvirConfigSyncPro`) e a base de atividades.
-- Pilha jQuery: jQuery 3.4.1, jQuery UI, chosen, tablesorter, entre outros em `dist/js/lib/`.
+- Pilha jQuery: jQuery 3.7.1, jQuery UI, chosen, tablesorter, entre outros em `dist/js/lib/`.
 - Cadeia do iframe oculto `#frmCheckerProcessoPro` (`dadosProcessoPro`, criada por `initDadosProcesso`): continua ativa porque ainda há consumidores — Favoritos legado, editor, edição legada de dados do processo, URL amigável, lista de documentos e Ações em lote, histórico legado, controle e pesquisa, Atividades/Prescrição/Projetos e upload pela árvore (lista completa em `processo/README.md`, "O que sobra no legado").
 
 ### 2.10 Integração com o Google

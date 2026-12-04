@@ -362,7 +362,7 @@ const PEDIDOS_EXTENSAO: Record<string, string[][]> = {
   ],
   "init.js": [
     [
-      "2 js/lib/jquery-3.4.1.min.js",
+      "2 js/lib/jquery-3.7.1.min.js",
       "1 js/lib/jmespath.min.js",
       "1 js/lib/purify.min.js",
       "2 js/lib/moment.min.js",
@@ -386,7 +386,7 @@ const PEDIDOS_EXTENSAO: Record<string, string[][]> = {
       "1 js/lib/jquery-ui.min.js",
     ],
     [
-      "2 js/lib/jquery-3.4.1.min.js",
+      "2 js/lib/jquery-3.7.1.min.js",
       "1 js/lib/jmespath.min.js",
       "1 js/lib/purify.min.js",
       "2 js/lib/moment.min.js",

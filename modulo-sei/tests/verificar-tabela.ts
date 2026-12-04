@@ -18,7 +18,7 @@ assert.equal(padraoParaRegex("*://*.br/a#b/*"), "^/a\\#b/.*$");
 // gerarTabela com o manifesto real do dist
 const m = JSON.parse(readFileSync("../dist/manifest.json", "utf8"));
 type Bloco = { js?: string[]; css?: string[] };
-const jquery = "js/lib/jquery-3.4.1.min.js";
+const jquery = "js/lib/jquery-3.7.1.min.js";
 const t = gerarTabela(m, { removerJs: [jquery, "js/lib/jquery-ui.min.js"] });
 assert.equal(t.length, m.content_scripts.length);
 assert.ok(t.every((b) => !b.js.includes(jquery)));

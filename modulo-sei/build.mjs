@@ -40,7 +40,7 @@ await mkdir(join(pacote, "compat"), { recursive: true });
 
 // 1. Tabela de injecao (jQuery fica de fora: a pagina do SEI ja carrega a dela)
 const tabela = gerarTabela(manifesto, {
-  removerJs: ["js/lib/jquery-3.4.1.min.js", "js/lib/jquery-ui.min.js"],
+  removerJs: ["js/lib/jquery-3.7.1.min.js", "js/lib/jquery-ui.min.js"],
   soComIA: ["js/init_agente.js"],
 });
 await writeFile(join(pacote, "injecao.php"), tabelaParaPhp(tabela, versao));

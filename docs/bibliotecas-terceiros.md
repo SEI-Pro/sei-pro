@@ -17,8 +17,8 @@ separar quem só ganhou um cabeçalho de quem teve o código alterado.
 
 | Situação | Quantos | O que fazer |
 |---|---|---|
-| Idêntico ao oficial | 26 | declarar origem e versão (10 deles trocados pelo oficial em 04/12/2026: 8 tinham cabeçalho acrescentado, o jQuery UI tinha 1 caractere trocado e o moment era o 2.24.0 com cabeçalho de 2.29.4; mais o jKanban, trocado pelo build oficial do commit, e o Tags Input, que já era a `v2.1` do GitHub) |
-| Código alterado pelo SEI Pro | 3 | Frappe Gantt (fica no Chrome, sai do Firefox), jQuery e modalLink (a decidir; ver abaixo) |
+| Idêntico ao oficial | 27 | declarar origem e versão (10 deles trocados pelo oficial em 04/12/2026: 8 tinham cabeçalho acrescentado, o jQuery UI tinha 1 caractere trocado e o moment era o 2.24.0 com cabeçalho de 2.29.4; mais o jKanban, trocado pelo build oficial do commit, o Tags Input, que já era a `v2.1` do GitHub, e o jQuery 3.4.1 alterado, trocado pelo 3.7.1 oficial) |
+| Código alterado pelo SEI Pro | 2 | Frappe Gantt (fica no Chrome, sai do Firefox) e modalLink (a decidir; ver abaixo) |
 | Versão não identificada ou fork de terceiro | 5 | trocar por uma versão oficial e testar |
 | Montagem própria (não existe como arquivo oficial) | 2 | entregar fonte e receita, ou separar nos originais |
 | Código do próprio SEI Pro | 2 | entra no pacote de código-fonte, não é de terceiros |
@@ -56,7 +56,7 @@ SHA-256 abreviado (16 caracteres) do arquivo como está no pacote.
 | `jszip-utils.min.js` | jszip-utils 0.1.0 | MIT ou GPL-3.0 | idêntico (trocado em 04/12/2026; antes tinha o cabeçalho do JSZip, outra biblioteca) | `e4686a0e93c1d5ba` | declarar |
 | `jquery-ui.min.js` | jQuery UI 1.12.1, **build completo** (`jquery-ui-dist`; não é build customizado, como se supunha) | MIT | idêntico (trocado em 04/12/2026; antes tinha 1 caractere trocado numa expressão regular) | `28ce75d953678c49` | declarar |
 | `moment.min.js` | moment 2.29.4 (`min/moment.min.js`) | MIT | idêntico (trocado em 04/12/2026; antes era o 2.24.0 com cabeçalho dizendo 2.29.4, na faixa da CVE-2022-31129) | `f343aa319a17a3fc` | declarar |
-| `jquery-3.4.1.min.js` | jQuery 3.4.1 | MIT | **alterado**: retirado o ouvinte de `unload` do IE/Edge antigo (aviso "Permissions policy violation: unload" no Chrome) | `9ac296ee3f2e934c` | ver "Código alterado" |
+| `jquery-3.7.1.min.js` | jQuery 3.7.1 (`jquery@3.7.1/dist/jquery.min.js`, igual ao de `code.jquery.com`) | MIT | idêntico (trocado em 04/12/2026; antes era o `jquery-3.4.1.min.js`, alterado — sem o ouvinte de `unload` — e com as CVE-2020-11022/11023) | `fc9a93dd241f6b04` | declarar |
 | `frappe-gantt.js` | Frappe Gantt 0.6.0, **alterado pelo SEI Pro** (código derivado) | MIT | **alterado**: alças de arrastar só com `edit_task`, rótulo sempre dentro da barra, popup escondido por `display`, meses em `\uXXXX`, cabeçalho | `8c63924fb3da4ebb` | Chrome: fica, declarado como código derivado (a MIT permite). Firefox: **sai do pacote** com `--sem-atividades` (04/12/2026) |
 | `jkanban.min.js` | jKanban, build oficial do commit `c1915fc8e33fb4976adace01cddb06e79794ec39` (19/08/2021) do GitHub `riktar/jkanban`, posterior à 1.3.1 e fora do npm | Apache-2.0 | idêntico (trocado em 04/12/2026; antes tinha cabeçalho acrescentado — não era alteração do SEI Pro) | `23478c96f6e4f874` | declarar |
 | `jquery.tagsinput-revisited.js` | jQuery Tags Input Revisited **2.1** (GitHub `underovsky/jquery-tagsinput-revisited`, tag `v2.1`; o npm só tem a 2.0.0) | MIT | idêntico byte a byte à tag `v2.1` (não era alteração do SEI Pro: a `whitelist` e a montagem sem concatenar HTML são do autor) | `65510899e3a8ad7c` | declarar |
@@ -90,9 +90,11 @@ ordenando, jmespath, CryptoJS, jquery-visible, toolbar e Dropzone carregados, se
 As alterações foram feitas para resolver problemas reais. Antes de voltar ao original é preciso decidir, para cada uma,
 como manter o efeito sem mexer na biblioteca:
 
-- **jQuery 3.4.1** — o ouvinte de `unload` só existia para o IE/Edge antigo e gerava aviso no Chrome. Opções: aceitar o
-  aviso com o arquivo oficial, ou subir para uma versão do jQuery que já não tenha esse trecho (exige teste amplo, porque o
-  SEI Pro injeta este jQuery na página; ver `jquery-preservar-plugins-pro.js`).
+- **jQuery** — o 3.4.1 do pacote era alterado (sem o ouvinte de `unload` do IE/Edge antigo, que gera o aviso
+  "Permissions policy violation: unload" no Chrome) e tinha as CVE-2020-11022/11023. Trocado em 04/12/2026 pelo 3.7.1
+  oficial, aceitando o aviso: nenhuma versão tira esse ouvinte (3.5.1, 3.7.1 e 4.0.0 ainda o têm) e o jQuery 3.7.0 do
+  próprio SEI já gera o mesmo aviso. O jQuery da extensão roda no mundo isolado (content scripts); na página do SEI 4 e
+  5 vale o 3.7.0 do SEI. Ele só é injetado na página quando a dela é mais antiga que 3.4.1 (SEI 3), regra mantida.
 - **jKanban e Tags Input** — não eram alterações do SEI Pro (ver a tabela): o jKanban voltou ao build oficial do commit
   do autor e o Tags Input já era a `v2.1` do GitHub.
 - **tableselection** — removido: nenhum código o carregava.

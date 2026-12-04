@@ -1,4 +1,4 @@
-// SEI Pro - roda no mundo da pagina logo depois do jquery-3.4.1.min.js que o init.js injeta quando o
+// SEI Pro - roda no mundo da pagina logo depois do jquery-3.7.1.min.js que o init.js injeta quando o
 // jQuery da pagina e mais antigo (ou nao existe). Ao carregar, o jQuery novo toma o window.jQuery/$ e
 // os plugins acoplados ao jQuery da pagina somem junto - entre eles o $.fn.collapse do Bootstrap, que a
 // pesquisa do menu lateral do SEI (infraFiltrarMenuBootstrap) usa (#111). Aqui o jQuery da pagina e

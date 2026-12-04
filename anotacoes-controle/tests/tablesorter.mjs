@@ -8,7 +8,7 @@ const compilado = await build({
   stdin: { contents: "import { renderizar } from './src/view'; window.renderizar = renderizar;", resolveDir: new URL('../', import.meta.url).pathname },
   bundle: true, write: false, format: 'iife',
 });
-const jquery = await readFile(new URL('dist/js/lib/jquery-3.4.1.min.js', raiz), 'utf8');
+const jquery = await readFile(new URL('dist/js/lib/jquery-3.7.1.min.js', raiz), 'utf8');
 const sorter = await readFile(new URL('dist/js/lib/jquery.tablesorter.combined.min.js', raiz), 'utf8');
 const legado = await readFile(new URL('dist/js/sei-pro.js', raiz), 'utf8');
 const adaptador = legado.slice(legado.indexOf('// O content script isolado avisa'));

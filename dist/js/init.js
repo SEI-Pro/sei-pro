@@ -39,7 +39,7 @@ var frmEditor5Exists = $('html script[charset="utf-8"]').toArray().some(function
 });
 
 // A pagina do SEI ja vem com jQuery (3.7.0 no 4.1.5 e no 5.0.4) e com a jQuery UI 1.13.2
-// ligada nele. Injetar a nossa 3.4.1 troca o window.$ da pagina e leva aquela UI junto: ate a
+// ligada nele. Injetar o nosso jQuery troca o window.$ da pagina e leva aquela UI junto: ate a
 // nossa 1.12.1 chegar, todo $(...).resizable/.dialog na pagina lanca TypeError - inclusive o
 // adicionarLinha do proprio SEI, que monta a divisoria arrastavel entre a arvore e o documento.
 // Carregar a UI no callback fecha essa janela. O guard de loadFilesUI() nao resolve: ele roda no
@@ -47,7 +47,7 @@ var frmEditor5Exists = $('html script[charset="utf-8"]').toArray().some(function
 // falso e nunca chega a carregar nada na pagina. Quem repunha a UI era o checkLoadJqueryUI(),
 // dentro do sei-functions-pro.js, que roda no mundo certo mas so bem depois.
 // A partir do SEI 4 a pagina ja vem com jQuery proprio (3.7.0 no 4.1.5 e no 5.0.4) e com a jQuery
-// UI 1.13.2, o jquery.toolbar e o jquery.modalLink acoplados NELE. Injetar a nossa 3.4.1 por cima
+// UI 1.13.2, o jquery.toolbar e o jquery.modalLink acoplados NELE. Injetar o nosso jQuery por cima
 // trocava o window.$ da pagina e levava os tres junto: ate a nossa jQuery UI 1.12.1 chegar, todo
 // $(...).resizable / .dialog na pagina lancava TypeError - inclusive dentro do adicionarLinha do
 // proprio SEI, que e o que monta a divisoria arrastavel entre a arvore e o documento. Medido ao
@@ -64,10 +64,12 @@ Array.prototype.slice.call(document.querySelectorAll('script[src*="jquery"]')).s
     return false;
 });
 if (!sproCedeAoModulo()) {
+    // 3.4.1 e a versao MINIMA que o codigo do SEI Pro exige da pagina (SEI 3: sem jQuery ou 1.12.4); o arquivo injetado e o
+    // jQuery 3.7.1 oficial (antes era um 3.4.1 alterado, com as CVE-2020-11022/11023; docs/bibliotecas-terceiros.md).
     if (!versaoJqueryPaginaPro || compareVersionNumbers_init(versaoJqueryPaginaPro, '3.4.1') < 0) {
         // O preservar leva para o jQuery novo os plugins do jQuery da pagina (ex.: $.fn.collapse do
         // Bootstrap, usado pela pesquisa do menu lateral - #111) antes de a nossa jQuery UI chegar.
-        sproGetScript("js/lib/jquery-3.4.1.min.js", function () {
+        sproGetScript("js/lib/jquery-3.7.1.min.js", function () {
             sproGetScript("js/lib/jquery-preservar-plugins-pro.js", function () {
                 sproGetScript("js/lib/jquery-ui.min.js");
             });

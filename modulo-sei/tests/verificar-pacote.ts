@@ -124,7 +124,7 @@ for (const arq of listar(pacote).filter((f) => f.endsWith(".php"))) {
 const json = execFileSync("php", ["-r", `echo json_encode(require '${join(pacote, "injecao.php")}');`]).toString();
 const tabela = JSON.parse(json);
 assert.equal(tabela.versao, versao);
-assert.ok(!json.includes("jquery-3.4.1.min.js"), "jquery deve ser removido da tabela");
+assert.ok(!json.includes("jquery-3.7.1.min.js"), "jquery deve ser removido da tabela");
 {
   type B = { js: string[]; so_com_ia?: boolean };
   const doAgente = tabela.blocos.filter((b: B) => b.js.includes("js/init_agente.js"));
@@ -152,7 +152,7 @@ const saidaHtml = execFileSync("php", ["-r", php]).toString();
 for (const js of ["js/init_all.js", "js/init_estilo.js", "js/sei-functions-pro.js"]) {
   assert.ok(saidaHtml.includes(`ext/${js}`), `Controle de Processos sem ${js}`);
 }
-assert.ok(!saidaHtml.includes("jquery-3.4.1.min.js"));
+assert.ok(!saidaHtml.includes("jquery-3.7.1.min.js"));
 
 // Classe de integracao com stubs minimos do SEI. Cenarios: injecao.php ausente (sem fatal),
 // CLI (sem buffer) e web em controlador.php (com buffer).
