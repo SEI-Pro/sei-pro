@@ -8,7 +8,7 @@ correspondentes), com a versão real de cada uma, a licença e a conferência co
 informadas ao revisor. Biblioteca alterada, renomeada ou sem versão identificável precisa ser trocada pelo original ou
 entregue com código-fonte e modo de montagem. Ver `docs/superpowers/specs/2026-09-23-dom-seguro-firefox-design.md`, seção 8.
 
-**Como foi conferido (04/12/2026, master `23537a26`, versão 3.9.6).** Cada arquivo foi comparado byte a byte (SHA-256) com o
+**Como foi conferido (04/12/2026, master `23537a26`, versão 3.9.6; tabela atualizada depois das trocas do mesmo dia).** Cada arquivo foi comparado byte a byte (SHA-256) com o
 arquivo oficial baixado do npm (via jsDelivr), do GitHub (via jsDelivr) ou do cdnjs. Quando a versão era desconhecida,
 foram percorridas as versões publicadas. Depois, uma segunda comparação **sem os comentários do início do arquivo**, para
 separar quem só ganhou um cabeçalho de quem teve o código alterado.
@@ -17,10 +17,7 @@ separar quem só ganhou um cabeçalho de quem teve o código alterado.
 
 | Situação | Quantos | O que fazer |
 |---|---|---|
-| Idêntico ao oficial | 14 | declarar origem e versão |
-| Código idêntico ao oficial, com comentário acrescentado no topo | 8 | voltar ao arquivo oficial (o cabeçalho acrescentado impede a conferência) |
-| Oficial com um caractere alterado (jQuery UI) | 1 | voltar ao oficial |
-| Versão declarada falsa (moment: diz 2.29.4, é 2.24.0) | 1 | trocar pelo 2.29.4 oficial e testar |
+| Idêntico ao oficial | 24 | declarar origem e versão (10 deles trocados pelo oficial em 04/12/2026: 8 tinham cabeçalho acrescentado, o jQuery UI tinha 1 caractere trocado e o moment era o 2.24.0 com cabeçalho de 2.29.4) |
 | Código alterado pelo SEI Pro | 6 | decidir caso a caso (ver abaixo) |
 | Versão não identificada ou fork de terceiro | 5 | trocar por uma versão oficial e testar |
 | Montagem própria (não existe como arquivo oficial) | 2 | entregar fonte e receita, ou separar nos originais |
@@ -51,16 +48,16 @@ SHA-256 abreviado (16 caracteres) do arquivo como está no pacote.
 | `pdfjs.js` | PDF.js 3.11.174 (`pdfjs-dist/build/pdf.min.js`, renomeado) | Apache-2.0 | idêntico | `5b5799e6f8c68066` | declarar; de preferência voltar ao nome `pdf.min.js` |
 | `pdf.worker.min.js` | PDF.js 3.11.174 (`build/pdf.worker.min.js`) | Apache-2.0 | idêntico | `feabdf309770ed24` | declarar |
 | `purify.min.js` | DOMPurify 3.2.5 | MPL-2.0 ou Apache-2.0 | idêntico | `48298679f9e308f0` | declarar |
-| `jquery.tablesorter.combined.min.js` | tablesorter 2.31.3 (fork do Mottie, com versões próprias) | MIT ou GPL-2.0 | código idêntico; **cabeçalho acrescentado** | `8e449a7f78f85689` | voltar ao oficial |
-| `crypto-js.min.js` | crypto-js 4.0.0 (cdnjs) | MIT | código idêntico; **cabeçalho acrescentado** | `8379a1626f339ed0` | voltar ao oficial |
-| `dropzone.min.js` | Dropzone 5.8.1 (`dist/min/dropzone.min.js`) | MIT | código idêntico; **cabeçalho acrescentado** | `b59734eba5ce50f9` | voltar ao oficial |
-| `jmespath.min.js` | jmespath 0.16.0 (`artifacts/jmespath.min.js`) | Apache-2.0 | código idêntico; **cabeçalho acrescentado** | `2b71f2174d4fc410` | voltar ao oficial |
-| `jquery-visible.min.js` | jquery-visible 1.2.0 | MIT | código idêntico; **cabeçalho acrescentado** | `d6ce1b663c07e86b` | voltar ao oficial |
-| `jquery.maskedinput.min.js` | jQuery Masked Input 1.4.1 (GitHub `digitalBush`, `dist/`) | MIT | código idêntico; **cabeçalho acrescentado** | `49f363e119854e09` | voltar ao oficial |
-| `jquery.toolbar.min.js` | Toolbar.js 1.1.0 (GitHub `paulkinzett/toolbar`) | MIT | código idêntico; **cabeçalho acrescentado** | `c662db67ff8a4ad9` | voltar ao oficial |
-| `jszip-utils.min.js` | jszip-utils 0.1.0 | MIT ou GPL-3.0 | código idêntico; **cabeçalho do JSZip (outra biblioteca) acrescentado** | `a4ae325ab2600c01` | voltar ao oficial |
-| `jquery-ui.min.js` | jQuery UI 1.12.1, **build completo** (`jquery-ui-dist`) | MIT | 1 caractere diferente: `.\/` virou `./` numa expressão regular (sem efeito) | `55accff7b642c2d7` | voltar ao oficial (não é build customizado, como se supunha) |
-| `moment.min.js` | **moment 2.24.0**, com cabeçalho dizendo 2.29.4 | MIT | código idêntico ao **2.24.0**; versão declarada **falsa** | `53f3edb047c5b49e` | trocar pelo 2.29.4 oficial (a 2.24.0 está na faixa da CVE-2022-31129) e testar |
+| `jquery.tablesorter.combined.min.js` | tablesorter 2.31.3 (fork do Mottie, com versões próprias) | MIT ou GPL-2.0 | idêntico (trocado em 04/12/2026; antes tinha cabeçalho acrescentado) | `a2e9c2df05b067d8` | declarar |
+| `crypto-js.min.js` | crypto-js 4.0.0 (cdnjs) | MIT | idêntico (trocado em 04/12/2026; antes tinha cabeçalho acrescentado) | `eab5d90a71736f26` | declarar |
+| `dropzone.min.js` | Dropzone 5.8.1 (`dist/min/dropzone.min.js`) | MIT | idêntico (trocado em 04/12/2026; antes tinha cabeçalho acrescentado) | `fc4734a05c8fef24` | declarar |
+| `jmespath.min.js` | jmespath 0.16.0 (`artifacts/jmespath.min.js`) | Apache-2.0 | idêntico (trocado em 04/12/2026; antes tinha cabeçalho acrescentado) | `6be8c5840031c00e` | declarar |
+| `jquery-visible.min.js` | jquery-visible 1.2.0 | MIT | idêntico (trocado em 04/12/2026; antes tinha cabeçalho acrescentado) | `5735dc0f41e6575b` | declarar |
+| `jquery.maskedinput.min.js` | jQuery Masked Input 1.4.1 (GitHub `digitalBush/jquery.maskedinput`, tag `1.4.1`, `dist/`) | MIT | idêntico (trocado em 04/12/2026; antes tinha cabeçalho acrescentado) | `fb82877818fa23c8` | declarar |
+| `jquery.toolbar.min.js` | Toolbar.js 1.1.0 (GitHub `paulkinzett/toolbar`, commit `fbfde3e13bab7af899e7040ad530d467d594d361`, último do repositório, de 2016) | MIT | idêntico (trocado em 04/12/2026; antes tinha cabeçalho acrescentado) | `fe36ef8d4bb4cfb5` | declarar |
+| `jszip-utils.min.js` | jszip-utils 0.1.0 | MIT ou GPL-3.0 | idêntico (trocado em 04/12/2026; antes tinha o cabeçalho do JSZip, outra biblioteca) | `e4686a0e93c1d5ba` | declarar |
+| `jquery-ui.min.js` | jQuery UI 1.12.1, **build completo** (`jquery-ui-dist`; não é build customizado, como se supunha) | MIT | idêntico (trocado em 04/12/2026; antes tinha 1 caractere trocado numa expressão regular) | `28ce75d953678c49` | declarar |
+| `moment.min.js` | moment 2.29.4 (`min/moment.min.js`) | MIT | idêntico (trocado em 04/12/2026; antes era o 2.24.0 com cabeçalho dizendo 2.29.4, na faixa da CVE-2022-31129) | `f343aa319a17a3fc` | declarar |
 | `jquery-3.4.1.min.js` | jQuery 3.4.1 | MIT | **alterado**: retirado o ouvinte de `unload` do IE/Edge antigo (aviso "Permissions policy violation: unload" no Chrome) | `9ac296ee3f2e934c` | ver "Código alterado" |
 | `frappe-gantt.js` | Frappe Gantt 0.6.0 | MIT | **alterado**: 15 trechos (opção `edit_task`, meses em `\uXXXX`, cabeçalho) | `8c63924fb3da4ebb` | ver "Código alterado" |
 | `jkanban.min.js` | jKanban 1.3.1 | Apache-2.0 | **alterado**: evento `context` e outras mudanças no meio do código | `3c3aca4e362c4b4e` | ver "Código alterado" |
@@ -79,6 +76,16 @@ SHA-256 abreviado (16 caracteres) do arquivo como está no pacote.
 | `sei-pro-exportar-doc.js` | código do SEI Pro, gerado por `exportar-documento/build.mjs` | AGPL-3.0 (SEI Pro) | — | `5df92714f6e1a7c0` | código próprio: vai no pacote de fontes |
 
 `ckeditor/tableselection.css` (1 KB) acompanha o plugin do CKEditor 4 e entra na mesma decisão dele.
+
+## Trocas feitas em 04/12/2026
+
+Os 10 arquivos marcados como "trocado em 04/12/2026" foram substituídos pelo arquivo oficial, com o mesmo nome (nenhum
+carregador mudou). Em 9 deles o código já era idêntico; só o moment mudou de versão (2.24.0 para 2.29.4). Conferência:
+`tests/legado/moment-2-29-4.test.mjs` compara, com os plugins (`moment-duration-format`, `moment-weekday-calc`) e a
+localização pt-br do SEI Pro, 25 chamadas típicas (parse nos formatos usados, formatação, diferenças, duração, dias
+úteis): resultados iguais no 2.24.0 e no 2.29.4. Ao vivo no SEI SP 4.1.5: moment 2.29.4 com pt-br, tablesorter 2.31.3
+ordenando, jmespath, CryptoJS, jquery-visible, toolbar e Dropzone carregados, sem erro novo no console (os avisos
+"Permissions policy violation: unload" vêm do jQuery 3.7.0 do próprio SEI).
 
 ## Código alterado: decisões
 
