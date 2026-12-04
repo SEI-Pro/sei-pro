@@ -2,6 +2,11 @@
 
 ## ![SEI Pro Histórico de Versões](../img/icon-historico.png) Histórico de versões
 
+### Versão 3.9.7
+Em preparação
+
+- **Corrigido — a mini barra de formatação do editor mostrava o estilo antigo depois de um desfazer** feito com ela aberta. Agora o estilo e os botões da barra acompanham o documento.
+
 ### Versão 3.9.6
 04/12/2026
 

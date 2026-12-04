@@ -394,4 +394,59 @@ export async function verificarMiniToolbar(): Promise<void> {
     mb.avaliar(docIf);
     checar("CK4: selecao no iframe da secao editavel mostra a barra na pagina", mb.visivel && mb.elemento?.ownerDocument === f.doc);
   }
+
+  // ------------------------------------------- rotulo acompanha mudancas sem evento de mouse/teclado (desfazer)
+  secao("mini barra: rotulo e botoes acompanham o editor (desfazer com a barra aberta)");
+  const tique = () => new Promise((r) => setTimeout(r, 5));
+  {
+    const f = criarCk4({ secoes: [{ nome: "txaEditor_1", titulo: "Corpo do Texto", html: '<p class="Texto_Justificado">texto</p>' }] });
+    const inst = prepararCk4(f, { bold: 2, italic: 2, underline: 2, numberedlist: 2, bulletedlist: 2, indent: 2, outdent: 0 });
+    const p = inst.corpo.querySelector("p") as Element;
+    f.selecionar("txaEditor_1", { elemento: p, texto: "texto" });
+    f.focar("txaEditor_1");
+    const mb = criarMiniBarra(ctxDe(f));
+    mb.mostrar(inst, RECT);
+    const rotulo = () => mb.elemento?.querySelector(".spro-mb-estilo-txt")?.textContent;
+    checar("CK4: rotulo inicial", rotulo() === "Texto_Justificado");
+    // o desfazer devolve a classe anterior e o CK4 dispara `change`, sem mouseup/keyup
+    p.setAttribute("class", "Citacao");
+    inst.comandosMenu.set("bold", { state: 1, exec: () => true });
+    inst.fire("change");
+    await tique();
+    checar("CK4: depois do desfazer o rotulo mostra o estilo que voltou", rotulo() === "Citacao");
+    checar("CK4: e os botoes tambem (negrito ligado)", porComando(mb.elemento, "bold").classList.contains("is-active"));
+    checar("CK4: a barra continua aberta no mesmo lugar", mb.visivel);
+    mb.ocultar();
+    p.setAttribute("class", "Item_Nivel1");
+    inst.fire("change");
+    await tique();
+    checar("CK4: barra fechada nao e atualizada (sem custo a cada tecla)", rotulo() === "Citacao");
+    mb.mostrar(inst, RECT);
+    inst.fire("change");
+    await tique();
+    igual("CK4: reabrir nao liga o ouvinte de novo (um so por instancia)", (inst.escutas.get("change") ?? []).length, 1);
+  }
+  {
+    const f = criarCk5({ secoes: [{ raiz: "main", label: "Corpo do Texto", html: "<p>texto</p>", principal: true }] });
+    const inst = prepararCk5(f, { estilo: { isEnabled: true, value: "Texto_Justificado" }, bold: { isEnabled: true, value: false } });
+    const ouvintes: Array<() => void> = [];
+    inst.model.document.on = (n: string, fn: () => void) => {
+      if (n === "change:data") ouvintes.push(fn);
+    };
+    const mb = criarMiniBarra(ctxDe(f));
+    mb.mostrar(inst, RECT);
+    const rotulo = () => mb.elemento?.querySelector(".spro-mb-estilo-txt")?.textContent;
+    checar("CK5: rotulo inicial", rotulo() === "Texto_Justificado");
+    (inst.commands.get("estilo") as Qualquer).value = "Citacao";
+    for (const fn of ouvintes) fn();
+    await tique();
+    checar("CK5: depois do desfazer (change:data) o rotulo mostra o estilo que voltou", rotulo() === "Citacao");
+    igual("CK5: um so ouvinte por instancia", ouvintes.length, 1);
+    // editor sem o evento (falso sem model.document.on): mostrar nao quebra
+    const f2 = criarCk5({ secoes: [{ raiz: "main", label: "Corpo do Texto", html: "<p>texto</p>", principal: true }] });
+    const inst2 = prepararCk5(f2, { estilo: { isEnabled: true, value: "Citacao" } });
+    const mb2 = criarMiniBarra(ctxDe(f2));
+    mb2.mostrar(inst2, RECT);
+    checar("CK5: editor sem o evento de mudanca: a barra abre do mesmo jeito", mb2.visivel);
+  }
 }

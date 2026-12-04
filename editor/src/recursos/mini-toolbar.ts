@@ -361,6 +361,36 @@ export function criarMiniBarra(c: Contexto): MiniBarra {
   let edAtual: Qualquer = null;
   let visivel = false;
   const estados: Array<() => void> = [];
+  /**
+   * Instancias cujo `change` ja e ouvido. Uma mudanca que chega sem mouseup/keyup (desfazer pela API, outro recurso
+   * alterando o documento) deixava o rotulo do estilo e os botoes com o estado antigo enquanto a barra seguia aberta.
+   * Um ouvinte por instancia; com a barra fechada ele nao faz nada. Atualiza so rotulo e botoes (posicao e popover
+   * ficam), na volta do ciclo de eventos, quando o editor ja terminou de aplicar a mudanca.
+   */
+  const vigiadas = new WeakSet<object>();
+  let atualizacaoPendente = false;
+  function aoMudarEditor(): void {
+    if (!visivel || atualizacaoPendente) return;
+    atualizacaoPendente = true;
+    setTimeout(() => {
+      atualizacaoPendente = false;
+      if (!visivel) return;
+      try {
+        atualizarEstados();
+      } catch {
+        // estado ilegivel no meio de uma troca de documento: a proxima selecao reavalia
+      }
+    }, 0);
+  }
+  function vigiar(ed: Qualquer): void {
+    if (!ed || typeof ed !== "object" || vigiadas.has(ed)) return;
+    try {
+      A.on(ed, "change", aoMudarEditor);
+      vigiadas.add(ed);
+    } catch {
+      // editor sem o evento de mudanca: fica como antes (a barra reavalia no proximo mouseup/keyup)
+    }
+  }
 
   function svg(ic: Icone, classe?: string): SVGSVGElement {
     const s = doc.createElementNS(NS_SVG, "svg") as SVGSVGElement;
@@ -631,6 +661,7 @@ export function criarMiniBarra(c: Contexto): MiniBarra {
 
   function mostrar(ed: Qualquer, rect: Retangulo): void {
     edAtual = ed;
+    vigiar(ed);
     const b = garantirBarra();
     fecharPopover();
     atualizarEstados();
