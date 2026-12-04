@@ -17,14 +17,14 @@ separar quem só ganhou um cabeçalho de quem teve o código alterado.
 
 | Situação | Quantos | O que fazer |
 |---|---|---|
-| Idêntico ao oficial | 24 | declarar origem e versão (10 deles trocados pelo oficial em 04/12/2026: 8 tinham cabeçalho acrescentado, o jQuery UI tinha 1 caractere trocado e o moment era o 2.24.0 com cabeçalho de 2.29.4) |
-| Código alterado pelo SEI Pro | 6 | decidir caso a caso (ver abaixo) |
+| Idêntico ao oficial | 26 | declarar origem e versão (10 deles trocados pelo oficial em 04/12/2026: 8 tinham cabeçalho acrescentado, o jQuery UI tinha 1 caractere trocado e o moment era o 2.24.0 com cabeçalho de 2.29.4; mais o jKanban, trocado pelo build oficial do commit, e o Tags Input, que já era a `v2.1` do GitHub) |
+| Código alterado pelo SEI Pro | 3 | Frappe Gantt (fica no Chrome, sai do Firefox), jQuery e modalLink (a decidir; ver abaixo) |
 | Versão não identificada ou fork de terceiro | 5 | trocar por uma versão oficial e testar |
 | Montagem própria (não existe como arquivo oficial) | 2 | entregar fonte e receita, ou separar nos originais |
 | Código do próprio SEI Pro | 2 | entra no pacote de código-fonte, não é de terceiros |
-| Sem uso (ninguém carrega) | 1 | remover |
+| Sem uso (ninguém carrega) | 1 | remover o `_chosen.jquery.min.js` (o `tableselection`, também sem uso, já saiu) |
 
-São 40 arquivos JavaScript, mais o `ckeditor/tableselection.css`.
+São 39 arquivos JavaScript (o `tableselection` saiu em 04/12/2026).
 
 Além do JavaScript, há uma pendência de licença no **Font Awesome Pro** (ver "Folhas de estilo e fontes").
 
@@ -59,11 +59,11 @@ SHA-256 abreviado (16 caracteres) do arquivo como está no pacote.
 | `jquery-ui.min.js` | jQuery UI 1.12.1, **build completo** (`jquery-ui-dist`; não é build customizado, como se supunha) | MIT | idêntico (trocado em 04/12/2026; antes tinha 1 caractere trocado numa expressão regular) | `28ce75d953678c49` | declarar |
 | `moment.min.js` | moment 2.29.4 (`min/moment.min.js`) | MIT | idêntico (trocado em 04/12/2026; antes era o 2.24.0 com cabeçalho dizendo 2.29.4, na faixa da CVE-2022-31129) | `f343aa319a17a3fc` | declarar |
 | `jquery-3.4.1.min.js` | jQuery 3.4.1 | MIT | **alterado**: retirado o ouvinte de `unload` do IE/Edge antigo (aviso "Permissions policy violation: unload" no Chrome) | `9ac296ee3f2e934c` | ver "Código alterado" |
-| `frappe-gantt.js` | Frappe Gantt 0.6.0 | MIT | **alterado**: 15 trechos (opção `edit_task`, meses em `\uXXXX`, cabeçalho) | `8c63924fb3da4ebb` | ver "Código alterado" |
-| `jkanban.min.js` | jKanban 1.3.1 | Apache-2.0 | **alterado**: evento `context` e outras mudanças no meio do código | `3c3aca4e362c4b4e` | ver "Código alterado" |
-| `jquery.tagsinput-revisited.js` | jQuery Tags Input Revisited 2.0.0 | MIT | **alterado**: opção `whitelist`, botão de remover no lugar do link | `65510899e3a8ad7c` | ver "Código alterado" |
-| `ckeditor/tableselection.js` | plugin `tableselection` do CKEditor 4 (base 4.17–4.19) | GPL-2.0+ / LGPL / MPL (CKEditor 4) | **alterado**: 99 trechos (função de abertura comentada, classes e chamadas trocadas) | `7e46ad1e1f2fab50` | ver "Código alterado" |
-| `modalLink.js` | plugin jQuery modalLink 1.1.0, **modificado para o SEI Pro** ("isolated namespace ... (SEI Pro)") | não declarada no arquivo | sem original público para conferir | `2f8b76312dd749af` | identificar a origem e a licença; se não houver, tratar como código próprio |
+| `frappe-gantt.js` | Frappe Gantt 0.6.0, **alterado pelo SEI Pro** (código derivado) | MIT | **alterado**: alças de arrastar só com `edit_task`, rótulo sempre dentro da barra, popup escondido por `display`, meses em `\uXXXX`, cabeçalho | `8c63924fb3da4ebb` | Chrome: fica, declarado como código derivado (a MIT permite). Firefox: **sai do pacote** com `--sem-atividades` (04/12/2026) |
+| `jkanban.min.js` | jKanban, build oficial do commit `c1915fc8e33fb4976adace01cddb06e79794ec39` (19/08/2021) do GitHub `riktar/jkanban`, posterior à 1.3.1 e fora do npm | Apache-2.0 | idêntico (trocado em 04/12/2026; antes tinha cabeçalho acrescentado — não era alteração do SEI Pro) | `23478c96f6e4f874` | declarar |
+| `jquery.tagsinput-revisited.js` | jQuery Tags Input Revisited **2.1** (GitHub `underovsky/jquery-tagsinput-revisited`, tag `v2.1`; o npm só tem a 2.0.0) | MIT | idêntico byte a byte à tag `v2.1` (não era alteração do SEI Pro: a `whitelist` e a montagem sem concatenar HTML são do autor) | `65510899e3a8ad7c` | declarar |
+| ~~`ckeditor/tableselection.js`~~ | plugin `tableselection` do CKEditor 4.20 adaptado (com 10 `console.log`) | — | **removido em 04/12/2026**: nenhum código o carregava desde 08/2022 (só constava do `web_accessible_resources`) | — | — |
+| `modalLink.js` | plugin modalLink 1.1.0 **do próprio SEI** (`infra_js/modal/jquery.modalLink-1.0.0.js`, igual no 3.1.7 e no 5.0.0) com 25 linhas a mais (namespace isolado `$.modalLinkPlugin`) | a do SEI (não é licença aberta de biblioteca) | não há versão pública para conferir | `2f8b76312dd749af` | a decidir: testar o SEI 5 sem a cópia e, funcionando, remover |
 | `chosen.jquery.min.js` | Chosen **1.8.2-hanoii** (fork de terceiro, não é versão oficial) | MIT | não confere com o 1.8.2 nem com o 1.8.3 oficiais | `5b51983a468ae985` | trocar pelo Chosen 1.8.7 oficial e testar o caso do select oculto |
 | `filerobot-image-editor.min.js` | Filerobot Image Editor (cabeçalho diz 4.2.0) | MIT | não confere com 4.0.0–4.3.7 do CDN da Scaleflex | `e8d84e1bfd1fe509` | trocar por uma versão oficial e testar o editor de imagem |
 | `leaflet-geocoder.js` | Leaflet Control Geocoder (versão não identificada) | BSD-2-Clause | não confere com nenhuma versão do npm | `673109833b3062fc` | trocar por uma versão oficial e testar o mapa |
@@ -75,7 +75,7 @@ SHA-256 abreviado (16 caracteres) do arquivo como está no pacote.
 | `jquery-preservar-plugins-pro.js` | código do SEI Pro (preserva plugins do jQuery da página) | AGPL-3.0 (SEI Pro) | — | `7729be0768790959` | código próprio: vai no pacote de fontes |
 | `sei-pro-exportar-doc.js` | código do SEI Pro, gerado por `exportar-documento/build.mjs` | AGPL-3.0 (SEI Pro) | — | `5df92714f6e1a7c0` | código próprio: vai no pacote de fontes |
 
-`ckeditor/tableselection.css` (1 KB) acompanha o plugin do CKEditor 4 e entra na mesma decisão dele.
+`ckeditor/tableselection.css` e `css/tableselection.css` saíram junto com o plugin (04/12/2026).
 
 ## Trocas feitas em 04/12/2026
 
@@ -95,17 +95,23 @@ como manter o efeito sem mexer na biblioteca:
 - **jQuery 3.4.1** — o ouvinte de `unload` só existia para o IE/Edge antigo e gerava aviso no Chrome. Opções: aceitar o
   aviso com o arquivo oficial, ou subir para uma versão do jQuery que já não tenha esse trecho (exige teste amplo, porque o
   SEI Pro injeta este jQuery na página; ver `jquery-preservar-plugins-pro.js`).
-- **Frappe Gantt, jKanban, Tags Input, tableselection** — as mudanças são funcionalidades do SEI Pro dentro da biblioteca.
-  Para a Mozilla, o caminho é tratá-las como **código próprio derivado**: declarar a base (versão e licença), entregar o
-  arquivo com as diferenças documentadas no pacote de fontes, ou mover a mudança para fora (código do SEI Pro que estende a
-  biblioteca oficial). Frappe Gantt e jKanban são usados pelo Atividades/Projetos, que está sendo descontinuado e já sai do
-  pacote do Firefox com `--sem-atividades`: confirmar se ainda há uso fora dele antes de investir.
+- **jKanban e Tags Input** — não eram alterações do SEI Pro (ver a tabela): o jKanban voltou ao build oficial do commit
+  do autor e o Tags Input já era a `v2.1` do GitHub.
+- **tableselection** — removido: nenhum código o carregava.
+- **Frappe Gantt** — alterado de verdade. Usos: o Gantt antigo do histórico de tramitação (plano B: o módulo TS do
+  processo, `processo/src/gantt`, desenha o próprio Gantt em SVG) e o Atividades/Projetos (em descontinuação). Decisão de
+  04/12/2026: no Chrome fica, declarado como código derivado da 0.6.0 (MIT); no pacote do Firefox sai com
+  `--sem-atividades` quando o `js/init_processo_arvore.js` está no pacote (`tools/gerar-pacote-firefox.mjs`,
+  `LIBS_SO_ATIVIDADES`: tira o `.js` e o `.css` do zip, dos content scripts, do WAR e do `init.js`). O plano B do
+  `sei-functions-pro.js` (`initGanttHistoryProc`) só pede o Frappe se o Gantt TS ainda não marcou a página.
+- **modalLink** — é o `infra_js/modal/jquery.modalLink-1.0.0.js` do próprio SEI (igual no 3.1.7 e no 5.0.0) com 25 linhas
+  de namespace isolado; só é carregado no SEI 5, que já traz o próprio. A decidir (testar o SEI 5 sem a cópia).
 
 ## Folhas de estilo e fontes
 
 Não foram conferidas byte a byte nesta rodada (o item da Mozilla era sobre `js/lib/*`), mas entram na declaração:
 `chosen.min.css`, `dropzone.min.css`, `frappe-gantt.css`, `jkanban.min.css` e `_jkanban.min.css` (duas cópias),
-`jquery-ui.css`, `jquery.toolbar.css`, `leaflet.css` (com `images/`), `chart.min.css`, `tableselection.css`,
+`jquery-ui.css`, `jquery.toolbar.css`, `leaflet.css` (com `images/`), `chart.min.css`,
 `fontawesome.min.css` (Font Awesome Free 5.15.0) e `fontawesome.pro.min.css`.
 
 **Pendência de licença — Font Awesome Pro.** `css/fontawesome.pro.min.css` é o **Font Awesome Pro 5.14.0** ("Commercial
