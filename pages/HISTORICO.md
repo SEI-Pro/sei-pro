@@ -27,6 +27,7 @@ Em preparação
 - **Corrigido — a janela de avisos que o SEI mostra depois do login abria duas vezes**, uma sobre a outra.
 - **Corrigido — imagens inseridas no editor perdiam definição** com a [redução da qualidade das imagens](../pages/QUALIDADEIMAGENS.md) ligada: a imagem era reduzida em várias passadas até o tamanho exibido e podia ficar ilegível, e no SEI 4 as imagens já salvas eram comprimidas de novo a cada edição. Agora cada imagem é recodificada uma única vez, até o dobro da largura exibida (para continuar nítida ao ampliar e imprimir), e só a imagem inserida ou trocada passa pela compressão. ([#95](https://github.com/SEI-Pro/sei-pro/issues/95))
 - **Corrigido — o número do processo sumia do topo da árvore** quando a extensão SEI+Trello estava instalada junto com o SEI Pro. ([#137](https://github.com/SEI-Pro/sei-pro/issues/137))
+- **Corrigido — com o [Estilo Avançado](../pages/ESTILOAVANCADO.md), a impressão do documento (e o "Salvar como PDF" do navegador) saía com o efeito de folha da tela**: borda arredondada, sombra e margem interna em volta do texto. Agora a folha fica só na tela, e o documento impresso sai como no SEI sem a extensão. Com o tema escuro, a impressão sai em papel branco com as cores originais do documento, e o botão "Ver original" não aparece no papel.
 
 ### Versão 3.9.5
 01/12/2026
