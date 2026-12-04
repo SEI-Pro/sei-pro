@@ -1364,7 +1364,6 @@
         "js/lib/papaparse.js",
         "js/lib/jschardet.min.js",
         "js/lib/mammoth.browser.min.js",
-        "js/lib/modalLink.js",
         "js/sei-functions-pro.js",
         "js/sei-pro-atividades.js",
         "js/sei-pro-projetos.js",

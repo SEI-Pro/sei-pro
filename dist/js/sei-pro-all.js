@@ -964,7 +964,10 @@ function initSeiProAll() {
     // initReplaceNewIconsBar();
     // observeIfrArvore();
     //checkBlankPageSEI();
-    if (typeof isSEI_5 !== 'undefined' && isSEI_5) $.getScript(URL_SPRO+"js/lib/modalLink.js");
+    // O SEI 5 ja traz o proprio $.modalLink (infra_js/modal/jquery.modalLink-1.0.0.js), usado pelo infraAbrirJanelaModal
+    // (assinatura, aviso de novidades, etc.). A copia que o SEI Pro carregava aqui repunha o $.modalLink que a injecao do
+    // nosso jQuery por cima do da pagina apagava; desde a 1.6.23 o jQuery so e injetado quando a pagina tem um anterior a
+    // 3.4.1 (SEI 3), e a copia saiu em 04/12/2026 (testado no SEI 5.0.0 com e sem ela: mesmos modais, abrindo e fechando).
 
     if (typeof NAMESPACE_SPRO !== 'undefined' && NAMESPACE_SPRO != 'SEI Pro Lab') {
         console.log = function() { 

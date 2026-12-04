@@ -18,13 +18,13 @@ separar quem só ganhou um cabeçalho de quem teve o código alterado.
 | Situação | Quantos | O que fazer |
 |---|---|---|
 | Idêntico ao oficial | 27 | declarar origem e versão (10 deles trocados pelo oficial em 04/12/2026: 8 tinham cabeçalho acrescentado, o jQuery UI tinha 1 caractere trocado e o moment era o 2.24.0 com cabeçalho de 2.29.4; mais o jKanban, trocado pelo build oficial do commit, o Tags Input, que já era a `v2.1` do GitHub, e o jQuery 3.4.1 alterado, trocado pelo 3.7.1 oficial) |
-| Código alterado pelo SEI Pro | 2 | Frappe Gantt (fica no Chrome, sai do Firefox) e modalLink (a decidir; ver abaixo) |
+| Código alterado pelo SEI Pro | 1 | Frappe Gantt (fica no Chrome, sai do Firefox; ver abaixo) |
 | Versão não identificada ou fork de terceiro | 5 | trocar por uma versão oficial e testar |
 | Montagem própria (não existe como arquivo oficial) | 2 | entregar fonte e receita, ou separar nos originais |
 | Código do próprio SEI Pro | 2 | entra no pacote de código-fonte, não é de terceiros |
 | Sem uso (ninguém carrega) | 1 | remover o `_chosen.jquery.min.js` (o `tableselection`, também sem uso, já saiu) |
 
-São 39 arquivos JavaScript (o `tableselection` saiu em 04/12/2026).
+São 38 arquivos JavaScript (o `tableselection` e o `modalLink` saíram em 04/12/2026).
 
 ## Tabela completa (`dist/js/lib/`)
 
@@ -61,7 +61,7 @@ SHA-256 abreviado (16 caracteres) do arquivo como está no pacote.
 | `jkanban.min.js` | jKanban, build oficial do commit `c1915fc8e33fb4976adace01cddb06e79794ec39` (19/08/2021) do GitHub `riktar/jkanban`, posterior à 1.3.1 e fora do npm | Apache-2.0 | idêntico (trocado em 04/12/2026; antes tinha cabeçalho acrescentado — não era alteração do SEI Pro) | `23478c96f6e4f874` | declarar |
 | `jquery.tagsinput-revisited.js` | jQuery Tags Input Revisited **2.1** (GitHub `underovsky/jquery-tagsinput-revisited`, tag `v2.1`; o npm só tem a 2.0.0) | MIT | idêntico byte a byte à tag `v2.1` (não era alteração do SEI Pro: a `whitelist` e a montagem sem concatenar HTML são do autor) | `65510899e3a8ad7c` | declarar |
 | ~~`ckeditor/tableselection.js`~~ | plugin `tableselection` do CKEditor 4.20 adaptado (com 10 `console.log`) | — | **removido em 04/12/2026**: nenhum código o carregava desde 08/2022 (só constava do `web_accessible_resources`) | — | — |
-| `modalLink.js` | plugin modalLink 1.1.0 **do próprio SEI** (`infra_js/modal/jquery.modalLink-1.0.0.js`, igual no 3.1.7 e no 5.0.0) com 25 linhas a mais (namespace isolado `$.modalLinkPlugin`) | a do SEI (não é licença aberta de biblioteca) | não há versão pública para conferir | `2f8b76312dd749af` | a decidir: testar o SEI 5 sem a cópia e, funcionando, remover |
+| ~~`modalLink.js`~~ | cópia do plugin modalLink 1.1.0 **do próprio SEI** (`infra_js/modal/jquery.modalLink-1.0.0.js`) com namespace isolado | — | **removido em 04/12/2026**: o SEI 5 já traz o próprio `$.modalLink`; a cópia só era necessária quando o SEI Pro injetava o jQuery dele por cima do da página (até a 1.6.23) | — | — |
 | `chosen.jquery.min.js` | Chosen **1.8.2-hanoii** (fork de terceiro, não é versão oficial) | MIT | não confere com o 1.8.2 nem com o 1.8.3 oficiais | `5b51983a468ae985` | trocar pelo Chosen 1.8.7 oficial e testar o caso do select oculto |
 | `filerobot-image-editor.min.js` | Filerobot Image Editor (cabeçalho diz 4.2.0) | MIT | não confere com 4.0.0–4.3.7 do CDN da Scaleflex | `e8d84e1bfd1fe509` | trocar por uma versão oficial e testar o editor de imagem |
 | `leaflet-geocoder.js` | Leaflet Control Geocoder (versão não identificada) | BSD-2-Clause | não confere com nenhuma versão do npm | `673109833b3062fc` | trocar por uma versão oficial e testar o mapa |
@@ -104,8 +104,12 @@ como manter o efeito sem mexer na biblioteca:
   `--sem-atividades` quando o `js/init_processo_arvore.js` está no pacote (`tools/gerar-pacote-firefox.mjs`,
   `LIBS_SO_ATIVIDADES`: tira o `.js` e o `.css` do zip, dos content scripts, do WAR e do `init.js`). O plano B do
   `sei-functions-pro.js` (`initGanttHistoryProc`) só pede o Frappe se o Gantt TS ainda não marcou a página.
-- **modalLink** — é o `infra_js/modal/jquery.modalLink-1.0.0.js` do próprio SEI (igual no 3.1.7 e no 5.0.0) com 25 linhas
-  de namespace isolado; só é carregado no SEI 5, que já traz o próprio. A decidir (testar o SEI 5 sem a cópia).
+- **modalLink** — removido em 04/12/2026. Era a cópia do `infra_js/modal/jquery.modalLink-1.0.0.js` do próprio SEI,
+  carregada só no SEI 5, para repor o `$.modalLink` que o `infraAbrirJanelaModal` usa (assinatura, aviso de novidades). Ela
+  contornava a injeção do jQuery do SEI Pro por cima do da página, que apagava o plugin; desde a 1.6.23 essa injeção só
+  acontece no SEI 3. O aviso de novidades duplicado tinha outra causa (`forceOnLoadBody`, corrigida em `d163b408`).
+  Testado no SEI 5.0.0 local com e sem a cópia (modal pelo `infraAbrirJanelaModal`, assinatura pela árvore e pelo editor:
+  um modal, fechando no X, nos dois casos) e no SEI SP 4.1.5 (aviso de novidades único, fechando no X).
 
 ## Folhas de estilo e fontes
 
