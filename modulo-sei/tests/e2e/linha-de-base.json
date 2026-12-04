@@ -1,6 +1,6 @@
 {
   "descricao": "ids/classes com Pro|spro|seipro que a extensao acrescenta (modulo desligado), por tela e quadro, com a contagem; gerado por gerar-linha-de-base.ts",
-  "geradoEm": "2026-12-01",
+  "geradoEm": "2026-12-04",
   "telas": {
     "controle": {
       "topo": {
@@ -55,15 +55,15 @@
         ".spro-dem-titulo": 1,
         ".spro-fav-botao": 1,
         ".spro-fav-corpo": 1,
-        ".spro-fav-estrela": 6,
-        ".spro-fav-icone": 6,
+        ".spro-fav-estrela": 7,
+        ".spro-fav-icone": 7,
         ".spro-fav-recolher": 3,
         ".spro-fav-titulo": 1,
         ".spro-grade-botao": 1,
-        ".spro-icone": 19,
+        ".spro-icone": 21,
         ".spro-pnl-botao": 1,
-        ".spro-prazo-icone": 6,
-        ".spro-prazo-vazio": 6,
+        ".spro-prazo-icone": 7,
+        ".spro-prazo-vazio": 7,
         ".spro-prj-alertas": 1,
         ".spro-prj-corpo": 1,
         ".spro-prj-recolher": 1,
@@ -168,6 +168,7 @@
         "#frmCheckerProcessoPro": 1,
         "#iframeBoxPro": 1,
         "#printBoxPro": 1,
+        "#seiProCelulaBloqueadaCss": 1,
         "#seipro-escrita-css": 1,
         ".cke_buttonPro": 40,
         ".cke_iconPro": 40,
