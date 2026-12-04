@@ -26,8 +26,6 @@ separar quem só ganhou um cabeçalho de quem teve o código alterado.
 
 São 39 arquivos JavaScript (o `tableselection` saiu em 04/12/2026).
 
-Além do JavaScript, há uma pendência de licença no **Font Awesome Pro** (ver "Folhas de estilo e fontes").
-
 ## Tabela completa (`dist/js/lib/`)
 
 SHA-256 abreviado (16 caracteres) do arquivo como está no pacote.
@@ -113,12 +111,6 @@ Não foram conferidas byte a byte nesta rodada (o item da Mozilla era sobre `js/
 `chosen.min.css`, `dropzone.min.css`, `frappe-gantt.css`, `jkanban.min.css` e `_jkanban.min.css` (duas cópias),
 `jquery-ui.css`, `jquery.toolbar.css`, `leaflet.css` (com `images/`), `chart.min.css`,
 `fontawesome.min.css` (Font Awesome Free 5.15.0) e `fontawesome.pro.min.css`.
-
-**Pendência de licença — Font Awesome Pro.** `css/fontawesome.pro.min.css` é o **Font Awesome Pro 5.14.0** ("Commercial
-License"), e as 25 fontes Pro estão em `dist/webfonts/pro/`, no repositório público desde 2022 (commit `15d301d8`), e
-são carregadas pelo `manifest.json`. A licença comercial do Font Awesome Pro, em geral, não permite redistribuir os
-arquivos Pro num projeto aberto. Decisão do autor: conferir os termos da licença em uso; se não cobrir a redistribuição,
-trocar os ícones Pro pelos equivalentes do Font Awesome Free (que já está no pacote) e retirar os arquivos Pro.
 
 ## Fora de `dist/js/lib/`: código compilado
 
