@@ -1,0 +1,15 @@
+{
+  "name": "seipro-buffer-polyfill",
+  "private": true,
+  "description": "Receita do dist/js/lib/buffer.min.js (ver montar.mjs)",
+  "type": "module",
+  "scripts": {
+    "montar": "node montar.mjs",
+    "conferir": "node montar.mjs --conferir"
+  },
+  "dependencies": {
+    "base64-js": "1.5.1",
+    "buffer": "6.0.3",
+    "ieee754": "1.2.1"
+  }
+}
