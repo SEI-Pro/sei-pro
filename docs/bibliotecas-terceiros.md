@@ -21,9 +21,8 @@ separar quem só ganhou um cabeçalho de quem teve o código alterado.
 | Código alterado pelo SEI Pro | 2 | Frappe Gantt e SimpleTableCellEditor (ficam no Chrome, saem do Firefox; ver abaixo) |
 | Montagem própria (não existe como arquivo oficial) | 2 | entregar fonte e receita, ou separar nos originais |
 | Código do próprio SEI Pro | 2 | entra no pacote de código-fonte, não é de terceiros |
-| Sem uso (ninguém carrega) | 1 | remover o `_chosen.jquery.min.js` (o `tableselection`, também sem uso, já saiu) |
 
-São 39 arquivos JavaScript (o `tableselection` e o `modalLink` saíram e o `chosenImage.jquery.js` entrou em 04/12/2026).
+São 38 arquivos JavaScript (o `tableselection`, o `modalLink` e o `_chosen.jquery.min.js` saíram e o `chosenImage.jquery.js` entrou em 04/12/2026).
 
 ## Tabela completa (`dist/js/lib/`)
 
@@ -69,7 +68,7 @@ SHA-256 abreviado (16 caracteres) do arquivo como está no pacote.
 | `jquery-table-edit.min.js` | SimpleTableCellEditor (GitHub `unwild`, commit `9a42c13653`), minificado e **alterado pelo SEI Pro** (código derivado): trava `isAssigned` que ignora cliques e teclas repetidos por 100 ms | MIT | não há arquivo oficial igual | `f2a7bc496aea8352` | Chrome: fica, declarado como código derivado; só o Atividades usa (o pré-carregamento do `sei-pro.js` saiu). Firefox: **sai do pacote** com `--sem-atividades` |
 | `buffer.min.js` | **montagem própria**: buffer 6.0.3 + base64-js 1.5.1 + ieee754 1.2.1 + shims de `global`/`process` | MIT / MIT / BSD-3-Clause | não existe como arquivo oficial | `08c5915d3d2dc98c` | separar nos originais ou entregar fonte e receita |
 | `ckeditor/ckeditor.js` | **montagem própria do CKEditor 5 v29.0.0**, com traduções pt-br embutidas | GPL-2.0-or-later | não existe como arquivo oficial | `d36f183036fd3abf` | entregar o projeto de montagem (lista de plugins) ou trocar por um build oficial |
-| `_chosen.jquery.min.js` | Chosen 1.8.7 oficial **com um plugin `chosenImage` colado no fim** | MIT | **ninguém carrega** | `6a0118de85d363cf` | remover |
+| ~~`_chosen.jquery.min.js`~~ | segunda cópia do Chosen (1.8.7 oficial com o plugin `chosenImage` colado no fim) | — | **removido em 04/12/2026**: nenhum código nem manifest o citava | — | — |
 | `jquery-preservar-plugins-pro.js` | código do SEI Pro (preserva plugins do jQuery da página) | AGPL-3.0 (SEI Pro) | — | `7729be0768790959` | código próprio: vai no pacote de fontes |
 | `sei-pro-exportar-doc.js` | código do SEI Pro, gerado por `exportar-documento/build.mjs` | AGPL-3.0 (SEI Pro) | — | `5df92714f6e1a7c0` | código próprio: vai no pacote de fontes |
 
