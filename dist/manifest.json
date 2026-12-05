@@ -510,6 +510,28 @@
     },
     {
       "js": [
+        "js/init_estilo_login.js"
+      ],
+      "matches": [
+        "*://*.br/sip/*login.php*",
+        "*://*.br/login.php*sigla_sistema=SEI*",
+        "*://*.br/*/sip/*login.php*",
+        "*://*.br/*/login.php*sigla_sistema=SEI*",
+        "*://*.org/sip/*login.php*",
+        "*://*.rio/sip/*login.php*",
+        "*://*.org/login.php*sigla_sistema=SEI*",
+        "*://*.rio/login.php*sigla_sistema=SEI*",
+        "*://sip-sei.ans.gov.br/login.php*"
+      ],
+      "exclude_matches": [
+        "*://sei.antaq1.gov.br/*",
+        "*://sistemas.unir.br/sip/*"
+      ],
+      "all_frames": false,
+      "run_at": "document_start"
+    },
+    {
+      "js": [
         "js/init_favoritos.js"
       ],
       "matches": [

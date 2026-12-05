@@ -35,6 +35,7 @@ A **prévia** na própria janela mostra a barra, uma tabela e os botões com as 
 
 ### O que muda no SEI
 
+* **Tela de login** do SEI na mesma cor e no mesmo modo claro ou escuro: a cor da barra desce como uma faixa no alto da tela e o acesso fica num cartão no centro, com campos e botão no visual do SEI Pro. Vale no SEI 3, 4 e 5. Com o Estilo Avançado desligado, o login fica como o SEI o entrega.
 * **Barra superior** com a cor escolhida, mais alta no topo da página e **compacta ao rolar**. Quando compacta, a faixa com o nome do órgão some e o nome passa a aparecer **ao lado da logo do SEI**.
 * **Menu lateral, tabelas, campos, botões e janelas** no visual dos painéis do SEI Pro, com cantos arredondados, hover e foco bem marcados.
 * **Barra de ações**: os ícones nativos do SEI continuam como sempre. Os botões do SEI Pro (monitorar, ferramentas de PDF, ação e documentos em lote, comparar documentos, histórico de processos visitados e certidão) ganharam desenho próprio, colorido como os nativos. A barra **fixa no topo** gruda logo abaixo da barra superior.

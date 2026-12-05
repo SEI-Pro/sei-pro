@@ -1,0 +1,505 @@
+/*
+ * Tela de login do SEI (sip/login.php) com o Estilo Avançado ligado. Só var(--spro-*): nenhuma cor literal
+ * (há um teste que confere). Tudo sob :root[data-spro-tema-ativo][data-spro-login], marca posta pelo
+ * init_estilo_login.js só nesta tela.
+ *
+ * Desenho: a cor da barra desce da barra superior como uma faixa sólida no terço de cima da tela e o cartão
+ * de acesso fica no centro, cruzando a borda da faixa. Duas estruturas:
+ *   - SEI 4.x e 5.x: cartão Bootstrap (#area-cards-login .card), campos .input-group, botão #sbmAcessar;
+ *   - SEI 3.x: caixa #divAreaRestrita em posição absoluta, com #divSistema (logo do SEI), #divUsuario e #divOpcoes.
+ *
+ * O !important aqui só vence o que o próprio SEI marca com !important ou põe no atributo style
+ * (cores do esquema .infraCor*, .text-white do Bootstrap, raio inline do cartão, fundos do SEI 3).
+ */
+
+/* Esquema de cores do SEI (variáveis e classes que ele usa com !important) */
+:root[data-spro-tema-ativo][data-spro-login] {
+  --infra-esquema-cor-barra-superior: var(--spro-barra-borda);
+  --infra-esquema-cor-barra-sistema: var(--spro-barra);
+  --infra-esquema-cor-clara: var(--spro-destaque);
+  --infra-esquema-cor-escura: var(--spro-barra-borda);
+  --infra-esquema-cor-texto: var(--spro-texto);
+  --spro-login-faixa: 34vh;
+  --spro-login-campo: 44px;
+  --spro-login-raio-campo: 10px;
+}
+
+/* Página: faixa da cor da barra no alto, fundo da página embaixo */
+:root[data-spro-tema-ativo][data-spro-login] body,
+:root[data-spro-tema-ativo][data-spro-login] #divInfraAreaGlobal {
+  background: var(--spro-pagina) !important;
+  color: var(--spro-texto);
+  font-family: var(--spro-fonte);
+}
+:root[data-spro-tema-ativo][data-spro-login] #divInfraAreaTela {
+  background: linear-gradient(to bottom, var(--spro-barra) 0, var(--spro-barra) var(--spro-login-faixa), var(--spro-pagina) var(--spro-login-faixa));
+}
+:root[data-spro-tema-ativo][data-spro-login] #divInfraAreaTelaD,
+:root[data-spro-tema-ativo][data-spro-login] .divInfraAreaTelaD,
+:root[data-spro-tema-ativo][data-spro-login] #divInfraAreaDados {
+  background: transparent;
+}
+
+/* Barra superior: a mesma da casca; a linha do órgão em cima, mais escura */
+:root[data-spro-tema-ativo][data-spro-login] .infraCorBarraSistema:not(img) {
+  background-color: var(--spro-barra) !important;
+  color: var(--spro-barra-texto);
+}
+:root[data-spro-tema-ativo][data-spro-login] .infraBarraSistema .infraCorBarraSuperior,
+:root[data-spro-tema-ativo][data-spro-login] #divInfraBarraSuperior {
+  background-color: var(--spro-barra-borda) !important;
+  background-image: none;
+  color: var(--spro-barra-texto);
+}
+:root[data-spro-tema-ativo][data-spro-login] #divInfraBarraSistema,
+:root[data-spro-tema-ativo][data-spro-login] #divInfraBarraSistemaPadrao,
+:root[data-spro-tema-ativo][data-spro-login] #divInfraBarraSistemaPadraoE {
+  background-color: var(--spro-barra);
+  background-image: none;
+  color: var(--spro-barra-texto);
+  border: 0;
+}
+:root[data-spro-tema-ativo][data-spro-login] #divInfraBarraSistemaLinha {
+  background-color: var(--spro-barra-borda);
+}
+:root[data-spro-tema-ativo][data-spro-login] #divInfraBarraSistema h6,
+:root[data-spro-tema-ativo][data-spro-login] #divInfraBarraSistema label,
+:root[data-spro-tema-ativo][data-spro-login] #divInfraBarraSuperior label,
+:root[data-spro-tema-ativo][data-spro-login] #spnInfraIdentificacaoSistema {
+  color: var(--spro-barra-texto);
+  font-family: var(--spro-fonte);
+}
+:root[data-spro-tema-ativo][data-spro-login] #divInfraBarraSistema h6,
+:root[data-spro-tema-ativo][data-spro-login] #divInfraBarraSuperior label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  opacity: 0.88;
+}
+:root[data-spro-tema-ativo][data-spro-login] #spnInfraIdentificacaoSistema,
+:root[data-spro-tema-ativo][data-spro-login] #divInfraBarraSistemaE label {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+/* ---------- SEI 4.x e 5.x: cartão Bootstrap ---------- */
+
+:root[data-spro-tema-ativo][data-spro-login] #area-cards-login {
+  width: 100%;
+  max-width: 420px !important;
+  flex: 0 0 auto;
+}
+:root[data-spro-tema-ativo][data-spro-login] #area-cards-login .card {
+  background-color: var(--spro-fundo);
+  color: var(--spro-texto);
+  border: 1px solid var(--spro-borda);
+  border-radius: var(--spro-raio-xg) !important;
+  box-shadow: var(--spro-sombra-3);
+  overflow: hidden;
+  animation: spro-login-entrada 360ms var(--spro-curva) both;
+}
+:root[data-spro-tema-ativo][data-spro-login] #area-cards-login .card-body {
+  padding: 36px 32px 28px;
+  margin-bottom: 0 !important;
+}
+/* As colunas internas do SEI (88% / 82% de largura no style) viram a largura toda do cartão */
+:root[data-spro-tema-ativo][data-spro-login] #area-cards-login .card-body .row > div {
+  width: 100% !important;
+  padding: 0;
+}
+:root[data-spro-tema-ativo][data-spro-login] #area-cards-login .card-body .row {
+  margin: 0;
+}
+
+/* Logo do órgão: a caixa já tem raio no SEI; no escuro ganha fundo claro para a imagem continuar legível */
+:root[data-spro-tema-ativo][data-spro-login] #divIdentificacaoSistema {
+  margin-bottom: 28px !important;
+}
+:root[data-spro-tema-ativo][data-spro-login] #divLogo {
+  border-radius: var(--spro-raio-g);
+}
+:root[data-spro-tema-ativo][data-spro-login][data-spro-tema="escuro"] #divLogo {
+  background-color: var(--spro-texto);
+  box-shadow: var(--spro-sombra-1);
+  /* a imagem do órgão pode ser maior que a caixa (o SEI corta): no ladrilho ela cabe inteira, com respiro */
+  background-size: contain;
+  background-origin: content-box;
+  box-sizing: border-box;
+  padding: 14px;
+}
+:root[data-spro-tema-ativo][data-spro-login] #divIdentificacaoSistema h3 {
+  color: var(--spro-texto);
+  font-weight: 600;
+}
+
+/* Campos: ícone e caixa formam uma peça só, com o anel do destaque no foco */
+:root[data-spro-tema-ativo][data-spro-login] #area-cards-login :is(#divUsuario, #divSenha, #divOrgao, #divContexto) {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  margin-bottom: 14px !important;
+  border: 1px solid var(--spro-borda-forte);
+  border-radius: var(--spro-login-raio-campo);
+  background-color: var(--spro-fundo-2);
+  transition: border-color var(--spro-dur) var(--spro-curva), box-shadow var(--spro-dur) var(--spro-curva);
+}
+:root[data-spro-tema-ativo][data-spro-login] #area-cards-login :is(#divUsuario, #divSenha, #divOrgao, #divContexto):hover {
+  border-color: var(--spro-fraco);
+}
+:root[data-spro-tema-ativo][data-spro-login] #area-cards-login :is(#divUsuario, #divSenha, #divOrgao, #divContexto):focus-within {
+  border-color: var(--spro-destaque);
+  box-shadow: var(--spro-anel);
+}
+:root[data-spro-tema-ativo][data-spro-login] #area-cards-login .input-group-prepend {
+  display: flex;
+}
+:root[data-spro-tema-ativo][data-spro-login] #area-cards-login .input-group-text {
+  width: 44px;
+  justify-content: center;
+  background: transparent;
+  border: 0;
+  border-right: 1px solid var(--spro-borda);
+  border-radius: 0;
+  padding: 0;
+}
+:root[data-spro-tema-ativo][data-spro-login] #area-cards-login .input-group-text img {
+  width: 18px;
+  height: 18px;
+  opacity: 0.62;
+}
+:root[data-spro-tema-ativo][data-spro-login][data-spro-tema="escuro"] #area-cards-login .input-group-text img {
+  filter: invert(1);
+  opacity: 0.7;
+}
+:root[data-spro-tema-ativo][data-spro-login] #area-cards-login :is(input.form-control, select.form-control, select.form-select) {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: var(--spro-login-campo);
+  background-color: transparent;
+  color: var(--spro-texto);
+  border: 0 !important;
+  border-radius: 0 var(--spro-login-raio-campo) var(--spro-login-raio-campo) 0 !important;
+  box-shadow: none !important;
+  font-family: var(--spro-fonte);
+  font-size: 0.95rem;
+  padding: 0 14px;
+}
+:root[data-spro-tema-ativo][data-spro-login] #area-cards-login select :is(option, optgroup) {
+  background-color: var(--spro-fundo);
+  color: var(--spro-texto);
+}
+:root[data-spro-tema-ativo][data-spro-login] #area-cards-login input::placeholder {
+  color: var(--spro-fraco);
+  opacity: 1;
+}
+/* Preenchimento automático do navegador: sem o fundo amarelo/azul dele */
+:root[data-spro-tema-ativo][data-spro-login] input:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 1000px var(--spro-fundo-2) inset !important;
+  -webkit-text-fill-color: var(--spro-texto);
+  caret-color: var(--spro-texto);
+}
+
+/* Botão Acessar: o destaque do tema, em toda a largura */
+:root[data-spro-tema-ativo][data-spro-login] #sbmAcessar,
+:root[data-spro-tema-ativo][data-spro-login] #area-cards-login button.btn.infraCorBarraSuperior {
+  height: var(--spro-login-campo);
+  margin-top: 6px;
+  background-color: var(--spro-destaque) !important;
+  color: var(--spro-destaque-texto) !important;
+  border: 0;
+  border-radius: var(--spro-login-raio-campo);
+  font-family: var(--spro-fonte);
+  font-size: 0.92rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  box-shadow: var(--spro-sombra-1);
+  transition: background-color var(--spro-dur) var(--spro-curva), box-shadow var(--spro-dur) var(--spro-curva), transform var(--spro-dur) var(--spro-curva);
+}
+:root[data-spro-tema-ativo][data-spro-login] #sbmAcessar:hover,
+:root[data-spro-tema-ativo][data-spro-login] #area-cards-login button.btn.infraCorBarraSuperior:hover {
+  background-color: color-mix(in srgb, var(--spro-destaque) 86%, var(--spro-texto)) !important;
+  box-shadow: var(--spro-sombra-2);
+  transform: translateY(-1px);
+}
+:root[data-spro-tema-ativo][data-spro-login] #sbmAcessar:active {
+  transform: translateY(0);
+  box-shadow: var(--spro-sombra-1);
+}
+:root[data-spro-tema-ativo][data-spro-login] #sbmAcessar:focus-visible,
+:root[data-spro-tema-ativo][data-spro-login] #area-cards-login button.btn:focus-visible {
+  outline: none;
+  box-shadow: var(--spro-anel);
+}
+/* Os outros botões do cartão (dois fatores: voltar, validar) */
+:root[data-spro-tema-ativo][data-spro-login] #area-cards-login button.btn:not(.infraCorBarraSuperior) {
+  border-radius: var(--spro-login-raio-campo);
+  font-family: var(--spro-fonte);
+}
+
+/* Links e textos de apoio (dois fatores, liberar dispositivo, chave digitável) */
+:root[data-spro-tema-ativo][data-spro-login] a.linkLogin,
+:root[data-spro-tema-ativo][data-spro-login] #area-cards-login a {
+  color: var(--spro-destaque);
+  font-size: 0.8rem;
+  font-weight: 500;
+  text-decoration: none;
+  border-radius: var(--spro-raio-p);
+}
+:root[data-spro-tema-ativo][data-spro-login] a.linkLogin:hover,
+:root[data-spro-tema-ativo][data-spro-login] #area-cards-login a:hover {
+  color: var(--spro-destaque);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+:root[data-spro-tema-ativo][data-spro-login] a.linkLogin:focus-visible {
+  outline: none;
+  box-shadow: var(--spro-anel);
+}
+:root[data-spro-tema-ativo][data-spro-login] #area-cards-login :is(p, label, span:not(.input-group-text)) {
+  color: var(--spro-texto);
+}
+:root[data-spro-tema-ativo][data-spro-login] #lblLiberar,
+:root[data-spro-tema-ativo][data-spro-login] #divIntroducao2FA p,
+:root[data-spro-tema-ativo][data-spro-login] #divValidacao2FA p {
+  color: var(--spro-suave);
+}
+:root[data-spro-tema-ativo][data-spro-login] #lblChaveDigitavel {
+  color: var(--spro-destaque);
+}
+:root[data-spro-tema-ativo][data-spro-login] #area-cards-login input[type="checkbox"] {
+  accent-color: var(--spro-destaque);
+}
+:root[data-spro-tema-ativo][data-spro-login] #txtInfraCaptcha {
+  background-color: var(--spro-fundo-2);
+  color: var(--spro-texto);
+  border: 1px solid var(--spro-borda-forte);
+  border-radius: var(--spro-login-raio-campo);
+}
+:root[data-spro-tema-ativo][data-spro-login] #divInfraNavegadorAviso {
+  border-radius: var(--spro-raio);
+}
+
+/* ---------- SEI 3.x: caixa #divAreaRestrita ---------- */
+
+/* O SEI 3 emoldura a página (margem e borda na área global) e tem div { margin: auto } global */
+:root[data-spro-tema-ativo][data-spro-login] body:has(#divAreaRestrita) {
+  margin: 0;
+}
+:root[data-spro-tema-ativo][data-spro-login] div.infraAreaGlobal {
+  /* é display: table no SEI 3: largura automática encolheria ao conteúdo */
+  width: 100%;
+  margin: 0;
+  border: 0;
+}
+:root[data-spro-tema-ativo][data-spro-login] div.infraAreaGlobal :is(#divInfraBarraSuperior, #divInfraBarraSistema, #divInfraAreaTela) {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  border: 0;
+}
+:root[data-spro-tema-ativo][data-spro-login] div.infraAreaGlobal > :is(#divInfraBarraSuperior, div.infraBarraSistema) {
+  padding-left: 16px;
+}
+
+:root[data-spro-tema-ativo][data-spro-login] div.infraAreaTela {
+  background-image: linear-gradient(to bottom, var(--spro-barra) 0, var(--spro-barra) var(--spro-login-faixa), var(--spro-pagina) var(--spro-login-faixa));
+}
+:root[data-spro-tema-ativo][data-spro-login] #divInfraAreaDados {
+  height: calc(100vh - 80px) !important;
+  min-height: 420px;
+}
+:root[data-spro-tema-ativo][data-spro-login] #divInfraBarraLocalizacao {
+  display: none;
+}
+:root[data-spro-tema-ativo][data-spro-login] #divAreaRestrita {
+  position: absolute;
+  top: calc(var(--spro-login-faixa) - 120px) !important;
+  left: 50% !important;
+  transform: translateX(-50%);
+  width: min(640px, calc(100vw - 32px));
+  height: auto;
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  grid-template-rows: 1fr auto;
+  /* coluna da logo num tom neutro (a imagem já traz o azul do SEI), formulário no fundo do cartão */
+  background: linear-gradient(to right, var(--spro-fundo-2) 0, var(--spro-fundo-2) 200px, var(--spro-borda) 200px, var(--spro-borda) 201px, var(--spro-fundo) 201px) !important;
+  overflow: hidden;
+  color: var(--spro-texto);
+  border: 1px solid var(--spro-borda);
+  border-radius: var(--spro-raio-xg);
+  box-shadow: var(--spro-sombra-3);
+  font-family: var(--spro-fonte);
+  animation: spro-login-entrada-3 360ms var(--spro-curva) both;
+}
+:root[data-spro-tema-ativo][data-spro-login] #divAreaRestrita > * {
+  margin: 0;
+}
+/* A logo do SEI 3 é uma imagem 150x200 com fundo azul próprio: vira um ladrilho arredondado sobre a coluna */
+:root[data-spro-tema-ativo][data-spro-login] #divAreaRestrita > #divSistema {
+  grid-column: 1;
+  grid-row: 1 / span 3;
+  align-self: center;
+  justify-self: center;
+  float: none;
+  width: 150px;
+  height: 200px;
+  margin: 24px 0;
+  background-color: transparent !important;
+  border-radius: var(--spro-raio-g);
+  box-shadow: var(--spro-sombra-2);
+}
+:root[data-spro-tema-ativo][data-spro-login] #divAreaRestrita > #divUsuario {
+  grid-column: 2;
+  grid-row: 1;
+  float: none;
+  width: auto;
+  height: auto;
+  padding: 28px 28px 8px;
+}
+:root[data-spro-tema-ativo][data-spro-login] #divAreaRestrita > #divCaptcha {
+  grid-column: 2;
+  float: none;
+  width: auto;
+  height: auto;
+  padding: 0 28px;
+}
+:root[data-spro-tema-ativo][data-spro-login] #divAreaRestrita > #divOpcoes {
+  grid-column: 2;
+  float: none;
+  width: auto;
+  height: auto;
+  padding: 8px 28px 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+:root[data-spro-tema-ativo][data-spro-login] #divUsuario > br {
+  display: none;
+}
+/* Contexto fica só invisível (ocupa espaço) quando o órgão não tem contextos; o SEI o mostra pelo style */
+:root[data-spro-tema-ativo][data-spro-login] #divUsuario :is(#lblContexto, #selContexto):not([style*="visible"]) {
+  display: none;
+}
+:root[data-spro-tema-ativo][data-spro-login] #divOpcoes > div {
+  margin: 0;
+}
+:root[data-spro-tema-ativo][data-spro-login] #divAreaRestrita label {
+  color: var(--spro-suave);
+  font-family: var(--spro-fonte);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+:root[data-spro-tema-ativo][data-spro-login] #divAreaRestrita .infraTeclaAtalho {
+  color: inherit;
+}
+:root[data-spro-tema-ativo][data-spro-login] #divUsuario label {
+  padding: 0 0 6px;
+}
+:root[data-spro-tema-ativo][data-spro-login] #divAreaRestrita :is(#txtUsuario, #pwdSenha, input.infraText) {
+  width: 100% !important;
+  box-sizing: border-box;
+  height: var(--spro-login-campo);
+  margin-bottom: 14px;
+  padding: 0 14px;
+  background-color: var(--spro-fundo-2);
+  color: var(--spro-texto);
+  border: 1px solid var(--spro-borda-forte);
+  border-radius: var(--spro-login-raio-campo);
+  font-family: var(--spro-fonte);
+  font-size: 0.95rem;
+  outline: none;
+  transition: border-color var(--spro-dur) var(--spro-curva), box-shadow var(--spro-dur) var(--spro-curva);
+}
+:root[data-spro-tema-ativo][data-spro-login] #divAreaRestrita input.infraText:focus {
+  border-color: var(--spro-destaque);
+  box-shadow: var(--spro-anel);
+}
+:root[data-spro-tema-ativo][data-spro-login] #divAreaRestrita input[type="checkbox"] {
+  accent-color: var(--spro-destaque);
+}
+:root[data-spro-tema-ativo][data-spro-login] #divLembrar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  float: none;
+}
+:root[data-spro-tema-ativo][data-spro-login] #divBotoes {
+  float: none;
+}
+:root[data-spro-tema-ativo][data-spro-login] #sbmLogin {
+  height: var(--spro-login-campo);
+  min-width: 140px;
+  padding: 0 22px;
+  background: var(--spro-destaque);
+  color: var(--spro-destaque-texto);
+  border: 0;
+  border-radius: var(--spro-login-raio-campo);
+  font-family: var(--spro-fonte);
+  font-size: 0.92rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  box-shadow: var(--spro-sombra-1);
+  cursor: pointer;
+  transition: background-color var(--spro-dur) var(--spro-curva), box-shadow var(--spro-dur) var(--spro-curva), transform var(--spro-dur) var(--spro-curva);
+}
+:root[data-spro-tema-ativo][data-spro-login] #sbmLogin:hover {
+  background: color-mix(in srgb, var(--spro-destaque) 86%, var(--spro-texto));
+  box-shadow: var(--spro-sombra-2);
+  transform: translateY(-1px);
+}
+:root[data-spro-tema-ativo][data-spro-login] #sbmLogin:focus-visible {
+  outline: none;
+  box-shadow: var(--spro-anel);
+}
+:root[data-spro-tema-ativo][data-spro-login] #sbmLogin .infraTeclaAtalho,
+:root[data-spro-tema-ativo][data-spro-login] #sbmLogin * {
+  color: inherit;
+}
+
+/* Telas estreitas (SEI 3): a logo vira uma faixa em cima do formulário */
+@media (max-width: 560px) {
+  :root[data-spro-tema-ativo][data-spro-login] #divAreaRestrita {
+    grid-template-columns: 1fr;
+    background: linear-gradient(to bottom, var(--spro-fundo-2) 0, var(--spro-fundo-2) 248px, var(--spro-fundo) 248px) !important;
+  }
+  :root[data-spro-tema-ativo][data-spro-login] #divAreaRestrita > #divSistema {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  :root[data-spro-tema-ativo][data-spro-login] #divAreaRestrita > :is(#divUsuario, #divCaptcha, #divOpcoes) {
+    grid-column: 1;
+  }
+}
+
+/* Uma única animação: o cartão sobe ao abrir a tela */
+@keyframes spro-login-entrada {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes spro-login-entrada-3 {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-spro-tema-ativo][data-spro-login] #area-cards-login .card,
+  :root[data-spro-tema-ativo][data-spro-login] #divAreaRestrita {
+    animation: none;
+  }
+  :root[data-spro-tema-ativo][data-spro-login] #sbmAcessar,
+  :root[data-spro-tema-ativo][data-spro-login] #sbmLogin {
+    transition: none;
+  }
+}

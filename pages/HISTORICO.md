@@ -5,6 +5,7 @@
 ### Versão 3.9.7
 Em preparação
 
+- **Novo — com o [Estilo Avançado](../pages/ESTILOAVANCADO.md) ligado, a tela de login do SEI ganha o mesmo visual**: a cor escolhida para a barra desce como uma faixa no alto da tela e o acesso fica num cartão no centro, com campos, botão e link no visual do SEI Pro, no modo claro ou escuro. Vale no SEI 3, 4 e 5. No modo escuro, a logo do órgão fica sobre um fundo claro para continuar legível. Com o Estilo Avançado desligado, o login fica como o SEI o entrega.
 - **Corrigido — a mini barra de formatação do editor mostrava o estilo antigo depois de um desfazer** feito com ela aberta. Agora o estilo e os botões da barra acompanham o documento.
 
 ### Versão 3.9.6

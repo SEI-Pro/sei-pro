@@ -3,6 +3,7 @@
  * Build do Estilo Avancado 2.
  *
  *   dist/js/init_estilo.js              content script (IIFE, mundo isolado, todos os frames)
+ *   dist/js/init_estilo_login.js        content script da tela de login (sip/login.php), so o tema
  *   dist/js/estilo-avancado/opcoes.js   secao "Aparencia" da pagina de opcoes (quando existir)
  *
  * CSS importado no codigo entra como texto (loader "text").
@@ -33,6 +34,8 @@ await mkdir(join(DIST, "js", "estilo-avancado"), { recursive: true });
 
 const saidas = ["js/init_estilo.js"];
 await build({ ...comum, entryPoints: [resolve(AQUI, "src/pagina/main.ts")], outfile: join(DIST, "js", "init_estilo.js"), format: "iife" });
+saidas.push("js/init_estilo_login.js");
+await build({ ...comum, entryPoints: [resolve(AQUI, "src/login/main.ts")], outfile: join(DIST, "js", "init_estilo_login.js"), format: "iife" });
 
 if (existsSync(resolve(AQUI, "src/opcoes/main.ts"))) {
   await build({ ...comum, entryPoints: [resolve(AQUI, "src/opcoes/main.ts")], outfile: join(DIST, "js", "estilo-avancado", "opcoes.js"), format: "esm" });
