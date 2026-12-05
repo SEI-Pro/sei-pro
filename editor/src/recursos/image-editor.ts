@@ -240,6 +240,10 @@ function criar(c: Contexto) {
         Text: { text: `${M.NAMESPACE_SPRO ?? ""}...` },
         translations: { "toolbar.adjust": "Ajustes" },
         language: "pt",
+        // O padrao do Filerobot 4 e true: baixa traducoes de i18n.ultrafast.io e envia as chaves que faltam para
+        // neo.wordplex.io (servidores da Scaleflex). Desligado, o editor nao sai do navegador; antes isso era garantido
+        // por uma copia alterada da biblioteca (docs/bibliotecas-terceiros.md).
+        useBackendTranslations: false,
         tabsIds: [TABS.ADJUST, TABS.ANNOTATE, TABS.FINETUNE, TABS.FILTERS, TABS.RESIZE, TABS.WATERMARK],
         defaultTabId: TABS.ADJUST,
         defaultToolId: TOOLS.TEXT,

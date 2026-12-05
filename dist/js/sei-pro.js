@@ -3636,7 +3636,8 @@ function initSeiPro() {
         // em resolverDivComandosPro(): sem isto, nenhum icone da barra de
         // acoes aparece ate um novo carregamento.
         if (typeof resolverDivComandosPro === 'function') resolverDivComandosPro();
-        if (typeof URL_SPRO !== 'undefined' && typeof SimpleTableCellEdition === 'undefined') $.getScript((URL_SPRO+"js/lib/jquery-table-edit.min.js"));
+        // O jquery-table-edit.min.js (SimpleTableCellEditor) e so do Atividades, que o carrega antes de usar; o pre-carregamento
+        // daqui saiu em 04/12/2026 (no pacote do Firefox, sem o Atividades, ele virava um pedido em vao a cada tela).
         // `typeof moment.duration` avalia `moment` ANTES do typeof: se a biblioteca ainda nao
         // chegou - ela e carregada de forma assincrona pelo init.js - isso lanca ReferenceError e
         // derruba o initSeiPro INTEIRO, deixando a tela de Controle de Processos sem nenhuma

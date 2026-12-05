@@ -83,6 +83,7 @@
         "js/lib/jkanban.min.js",
         "js/lib/jquery.tagsinput-revisited.js",
         "js/lib/chosen.jquery.min.js",
+        "js/lib/chosenImage.jquery.js",
         "js/sei-functions-pro.js",
         "js/init_all.js"
       ],
@@ -1363,6 +1364,7 @@
         "js/lib/crypto-js.min.js",
         "js/lib/chart.min.js",
         "js/lib/chosen.jquery.min.js",
+        "js/lib/chosenImage.jquery.js",
         "js/lib/jquery.toolbar.min.js",
         "js/lib/frappe-gantt.js",
         "js/lib/jkanban.min.js",

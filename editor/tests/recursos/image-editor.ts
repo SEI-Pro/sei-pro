@@ -173,6 +173,11 @@ export async function verificarImageEditor(): Promise<void> {
       [fr.config.Text, fr.config.translations],
       [{ text: "SEI Pro..." }, { "toolbar.adjust": "Ajustes" }],
     );
+    igual(
+      `image-editor ${v}: sem traducoes do servidor da Scaleflex (useBackendTranslations: false)`,
+      fr.config.useBackendTranslations,
+      false,
+    );
     checar(`image-editor ${v}: render chamado e window.imgEditor aponta para a instancia`, !!fr.renderizado && janela(c).imgEditor === fr);
 
     // salvar pelo proprio Filerobot: grava na imagem e fecha

@@ -357,6 +357,7 @@ const PEDIDOS_EXTENSAO: Record<string, string[][]> = {
       "1 js/lib/moment.min.js",
       "1 js/lib/jquery.tablesorter.combined.min.js",
       "1 js/lib/chosen.jquery.min.js",
+      "1 js/lib/chosenImage.jquery.js",
       "1 js/lib/favico-0.3.10.min.js",
       "1 js/sei-pro-all.js",
     ],

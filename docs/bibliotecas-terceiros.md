@@ -17,14 +17,13 @@ separar quem só ganhou um cabeçalho de quem teve o código alterado.
 
 | Situação | Quantos | O que fazer |
 |---|---|---|
-| Idêntico ao oficial | 27 | declarar origem e versão (10 deles trocados pelo oficial em 04/12/2026: 8 tinham cabeçalho acrescentado, o jQuery UI tinha 1 caractere trocado e o moment era o 2.24.0 com cabeçalho de 2.29.4; mais o jKanban, trocado pelo build oficial do commit, o Tags Input, que já era a `v2.1` do GitHub, e o jQuery 3.4.1 alterado, trocado pelo 3.7.1 oficial) |
-| Código alterado pelo SEI Pro | 1 | Frappe Gantt (fica no Chrome, sai do Firefox; ver abaixo) |
-| Versão não identificada ou fork de terceiro | 5 | trocar por uma versão oficial e testar |
+| Idêntico ao oficial | 32 | declarar origem e versão (10 deles trocados pelo oficial em 04/12/2026: 8 tinham cabeçalho acrescentado, o jQuery UI tinha 1 caractere trocado e o moment era o 2.24.0 com cabeçalho de 2.29.4; mais o jKanban, trocado pelo build oficial do commit, o Tags Input, que já era a `v2.1` do GitHub, e o jQuery 3.4.1 alterado, trocado pelo 3.7.1 oficial; e, num segundo passo, o Chosen do fork, o chosenImage separado, o Filerobot, o Leaflet Geocoder 3.3.1 e o Moment Duration Format 1.3.0) |
+| Código alterado pelo SEI Pro | 2 | Frappe Gantt e SimpleTableCellEditor (ficam no Chrome, saem do Firefox; ver abaixo) |
 | Montagem própria (não existe como arquivo oficial) | 2 | entregar fonte e receita, ou separar nos originais |
 | Código do próprio SEI Pro | 2 | entra no pacote de código-fonte, não é de terceiros |
 | Sem uso (ninguém carrega) | 1 | remover o `_chosen.jquery.min.js` (o `tableselection`, também sem uso, já saiu) |
 
-São 38 arquivos JavaScript (o `tableselection` e o `modalLink` saíram em 04/12/2026).
+São 39 arquivos JavaScript (o `tableselection` e o `modalLink` saíram e o `chosenImage.jquery.js` entrou em 04/12/2026).
 
 ## Tabela completa (`dist/js/lib/`)
 
@@ -62,11 +61,12 @@ SHA-256 abreviado (16 caracteres) do arquivo como está no pacote.
 | `jquery.tagsinput-revisited.js` | jQuery Tags Input Revisited **2.1** (GitHub `underovsky/jquery-tagsinput-revisited`, tag `v2.1`; o npm só tem a 2.0.0) | MIT | idêntico byte a byte à tag `v2.1` (não era alteração do SEI Pro: a `whitelist` e a montagem sem concatenar HTML são do autor) | `65510899e3a8ad7c` | declarar |
 | ~~`ckeditor/tableselection.js`~~ | plugin `tableselection` do CKEditor 4.20 adaptado (com 10 `console.log`) | — | **removido em 04/12/2026**: nenhum código o carregava desde 08/2022 (só constava do `web_accessible_resources`) | — | — |
 | ~~`modalLink.js`~~ | cópia do plugin modalLink 1.1.0 **do próprio SEI** (`infra_js/modal/jquery.modalLink-1.0.0.js`) com namespace isolado | — | **removido em 04/12/2026**: o SEI 5 já traz o próprio `$.modalLink`; a cópia só era necessária quando o SEI Pro injetava o jQuery dele por cima do da página (até a 1.6.23) | — | — |
-| `chosen.jquery.min.js` | Chosen **1.8.2-hanoii** (fork de terceiro, não é versão oficial) | MIT | não confere com o 1.8.2 nem com o 1.8.3 oficiais | `5b51983a468ae985` | trocar pelo Chosen 1.8.7 oficial e testar o caso do select oculto |
-| `filerobot-image-editor.min.js` | Filerobot Image Editor (cabeçalho diz 4.2.0) | MIT | não confere com 4.0.0–4.3.7 do CDN da Scaleflex | `e8d84e1bfd1fe509` | trocar por uma versão oficial e testar o editor de imagem |
-| `leaflet-geocoder.js` | Leaflet Control Geocoder (versão não identificada) | BSD-2-Clause | não confere com nenhuma versão do npm | `673109833b3062fc` | trocar por uma versão oficial e testar o mapa |
-| `moment-duration-format.min.js` | Moment Duration Format (cabeçalho diz 2.2.2) | MIT | não confere: a 2.2.2 oficial minificada tem 13 KB; este tem 4 KB | `2713bf2f328b3eac` | trocar pela 2.2.2 oficial e testar |
-| `jquery-table-edit.min.js` | SimpleTableCellEditor (GitHub `unwild`), **renomeado** e minificado por terceiro | MIT (repositório) | o repositório não publica versão minificada nem tags | `f2a7bc496aea8352` | usar o `SimpleTableCellEditor.js` do repositório com o nome original, fixando o commit |
+| `chosen.jquery.min.js` | Chosen **1.8.2-hanoii**, fork com versão própria (GitHub `hanoii/chosen`, release `v1.8.2-hanoii`, pacote `chosen_v1.8.2-hanoii.zip`); o fork só acrescenta a opção `normalize_search_text`, que o SEI Pro usa na busca sem acento | MIT | idêntico ao arquivo do pacote do fork (trocado em 04/12/2026; antes tinha o plugin `chosenImage` colado no fim) | `ab8ece2706fe65f2` | declarar |
+| `chosenImage.jquery.js` | plugin chosenImage (GitHub `djgrant/chosen-image`, commit `e6566db85fa4fa92b8b8c5d75dd020e8570d2ae8`, `chosenImage/chosenImage.jquery.js`) | MIT (o do Chosen, no repositório) | idêntico (separado do `chosen.jquery.min.js` em 04/12/2026) | `2728c0d9699470a1` | declarar |
+| `filerobot-image-editor.min.js` | Filerobot Image Editor 4.2.0 (build da Scaleflex de 26/04/2022, `cdn.scaleflex.it/plugins/filerobot-image-editor/4.2.0/`) | MIT | idêntico (trocado em 04/12/2026; antes tinha tirado as chamadas a `i18n.ultrafast.io` e `neo.wordplex.io` e escapado ▴▾). As chamadas agora ficam desligadas por `useBackendTranslations: false` na configuração (`editor/src/recursos/image-editor.ts`), e o arquivo é carregado com `scriptCharset: 'UTF-8'` (`checkLoadFileRobot`) | `e0159d39a5f1a70c` | declarar |
+| `leaflet-geocoder.js` | Leaflet Control Geocoder **3.3.1** (`leaflet-control-geocoder@3.3.1/dist/Control.Geocoder.js`, renomeado) | BSD-2-Clause | idêntico (trocado em 04/12/2026; antes era o 2.3.0 sem o JSONP e sem o Bing, tirados à mão em 09/2026; a 3.x já não tem JSONP). O módulo dos Monitorados só usa o Nominatim | `dfd7e8e6d4285a3a` | declarar |
+| `moment-duration-format.min.js` | Moment Duration Format **1.3.0** (`cdnjs.cloudflare.com/ajax/libs/moment-duration-format/1.3.0/moment-duration-format.min.js`) | MIT | idêntico (trocado em 04/12/2026; antes tinha um cabeçalho dizendo v2.2.2) | `4a33c3b963d12f15` | declarar |
+| `jquery-table-edit.min.js` | SimpleTableCellEditor (GitHub `unwild`, commit `9a42c13653`), minificado e **alterado pelo SEI Pro** (código derivado): trava `isAssigned` que ignora cliques e teclas repetidos por 100 ms | MIT | não há arquivo oficial igual | `f2a7bc496aea8352` | Chrome: fica, declarado como código derivado; só o Atividades usa (o pré-carregamento do `sei-pro.js` saiu). Firefox: **sai do pacote** com `--sem-atividades` |
 | `buffer.min.js` | **montagem própria**: buffer 6.0.3 + base64-js 1.5.1 + ieee754 1.2.1 + shims de `global`/`process` | MIT / MIT / BSD-3-Clause | não existe como arquivo oficial | `08c5915d3d2dc98c` | separar nos originais ou entregar fonte e receita |
 | `ckeditor/ckeditor.js` | **montagem própria do CKEditor 5 v29.0.0**, com traduções pt-br embutidas | GPL-2.0-or-later | não existe como arquivo oficial | `d36f183036fd3abf` | entregar o projeto de montagem (lista de plugins) ou trocar por um build oficial |
 | `_chosen.jquery.min.js` | Chosen 1.8.7 oficial **com um plugin `chosenImage` colado no fim** | MIT | **ninguém carrega** | `6a0118de85d363cf` | remover |
