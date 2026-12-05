@@ -3,12 +3,15 @@
 ## ![SEI Pro Histórico de Versões](../img/icon-historico.png) Histórico de versões
 
 ### Versão 3.9.7
-Em preparação
+05/12/2026
 
 - **Novo — com o [Estilo Avançado](../pages/ESTILOAVANCADO.md) ligado, a tela de login do SEI ganha o mesmo visual**: a cor escolhida para a barra desce como uma faixa no alto da tela e o acesso fica num cartão no centro, com campos, botão e link no visual do SEI Pro, no modo claro ou escuro. Vale no SEI 3, 4 e 5. No modo escuro, a logo do órgão fica sobre um fundo claro para continuar legível. Com o Estilo Avançado desligado, o login fica como o SEI o entrega.
 - **Novo — o [Módulo SEI Pro](https://github.com/SEI-Pro/modulo-seipro) passa a funcionar também no SEI 3** (testado no SEI 3.1.7, com PHP 5.6). Antes ele ficava desligado abaixo do SEI 4.0. O Agente de IA pelo servidor do órgão continua exigindo o SEI 5.
 - **Corrigido — com o [Módulo SEI Pro](https://github.com/SEI-Pro/modulo-seipro), a inicialização do SEI Pro parava no meio no Controle de Processos** ("Cannot set properties of undefined") nos SEIs com jQuery antigo, como o SEI 3 e o SEI 4.0: ao trazer a sua versão do jQuery, o SEI Pro deixava para trás a ordenação das tabelas, que tinha sido carregada antes.
 - **Corrigido — a mini barra de formatação do editor mostrava o estilo antigo depois de um desfazer** feito com ela aberta. Agora o estilo e os botões da barra acompanham o documento.
+- **Corrigido — no SEI 3, as tabelas do Controle de Processos passam a ordenar e filtrar sempre.** Antes, em parte dos carregamentos, a ordenação não entrava, porque a biblioteca de ordenação era carregada antes de o jQuery terminar de subir.
+- **Corrigido — o editor de imagem deixa de buscar traduções nos servidores do fornecedor da biblioteca (Scaleflex)** e passa a usar a versão oficial dela. A seta do menu de recorte, que aparecia como caracteres estranhos, voltou ao normal.
+- **Melhorado — bibliotecas de terceiros trocadas pelos arquivos oficiais das respectivas versões**, como exige a loja de extensões do Firefox. Nada muda no uso.
 
 ### Versão 3.9.6
 04/12/2026
