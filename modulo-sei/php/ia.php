@@ -17,7 +17,8 @@
  * redigidos (MdSeiProIA::redigir / redigirFluxo).
  *
  * Contrato de bytes: ASCII puro (o SEI roda em ISO-8859-1); as mensagens saem em UTF-8 (escapes "\xC3\xA3").
- * PHP 7.0+ (nada so do PHP 8).
+ * Carrega no PHP 5.6 (SEI 3) e responde 404 "config" fora do SEI 5; o repasse em si roda no PHP 7+ do SEI 5.
+ * Nada so do PHP 8; cada catch (Throwable) tem um catch (Exception) para o PHP 5.
  */
 
 // Antes de qualquer coisa: erro de PHP nunca vai ao navegador (traria caminhos do servidor) e nada de compressao
@@ -346,6 +347,9 @@ class MdSeiProIARepasse
         try {
             $strModelo = $this->repassarChatValidado();
         } catch (Throwable $e) {
+            $this->numStatusResposta = 500;
+            throw $e;
+        } catch (Exception $e) { // PHP 5 (SEI 3): sem Throwable
             $this->numStatusResposta = 500;
             throw $e;
         } finally {
@@ -787,6 +791,8 @@ class MdSeiProIARepasse
             $bolGravou = @file_put_contents($this->arrCfg['LogUso'], MdSeiProIA::linhaDeUso($arrLinha), FILE_APPEND | LOCK_EX) !== false;
         } catch (Throwable $e) {
             $bolGravou = false;
+        } catch (Exception $e) { // PHP 5 (SEI 3): sem Throwable
+            $bolGravou = false;
         }
         if (!$bolGravou) {
             $this->registrarFalhaDoLogUso();
@@ -807,6 +813,8 @@ class MdSeiProIARepasse
             @touch($strMarca, $numAgora);
         } catch (Throwable $e) {
             // sem a marca: registra assim mesmo (uma vez neste pedido)
+        } catch (Exception $e) { // PHP 5 (SEI 3): sem Throwable
+            // sem a marca: registra assim mesmo (uma vez neste pedido)
         }
         $this->gravarLog('SEIPRO{ia}: nao foi possivel gravar o registro de uso (MdSeiPro > IA > LogUso); confira o caminho e a permissao de escrita.');
     }
@@ -819,6 +827,8 @@ class MdSeiProIARepasse
                 LogSEI::getInstance()->gravar($strMsg, InfraLog::$ERRO);
             }
         } catch (Throwable $e) {
+            // sem log: segue
+        } catch (Exception $e) { // PHP 5 (SEI 3): sem Throwable
             // sem log: segue
         }
     }
@@ -860,5 +870,7 @@ try {
     require_once __DIR__ . '/../../SEI.php';
     $objSeiProRepasseIA->executar();
 } catch (Throwable $e) {
+    $objSeiProRepasseIA->falhaInterna($e);
+} catch (Exception $e) { // PHP 5 (SEI 3): sem Throwable
     $objSeiProRepasseIA->falhaInterna($e);
 }

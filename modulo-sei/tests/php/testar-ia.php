@@ -99,10 +99,14 @@ function comBarras($str)
     return strtr($str, array('~' => "\x5C"));
 }
 $j = comBarras('{"a":"x~ud83d","b":"~ud83d~ude00","c":"~ude00y","d":"~~ud83d","e":"~~~ud83d","f":"~u00e9~n~"~ud83d~u0041"}');
-$mixRecusado = json_decode($j);
-$numErroJson = json_last_error();
-iguais(null, $mixRecusado, 'o JSON com metade solta e recusado pelo PHP');
-iguais(JSON_ERROR_UTF16, $numErroJson, 'erro JSON_ERROR_UTF16');
+// Premissa do conserto, so no PHP 7+ (o Agente so roda no SEI 5, que exige PHP 7): o PHP 5.6 do SEI 3 aceita o
+// JSON e nao tem JSON_ERROR_UTF16. O conserto em si vale nas duas versoes.
+if (PHP_VERSION_ID >= 70000) {
+    $mixRecusado = json_decode($j);
+    $numErroJson = json_last_error();
+    iguais(null, $mixRecusado, 'o JSON com metade solta e recusado pelo PHP');
+    iguais(constant('JSON_ERROR_UTF16'), $numErroJson, 'erro JSON_ERROR_UTF16');
+}
 $o = json_decode(MdSeiProIA::consertarSubstitutos($j), true);
 afirmar(is_array($o), 'consertado decodifica');
 iguais("x\xEF\xBF\xBD", $o['a'], 'alta solta no fim vira U+FFFD');

@@ -5,6 +5,8 @@
 ### Versão 3.9.7
 Em preparação
 
+- **Novo — o [Módulo SEI Pro](https://github.com/SEI-Pro/modulo-seipro) passa a funcionar também no SEI 3** (testado no SEI 3.1.7, com PHP 5.6). Antes ele ficava desligado abaixo do SEI 4.0. O Agente de IA pelo servidor do órgão continua exigindo o SEI 5.
+- **Corrigido — com o [Módulo SEI Pro](https://github.com/SEI-Pro/modulo-seipro), a inicialização do SEI Pro parava no meio no Controle de Processos** ("Cannot set properties of undefined") nos SEIs com jQuery antigo, como o SEI 3 e o SEI 4.0: ao trazer a sua versão do jQuery, o SEI Pro deixava para trás a ordenação das tabelas, que tinha sido carregada antes.
 - **Corrigido — a mini barra de formatação do editor mostrava o estilo antigo depois de um desfazer** feito com ela aberta. Agora o estilo e os botões da barra acompanham o documento.
 
 ### Versão 3.9.6

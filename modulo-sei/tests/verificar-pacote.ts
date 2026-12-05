@@ -213,7 +213,7 @@ $_SERVER['SCRIPT_NAME'] = isset($_GET['s']) ? $_GET['s'] : '/sei/controlador.php
 require ${JSON.stringify(saida)} . '/' . basename($_GET['p']) . '/MdSeiProIntegracao.php';
 $m = new MdSeiProIntegracao();
 if (isset($_GET['v'])) { echo 'versao=' . $m->getVersao(); return; }
-$m->inicializar('5.0.0');
+$m->inicializar(isset($_GET['sv']) ? $_GET['sv'] : '5.0.0');
 header('Content-Type: text/html; charset=iso-8859-1');
 if (isset($_GET['h'])) { echo '<html><head><style>'; for ($i = 0; $i < (int) $_GET['h']; $i += 50) { echo str_repeat('a', 50 * 1024); } echo '</style></head><body>ok</body></html>'; return; }
 echo '<html><head><title>t</title></head><body>ok</body></html>';
@@ -251,6 +251,10 @@ assert.match(
   "web: navegacao injeta",
 );
 assert.match(pedir("p=seipro"), /<head><meta name="seipro-modulo"/, "web: sem Sec-Fetch-* (HTTP) injeta");
+// versao do SEI: do 3.0 em diante injeta (SEI 3.1.7 testado); antes do 3.0 (sem modulos) a pagina sai intacta
+assert.match(pedir("p=seipro&sv=3.1.0"), /<head><meta name="seipro-modulo"/, "web: SEI 3.1 injeta");
+assert.match(pedir("p=seipro&sv=4.0.0"), /<head><meta name="seipro-modulo"/, "web: SEI 4.0 injeta");
+assert.equal(pedir("p=seipro&sv=2.6.0"), "<html><head><title>t</title></head><body>ok</body></html>", "web: SEI 2.6 nao injeta");
 // XHR/fetch ao controlador.php: Sec-Fetch-Mode chega ao injetor e a resposta sai intacta
 const intacta = "<html><head><title>t</title></head><body>ok</body></html>";
 assert.equal(pedir("p=seipro", ["Sec-Fetch-Mode: cors", "Sec-Fetch-Dest: empty"]), intacta, "web: fetch nao injeta");
