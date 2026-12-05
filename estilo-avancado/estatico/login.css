@@ -76,6 +76,25 @@
   letter-spacing: 0.02em;
   opacity: 0.88;
 }
+/* Linha do órgão mais alta, com o nome no meio. No SEI 4/5 a faixa #divInfraBarraSistemaLinha (4px, mesma cor)
+   fica logo acima do <h6>: o respiro de cima desconta essa faixa. No SEI 3 a linha é #divInfraBarraSuperior. */
+:root[data-spro-tema-ativo][data-spro-login] #divInfraBarraSistemaLinha {
+  height: 4px;
+}
+:root[data-spro-tema-ativo][data-spro-login] #divInfraBarraSistema h6.infraCorBarraSuperior {
+  padding-top: 4px;
+  padding-bottom: 8px;
+  line-height: 1.2;
+}
+:root[data-spro-tema-ativo][data-spro-login] #divInfraBarraSuperior {
+  height: auto;
+  padding-top: 7px;
+  padding-bottom: 7px;
+}
+:root[data-spro-tema-ativo][data-spro-login] #divInfraBarraSuperior label {
+  display: block;
+  line-height: 1.2;
+}
 :root[data-spro-tema-ativo][data-spro-login] #spnInfraIdentificacaoSistema,
 :root[data-spro-tema-ativo][data-spro-login] #divInfraBarraSistemaE label {
   font-size: 1rem;
