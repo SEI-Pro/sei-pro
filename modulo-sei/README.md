@@ -1,6 +1,6 @@
 # Modulo SEI Pro (PHP) - desenvolvimento
 
-Modulo do SEI que injeta, no servidor, o JS/CSS do SEI Pro nas paginas do SEI (4.0+), no lugar da extensao, e
+Modulo do SEI que injeta, no servidor, o JS/CSS do SEI Pro nas paginas do SEI (3.0+), no lugar da extensao, e
 repassa o Agente de IA ao provedor do orgao (SEI 5.0+).
 
 **Documentacao para administradores do SEI** (instalacao, configuracao, Agente de IA, servidor web, seguranca,
@@ -62,7 +62,9 @@ Ponta a ponta (Playwright) no SEI 5 local (`sei5-local`, `http://localhost:8800/
 
 - **PHP do modulo em ASCII puro** (o SEI roda em ISO-8859-1); mensagens em portugues com escapes `"\xC3\xA3"`. O
   `verificar` confere.
-- **PHP 7.0+**: nada so do PHP 8.
+- **PHP 5.6+** (o SEI 3 roda no 5.6): nada so do PHP 7 ou 8 fora do repasse de IA (que so roda no SEI 5); cada
+  `catch (Throwable $e)` tem um `catch (Exception $e)` com o mesmo corpo, porque no PHP 5 nao existe `Throwable`. Os
+  testes PHP passam no PHP 5.6 do sei3-local (`docker cp` de `php/` e `tests/php/` para o container).
 - **Shim em ASCII** (`charset: "ascii"` no esbuild; o build falha se sobrar byte > 0x7F).
 - Nada de pedidos extras ao SEI nem a servidores externos (premissa do projeto).
 - Mudou algo que o administrador ve (chave de configuracao, mensagem, requisito, limite)? Atualize a documentacao em

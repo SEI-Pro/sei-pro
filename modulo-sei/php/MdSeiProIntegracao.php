@@ -56,6 +56,8 @@ class MdSeiProIntegracao extends SeiIntegracao
             self::$arrTabela = $arrTabela;
         } catch (Throwable $e) {
             self::$strFalha = 'SEIPRO{tabela}: ' . $e->getMessage();
+        } catch (Exception $e) { // PHP 5 (SEI 3): sem Throwable
+            self::$strFalha = 'SEIPRO{tabela}: ' . $e->getMessage();
         }
         return self::$arrTabela;
     }
@@ -77,6 +79,9 @@ class MdSeiProIntegracao extends SeiIntegracao
             }
             return true;
         } catch (Throwable $e) {
+            self::$strFalha = 'SEIPRO{injetor}: ' . $e->getMessage();
+            return false;
+        } catch (Exception $e) { // PHP 5 (SEI 3): sem Throwable
             self::$strFalha = 'SEIPRO{injetor}: ' . $e->getMessage();
             return false;
         }
@@ -106,6 +111,8 @@ class MdSeiProIntegracao extends SeiIntegracao
             $arrIA = ConfiguracaoSEI::getInstance()->getValor('MdSeiPro', 'IA', false);
             return is_array($arrIA) && MdSeiProIA::configuracao($arrIA) !== array();
         } catch (Throwable $e) {
+            return false;
+        } catch (Exception $e) { // PHP 5 (SEI 3): sem Throwable
             return false;
         }
     }
@@ -150,7 +157,7 @@ class MdSeiProIntegracao extends SeiIntegracao
             if (basename($strScript) !== 'controlador.php') {
                 return;
             }
-            if (version_compare($strVersaoSEI, '4.0.0', '<')) {
+            if (version_compare($strVersaoSEI, '3.0.0', '<')) {
                 return;
             }
             if (ConfiguracaoSEI::getInstance()->getValor('MdSeiPro', 'Ativo', false, true) === false) {
@@ -183,6 +190,9 @@ class MdSeiProIntegracao extends SeiIntegracao
         } catch (Throwable $e) {
             self::$objInjetor = null;
             self::gravarLog('SEIPRO{inicializar}: ' . $e->getMessage());
+        } catch (Exception $e) { // PHP 5 (SEI 3): sem Throwable
+            self::$objInjetor = null;
+            self::gravarLog('SEIPRO{inicializar}: ' . $e->getMessage());
         }
     }
     /** Ao fim do pedido, leva ao LogSEI o erro (se houver) que o injetor engoliu. */
@@ -201,6 +211,8 @@ class MdSeiProIntegracao extends SeiIntegracao
             }
         } catch (Throwable $e) {
             // nunca lanca
+        } catch (Exception $e) { // PHP 5 (SEI 3): sem Throwable
+            // nunca lanca
         }
     }
 
@@ -209,6 +221,8 @@ class MdSeiProIntegracao extends SeiIntegracao
         try {
             LogSEI::getInstance()->gravar($strMsg, InfraLog::$ERRO);
         } catch (Throwable $e) {
+            // log indisponivel: segue sem
+        } catch (Exception $e) { // PHP 5 (SEI 3): sem Throwable
             // log indisponivel: segue sem
         }
     }
