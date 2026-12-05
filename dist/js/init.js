@@ -63,17 +63,39 @@ Array.prototype.slice.call(document.querySelectorAll('script[src*="jquery"]')).s
     if (m) { versaoJqueryPaginaPro = m[1]; return true; }
     return false;
 });
+// Trava dos plugins do jQuery: liberada quando o jQuery da pagina pode receber plugins. Sem injecao (SEI 4 e 5, ou o modulo
+// do servidor assumindo) ja nasce liberada. Com injecao (SEI 3), so depois de o jQuery novo e a preservacao chegarem e de o
+// tablesorter ser recarregado sobre ele: pedidos em paralelo, os plugins as vezes executavam sobre o jQuery ANTIGO da pagina,
+// e o preservar so leva funcoes -- o $.fn.tablesorter passava e o objeto $.tablesorter se perdia (no Controle do SEI 3.1.7,
+// "Cannot set properties of undefined (setting 'characterEquivalents')" em ~6 de 10 cargas, tabela sem ordenacao/filtro).
+// Objeto simples, sem $.Deferred: abrir() libera a fila; depois(fn) roda ja (se aberta) ou quando abrir.
+var sproPortaoJqueryPro = (function () {
+    var aberto = false, fila = [];
+    return {
+        abrir: function () { if (aberto) return; aberto = true; var f = fila; fila = []; for (var i = 0; i < f.length; i++) f[i](); },
+        depois: function (fn) { if (aberto) fn(); else fila.push(fn); }
+    };
+})();
 if (!sproCedeAoModulo()) {
     // 3.4.1 e a versao MINIMA que o codigo do SEI Pro exige da pagina (SEI 3: sem jQuery ou 1.12.4); o arquivo injetado e o
     // jQuery 3.7.1 oficial (antes era um 3.4.1 alterado, com as CVE-2020-11022/11023; docs/bibliotecas-terceiros.md).
     if (!versaoJqueryPaginaPro || compareVersionNumbers_init(versaoJqueryPaginaPro, '3.4.1') < 0) {
+        var liberarPortaoJqueryPro = function () { sproPortaoJqueryPro.abrir(); };
         // O preservar leva para o jQuery novo os plugins do jQuery da pagina (ex.: $.fn.collapse do
         // Bootstrap, usado pela pesquisa do menu lateral - #111) antes de a nossa jQuery UI chegar.
+        // O tablesorter e pedido de novo depois dele: o init_all.js o pede em paralelo e a copia pode ter
+        // executado sobre o jQuery antigo. Se um pedido falhar (o callback nao vem), a trava abre pelo tempo limite.
         sproGetScript("js/lib/jquery-3.7.1.min.js", function () {
             sproGetScript("js/lib/jquery-preservar-plugins-pro.js", function () {
-                sproGetScript("js/lib/jquery-ui.min.js");
+                var pendentesPortaoPro = 2;
+                var umProntoPortaoPro = function () { if (--pendentesPortaoPro === 0) liberarPortaoJqueryPro(); };
+                sproGetScript("js/lib/jquery-ui.min.js", umProntoPortaoPro);
+                sproGetScript("js/lib/jquery.tablesorter.combined.min.js", umProntoPortaoPro);
             });
         });
+        setTimeout(liberarPortaoJqueryPro, 15000);
+    } else {
+        sproPortaoJqueryPro.abrir();
     }
     sproGetScript("js/lib/jmespath.min.js");
     sproGetScript("js/lib/purify.min.js");
@@ -81,6 +103,8 @@ if (!sproCedeAoModulo()) {
         sproGetScript("js/lib/moment-duration-format.min.js");
     });
     sproGetScript("js/lib/crypto-js.min.js");
+} else {
+    sproPortaoJqueryPro.abrir();
 }
 // O teste de window.name serve as janelas e iframes nomeados (editor, iframes internos), onde o init_all.js
 // nao injeta o arquivo no mundo da pagina. Mas o jquery.modalLink (do SEI e o nosso) faz window.name = idModal
@@ -453,7 +477,7 @@ if (!sproCedeAoModulo()) {
     if (getManifestExtension().short_name == 'SPro') {
         setTimeout(function(){
             if (sessionStorage.getItem('new_extension') === null){
-                loadScriptPro();
+                sproPortaoJqueryPro.depois(loadScriptPro);   // plugins e sei-pro.js so depois do jQuery pronto (SEI 3)
                 // console.log('@@@ LOADING SPRO');
             } else {
                 // console.log('&&&&&&& RECUSE SPRO');
@@ -465,6 +489,6 @@ if (!sproCedeAoModulo()) {
             }
         }, 1000);
     } else {
-        loadScriptPro();
+        sproPortaoJqueryPro.depois(loadScriptPro);
     }
 }
