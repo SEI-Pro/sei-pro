@@ -163,25 +163,43 @@ function sproGetScript(caminho, callback) {
             'font-size:14px', 'line-height:1.45'
         ].join(';');
 
+        // Montado com createElement (sem innerHTML): o texto e fixo, mas a loja do Firefox pede DOM sem HTML em string.
+        function el(tag, estilo, attrs, filhos) {
+            var n = document.createElement(tag);
+            if (estilo) n.style.cssText = estilo;
+            if (attrs) for (var k in attrs) n.setAttribute(k, attrs[k]);
+            for (var i = 0; filhos && i < filhos.length; i++) {
+                if (filhos[i]) n.appendChild(typeof filhos[i] === 'string' ? document.createTextNode(filhos[i]) : filhos[i]);
+            }
+            return n;
+        }
+        function botao(acao, estilo, texto) { return el('button', estilo, { type: 'button', 'data-acao': acao }, [texto]); }
+
         var podeFechar = !!window.opener;
-        caixa.innerHTML =
-            '<div style="font-size:16px;font-weight:bold;margin-bottom:8px">Esta aba \u00E9 de uma sess\u00E3o anterior do SEI</div>' +
-            '<div style="margin-bottom:16px">Voc\u00EA entrou no SEI de novo depois que esta aba foi aberta. ' +
-            'Os links daqui s\u00E3o da sess\u00E3o antiga, e usar esta aba faria o SEI derrubar o seu login atual ' +
-            '(<i>Hash inv\u00E1lido</i>).</div>' +
-            '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
-            '<button type="button" data-acao="abrir" style="background:#155f7a;color:#fff;border:0;border-radius:6px;padding:8px 14px;cursor:pointer;font-size:14px">Abrir SEI atualizado</button>' +
-            (podeFechar ? '<button type="button" data-acao="fechar" style="background:#e9ecef;color:#222;border:0;border-radius:6px;padding:8px 14px;cursor:pointer;font-size:14px">Fechar janela</button>' : '') +
-            '<button type="button" data-acao="ver" style="background:none;color:#555;border:0;padding:8px 4px;cursor:pointer;font-size:13px;text-decoration:underline">Ver conte\u00FAdo mesmo assim</button>' +
-            '</div>' +
-            '<div data-parte="confirmar" hidden style="margin-top:14px;padding:12px;border-radius:6px;background:#fff4e5;color:#5c3b00">' +
-            '<div style="margin-bottom:10px">S\u00F3 use esta aba para copiar algum texto que n\u00E3o foi salvo. Clicar em links, salvar ou navegar aqui pode derrubar o seu login atual.</div>' +
-            '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
-            '<button type="button" data-acao="mostrar" style="background:#8a5300;color:#fff;border:0;border-radius:6px;padding:6px 12px;cursor:pointer;font-size:13px">Mostrar o conte\u00FAdo</button>' +
-            '<button type="button" data-acao="voltar" style="background:none;color:#5c3b00;border:0;padding:6px 4px;cursor:pointer;font-size:13px;text-decoration:underline">Voltar</button>' +
-            '</div>' +
-            '</div>' +
-            '<div style="margin-top:12px;font-size:12px;color:#777">SEI Pro: prote\u00E7\u00E3o de sess\u00E3o. Pode ser desligada nas Configura\u00E7\u00F5es.</div>';
+        var confirmarParte = el('div', 'margin-top:14px;padding:12px;border-radius:6px;background:#fff4e5;color:#5c3b00', { 'data-parte': 'confirmar' }, [
+            el('div', 'margin-bottom:10px', null, ['S\u00F3 use esta aba para copiar algum texto que n\u00E3o foi salvo. Clicar em links, salvar ou navegar aqui pode derrubar o seu login atual.']),
+            el('div', 'display:flex;gap:8px;flex-wrap:wrap', null, [
+                botao('mostrar', 'background:#8a5300;color:#fff;border:0;border-radius:6px;padding:6px 12px;cursor:pointer;font-size:13px', 'Mostrar o conte\u00FAdo'),
+                botao('voltar', 'background:none;color:#5c3b00;border:0;padding:6px 4px;cursor:pointer;font-size:13px;text-decoration:underline', 'Voltar')
+            ])
+        ]);
+        confirmarParte.hidden = true;
+        [
+            el('div', 'font-size:16px;font-weight:bold;margin-bottom:8px', null, ['Esta aba \u00E9 de uma sess\u00E3o anterior do SEI']),
+            el('div', 'margin-bottom:16px', null, [
+                'Voc\u00EA entrou no SEI de novo depois que esta aba foi aberta. ' +
+                'Os links daqui s\u00E3o da sess\u00E3o antiga, e usar esta aba faria o SEI derrubar o seu login atual (',
+                el('i', null, null, ['Hash inv\u00E1lido']),
+                ').'
+            ]),
+            el('div', 'display:flex;gap:8px;flex-wrap:wrap', null, [
+                botao('abrir', 'background:#155f7a;color:#fff;border:0;border-radius:6px;padding:8px 14px;cursor:pointer;font-size:14px', 'Abrir SEI atualizado'),
+                podeFechar ? botao('fechar', 'background:#e9ecef;color:#222;border:0;border-radius:6px;padding:8px 14px;cursor:pointer;font-size:14px', 'Fechar janela') : null,
+                botao('ver', 'background:none;color:#555;border:0;padding:8px 4px;cursor:pointer;font-size:13px;text-decoration:underline', 'Ver conte\u00FAdo mesmo assim')
+            ]),
+            confirmarParte,
+            el('div', 'margin-top:12px;font-size:12px;color:#777', null, ['SEI Pro: prote\u00E7\u00E3o de sess\u00E3o. Pode ser desligada nas Configura\u00E7\u00F5es.'])
+        ].forEach(function (n) { caixa.appendChild(n); });
 
         caixa.addEventListener('click', function (ev) {
             var alvo = ev.target.closest('button[data-acao]');
