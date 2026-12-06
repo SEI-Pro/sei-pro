@@ -12,7 +12,10 @@ export interface SecaoCk4 {
 export class InstanciaCk4 {
   readonly config: { title: string };
   readonly container: { $: HTMLElement };
-  readonly corpo: HTMLElement;
+  corpo: HTMLElement;
+  /** Estado sujo do CK4 (`checkDirty`); `resetDirty` o limpa e conta a chamada. */
+  sujo = false;
+  resetsDirty = 0;
   status = "ready";
   snapshots = 0;
   /** Todo evento disparado por `fire`, na ordem. */
@@ -39,12 +42,29 @@ export class InstanciaCk4 {
   ) {
     this.config = { title: titulo };
     this.container = { $: cke };
-    const { document } = parseHTML(`<!doctype html><html><body>${html}</body></html>`);
+    const { document } = parseHTML(`<!doctype html><html><head></head><body>${html}</body></html>`);
     this.corpo = document.body as unknown as HTMLElement;
   }
 
   get document() {
-    return { getBody: () => ({ $: this.corpo }) };
+    return { getBody: () => ({ $: this.corpo }), $: this.corpo.ownerDocument as Document };
+  }
+  checkDirty() {
+    return this.sujo;
+  }
+  resetDirty() {
+    this.sujo = false;
+    this.resetsDirty += 1;
+  }
+  /** Quantos ouvintes ha para o evento. */
+  numEscutas(evento: string) {
+    return (this.escutas.get(evento) ?? []).length;
+  }
+  /** Recria o documento do iframe (como `setData`/modo Codigo-Fonte): corpo novo, em documento novo. Devolve o documento. */
+  trocarDocumento(html = "<p>novo</p>"): Document {
+    const { document } = parseHTML(`<!doctype html><html><head></head><body>${html}</body></html>`);
+    this.corpo = document.body as unknown as HTMLElement;
+    return document as unknown as Document;
   }
   focus() {
     this.focos += 1;

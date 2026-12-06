@@ -1,5 +1,6 @@
 import { IDS_RECURSOS } from "../src/recursos/ids";
 import { verificarNucleoCompat } from "./nucleo/compat";
+import { verificarNucleoCssConteudo } from "./nucleo/css-conteudo";
 import { verificarAlign } from "./recursos/align";
 import { verificarAutoCleanup } from "./recursos/auto-cleanup";
 import { verificarCheckboxCapLetter } from "./recursos/checkbox-cap-letter";
@@ -100,5 +101,6 @@ await verificarStylesFrequentes();
 await verificarMiniToolbar();
 verificarIconesPro();
 await verificarNucleoCompat();
+verificarNucleoCssConteudo();
 
 resumo();
