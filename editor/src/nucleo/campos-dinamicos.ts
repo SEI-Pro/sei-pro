@@ -17,7 +17,7 @@ import { gerarQr } from "../util/qr";
  * - no CK4 cada marca `span.hashField` antiga volta ao proprio texto (o legado punha o texto da primeira em todas);
  * - posicao inexistente de `#observacaoN`, hashtag que nao forma expressao regular e campo de outra unidade com valor que
  *   nao forma expressao regular nao derrubam a troca (o legado lancava);
- * - secao somente leitura recusa a troca e avisa (o legado escrevia nela no CK4);
+ * - secao somente leitura do CK4 recusa a troca e avisa (o legado escrevia nela); no CK5 a troca e sempre no Corpo;
  * - `#interessados`/`#assuntos` com a lista vazia ficam sem valor (o legado escrevia " e " e contava como substituido).
  */
 
@@ -306,7 +306,7 @@ export function somaDeTag(tag: string, d: DadosProcesso, hoje: Date, o: OpcoesDo
     }
     return campo(html);
   }
-  return tag;
+  return esc(tag);
 }
 
 const OPCOES_QR = {
@@ -494,7 +494,9 @@ export function substituirCampos(
   const w = c.win as unknown as Pagina;
   const d = w.dadosProcessoPro;
   if (!d?.propProcesso) return { substituidos: 0, naoSubstituidos: 0 };
-  if (A.somenteLeitura(editor)) {
+  // CK4: a instancia e a propria secao. CK5: a troca e sempre na raiz do Corpo (transformBodyHtml), que nunca e somente
+  // leitura; o `somenteLeitura` do CK5 olha a raiz do CURSOR e recusaria a toa com o cursor no Cabecalho ou no Titulo.
+  if (A.versao !== 5 && A.somenteLeitura(editor)) {
     A.recusarEscrita();
     return { substituidos: 0, naoSubstituidos: 0, recusado: true };
   }
@@ -531,17 +533,26 @@ export function substituirCampos(
   if (A.versao === 5) {
     A.focus(editor);
     const guardado = caminhoDaSelecao(editor);
+    let trocado = false;
     try {
       A.transformBodyHtml(editor, (html) => {
         const doc = analisar(html);
         desmarcar(doc.body);
         resultado = trocarNoCorpo(doc.body, troca);
         converterLinksProtocoloCk5(doc.body);
-        return doc.body.innerHTML;
+        const novo = doc.body.innerHTML;
+        trocado = true;
+        return novo;
       });
-    } catch {
-      // a volta da selecao do adaptador falhou (caminho que nao existe mais): volta para perto, como o legado
-      restaurarCaminho(editor, guardado);
+    } catch (e) {
+      if (!trocado) {
+        // a propria troca falhou: nada foi gravado; avisa em vez de anunciar "0 substituidos" calado
+        console.warn("[SEIPro] campos dinamicos: falha ao substituir no corpo", e);
+        resultado = { substituidos: 0, naoSubstituidos: 0 };
+      } else {
+        // a volta da selecao do adaptador falhou (caminho que nao existe mais): volta para perto, como o legado
+        restaurarCaminho(editor, guardado);
+      }
     }
     return resultado;
   }

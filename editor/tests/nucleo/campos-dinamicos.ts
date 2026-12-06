@@ -179,6 +179,7 @@ function verificarDesviosDeliberados(): void {
     somaDeTag("observacao1", semObs, HOJE),
     '<span class="ancoraSei dynamicField"></span>',
   );
+  igual("tag sem campo correspondente volta escapada", somaDeTag("x<b>-1", dados(), HOJE), "x&lt;b&gt;-1");
   // processo sem interessados (sei5-local): o joinAnd([]) do legado escrevia " e " e contava como substituido
   const semInteressados = dados();
   semInteressados.propProcesso.selInteressadosProcedimento = [];
@@ -348,14 +349,43 @@ async function verificarSubstituicao(): Promise<void> {
       !g2.querySelector("b") && /&lt;b&gt;negrito/.test(inst.dadosPorRaiz.main ?? ""),
     );
 
-    // cursor numa secao somente leitura: recusa e avisa
-    const antes = inst.dadosPorRaiz.main;
+    // cursor numa secao somente leitura (Cabecalho): a troca e sempre no Corpo, entao segue sem recusar (como o legado)
+    inst.dadosPorRaiz.main = CORPO;
+    f.elemento("main").replaceChildren(...paragrafos(CORPO).map((p) => f.doc.importNode(p, true)));
     f.selecionar({ raiz: "cab", elemento: f.elemento("cab").querySelector("p") });
     const r2 = substituirCampos(c, inst, HOJE);
     igual(
-      "[CK5] cursor em secao somente leitura: recusa",
-      [r2.recusado, recusas, inst.dadosPorRaiz.main === antes, gravacoes],
-      [true, 1, true, 2],
+      "[CK5] cursor no Cabecalho somente leitura: troca no Corpo, sem recusa",
+      [r2, recusas, gravacoes, inst.dadosPorRaiz.cab],
+      [{ substituidos: 2, naoSubstituidos: 1 }, 0, 3, "<p>#processo</p>"],
+    );
+    checar("[CK5] ... o Corpo recebeu o link do processo", /class="ancora_sei"/.test(inst.dadosPorRaiz.main ?? ""));
+
+    // falha dentro da troca: avisa no console em vez de virar "0 substituidos" calado
+    const avisos: unknown[][] = [];
+    const warnOriginal = console.warn;
+    const parserOriginal = (f.win as unknown as Record<string, unknown>).DOMParser;
+    (f.win as unknown as Record<string, unknown>).DOMParser = class {
+      parseFromString(): never {
+        throw new Error("parser quebrado");
+      }
+    };
+    console.warn = (...a: unknown[]) => {
+      avisos.push(a);
+    };
+    try {
+      inst.dadosPorRaiz.main = CORPO;
+      f.selecionar({ raiz: "main", elemento: f.elemento("main").querySelector("p") });
+      const r3 = substituirCampos(c, inst, HOJE);
+      igual("[CK5] falha na troca: nada substituido", r3, { substituidos: 0, naoSubstituidos: 0 });
+    } finally {
+      console.warn = warnOriginal;
+      (f.win as unknown as Record<string, unknown>).DOMParser = parserOriginal;
+    }
+    checar(
+      "[CK5] ... e avisa no console com o prefixo [SEIPro]",
+      avisos.some((a) => String(a[0]).startsWith("[SEIPro]") && a.some((x) => x instanceof Error)),
+      avisos,
     );
   }
 }
