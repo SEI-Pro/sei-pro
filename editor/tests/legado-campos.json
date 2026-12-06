@@ -1,0 +1,310 @@
+{
+  "hoje": "2026-12-06",
+  "unidade": "SEPRO",
+  "url": "https://sei.exemplo.gov.br/sei/controlador.php?acao=editor_montar&id_procedimento=100000123&id_documento=100000204&infra_hash=x",
+  "texto": [
+    {
+      "html": "<p>Processo #processo de #hoje</p><p>Interessados:&nbsp;#interessados</p>",
+      "saida": "Processo #processo de #hoje Interessados: #interessados"
+    },
+    {
+      "html": "<p><style>.x{color:#e4e4e4}</style>Cor #campo</p><p class=\"sigiloSEI_sigilo_mark\">#_contem_2_marcas_sigilo</p>",
+      "saida": "Cor #campo"
+    },
+    {
+      "html": "<p><script>var a='#nao';</script>Antes&nbsp;#depois</p><table><tbody><tr><td><p>#celula</p></td></tr></tbody></table>",
+      "saida": "Antes #depois #celula"
+    }
+  ],
+  "substituir": [
+    {
+      "html": "#processo e #processo",
+      "regex": "#processo",
+      "flags": "i",
+      "saida": "[X] e #processo"
+    },
+    {
+      "html": "<style>.a{color:#processo}</style>texto #processo",
+      "regex": "#processo",
+      "flags": "i",
+      "saida": "<style>.a{color:#processo}</style>texto [X]"
+    },
+    {
+      "html": "<script>x='#hoje'</script><style>#hoje{}</style>sem campo",
+      "regex": "#hoje",
+      "flags": "i",
+      "saida": "<script>x='#hoje'</script><style>#hoje{}</style>sem campo"
+    },
+    {
+      "html": "#Hoje<STYLE>#hoje</STYLE> #hoje",
+      "regex": "#hoje",
+      "flags": "i",
+      "saida": "[X]<STYLE>#hoje</STYLE> #hoje"
+    },
+    {
+      "html": "#documento\\+1 #documento+1",
+      "regex": "#documento\\+1",
+      "flags": "i",
+      "saida": "#documento\\+1 [X]"
+    },
+    {
+      "html": "#processo_texto e #processo",
+      "regex": "#processo_texto",
+      "flags": "i",
+      "saida": "[X] e #processo"
+    }
+  ],
+  "links": [
+    {
+      "html": "<p>Processo <span contenteditable=\"false\" data-cke-linksei=\"1\" style=\"text-indent:0px;\"><a id=\"lnkSei1\" class=\"ancoraSei\" style=\"text-indent:0px;\">00000.000000/2026-00</a></span> fim</p>",
+      "saida": "<p>Processo <a id=\"lnkSei1\" class=\"ancora_sei\" style=\"text-indent:0px;\">00000.000000/2026-00</a> fim</p>"
+    },
+    {
+      "html": "<p><span contenteditable=\"false\" style=\"text-indent:0;\"><a class=\"ancoraSei\" id=\"lnkSei2\" style=\"text-indent:0;\">0000001</a></span></p>",
+      "saida": "<p><span contenteditable=\"false\" style=\"text-indent:0;\"><a class=\"ancora_sei\" id=\"lnkSei2\" style=\"text-indent:0;\">0000001</a></span></p>"
+    },
+    {
+      "html": "<p><span data-cke-linksei=\"1\"><a id=\"lnkSei3\" class=\"ancoraSei\">a</a> b</span><a class=\"ancoraSei\" id=\"outro\">c</a></p>",
+      "saida": "<p><span data-cke-linksei=\"1\"><a id=\"lnkSei3\" class=\"ancora_sei\">a</a> b</span><a class=\"ancoraSei\" id=\"outro\">c</a></p>"
+    }
+  ],
+  "lista": [
+    [""],
+    [
+      "Processo: 00000.000000/2026-00",
+      "<span contenteditable=\"false\" data-cke-linksei=\"1\" style=\"text-indent:0px;\"><a id=\"lnkSei100000123\" class=\"ancoraSei\" style=\"text-indent:0px;\">00000.000000/2026-00</a></span>"
+    ],
+    ["Data de Autuação: 01/02/2026", "01/02/2026"],
+    [
+      "Tipo: Contratação: Fiscalização &lt;Técnica&gt; &amp; Administrativa",
+      "Contratação: Fiscalização &lt;Técnica&gt; &amp; Administrativa"
+    ],
+    [
+      "Especificação: Especificação com &lt;b&gt;negrito&lt;/b&gt; &amp; &#39;aspas&#39;",
+      "Especificação com &lt;b&gt;negrito&lt;/b&gt; &amp; &#39;aspas&#39;"
+    ],
+    ["Nível de Acesso: Público", "Público"],
+    ["Interessado: Fulano de Tal", "Fulano de Tal"],
+    ["Interessado: Empresa Exemplo Ltda.", "Empresa Exemplo Ltda."],
+    ["Interessado: Beltrana d&#39;Ávila", "Beltrana d&#39;Ávila"],
+    ["Assunto: 010.01 - Organização e funcionamento", "010.01 - Organização e funcionamento"],
+    [
+      "Assunto: 020.3 - Assunto de teste com uma descrição bem longa que passa de cem caracteres para cortar o rótulo...",
+      "020.3 - Assunto de teste com uma descrição bem longa que passa de cem caracteres para cortar o rótulo na lista de dados do editor"
+    ],
+    ["Observação (SEPRO): Observação da unidade atual", "Observação da unidade atual"],
+    [
+      "Observação (OUTRA): Observação de outra unidade, longa o bastante para passar de cem caracteres e ganhar reticências no rótulo...",
+      "Observação de outra unidade, longa o bastante para passar de cem caracteres e ganhar reticências no rótulo da lista"
+    ],
+    ["Hoje: 6 de dezembro de 2026", "6 de dezembro de 2026"],
+    ["Ano: 2026", "2026"],
+    ["QRCode do Processo", ""],
+    ["Personalizado (OUTRA) #prazo: 30 dias", "30 dias"],
+    ["Personalizado (OUTRA) #gestor: Gestor de outra unidade", "Gestor de outra unidade"],
+    ["Personalizado (SEPRO) #gestor: Ciclano &lt;Gestor&gt; &amp; Cia", "Ciclano &lt;Gestor&gt; &amp; Cia"],
+    ["Responsável: Fulano de Tal", "Fulano de Tal"]
+  ],
+  "campos": [
+    {
+      "tags": ["processo", "hoje"],
+      "saida": {
+        "processo": "<span contenteditable=\"false\" data-cke-linksei=\"1\" style=\"text-indent:0px;\"><a id=\"lnkSei100000123\" class=\"ancoraSei\" style=\"text-indent:0px;\">00000.000000/2026-00</a></span>",
+        "autuacao": "<span class=\"ancoraSei dynamicField\">01/02/2026</span>",
+        "tipo": "<span class=\"ancoraSei dynamicField\">Contratação: Fiscalização &lt;Técnica&gt; &amp; Administrativa</span>",
+        "especificacao": "<span class=\"ancoraSei dynamicField\">Especificação com &lt;b&gt;negrito&lt;/b&gt; &amp; &#39;aspas&#39;</span>",
+        "hoje": "<span class=\"ancoraSei dynamicField\">6 de dezembro de 2026</span>",
+        "ano": "<span class=\"ancoraSei dynamicField\">2026</span>",
+        "interessados": "<span class=\"ancoraSei dynamicField\">Fulano de Tal, Empresa Exemplo Ltda. e Beltrana d&#39;Ávila</span>",
+        "assuntos": "<span class=\"ancoraSei dynamicField\">010.01 - Organização e funcionamento e 020.3 - Assunto de teste com uma descrição bem longa que passa de cem caracteres para cortar o rótulo na lista de dados do editor</span>",
+        "acesso": "<span class=\"ancoraSei dynamicField\">&#127760;&nbsp; <span>Público</span></span>",
+        "documentos": "<span class=\"ancoraSei dynamicField\">Ofício 1&nbsp;(SEI nº <span contenteditable=\"false\" style=\"text-indent:0;\"><a class=\"ancoraSei\" id=\"lnkSei100000201\" style=\"text-indent:0;\">0000001</a></span>), <span contenteditable=\"false\" style=\"text-indent:0;\"><a class=\"ancoraSei\" id=\"lnkSei100000202\" style=\"text-indent:0;\">Planilha &lt;anexa&gt;</a></span>, Nota Técnica 2&nbsp;(SEI nº <span contenteditable=\"false\" style=\"text-indent:0;\"><a class=\"ancoraSei\" id=\"lnkSei100000203\" style=\"text-indent:0;\">0000003</a></span>) e Despacho&nbsp;(SEI nº <span contenteditable=\"false\" style=\"text-indent:0;\"><a class=\"ancoraSei\" id=\"lnkSei100000204\" style=\"text-indent:0;\">0000004</a></span>)</span>",
+        "totaldocumentos": null,
+        "observacoes": "<span class=\"ancoraSei dynamicField\">SEPRO: Observação da unidade atual e OUTRA: Observação de outra unidade, longa o bastante para passar de cem caracteres e ganhar reticências no rótulo da lista</span>",
+        "observacao": "<span class=\"ancoraSei dynamicField\">SEPRO: Observação da unidade atual</span>",
+        "qrcode": "<span class=\"ancoraSei dynamicField\"></span>"
+      }
+    },
+    {
+      "tags": [
+        "processo_texto",
+        "interessados_lista",
+        "assuntos_lista",
+        "observacoes_lista",
+        "documentos_lista",
+        "totaldocumentos",
+        "acesso_texto"
+      ],
+      "saida": {
+        "processo": "<span class=\"ancoraSei dynamicField\">00000.000000/2026-00</span>",
+        "autuacao": "<span class=\"ancoraSei dynamicField\">01/02/2026</span>",
+        "tipo": "<span class=\"ancoraSei dynamicField\">Contratação: Fiscalização &lt;Técnica&gt; &amp; Administrativa</span>",
+        "especificacao": "<span class=\"ancoraSei dynamicField\">Especificação com &lt;b&gt;negrito&lt;/b&gt; &amp; &#39;aspas&#39;</span>",
+        "hoje": "<span class=\"ancoraSei dynamicField\">6 de dezembro de 2026</span>",
+        "ano": "<span class=\"ancoraSei dynamicField\">2026</span>",
+        "interessados": "<span class=\"ancoraSei dynamicField\">Fulano de Tal</span><br><span class=\"ancoraSei dynamicField\">Empresa Exemplo Ltda.</span><br><span class=\"ancoraSei dynamicField\">Beltrana d&#39;Ávila</span><br>",
+        "assuntos": "<span class=\"ancoraSei dynamicField\">010.01 - Organização e funcionamento</span><br><span class=\"ancoraSei dynamicField\">020.3 - Assunto de teste com uma descrição bem longa que passa de cem caracteres para cortar o rótulo na lista de dados do editor</span><br>",
+        "acesso": "Público",
+        "documentos": "<span class=\"ancoraSei dynamicField\">Ofício 1&nbsp;(SEI nº <span contenteditable=\"false\" style=\"text-indent:0;\"><a class=\"ancoraSei\" id=\"lnkSei100000201\" style=\"text-indent:0;\">0000001</a></span>)<br><span contenteditable=\"false\" style=\"text-indent:0;\"><a class=\"ancoraSei\" id=\"lnkSei100000202\" style=\"text-indent:0;\">Planilha &lt;anexa&gt;</a></span><br>Nota Técnica 2&nbsp;(SEI nº <span contenteditable=\"false\" style=\"text-indent:0;\"><a class=\"ancoraSei\" id=\"lnkSei100000203\" style=\"text-indent:0;\">0000003</a></span>)<br>Despacho&nbsp;(SEI nº <span contenteditable=\"false\" style=\"text-indent:0;\"><a class=\"ancoraSei\" id=\"lnkSei100000204\" style=\"text-indent:0;\">0000004</a></span>)<br></span>",
+        "totaldocumentos": "<span class=\"ancoraSei dynamicField\">4</span>",
+        "observacoes": "<span class=\"ancoraSei dynamicField\">SEPRO: Observação da unidade atual<br>OUTRA: Observação de outra unidade, longa o bastante para passar de cem caracteres e ganhar reticências no rótulo da lista<br></span>",
+        "observacao": "<span class=\"ancoraSei dynamicField\">SEPRO: Observação da unidade atual</span>",
+        "qrcode": "<span class=\"ancoraSei dynamicField\"></span>"
+      }
+    },
+    {
+      "tags": ["documentos"],
+      "citacaodoc": "citacaodoc_4",
+      "saida": {
+        "processo": "<span contenteditable=\"false\" data-cke-linksei=\"1\" style=\"text-indent:0px;\"><a id=\"lnkSei100000123\" class=\"ancoraSei\" style=\"text-indent:0px;\">00000.000000/2026-00</a></span>",
+        "autuacao": "<span class=\"ancoraSei dynamicField\">01/02/2026</span>",
+        "tipo": "<span class=\"ancoraSei dynamicField\">Contratação: Fiscalização &lt;Técnica&gt; &amp; Administrativa</span>",
+        "especificacao": "<span class=\"ancoraSei dynamicField\">Especificação com &lt;b&gt;negrito&lt;/b&gt; &amp; &#39;aspas&#39;</span>",
+        "hoje": "<span class=\"ancoraSei dynamicField\">6 de dezembro de 2026</span>",
+        "ano": "<span class=\"ancoraSei dynamicField\">2026</span>",
+        "interessados": "<span class=\"ancoraSei dynamicField\">Fulano de Tal, Empresa Exemplo Ltda. e Beltrana d&#39;Ávila</span>",
+        "assuntos": "<span class=\"ancoraSei dynamicField\">010.01 - Organização e funcionamento e 020.3 - Assunto de teste com uma descrição bem longa que passa de cem caracteres para cortar o rótulo na lista de dados do editor</span>",
+        "acesso": "<span class=\"ancoraSei dynamicField\">&#127760;&nbsp; <span>Público</span></span>",
+        "documentos": "<span class=\"ancoraSei dynamicField\">Ofício 1&nbsp;(<span contenteditable=\"false\" style=\"text-indent:0;\"><a class=\"ancoraSei\" id=\"lnkSei100000201\" style=\"text-indent:0;\">0000001</a></span>), Planilha &lt;anexa&gt;&nbsp;(<span contenteditable=\"false\" style=\"text-indent:0;\"><a class=\"ancoraSei\" id=\"lnkSei100000202\" style=\"text-indent:0;\">Planilha &lt;anexa&gt;</a></span>), Nota Técnica 2&nbsp;(<span contenteditable=\"false\" style=\"text-indent:0;\"><a class=\"ancoraSei\" id=\"lnkSei100000203\" style=\"text-indent:0;\">0000003</a></span>) e Despacho&nbsp;(<span contenteditable=\"false\" style=\"text-indent:0;\"><a class=\"ancoraSei\" id=\"lnkSei100000204\" style=\"text-indent:0;\">0000004</a></span>)</span>",
+        "totaldocumentos": null,
+        "observacoes": "<span class=\"ancoraSei dynamicField\">SEPRO: Observação da unidade atual e OUTRA: Observação de outra unidade, longa o bastante para passar de cem caracteres e ganhar reticências no rótulo da lista</span>",
+        "observacao": "<span class=\"ancoraSei dynamicField\">SEPRO: Observação da unidade atual</span>",
+        "qrcode": "<span class=\"ancoraSei dynamicField\"></span>"
+      }
+    },
+    {
+      "tags": ["processo"],
+      "saida": {
+        "processo": "<span contenteditable=\"false\" data-cke-linksei=\"1\" style=\"text-indent:0px;\"><a id=\"lnkSei100000123\" class=\"ancoraSei\" style=\"text-indent:0px;\">00000.000000/2026-00</a></span>",
+        "autuacao": "<span class=\"ancoraSei dynamicField\">01/02/2026</span>",
+        "tipo": null,
+        "especificacao": "<span class=\"ancoraSei dynamicField\">Especificação com &lt;b&gt;negrito&lt;/b&gt; &amp; &#39;aspas&#39;</span>",
+        "hoje": "<span class=\"ancoraSei dynamicField\">6 de dezembro de 2026</span>",
+        "ano": "<span class=\"ancoraSei dynamicField\">2026</span>",
+        "interessados": "<span class=\"ancoraSei dynamicField\">Fulano de Tal, Empresa Exemplo Ltda. e Beltrana d&#39;Ávila</span>",
+        "assuntos": "<span class=\"ancoraSei dynamicField\">010.01 - Organização e funcionamento e 020.3 - Assunto de teste com uma descrição bem longa que passa de cem caracteres para cortar o rótulo na lista de dados do editor</span>",
+        "acesso": "<span class=\"ancoraSei dynamicField\">&#127760;&nbsp; <span>Público</span></span>",
+        "documentos": null,
+        "totaldocumentos": null,
+        "observacoes": null,
+        "observacao": null,
+        "qrcode": "<span class=\"ancoraSei dynamicField\"></span>"
+      },
+      "parcial": true
+    }
+  ],
+  "soma": [
+    {
+      "tag": "hoje+1",
+      "saida": "<span class=\"ancoraSei dynamicField\">7 de dezembro de 2026</span>"
+    },
+    {
+      "tag": "hoje-1",
+      "saida": "<span class=\"ancoraSei dynamicField\">5 de dezembro de 2026</span>"
+    },
+    {
+      "tag": "hoje+7",
+      "saida": "<span class=\"ancoraSei dynamicField\">13 de dezembro de 2026</span>"
+    },
+    {
+      "tag": "hoje-5",
+      "saida": "<span class=\"ancoraSei dynamicField\">1 de dezembro de 2026</span>"
+    },
+    {
+      "tag": "hoje+40",
+      "saida": "<span class=\"ancoraSei dynamicField\">15 de janeiro de 2027</span>"
+    },
+    {
+      "tag": "ano",
+      "saida": "<span class=\"ancoraSei dynamicField\">2026</span>"
+    },
+    {
+      "tag": "ano+1",
+      "saida": "<span class=\"ancoraSei dynamicField\">2026</span>"
+    },
+    {
+      "tag": "assunto1",
+      "saida": "<span class=\"ancoraSei dynamicField\">010.01 - Organização e funcionamento</span>"
+    },
+    {
+      "tag": "assunto2",
+      "saida": "<span class=\"ancoraSei dynamicField\">020.3 - Assunto de teste com uma descrição bem longa que passa de cem caracteres para cortar o rótulo na lista de dados do editor</span>"
+    },
+    {
+      "tag": "assunto3",
+      "saida": "<span class=\"ancoraSei dynamicField\">020.3 - Assunto de teste com uma descrição bem longa que passa de cem caracteres para cortar o rótulo na lista de dados do editor</span>"
+    },
+    {
+      "tag": "interessado1",
+      "saida": "<span class=\"ancoraSei dynamicField\">Fulano de Tal</span>"
+    },
+    {
+      "tag": "interessado3",
+      "saida": "<span class=\"ancoraSei dynamicField\">Beltrana d&#39;Ávila</span>"
+    },
+    {
+      "tag": "interessado4",
+      "saida": "<span class=\"ancoraSei dynamicField\">Beltrana d&#39;Ávila</span>"
+    },
+    {
+      "tag": "observacao1",
+      "saida": "<span class=\"ancoraSei dynamicField\">SEPRO: Observação da unidade atual</span>"
+    },
+    {
+      "tag": "observacao2",
+      "saida": "<span class=\"ancoraSei dynamicField\">OUTRA: Observação de outra unidade, longa o bastante para passar de cem caracteres e ganhar reticências no rótulo da lista</span>"
+    },
+    {
+      "tag": "observacao5",
+      "saida": "<span class=\"ancoraSei dynamicField\">OUTRA: Observação de outra unidade, longa o bastante para passar de cem caracteres e ganhar reticências no rótulo da lista</span>"
+    },
+    {
+      "tag": "documento1",
+      "saida": "<span class=\"ancoraSei dynamicField\">Ofício 1&nbsp;(SEI nº <span contenteditable=\"false\" style=\"text-indent:0;\"><a class=\"ancoraSei\" id=\"lnkSei100000201\" style=\"text-indent:0;\">0000001</a></span>)</span>"
+    },
+    {
+      "tag": "documento2",
+      "saida": "<span class=\"ancoraSei dynamicField\"><span contenteditable=\"false\" style=\"text-indent:0;\"><a class=\"ancoraSei\" id=\"lnkSei100000202\" style=\"text-indent:0;\">Planilha &lt;anexa&gt;</a></span></span>"
+    },
+    {
+      "tag": "documento5",
+      "saida": "<span class=\"ancoraSei dynamicField\"></span>"
+    },
+    {
+      "tag": "documento+1",
+      "saida": "<span class=\"ancoraSei dynamicField\">Despacho&nbsp;(SEI nº <span contenteditable=\"false\" style=\"text-indent:0;\"><a class=\"ancoraSei\" id=\"lnkSei100000204\" style=\"text-indent:0;\">0000004</a></span>)</span>"
+    },
+    {
+      "tag": "documento+3",
+      "saida": "<span class=\"ancoraSei dynamicField\">Despacho&nbsp;(SEI nº <span contenteditable=\"false\" style=\"text-indent:0;\"><a class=\"ancoraSei\" id=\"lnkSei100000204\" style=\"text-indent:0;\">0000004</a></span>)</span>"
+    },
+    {
+      "tag": "documento-1",
+      "saida": "<span class=\"ancoraSei dynamicField\">Nota Técnica 2&nbsp;(SEI nº <span contenteditable=\"false\" style=\"text-indent:0;\"><a class=\"ancoraSei\" id=\"lnkSei100000203\" style=\"text-indent:0;\">0000003</a></span>)</span>"
+    },
+    {
+      "tag": "documento-3",
+      "saida": "<span class=\"ancoraSei dynamicField\">Ofício 1&nbsp;(SEI nº <span contenteditable=\"false\" style=\"text-indent:0;\"><a class=\"ancoraSei\" id=\"lnkSei100000201\" style=\"text-indent:0;\">0000001</a></span>)</span>"
+    },
+    {
+      "tag": "documento-6",
+      "saida": "<span class=\"ancoraSei dynamicField\"></span>"
+    },
+    {
+      "tag": "documento-ultimo",
+      "saida": "<span class=\"ancoraSei dynamicField\">Despacho&nbsp;(SEI nº <span contenteditable=\"false\" style=\"text-indent:0;\"><a class=\"ancoraSei\" id=\"lnkSei100000204\" style=\"text-indent:0;\">0000004</a></span>)</span>"
+    },
+    {
+      "tag": "documento-atual",
+      "saida": "<span class=\"ancoraSei dynamicField\">Despacho&nbsp;(SEI nº <span contenteditable=\"false\" style=\"text-indent:0;\"><a class=\"ancoraSei\" id=\"lnkSei100000204\" style=\"text-indent:0;\">0000004</a></span>)</span>"
+    },
+    {
+      "tag": "semvalor-1",
+      "saida": "semvalor-1"
+    },
+    {
+      "tag": "campo2",
+      "saida": "campo2"
+    }
+  ]
+}

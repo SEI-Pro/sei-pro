@@ -1,4 +1,12 @@
 import { h, icone } from "@comum/ui/dom";
+import {
+  type DadosProcesso,
+  htmlLinksProtocolo,
+  listaDadosEditor,
+  qrDoProcesso,
+  substituirCampos,
+  textoDosCampos,
+} from "../nucleo/campos-dinamicos";
 import { abrirDialogo } from "../ui/abrir";
 import { avisarEditor } from "../ui/avisar";
 import { campoComPrefixo, criarAbas, dica, formulario, grupo } from "../ui/formulario";
@@ -8,8 +16,8 @@ import type { Contexto, Recurso } from "./tipos";
  * Dados do processo (porte de `dados-processo.js`): o dialogo tem quatro abas. "Inserir dados" poe no cursor o dado
  * escolhido (numero, autuacao, tipo, interessados, assuntos, QR Code, campos personalizados...); "Substituir" troca as
  * #hashtags ja digitadas pelos valores; "Personalizados" cria, edita e remove os campos da unidade (salvos nas
- * observacoes do processo); "Lista" e a referencia das hashtags. A montagem dos dados (`arrayDadosEditor`) e a troca das
- * hashtags (`replaceDadosEditor`) continuam no monolito, que tambem as usa; aqui so mora o dialogo e o CRUD.
+ * observacoes do processo); "Lista" e a referencia das hashtags. A montagem dos dados e a troca das hashtags vem do
+ * nucleo (`nucleo/campos-dinamicos`); aqui moram o dialogo, a mensagem do resultado e o CRUD.
  */
 
 type Par = readonly [tag: string, descricao: string, nota?: string];
@@ -74,21 +82,18 @@ interface ObservacaoDaUnidade {
   observacao: string;
 }
 interface DadosDoProcesso {
-  propProcesso?: { txaTagsObservacoes?: TagsDaUnidade[]; txaObservacoes?: ObservacaoDaUnidade[] };
+  propProcesso?: { txaTagsObservacoes?: TagsDaUnidade[] | null; txaObservacoes?: ObservacaoDaUnidade[] };
   listDocumentos?: unknown;
 }
 
-/** O que o monolito deixa em `window` e este recurso usa (todos opcionais: a ausencia nunca derruba o dialogo). */
+/** O que o legado deixa em `window` e este recurso usa (todos opcionais: a ausencia nunca derruba o dialogo). */
 interface Monolito {
   dadosProcessoPro?: DadosDoProcesso;
   siglaUnidadeAtual?: string;
   checkProcessoSigiloso?(): boolean;
-  arrayDadosEditor?(): Array<[string?, string?]>;
   getDadosProcessoSession?(): DadosDoProcesso | null | undefined;
-  setParamEditor?(el: Element | null): void;
-  replaceDadosEditor?(el: Element | null): void;
-  htmlLinksProtocoloEditorPro?(html: string, ed: object): string;
   getHashTagsPro?(texto: string): unknown[];
+  DOMParser?: typeof DOMParser;
   removeAcentos?(texto: string): string;
   textoParaHtmlPro?(texto: string): string;
   updateDadosProcesso?(chave: string, valor: string): void;
@@ -108,6 +113,27 @@ export function entidadesParaTexto(html: string): string {
 // por RegExp(string): o esbuild expande o intervalo literal e o bundle sairia com byte nao-ASCII
 const MARCAS_DE_ACENTO = /[\u0300-\u036f]/g;
 const semAcentos = (t: string): string => t.normalize("NFD").replace(MARCAS_DE_ACENTO, "");
+
+/** Resultado da troca no `#tabReplaceTag_result`, com os textos do `replaceDadosEditor` do monolito (montado por DOM). */
+export function mostrarResultado(alvo: HTMLElement, r: { substituidos: number; naoSubstituidos: number }): void {
+  const n = r.substituidos;
+  const rotulo = h(
+    "label",
+    { class: "cke_dialog_ui_labeled_label" },
+    h("i", { class: "fas fa-check-circle verdeColor" }),
+    ` ${n} ${n === 1 ? "campo dinâmico substituído" : "campos dinâmicos substituídos"} com sucesso!`,
+    h("br"),
+  );
+  const e = r.naoSubstituidos;
+  if (e > 0)
+    rotulo.append(
+      "  ",
+      h("i", { class: "fas fa-exclamation-triangle laranjaColor" }),
+      ` ${e} ${e === 1 ? "campo dinâmico não substituído" : "campos não dinâmicos substituídos"}.`,
+    );
+  alvo.replaceChildren(rotulo);
+  alvo.removeAttribute("hidden");
+}
 
 export const recurso: Recurso = {
   id: "dados-processo",
@@ -130,7 +156,7 @@ export const recurso: Recurso = {
       }
       if (TimeOut <= 0) return;
       const d = w.dadosProcessoPro;
-      if (d?.propProcesso !== undefined && d.listDocumentos !== undefined && (w.arrayDadosEditor?.().length ?? 0) > 0) {
+      if (d?.propProcesso !== undefined && d.listDocumentos !== undefined) {
         getDialogDadosEditor(this_);
         return;
       }
@@ -149,15 +175,10 @@ export const recurso: Recurso = {
       if (w.checkProcessoSigiloso?.()) return;
       const ed = A.getInstance(this_);
       if (!ed) return;
-      // `replaceDadosEditor` (monolito) usa os globais que o `setParamEditor` fixa na instancia deste botao
-      try {
-        w.setParamEditor?.(this_);
-      } catch {
-        // sem o auxiliar: a troca cai na primeira instancia da pagina
-      }
 
       // ---------- aba 1: inserir um dado ----------
-      const dados = w.arrayDadosEditor?.() ?? [];
+      const processo = w.dadosProcessoPro as DadosProcesso | undefined;
+      const dados = processo?.propProcesso ? listaDadosEditor(processo, new Date(), qrDoProcesso(processo, c.win)) : [];
       const listaDados = h(
         "select",
         { id: "listDados" },
@@ -172,8 +193,7 @@ export const recurso: Recurso = {
       );
 
       // ---------- aba 2: substituir hashtags ----------
-      const corpo = A.findInBody(ed, "p");
-      const texto = corpo.map((p) => p.textContent ?? "").join(" ");
+      const texto = textoDosCampos(A.findInBody(ed, "p"));
       const detectadas = w.getHashTagsPro?.(texto).length ?? 0;
       const resultado = h("div", { id: "tabReplaceTag_result", class: "spro-nota" });
       resultado.append(
@@ -181,7 +201,16 @@ export const recurso: Recurso = {
       );
       const substituir = h(
         "button",
-        { type: "button", class: "spro-botao", onclick: () => w.replaceDadosEditor?.(substituir) },
+        {
+          type: "button",
+          class: "spro-botao",
+          onclick: () => {
+            const r = substituirCampos(c, ed);
+            if (!r.recusado) mostrarResultado(resultado, r);
+            // a troca foca o editor (withEdit/focus); o foco volta ao diálogo para o Esc seguir fechando
+            substituir.focus({ preventScroll: true });
+          },
+        },
         "Substituir campos dinâmicos",
       );
       const aba2 = formulario(
@@ -391,7 +420,7 @@ export const recurso: Recurso = {
     function insertDadosEditor(value: string, editor?: object): void {
       const ed = editor ?? A.getInstance();
       if (!ed) return;
-      const html = w.htmlLinksProtocoloEditorPro ? w.htmlLinksProtocoloEditorPro(value, ed) : value;
+      const html = htmlLinksProtocolo(value, A.versao === 5 ? 5 : 4, w.DOMParser);
       A.withEdit(ed, () => A.insertHtml(ed, html));
     }
 

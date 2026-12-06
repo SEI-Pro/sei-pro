@@ -10,6 +10,7 @@ import {
   normalizar,
 } from "../../src/recursos/escrita-interativa";
 import type { Contexto } from "../../src/recursos/tipos";
+import { dataLonga } from "../../src/util/data-por-extenso";
 import { criarCk4, criarCk5, nosDoisEditores } from "../falsos";
 import { checar, disparar, igual, secao, tique } from "../util";
 
@@ -234,18 +235,25 @@ const linhas = (k: Ck4): Element[] => [...k.ed.doc.querySelectorAll("ul.seipro-e
 const textosLista = (k: Ck4): string[] => linhas(k).map((li) => (li.textContent ?? "").trim());
 const ativo = (k: Ck4): number => linhas(k).findIndex((li) => li.classList.contains("ativo"));
 
-const DADOS: Array<[string?, string?] | null> = [
-  ["Número do Processo", "<b>00001.000001/2024-11</b>"],
-  ["Interessado", "Fulano de Tal"],
-  ["Número de Documentos", "3"],
-  null,
-  ["", "sem rotulo"],
-  ["Sem valor", ""],
-];
+/**
+ * Dados do processo: a lista vem do nucleo (`listaDadosEditor`). Com so o numero e um interessado, entram Processo,
+ * Interessado, Hoje e Ano (os de valor vazio, como Tipo e QR Code sem o plugin, ficam de fora).
+ */
+const PROP = { hdnIdProcedimento: "9", txtProtocoloExibir: "00001.000001/2024-11", selInteressadosProcedimento: ["Número Um"] };
+const LINK_PROCESSO =
+  '<span contenteditable="false" data-cke-linksei="1" style="text-indent:0px;"><a id="lnkSei9" class="ancoraSei" style="text-indent:0px;">00001.000001/2024-11</a></span>';
+const ROT = {
+  proc: "Processo: 00001.000001/2024-11",
+  int: "Interessado: Número Um",
+  hoje: `Hoje: ${dataLonga(new Date())}`,
+  ano: `Ano: ${new Date().getFullYear()}`,
+};
+const ROTULOS_DADOS = [ROT.proc, ROT.int, ROT.hoje, ROT.ano];
+const DOCS = ["Despacho (0123456)", "Anexo sem numero"];
 
 function instalarPagina(win: Qualquer, extra: Qualquer = {}): void {
-  win.arrayDadosEditor = () => DADOS;
   win.dadosProcessoPro = {
+    propProcesso: PROP,
     listDocumentos: [
       { id_protocolo: "111", documento: "Despacho", nr_sei: "0123456" },
       { id_protocolo: "222", documento: "Anexo sem numero", nr_sei: "" },
@@ -340,30 +348,30 @@ export async function verificarEscritaInterativa(): Promise<void> {
     const api = criarEscritaInterativa(k.ctx).api;
     const todos = await api.buscar("#", "");
     igual(
-      "sem consulta: dados validos + documentos, na ordem",
+      "sem consulta: dados do processo (nucleo, so os de valor) + documentos, na ordem",
       todos.map((i) => i.rotulo),
-      ["Número do Processo", "Interessado", "Número de Documentos", "Despacho (0123456)", "Anexo sem numero"],
+      [...ROTULOS_DADOS, ...DOCS],
     );
     igual(
       "ids sequenciais '#seiproN'",
       todos.map((i) => i.id),
-      ["#seipro0", "#seipro1", "#seipro2", "#seipro3", "#seipro4"],
+      ["#seipro0", "#seipro1", "#seipro2", "#seipro3", "#seipro4", "#seipro5"],
     );
     igual(
       "tipos",
       todos.map((i) => i.tipo),
-      ["dado", "dado", "dado", "documento", "documento"],
+      ["dado", "dado", "dado", "dado", "documento", "documento"],
     );
-    igual("seiPro 'campo' e text = rotulo", [todos[0]?.seiPro, todos[0]?.text], ["campo", "Número do Processo"]);
-    igual("valor do dado vai como HTML", todos[0]?.html, "<b>00001.000001/2024-11</b>");
+    igual("seiPro 'campo' e text = rotulo", [todos[0]?.seiPro, todos[0]?.text], ["campo", ROT.proc]);
+    igual("valor do dado vai como HTML (o link do processo no formato do CK4)", todos[0]?.html, LINK_PROCESSO);
     igual(
       "documento com numero SEI: titulo + citacao + link",
-      todos[3]?.html,
+      todos[4]?.html,
       'Despacho&nbsp;(SEI nº <span contenteditable="false" style="text-indent:0;"><a class="ancoraSei" id="lnkSei111" style="text-indent:0;">0123456</a></span>)',
     );
     igual(
       "documento sem numero SEI (citacao 3): so o link com o nome",
-      todos[4]?.html,
+      todos[5]?.html,
       '<span contenteditable="false" style="text-indent:0;"><a class="ancoraSei" id="lnkSei222" style="text-indent:0;">Anexo sem numero</a></span>',
     );
     k.win.getConfigValue = (n: string) => (n === "citacaodoc" ? "citacaodoc_4" : undefined);
@@ -376,39 +384,42 @@ export async function verificarEscritaInterativa(): Promise<void> {
     igual(
       "filtro ignora acento e caixa",
       (await api.buscar("#", "NUMERO")).map((i) => i.rotulo),
-      ["Número do Processo", "Número de Documentos", "Anexo sem numero"],
+      [ROT.int, "Anexo sem numero"],
     );
     igual(
       "sem prefixo: ordem original preservada",
-      (await api.buscar("#", "do")).map((i) => i.rotulo),
-      ["Número do Processo", "Interessado", "Número de Documentos"],
+      (await api.buscar("#", "ss")).map((i) => i.rotulo),
+      [ROT.proc, ROT.int],
     );
     igual("sem resultado", await api.buscar("#", "zzzz"), []);
     igual(
       "ids refeitos depois do filtro",
       (await api.buscar("#", "numero")).map((i) => i.id),
-      ["#seipro0", "#seipro1", "#seipro2"],
+      ["#seipro0", "#seipro1"],
     );
 
     // ordenacao: prefixo antes de "contem"
-    k.win.arrayDadosEditor = () => [
-      ["Processo anterior", "a"],
-      ["Numero do processo", "b"],
-      ["Processo", "c"],
-    ];
-    k.win.dadosProcessoPro = { listDocumentos: [] };
+    k.win.dadosProcessoPro = {
+      propProcesso: PROP,
+      listDocumentos: [
+        { id_protocolo: "1", documento: "Anexo do processo", nr_sei: "1" },
+        { id_protocolo: "2", documento: "Processo anterior", nr_sei: "2" },
+      ],
+    };
     igual(
       "ordem por relevancia: quem COMECA com a consulta primeiro (estavel)",
       (await api.buscar("#", "proc")).map((i) => i.rotulo),
-      ["Processo anterior", "Processo", "Numero do processo"],
+      [ROT.proc, "Processo anterior (2)", "Anexo do processo (1)"],
     );
 
     // limite de 60
-    k.win.arrayDadosEditor = () => Array.from({ length: 100 }, (_, i) => [`Campo ${i}`, `v${i}`] as [string, string]);
+    k.win.dadosProcessoPro = {
+      propProcesso: PROP,
+      listDocumentos: Array.from({ length: 100 }, (_, i) => ({ id_protocolo: String(i), documento: `Doc ${i}`, nr_sei: String(i) })),
+    };
     igual("limite de 60 itens", (await api.buscar("#", "")).length, 60);
 
     // texto hostil e escapes
-    k.win.arrayDadosEditor = () => [];
     k.win.dadosProcessoPro = {
       listDocumentos: [{ id_protocolo: '1"><script>x</script>', documento: "<img src=x onerror=alert(1)>", nr_sei: "9" }],
     };
@@ -421,13 +432,15 @@ export async function verificarEscritaInterativa(): Promise<void> {
     k.win.textoParaHtmlPro = undefined;
 
     // falhas de terceiros nao derrubam
-    k.win.arrayDadosEditor = () => {
-      throw new Error("falhou");
+    k.win.dadosProcessoPro = {
+      get propProcesso() {
+        throw new Error("falhou");
+      },
+      listDocumentos: [{ id_protocolo: "1", documento: "Oficio", nr_sei: "5" }],
     };
-    k.win.dadosProcessoPro = { listDocumentos: [{ id_protocolo: "1", documento: "Oficio", nr_sei: "5" }] };
     const falha = capturarAvisos(() => api.buscar("#", ""));
     igual(
-      "arrayDadosEditor que lanca: os documentos continuam",
+      "dados do processo que lancam: os documentos continuam",
       (await falha.resultado).map((i) => i.rotulo),
       ["Oficio (5)"],
     );
@@ -436,9 +449,10 @@ export async function verificarEscritaInterativa(): Promise<void> {
       falha.avisos.some((a) => a.includes("dados do processo")),
     );
 
-    k.win.arrayDadosEditor = undefined;
     k.win.dadosProcessoPro = undefined;
-    igual("sem arrayDadosEditor nem documentos: lista vazia", await api.buscar("#", ""), []);
+    igual("sem dados do processo nem documentos: lista vazia", await api.buscar("#", ""), []);
+    k.win.dadosProcessoPro = { listDocumentos: [] };
+    igual("dados do processo ainda sem propProcesso: lista vazia", await api.buscar("#", ""), []);
     k.win.dadosProcessoPro = { listDocumentos: [null, { id_protocolo: "1" }] };
     igual("documento nulo ou sem nome e ignorado", await api.buscar("#", ""), []);
     k.win.dadosProcessoPro = { listDocumentos: [{ id_protocolo: "7", documento: "Sem nr" }] };
@@ -603,13 +617,7 @@ export async function verificarEscritaInterativa(): Promise<void> {
     api.ck4AoDigitar(k.inst);
     await tique();
     checar("'#' abre a lista no documento da pagina (fora do iframe)", lista(k) !== null && k.ed.doc.body.contains(lista(k)));
-    igual("itens listados", textosLista(k), [
-      "Número do Processo",
-      "Interessado",
-      "Número de Documentos",
-      "Despacho (0123456)",
-      "Anexo sem numero",
-    ]);
+    igual("itens listados", textosLista(k), [...ROTULOS_DADOS, ...DOCS]);
     igual("primeiro item ativo", ativo(k), 0);
     checar("a lista fica fora do corpo do editor", !k.inst.corpo.querySelector(".seipro-escrita-lista"));
     checar("o CSS e injetado uma vez", k.ed.doc.querySelectorAll("#seipro-escrita-css").length === 1);
@@ -628,13 +636,13 @@ export async function verificarEscritaInterativa(): Promise<void> {
       "item tem icone de hashtag e texto",
       !!primeiro.querySelector("i.fa-hashtag") && !!primeiro.querySelector("span.seipro-escrita-texto"),
     );
-    checar("documento tem icone de arquivo", !!linhas(k)[3]?.querySelector("i.fa-file-alt"));
+    checar("documento tem icone de arquivo", !!linhas(k)[4]?.querySelector("i.fa-file-alt"));
 
     igual("seta para baixo consome a tecla", api.ck4Tecla(k.inst, 40), true);
     igual("... e destaca o segundo", ativo(k), 1);
     api.ck4Tecla(k.inst, 38);
     api.ck4Tecla(k.inst, 38);
-    igual("seta para cima do primeiro volta ao ultimo", ativo(k), 4);
+    igual("seta para cima do primeiro volta ao ultimo", ativo(k), 5);
     api.ck4Tecla(k.inst, 40);
     igual("seta para baixo do ultimo volta ao primeiro", ativo(k), 0);
     igual("tecla comum nao e consumida", api.ck4Tecla(k.inst, 65), false);
@@ -645,7 +653,7 @@ export async function verificarEscritaInterativa(): Promise<void> {
     k.inst.eventosDisparados.length = 0;
     escrever(k, "ver #");
     igual("Enter escolhe o item ativo e consome a tecla", api.ck4Tecla(k.inst, 13), true);
-    igual("insere o HTML do item + nbsp", k.inst.inseridos.at(-1), "Fulano de Tal&nbsp;");
+    igual("insere o HTML do item + nbsp", k.inst.inseridos.at(-1), "Número Um&nbsp;");
     checar("a lista fecha ao escolher", lista(k) === null);
     igual(
       "a selecao cobre o '#' e a consulta (1 + 0 caracteres)",
@@ -671,12 +679,12 @@ export async function verificarEscritaInterativa(): Promise<void> {
     escrever(k, "#numero");
     api.ck4AoDigitar(k.inst);
     await tique();
-    igual("digitar filtra a lista", textosLista(k), ["Número do Processo", "Número de Documentos", "Anexo sem numero"]);
+    igual("digitar filtra a lista", textosLista(k), [ROT.int, "Anexo sem numero"]);
     igual("Tab tambem escolhe", api.ck4Tecla(k.inst, 9), true);
     igual(
       "... o item filtrado, com a selecao de '#numero' (7 caracteres)",
       [k.inst.inseridos.at(-1), k.e.selecionados.length],
-      ["<b>00001.000001/2024-11</b>&nbsp;", 1],
+      ["Número Um&nbsp;", 1],
     );
     igual("... selecao cobre '#numero'", trecho(k.e.selecionados[0]), "#numero");
 
@@ -702,7 +710,7 @@ export async function verificarEscritaInterativa(): Promise<void> {
     igual("mouseover destaca o item", ativo(k), 2);
     const n = k.inst.inseridos.length;
     disparar(linhas(k)[1] as Element, "mousedown");
-    igual("mousedown escolhe o item clicado", [k.inst.inseridos.length, k.inst.inseridos.at(-1)], [n + 1, "Fulano de Tal&nbsp;"]);
+    igual("mousedown escolhe o item clicado", [k.inst.inseridos.length, k.inst.inseridos.at(-1)], [n + 1, "Número Um&nbsp;"]);
     checar("... e fecha a lista", lista(k) === null);
   }
 
@@ -881,11 +889,7 @@ export async function verificarEscritaInterativa(): Promise<void> {
     k.e.cursor = { no: nos[1] as Node, off: 2 };
     api.ck4AoDigitar(k.inst);
     await tique();
-    igual("gatilho atravessando nos: lista aberta com o filtro", textosLista(k), [
-      "Número do Processo",
-      "Número de Documentos",
-      "Anexo sem numero",
-    ]);
+    igual("gatilho atravessando nos: lista aberta com o filtro", textosLista(k), [ROT.int, "Anexo sem numero"]);
     api.ck4Tecla(k.inst, 13);
     const s = k.e.selecionados[0] as Selecionado;
     igual("a selecao comeca no '#' do no anterior", [(s.inicio[0] as Text).data, s.inicio[1]], ["ver #", 4]);
@@ -1111,7 +1115,7 @@ export async function verificarEscritaInterativa(): Promise<void> {
       igual(
         "feed '#': campos do processo",
         (await m.configs.get("#").feedCallback("inter")).map((i: Qualquer) => i.rotulo),
-        ["Interessado"],
+        [ROT.int],
       );
       igual("renderizador: item do SEI 5 segue o renderizador nativo", m.configs.get("@").itemRenderer({ id: "@ano@" }), "nativo:@ano@");
       const el = m.configs.get("@").itemRenderer(feed[1]) as HTMLElement;
@@ -1182,7 +1186,7 @@ export async function verificarEscritaInterativa(): Promise<void> {
     secao("recurso escrita-interativa: CK5 - escolha de um item");
     {
       const m = montarMention();
-      instalarPagina(m.k.win, { htmlLinksProtocoloEditorPro: (h: string) => `LINKS(${h})` });
+      instalarPagina(m.k.win);
       const api = criarEscritaInterativa(m.ctx).api;
       api.instalarCK5(m.inst);
       const executar = (item: Qualquer) => {
@@ -1215,8 +1219,8 @@ export async function verificarEscritaInterativa(): Promise<void> {
       const evt = executar({ seiPro: "campo", html: "<b>valor</b>", rotulo: "Campo" });
       igual("item do SEI Pro: para o evento (o SEI nao tenta buscar a variavel)", evt.parou, true);
       igual("fecha o balao e remove o marcador", m.log.removidoMarcador, 1);
-      igual("insere o HTML (passado pelo tratamento de links do monolito) no intervalo do marcador ate o foco", m.log.inseridos[0], {
-        conteudo: { modelo: { visao: "LINKS(<b>valor</b>)" }, ctxo: "$block" },
+      igual("insere o HTML no intervalo do marcador ate o foco", m.log.inseridos[0], {
+        conteudo: { modelo: { visao: "<b>valor</b>" }, ctxo: "$block" },
         pos: { a: { p: "ini" }, b: { p: "foco" } },
       });
       igual("depois do item entra um espaco", m.log.inseridos[1]?.conteudo, { texto: " " });
@@ -1238,12 +1242,15 @@ export async function verificarEscritaInterativa(): Promise<void> {
       const sem = executar({ seiPro: "campo", html: "x", rotulo: "x" });
       igual("sem marcador 'mention' no model: para o evento mas nao insere", [sem.parou, m.log.inseridos.length], [true, antes]);
 
-      // sem htmlLinksProtocoloEditorPro: o HTML vai como esta
+      // o link do processo (formato do CK4 na lista) entra no formato do CK5 (`a.ancora_sei`, fora do span)
       const m2 = montarMention();
       instalarPagina(m2.k.win);
       criarEscritaInterativa(m2.ctx).api.instalarCK5(m2.inst);
-      m2.handlers[0]?.fn({ stop() {} }, { item: { seiPro: "campo", html: "<i>h</i>" } });
-      igual("sem tratamento de links: HTML cru do item", m2.log.inseridos[0]?.conteudo, { modelo: { visao: "<i>h</i>" }, ctxo: "$block" });
+      m2.handlers[0]?.fn({ stop() {} }, { item: { seiPro: "campo", html: LINK_PROCESSO } });
+      igual("link do processo convertido para o CK5", m2.log.inseridos[0]?.conteudo, {
+        modelo: { visao: '<a id="lnkSei9" class="ancora_sei" style="text-indent:0px;">00001.000001/2024-11</a>' },
+        ctxo: "$block",
+      });
     }
   }
 

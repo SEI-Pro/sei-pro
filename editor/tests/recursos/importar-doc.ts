@@ -2,7 +2,7 @@ import { criarAdaptador } from "../../src/adaptador";
 import { googleParaSeiBasico, recurso as importarDoc, wordParaSei } from "../../src/recursos/importar-doc";
 import type { Contexto } from "../../src/recursos/tipos";
 import { clicar, usarDocumento } from "../dialogo";
-import { type CasoEditor, nosDoisEditores, ultimoInserido } from "../falsos";
+import { type CasoEditor, type FalsoCk4, nosDoisEditores, ultimoInserido } from "../falsos";
 import { checar, igual, instalarDom, secao, tique } from "../util";
 
 type Fn = (...a: unknown[]) => unknown;
@@ -96,9 +96,14 @@ export async function verificarImportarDoc(): Promise<void> {
       texto: "<html><body><script>x</script><p>da planilha</p></body></html>",
     };
     w.mammoth = { convertToHtml: async () => ({ value: '<p class="MsoNormal">do docx</p>' }) };
-    w.replaceDadosEditor = () => {
+    // a troca das #hashtags e a do nucleo (`substituirCampos`): conta as vezes que ela le os campos do documento
+    w.dadosProcessoPro = { propProcesso: {}, listDocumentos: [] };
+    w.getHashTagsPro = () => {
       registro.substituicoes += 1;
+      return [];
     };
+    // o `loadGoogleDocs` le o documento do iframe com `.find`: o recurso o embrulha no jQuery da pagina
+    w.jQuery = (alvo: unknown) => ({ jq: alvo });
     w.enableButtonSavePro = () => {
       registro.salvou += 1;
     };
@@ -183,7 +188,7 @@ export async function verificarImportarDoc(): Promise<void> {
       dados().includes("novo texto") && !dados().includes("<p>texto</p>") && dialogos(c.doc).length === 0 && registro.salvou >= 1,
       dados(),
     );
-    igual(`importar-doc ${v}: com "substituir campos" marcado chama o monolito`, registro.substituicoes, 1);
+    igual(`importar-doc ${v}: com "substituir campos" marcado troca os campos (nucleo)`, registro.substituicoes, 1);
 
     // ---- .docx substituindo tudo: confirma e o documento sai limpo (Word -> SEI) ----
     g.importDocPro(null);
@@ -237,7 +242,6 @@ export async function verificarImportarDoc(): Promise<void> {
     }
 
     // ---- Google ----
-    w.iframeEditor = c.versao === 4 ? {} : undefined;
     g.importDocPro(null);
     const dg = dialogos(c.doc)[0] as HTMLElement;
     (dg.querySelector("#imp" + "Tab_docs") as HTMLElement).click();
@@ -258,14 +262,18 @@ export async function verificarImportarDoc(): Promise<void> {
     clicar(dg, "Inserir");
     await tique(50);
     const urlEsperada = "https://docs.google.com/feeds/download/documents/export/Export?id=ABC123&exportFormat=html";
-    if (c.versao === 4)
+    if (c.versao === 4) {
       igual(
-        `importar-doc ${v}: CK4 usa a esteira do monolito (loadGoogleDocs)`,
+        `importar-doc ${v}: CK4 usa a esteira do sei-functions-pro (loadGoogleDocs)`,
         [registro.google.at(-1)?.[0], registro.google.at(-1)?.[2]],
         [urlEsperada, "docs"],
       );
-    else {
-      w.iframeEditor = undefined;
+      checar(
+        `importar-doc ${v}: ... com o documento do iframe da secao (embrulhado no jQuery da pagina)`,
+        (registro.google.at(-1)?.[1] as { jq?: unknown } | undefined)?.jq ===
+          (c.ed as FalsoCk4).instancia("txaEditor_1").corpo.ownerDocument,
+      );
+    } else {
       igual(`importar-doc ${v}: CK5 busca o HTML exportado`, registro.urls.at(-1), urlEsperada);
       checar(
         `importar-doc ${v}: e insere so a limpeza basica (sem script)`,

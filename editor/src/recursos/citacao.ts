@@ -1,4 +1,5 @@
 import { h } from "@comum/ui/dom";
+import { htmlLinksProtocolo } from "../nucleo/campos-dinamicos";
 import { abrirDialogo } from "../ui/abrir";
 import { avisarEditor } from "../ui/avisar";
 import { atualizarValor, caixa, dica, formulario, grupo } from "../ui/formulario";
@@ -24,7 +25,7 @@ interface Monolito {
   getCitacaoDoc?(): string;
   getConfigValue?(chave: string): string | undefined;
   textoParaHtmlPro?(texto: string): string;
-  htmlLinksProtocoloEditorPro?(html: string, ed: object): string;
+  DOMParser?: typeof DOMParser;
 }
 
 /** Rotulo de um documento na lista: `Tipo (nº SEI)`; sem numero, so o tipo. */
@@ -158,7 +159,7 @@ export const recurso: Recurso = {
           ? `${esc(d.documento.trim())}&nbsp;(${prefixo}${ancora})`
           : ancora;
       // CK5: o link vai no formato do plugin de links do SEI (no CK4 nada muda)
-      if (w.htmlLinksProtocoloEditorPro) html = w.htmlLinksProtocoloEditorPro(html, ed);
+      html = htmlLinksProtocolo(html, A.versao === 5 ? 5 : 4, w.DOMParser);
       A.withEdit(ed, () => A.insertHtml(ed, html));
       return true;
     }

@@ -9,3 +9,23 @@ export function dataPorExtenso(iso: string): string {
   if (d.getFullYear() !== ano || d.getMonth() !== mes - 1 || d.getDate() !== dia) return "";
   return `${dia} de ${MESES[mes - 1]} de ${ano}`;
 }
+
+const MESES_LONGOS = [
+  "janeiro",
+  "fevereiro",
+  "março",
+  "abril",
+  "maio",
+  "junho",
+  "julho",
+  "agosto",
+  "setembro",
+  "outubro",
+  "novembro",
+  "dezembro",
+];
+
+/** `Date` -> `"6 de dezembro de 2026"`, o `moment().format("LL")` do legado em pt-BR (data local). */
+export function dataLonga(d: Date): string {
+  return `${d.getDate()} de ${MESES_LONGOS[d.getMonth()]} de ${d.getFullYear()}`;
+}

@@ -44,6 +44,8 @@ export class InstanciaCk5 {
   insercoes: Array<{ html: string; posicao: unknown }> = [];
   executados: Array<[string, unknown]> = [];
   dadosPorRaiz: Record<string, string> = {};
+  /** Opcoes do ultimo `data.set` (o CK5 real limpa a pilha do desfazer sem `batchType.isUndoable`). */
+  opcoesDoSet: unknown = undefined;
   marcadores = new Map<string, unknown>();
   selecaoRaiz: string;
   selecaoBackward = false;
@@ -234,7 +236,8 @@ export class InstanciaCk5 {
 
   data = {
     get: (o?: { rootName?: string }) => this.dadosPorRaiz[o?.rootName ?? "main"] ?? "",
-    set: (v: string | Record<string, string>) => {
+    set: (v: string | Record<string, string>, o?: unknown) => {
+      this.opcoesDoSet = o;
       if (typeof v === "string") this.dadosPorRaiz.main = v;
       else Object.assign(this.dadosPorRaiz, v);
     },

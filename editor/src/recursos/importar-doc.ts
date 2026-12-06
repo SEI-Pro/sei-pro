@@ -1,5 +1,6 @@
 import { criarAbrirModal, criarConfirmar } from "@comum/ui/dialogo";
 import { h } from "@comum/ui/dom";
+import { substituirCampos } from "../nucleo/campos-dinamicos";
 import { abrirDialogo, garantirEstiloBase } from "../ui/abrir";
 import { avisarEditor } from "../ui/avisar";
 import { caixa, criarAbas, formulario, grupo } from "../ui/formulario";
@@ -10,8 +11,9 @@ import type { Contexto, Recurso } from "./tipos";
  * (link publico) e Google Planilhas (link "Publicar na Web"). O .docx vira HTML pelo mammoth (carregado sob demanda); o
  * HTML passa pela limpeza Word -> SEI e entra no editor, no lugar de todo o documento ou antes do paragrafo do cursor.
  *
- * No CK4 o Google Docs/Planilhas segue pela esteira do monolito (`loadGoogleDocs`: DocsToSEI, CSS em classes do SEI, imagens
- * em base64), que depende do iframe; no CK5 nao ha iframe e entra so a limpeza basica (links, scripts, estilos).
+ * No CK4 o Google Docs/Planilhas segue pela esteira do `sei-functions-pro.js` (`loadGoogleDocs`: DocsToSEI, CSS em classes do
+ * SEI, imagens em base64), que recebe o documento do iframe da secao; no CK5 nao ha iframe e entra so a limpeza basica
+ * (links, scripts, estilos). A troca das #hashtags depois de importar e a do nucleo (`substituirCampos`).
  */
 
 const MSG_GOOGLE = "Nenhum documento encontrado! Confira se o documento está acessível por qualquer pessoa na internet e tente novamente.";
@@ -27,10 +29,9 @@ interface Mammoth {
 /** O que o monolito deixa em `window` e este recurso usa (todos opcionais). */
 interface Monolito {
   mammoth?: Mammoth;
-  setParamEditor?(el: Element | null): void;
+  /** Recebe o documento do iframe embrulhado no jQuery da pagina (le-o com `.find`), como o legado o passava. */
   loadGoogleDocs?(url: string, iframe: unknown, modo: ModoGoogle): void;
-  iframeEditor?: unknown;
-  replaceDadosEditor?(el: Element | null): void;
+  jQuery?(alvo: Document): unknown;
   enableButtonSavePro?(): void;
 }
 
@@ -203,7 +204,11 @@ export const recurso: Recurso = {
         const html = ext === "docx" ? await converterDocxParaHtml(arquivo) : await lerArquivoHtml(arquivo, opcoes.windows1252);
         if (html === null) return false;
         loadFileImportEditor(html, opcoes, editor);
-        if (opcoes.trocarCampos) setTimeout(() => w.replaceDadosEditor?.(null), 500);
+        if (opcoes.trocarCampos)
+          setTimeout(() => {
+            const ed = editor ?? A.getInstance();
+            if (ed) substituirCampos(c, ed);
+          }, 500);
         return true;
       } catch {
         avisar("Não foi possível ler o arquivo. Confira se ele não está corrompido.");
@@ -214,8 +219,9 @@ export const recurso: Recurso = {
     /** Google Docs/Planilhas pelo endereco publico. CK4: esteira do monolito. CK5: busca o HTML e insere com a limpeza basica. */
     async function importGoogleByUrl(url: string, modo: ModoGoogle, substituir: boolean, editor?: object): Promise<boolean> {
       const ed = editor ?? A.getInstance();
-      if (A.versao === 4 && typeof w.loadGoogleDocs === "function" && w.iframeEditor) {
-        w.loadGoogleDocs(url, w.iframeEditor, modo);
+      const docDoCorpo = A.versao === 4 && ed ? A.getBodyContainer(ed)?.ownerDocument : null;
+      if (docDoCorpo && typeof w.loadGoogleDocs === "function") {
+        w.loadGoogleDocs(url, typeof w.jQuery === "function" ? w.jQuery(docDoCorpo) : docDoCorpo, modo);
         return true;
       }
       if (!ed) {
@@ -257,12 +263,6 @@ export const recurso: Recurso = {
     }
 
     function importDocPro(this_: Element | null): void {
-      // CK4: popula idEditor/oEditor/iframeEditor para a esteira do monolito (no CK5 e no-op)
-      try {
-        w.setParamEditor?.(this_);
-      } catch {
-        // sem o auxiliar: so o fluxo de arquivo funciona
-      }
       const ed = A.getInstance(this_);
       if (!ed) return;
       void garantirMammoth();

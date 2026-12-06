@@ -2,7 +2,7 @@ import { criarAdaptador } from "../../src/adaptador";
 import { recurso as dadosProcesso, entidadesParaTexto, NOMES_RESERVADOS } from "../../src/recursos/dados-processo";
 import type { Contexto } from "../../src/recursos/tipos";
 import { clicar, dialogoAberto, usarDocumento } from "../dialogo";
-import { type CasoEditor, nosDoisEditores, ultimoInserido } from "../falsos";
+import { type CasoEditor, type FalsoCk4, type FalsoCk5, nosDoisEditores, ultimoInserido } from "../falsos";
 import { checar, igual, secao } from "../util";
 
 type Fn = (...a: unknown[]) => unknown;
@@ -40,9 +40,12 @@ export async function verificarDadosProcesso(): Promise<void> {
     usarDocumento(c.doc);
     const v = `[CK${c.versao}]`;
     const w = c.win as unknown as Record<string, unknown>;
-    const registro = { atualizacoes: [] as unknown[][], substituicoes: 0, sigiloso: false };
+    const registro = { atualizacoes: [] as unknown[][], sigiloso: false };
     w.dadosProcessoPro = {
       propProcesso: {
+        hdnIdProcedimento: "77",
+        txtProtocoloExibir: "5030/2018",
+        selInteressadosProcedimento: ["A & B"],
         txaTagsObservacoes: [{ unidade: "GPF", tags: [{ name: "gestor", value: "Ana" }] }],
         txaObservacoes: [{ unidade: "GPF", observacao: "obs antiga" }],
       },
@@ -50,13 +53,27 @@ export async function verificarDadosProcesso(): Promise<void> {
     };
     w.siglaUnidadeAtual = "GPF";
     w.checkProcessoSigiloso = () => registro.sigiloso;
-    w.arrayDadosEditor = () => [[""], ["Processo: 5030/2018", "<b>link</b>"], ["Interessado: A &amp; B", "A &amp; B"]];
-    w.getHashTagsPro = (t: string) => t.match(/#\w+/g) ?? [];
+    w.getHashTagsPro = (t: string) => (t.match(/#\w+/g) ?? []).map((x) => x.slice(1));
     w.textoParaHtmlPro = escapar;
     w.updateDadosProcesso = (...a: unknown[]) => registro.atualizacoes.push(a);
-    w.replaceDadosEditor = () => {
-      registro.substituicoes += 1;
-    };
+    // o corpo do documento com dois campos: um com valor e um sem
+    const CORPO = "<p>Processo #processo e #semvalor</p>";
+    if (c.versao === 4) {
+      const corpo = (c.ed as FalsoCk4).instancia("txaEditor_1").corpo;
+      corpo.replaceChildren(
+        ...[...new c.win.DOMParser().parseFromString(`<!doctype html><html><body>${CORPO}</body></html>`, "text/html").body.childNodes].map(
+          (n) => corpo.ownerDocument.importNode(n, true),
+        ),
+      );
+    } else {
+      const f = c.ed as FalsoCk5;
+      f.instancia().dadosPorRaiz.main = CORPO;
+      f.elemento("main").replaceChildren(
+        ...[...new c.win.DOMParser().parseFromString(`<!doctype html><html><body>${CORPO}</body></html>`, "text/html").body.childNodes].map(
+          (n) => c.doc.importNode(n, true),
+        ),
+      );
+    }
 
     const g = dadosProcesso.globais(ctxDe(c)) as Record<string, Fn>;
     igual(`dados-processo ${v}: globais do contrato`, Object.keys(g).sort(), [
@@ -92,10 +109,11 @@ export async function verificarDadosProcesso(): Promise<void> {
 
     // ---- aba 1 ----
     const opcoes = [...d.querySelectorAll("#listDados option")];
-    igual(
-      `dados-processo ${v}: as opcoes vem do monolito, com a entidade virando texto`,
-      opcoes.map((o) => o.textContent),
-      ["Selecione um dado…", "Processo: 5030/2018", "Interessado: A & B"],
+    const textos = opcoes.map((o) => o.textContent);
+    checar(
+      `dados-processo ${v}: as opcoes vem dos dados do processo (nucleo), com a entidade virando texto`,
+      textos[0] === "Selecione um dado…" && textos[1] === "Processo: 5030/2018" && textos.includes("Interessado: A & B"),
+      textos,
     );
     clicar(d, "Inserir");
     checar(
@@ -103,9 +121,14 @@ export async function verificarDadosProcesso(): Promise<void> {
       !!dialogoAberto(c.doc) && /Escolha o dado/.test(c.doc.body.textContent ?? ""),
     );
     c.doc.body.querySelector(".spro-aviso")?.remove();
-    (d.querySelector("#listDados") as HTMLSelectElement).value = "<b>link</b>";
+    const link = (opcoes[1] as HTMLOptionElement).getAttribute("value") ?? "";
+    (d.querySelector("#listDados") as HTMLSelectElement).value = link;
     clicar(d, "Inserir");
-    igual(`dados-processo ${v}: Inserir poe o valor escolhido no cursor`, ultimoInserido(c), "<b>link</b>");
+    const esperado =
+      c.versao === 5
+        ? '<a id="lnkSei77" class="ancora_sei" style="text-indent:0px;">5030/2018</a>'
+        : '<span contenteditable="false" data-cke-linksei="1" style="text-indent:0px;"><a id="lnkSei77" class="ancoraSei" style="text-indent:0px;">5030/2018</a></span>';
+    igual(`dados-processo ${v}: Inserir poe o valor escolhido no cursor (link no formato do editor)`, ultimoInserido(c), esperado);
     checar(`dados-processo ${v}: e fecha o dialogo`, !dialogoAberto(c.doc));
 
     // ---- abas 2 a 4 ----
@@ -117,11 +140,27 @@ export async function verificarDadosProcesso(): Promise<void> {
       `dados-processo ${v}: na aba Substituir o rodape (botao Inserir) some`,
       e.querySelector(".spro-dialogo-rodape")?.hasAttribute("hidden") === true,
     );
-    clicar(e, "Substituir campos dinâmicos");
-    igual(`dados-processo ${v}: Substituir chama o monolito uma vez`, registro.substituicoes, 1);
-    checar(
+    igual(
       `dados-processo ${v}: a aba mostra quantos campos foram detectados`,
-      /campos? dinâmicos? detectados?/.test(e.querySelector("#tabReplaceTag_result")?.textContent ?? ""),
+      e.querySelector("#tabReplaceTag_result")?.textContent,
+      "2 campos dinâmicos detectados no documento.",
+    );
+    clicar(e, "Substituir campos dinâmicos");
+    igual(
+      `dados-processo ${v}: Substituir troca os campos e mostra o resultado com os textos do legado`,
+      e.querySelector("#tabReplaceTag_result")?.textContent,
+      " 1 campo dinâmico substituído com sucesso!   1 campo dinâmico não substituído.",
+    );
+    checar(
+      `dados-processo ${v}: ... com os icones de sucesso e de alerta`,
+      !!e.querySelector("#tabReplaceTag_result i.fa-check-circle") && !!e.querySelector("#tabReplaceTag_result i.fa-exclamation-triangle"),
+    );
+    const html =
+      c.versao === 4 ? (c.ed as FalsoCk4).instancia("txaEditor_1").corpo.innerHTML : (c.ed as FalsoCk5).instancia().dadosPorRaiz.main;
+    checar(
+      `dados-processo ${v}: o documento ficou com o link do processo e a marca do campo sem valor`,
+      /lnkSei77/.test(html ?? "") && /hashField/.test(html ?? ""),
+      html,
     );
 
     aba("lista").click();

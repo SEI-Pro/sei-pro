@@ -145,24 +145,26 @@ export async function verificarCitacao(): Promise<void> {
       [false, 0],
     );
     igual(`citacao ${v}: documento de nome vazio nao e inserido`, g.insertCitacaoDocumento("104"), false);
-    const ancora102 =
-      '<span contenteditable="false" style="text-indent:0;"><a class="ancoraSei" id="lnkSei102" style="text-indent:0;">3021300</a></span>';
+    // CK5: o link de protocolo vai no formato do plugin do SEI 5 (`a.ancora_sei`); o linkedom serializa o nbsp como &#160;
+    const inserido = () => (ultimoInserido(c) ?? "").replace(/&#160;/g, "&nbsp;");
+    const classe = c.versao === 5 ? "ancora_sei" : "ancoraSei";
+    const ancora102 = `<span contenteditable="false" style="text-indent:0;"><a class="${classe}" id="lnkSei102" style="text-indent:0;">3021300</a></span>`;
     igual(
       `citacao ${v}: com numero: "Tipo (SEI no <ancora>)", tipo escapado`,
-      [g.insertCitacaoDocumento("102"), ultimoInserido(c)],
+      [g.insertCitacaoDocumento("102"), inserido()],
       [true, `Despacho &amp; Decisão&nbsp;(SEI nº ${ancora102})`],
     );
     g.insertCitacaoDocumento("103");
     checar(
       `citacao ${v}: sem numero SEI (e sem a opcao 4) entra so a ancora com o nome do documento`,
-      (ultimoInserido(c) ?? "").includes(">Nota Técnica</a>") && !(ultimoInserido(c) ?? "").includes("&nbsp;("),
+      inserido().includes(">Nota Técnica</a>") && !inserido().includes("&nbsp;("),
       ultimoInserido(c),
     );
     config = "citacaodoc_4";
     g.insertCitacaoDocumento("103");
     checar(
       `citacao ${v}: com a opcao citacaodoc_4 o tipo vem antes, mesmo sem numero`,
-      (ultimoInserido(c) ?? "").startsWith("Nota Técnica&nbsp;("),
+      inserido().startsWith("Nota Técnica&nbsp;("),
       ultimoInserido(c),
     );
   });

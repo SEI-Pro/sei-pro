@@ -50,7 +50,7 @@ interface Ck5Instancia {
   };
   data: {
     get(o?: { rootName?: string; seiProInterno?: boolean }): string;
-    set(v: string | Record<string, string>): void;
+    set(v: string | Record<string, string>, o?: { batchType?: { isUndoable?: boolean } }): void;
     toModel(view: unknown): unknown;
     processor: { toView(html: string): unknown };
   };
@@ -235,7 +235,8 @@ export function criarBackendCk5(win: Janela, recusa: { fn?: () => void } = {}): 
           ? { raiz: rg.start.root, ps: [...rg.start.path], pe: [...rg.end.path] }
           : null;
       const costas = ed.model.document.selection.isBackward;
-      ed.data.set({ [raiz.rootName]: novo });
+      // desfazivel: sem `batchType.isUndoable` o CK5 (35+) limpa as pilhas do desfazer e refazer no `data.set`
+      ed.data.set({ [raiz.rootName]: novo }, { batchType: { isUndoable: true } });
       if (!salva) return;
       ed.model.change((w) => {
         let ini: unknown;

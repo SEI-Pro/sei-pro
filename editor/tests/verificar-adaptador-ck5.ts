@@ -133,6 +133,9 @@ export async function verificarAdaptadorCk5(): Promise<void> {
     igual("setData grava so na raiz do corpo", [ed.dadosPorRaiz.corpo, ed.dadosPorRaiz.cabecalho], ["<p>novo</p>", "<p>cab</p>"]);
     a.transformBodyHtml(ed, (h) => h.replace("novo", "NOVO"));
     igual("transformBodyHtml reescreve a raiz do corpo", ed.dadosPorRaiz.corpo, "<p>NOVO</p>");
+    igual("transformBodyHtml: data.set desfazivel (sem isso o CK5 limpa a pilha do desfazer)", ed.opcoesDoSet, {
+      batchType: { isUndoable: true },
+    });
   }
 
   {

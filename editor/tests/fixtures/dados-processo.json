@@ -1,0 +1,37 @@
+{
+  "propProcesso": {
+    "action": "controlador.php?acao=procedimento_alterar&acao_origem=arvore_visualizar&id_procedimento=100000123",
+    "hdnIdProcedimento": "100000123",
+    "hdnProtocoloFormatado": "00000.000000/2026-00",
+    "hdnDtaGeracao": "01/02/2026",
+    "hdnIdTipoProcedimento": "100000042",
+    "hdnNomeTipoProcedimento": "Contratação: Fiscalização <Técnica> & Administrativa",
+    "txtProtocoloExibir": "00000.000000/2026-00",
+    "txtDtaGeracaoExibir": "01/02/2026",
+    "txtDescricao": "Especificação com <b>negrito</b> & 'aspas'",
+    "rdoNivelAcesso": "0",
+    "selInteressadosProcedimento": ["Fulano de Tal", "Empresa Exemplo Ltda.", "Beltrana d'Ávila"],
+    "selAssuntos_select": [
+      "010.01 - Organização e funcionamento",
+      "020.3 - Assunto de teste com uma descrição bem longa que passa de cem caracteres para cortar o rótulo na lista de dados do editor"
+    ],
+    "txaObservacoes": [
+      { "unidade": "SEPRO", "observacao": "Observação da unidade atual" },
+      {
+        "unidade": "OUTRA",
+        "observacao": "Observação de outra unidade, longa o bastante para passar de cem caracteres e ganhar reticências no rótulo da lista"
+      }
+    ],
+    "txaTagsObservacoes": [
+      { "unidade": "OUTRA", "tags": [{ "name": "prazo", "value": "30 dias" }, { "name": "gestor", "value": "Gestor de outra unidade" }] },
+      { "unidade": "SEPRO", "tags": [{ "name": "gestor", "value": "Ciclano <Gestor> & Cia" }] }
+    ]
+  },
+  "listDocumentos": [
+    { "id_protocolo": "100000201", "nr_sei": "0000001", "documento": "Ofício 1", "assinatura": "Fulano de Tal", "sigilo": "", "nativo": true },
+    { "id_protocolo": "100000202", "nr_sei": "", "documento": "Planilha <anexa>", "assinatura": "", "sigilo": "", "nativo": false },
+    { "id_protocolo": "100000203", "nr_sei": "0000003", "documento": "Nota Técnica 2", "assinatura": "", "sigilo": "", "nativo": true },
+    { "id_protocolo": "100000204", "nr_sei": "0000004", "documento": "Despacho", "assinatura": "", "sigilo": "", "nativo": true }
+  ],
+  "listAtribuicaoProcesso": [{ "name": "Fulano de Tal" }]
+}

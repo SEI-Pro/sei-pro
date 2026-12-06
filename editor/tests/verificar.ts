@@ -1,6 +1,7 @@
 import { IDS_RECURSOS } from "../src/recursos/ids";
 import { verificarNucleoBarra } from "./nucleo/barra";
 import { verificarNucleoBoot } from "./nucleo/boot";
+import { verificarNucleoCamposDinamicos } from "./nucleo/campos-dinamicos";
 import { verificarNucleoCompat } from "./nucleo/compat";
 import { verificarNucleoCssConteudo } from "./nucleo/css-conteudo";
 import { verificarNucleoImagens } from "./nucleo/imagens";
@@ -110,5 +111,6 @@ verificarNucleoImagens();
 verificarNucleoTeclas();
 await verificarNucleoBarra();
 verificarNucleoBoot();
+await verificarNucleoCamposDinamicos();
 
 resumo();

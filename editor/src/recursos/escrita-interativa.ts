@@ -1,5 +1,6 @@
 import { htmlParaNos } from "../adaptador/html";
 import type { Editor } from "../adaptador/tipos";
+import { type DadosProcesso, htmlLinksProtocolo, listaDadosEditor, qrDoProcesso } from "../nucleo/campos-dinamicos";
 import type { Contexto, Recurso } from "./tipos";
 
 /**
@@ -68,12 +69,11 @@ interface DocumentoDoProcesso {
 
 /** O que o monolito deixa em `window` e este recurso usa (todos opcionais: a ausencia nunca derruba a escrita). */
 interface Monolito {
-  arrayDadosEditor?(): Array<[string?, string?] | null | undefined>;
-  dadosProcessoPro?: { listDocumentos?: DocumentoDoProcesso[] };
+  dadosProcessoPro?: { propProcesso?: unknown; listDocumentos?: DocumentoDoProcesso[] };
   getCitacaoDoc?(): string;
   getConfigValue?(chave: string): string | undefined;
   textoParaHtmlPro?(texto: string): string;
-  htmlLinksProtocoloEditorPro?(html: string, ed: object): string;
+  DOMParser?: typeof DOMParser;
   getInteressadosProcesso?(consulta: string, aoTerminar: (lista: UnidadeAjax[]) => void): void;
   linkPesquisaInteressado?: unknown;
 }
@@ -240,8 +240,10 @@ function montar(c: Contexto, opcoes: OpcoesCriar): Instancia {
       itens.push({ rotulo, html: String(valorHtml), tipo, chave: normalizar(rotulo) });
     };
     try {
-      if (typeof w.arrayDadosEditor === "function") {
-        for (const v of w.arrayDadosEditor() ?? []) if (v) add(v[0], v[1], "dado");
+      const d = w.dadosProcessoPro;
+      if (d?.propProcesso) {
+        const dados = d as unknown as DadosProcesso;
+        for (const v of listaDadosEditor(dados, new Date(), qrDoProcesso(dados, c.win))) add(v[0], v[1], "dado");
       }
     } catch (e) {
       console.warn("[SEIPro] escrita interativa: dados do processo", (e as Error)?.message);
@@ -489,7 +491,7 @@ function montar(c: Contexto, opcoes: OpcoesCriar): Instancia {
           model.createPositionAt(model.document.selection.focus),
         );
         mui._hideUIAndRemoveMarker();
-        const html = typeof w.htmlLinksProtocoloEditorPro === "function" ? w.htmlLinksProtocoloEditorPro(item.html, editor) : item.html;
+        const html = htmlLinksProtocolo(item.html, 5, w.DOMParser);
         try {
           model.change((writer: Qualquer) => {
             const frag = editor.data.toModel(editor.data.processor.toView(html), "$block");
