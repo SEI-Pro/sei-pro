@@ -31,7 +31,12 @@ estilo e caixa de seleção (CK4), campos dinâmicos, escrita interativa `#` e `
 A barra é conferida contra o `CATALOGO` de verdade (`src/nucleo/barra/catalogo.ts`, compilado na hora pelo esbuild,
 com as condições `quando` avaliadas com o ambiente lido na página e as regras de grupo/âncora de `montar.ts`): botão
 esperado e ausente é falha, botão fora da lista também. Botão liga/desliga não passa com "qualquer mudança": exige os
-estados nomeados em `ESPERADO` (`botao:on`, `classe:+X`, `ls:+chave`), e botão de painel exige o painel certo. O
+estados nomeados em `ESPERADO` (`botao:on`, `classe:+X`, `ls:+chave`, `dom:+marca`, `fala:start`), e botão de painel
+exige o painel certo. A legística precisa enumerar o parágrafo "art." do texto de teste (`span.legis.art`); a revisão
+digita uma letra de verdade sobre a palavra selecionada e precisa das marcas de apagado e inserido (e da classe
+`.reviewSeiPro` onde o editor guarda classe em `<span>`); o ditado precisa chamar `start()` do reconhecimento de voz
+(espião no protótipo, só no Chrome de teste, sem microfone). Estado que depende de um fato do editor (`soCom`: corpo
+em iframe, classe em `<span>`) vira N/A com o motivo só quando o fato, lido na página, não vale. O
 `@TES` só vira N/A quando a própria consulta da escrita (o autocompletar do Enviar Processo) volta com 0 unidades.
 `SPRO_VERBOSO=1` imprime também os itens que passaram, com o detalhe (tempo da barra, contagens), para guardar como
 evidência. A suíte liga a emulação de foco do CDP: sem ela, quando a janela do Chrome perde o foco do sistema, o CK4

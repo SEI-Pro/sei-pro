@@ -9,11 +9,15 @@ const { rodarEm } = require('../cenario.cjs');
 
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** Conteudo de teste: dois paragrafos, uma tabela e um fecho. Nada e salvo (so edicao em memoria). */
+/**
+ * Conteudo de teste: dois paragrafos, uma tabela, um artigo para a legistica (paragrafo que comeca com "art.", que ela
+ * enumera) e um fecho. Nada e salvo (so edicao em memoria).
+ */
 const HTML_TESTE =
   '<p id="sproA">texto de teste do SEI Pro para os botoes da barra.</p>' +
   '<p class="Texto_Justificado" id="sproB">Segundo paragrafo com outro trecho.</p>' +
   '<table border="1" id="sproT" style="width:50%"><tbody><tr><td><p id="sproTd">celula</p></td><td><p>b1</p></td></tr></tbody></table>' +
+  '<p class="Texto_Justificado" id="sproArt">art. Fica instituido o teste do SEI Pro.</p>' +
   '<p class="Texto_Justificado" id="sproC">Ultimo paragrafo.</p>';
 
 /**
@@ -31,6 +35,11 @@ const HTML_TESTE =
  *   classe:+X                  a classe X entrou no <html>/<body> da pagina, no <html>/<body> do documento do editor ou
  *                              no elemento do corpo
  *   ls:+chave                  a chave entrou no localStorage
+ *   dom:+marca                 o corpo ganhou mais elementos da marca (rotulo de MARCAS_NO_CORPO)
+ *   fala:start                 o reconhecimento de voz recebeu `start()` (espiao no prototipo, so neste Chrome)
+ * `digitar: 'x'` = depois do clique, seleciona a palavra de novo e digita a letra de verdade (teclado do CDP);
+ * `soCom: { fato: [estados] }` = estados exigidos so quando o FATO, medido na pagina, vale (CONDICOES); sem ele sai
+ * um item N/A com o motivo. Nunca por ambiente: o fato e lido no editor aberto.
  * `tabela: true` = o cursor vai para uma celula antes do clique; `noPainel` = o botao mora no dropdown de outro (aberto
  * antes); `classeA` = classe do 1o paragrafo de teste; `alternar` = liga/desliga (um 2o clique o devolve ao estado
  * inicial). Depois de cada botao o localStorage/sessionStorage volta a foto inicial.
@@ -73,19 +82,41 @@ const ESPERADO = {
   getMarkSigiloButton: { tipos: ['conteudo'] },
   getTarjaSigiloButton: { tipos: ['conteudo'] },
   getBoxSigiloButton: { tipos: ['dialogo'] },
-  // modo revisao: o unico efeito e ligar o botao (as marcas so entram ao digitar)
-  getReviewButton: { estado: ['botao:on'], alternar: true },
+  // modo revisao: liga o botao e, ao digitar sobre a palavra selecionada, marca o trecho apagado (s em fundo rosa) e o
+  // digitado (u em fundo azul); onde o editor guarda classe em <span>, a marca e o span.reviewSeiPro
+  getReviewButton: {
+    estado: ['botao:on', 'dom:+revisao:apagado', 'dom:+revisao:inserido'],
+    soCom: { classeEmSpan: ['dom:+.reviewSeiPro'] },
+    digitar: 'x',
+    alternar: true,
+  },
   getCtrReviewButton: { tipos: ['dialogo'] },
-  // modo legistica: liga o botao (o tratamento dos artigos depende de paragrafos "Art.", que o texto de teste nao tem)
-  getLegisButtom: { estado: ['botao:on'], alternar: true },
+  // modo legistica: liga o botao e enumera o paragrafo "art." do texto de teste (span.legis.art "Art. 1º")
+  getLegisButtom: { estado: ['botao:on'], soCom: { corpoEmIframe: ['dom:+.legis.art'] }, alternar: true },
   helpLegisButtom: { tipos: ['janela'] },
-  // ditado: liga o botao e o reconhecimento de voz
-  getDitadoButton: { estado: ['botao:on'], alternar: true },
+  // ditado: liga o botao e chama start() no reconhecimento de voz
+  getDitadoButton: { estado: ['botao:on', 'fala:start'], alternar: true },
   getCtrDitadoButton: { tipos: ['dialogo'] },
   // folha de papel: a chave do localStorage e o botao ligado
   getPaperViewButtom: { estado: ['botao:on', 'ls:+spro_editor_folha'], alternar: true },
   // Estilo Avancado: a chave do localStorage e as classes slim no <body> da pagina
   getNewStyleButton: { estado: ['ls:+seiSlim_editor', 'classe:+seiSlim'], alternar: true },
+};
+
+/** Marcas contadas no corpo a cada foto (rotulo -> seletor), para os estados `dom:+rotulo`. */
+const MARCAS_NO_CORPO = {
+  '.legis.art': '.legis.art',
+  '.reviewSeiPro': '.reviewSeiPro',
+  // cores de review.ts (cores("delete"/"add")): o que o usuario ve, com ou sem a classe
+  'revisao:apagado': 'span[style*="#FFF0F5" i] > s',
+  'revisao:inserido': 'span[style*="#F0F8FF" i] > u',
+};
+
+/** Fatos do editor aberto que condicionam estados (`soCom`): o motivo do N/A quando o fato nao vale. */
+const CONDICOES = {
+  corpoEmIframe: 'corpo fora de iframe (CK5): o sei-legis.js so percorre iframes, no legado tambem',
+  classeEmSpan:
+    'este CK5 nao guarda classe nem data-* em <span> ($text sem htmlSpan no schema: o GHS nao registra span depois do init), entao a marca fica sem .reviewSeiPro',
 };
 
 /** Na pagina: guarda (sem argumento) ou devolve (com a foto) o localStorage e o sessionStorage. */
@@ -113,10 +144,22 @@ function instalarObservadores() {
   window.addEventListener('message', (e) => {
     if (e.data && e.data.__seiProAgente) o.msgs.push(JSON.stringify(e.data));
   });
+  // espiao no start() do reconhecimento de voz (no prototipo: pega tambem a instancia que o ditado criou no boot)
+  o.fala = 0;
+  const Fala = window.webkitSpeechRecognition || window.SpeechRecognition;
+  if (Fala && Fala.prototype && Fala.prototype.start && !Fala.prototype.start.__sproVivo) {
+    const orig = Fala.prototype.start;
+    const espiao = function () {
+      o.fala++;
+      return orig.apply(this, arguments);
+    };
+    espiao.__sproVivo = true;
+    Fala.prototype.start = espiao;
+  }
 }
 
 /** Na pagina: tira a foto do que um clique pode mudar. `classe` = botao alvo (ja marcado com data-spro-vivo). */
-function foto() {
+function foto(marcas) {
   const S = window.__spro;
   const vis = (el) => {
     const r = el.getClientRects();
@@ -168,6 +211,19 @@ function foto() {
       }
     })(),
     ls,
+    marcas: Object.fromEntries(Object.entries(marcas || {}).map(([k, sel]) => [k, corpo.querySelectorAll(sel).length])),
+    corpoEmIframe: !!(docEd.defaultView && docEd.defaultView.frameElement),
+    // CK4 guarda qualquer classe; no CK5 so se o GHS tiver registrado <span> (atributo htmlSpan no texto)
+    classeEmSpan: (() => {
+      if (S.versao === 4) return true;
+      const ed = corpo.ckeditorInstance;
+      try {
+        return !!ed && ed.model.schema.checkAttribute(['$root', 'paragraph', '$text'], 'htmlSpan');
+      } catch (_) {
+        return false;
+      }
+    })(),
+    fala: window.__sproVivo.fala || 0,
     abertos: window.__sproVivo.abertos.length,
     msgs: window.__sproVivo.msgs.length,
   };
@@ -242,6 +298,8 @@ function efeitos(antes, depois, arquivo) {
   }
   for (const k of novos(antes.chaves, depois.chaves)) estados.push(`ls:+${k}`);
   for (const k of novos(depois.chaves, antes.chaves)) estados.push(`ls:-${k}`);
+  for (const m of Object.keys(depois.marcas || {})) if (depois.marcas[m] > (antes.marcas[m] || 0)) estados.push(`dom:+${m}`);
+  if (depois.fala > antes.fala) estados.push('fala:start');
   if (estados.length || antes.botao !== depois.botao || antes.ls !== depois.ls) t.push('estado');
   if (depois.abertos > antes.abertos) t.push('janela');
   if (depois.msgs > antes.msgs) t.push('agente');
@@ -361,16 +419,18 @@ async function barraCompleta(p) {
 }
 
 /** Aplica o criterio de ESPERADO ao efeito observado: [passou, criterio legivel]. */
-function conferirEfeito(esp, ef) {
+function conferirEfeito(esp, ef, fatos) {
   const partes = [];
   let ok = true;
   if (esp.tipos) {
     partes.push(esp.tipos.join('|') + (esp.painel ? `:${esp.painel}` : ''));
     ok = esp.tipos.some((t) => (t === 'painel' && esp.painel ? ef.paineis.some((x) => x.includes(esp.painel)) : ef.tipos.includes(t)));
   }
-  if (esp.estado) {
-    partes.push(esp.estado.join('+'));
-    ok = ok && esp.estado.every((d) => ef.estados.includes(d));
+  const condicionais = Object.entries(esp.soCom || {}).flatMap(([fato, estados]) => (fatos[fato] ? estados : []));
+  const exigidos = [...(esp.estado || []), ...condicionais];
+  if (exigidos.length) {
+    partes.push(exigidos.join('+'));
+    ok = ok && exigidos.every((d) => ef.estados.includes(d));
   }
   return [ok, partes.join(' ; ')];
 }
@@ -450,7 +510,7 @@ async function botoesDaBarra(p, { descobrir = false, so = null } = {}) {
       await p.mouse.click(de.x, de.y, { count: 2 });
       await esperar(350);
     }
-    const antes = await naPagina(foto);
+    const antes = await naPagina(foto, MARCAS_NO_CORPO);
     const arquivo = p
       .waitForFileChooser({ timeout: 2500 })
       .then(async (f) => {
@@ -463,9 +523,18 @@ async function botoesDaBarra(p, { descobrir = false, so = null } = {}) {
     const fotos = [];
     for (const ms of [80, 300, 1500]) {
       await esperar(ms);
-      fotos.push(await naPagina(foto));
+      fotos.push(await naPagina(foto, MARCAS_NO_CORPO));
     }
     const arq = await arquivo;
+    if (esp && esp.digitar) {
+      // digitacao real sobre a palavra selecionada de novo (o clique no botao tirou o foco do corpo)
+      const de = await naPagina(prepararCorpo, null, alvoSel);
+      await p.mouse.click(de.x, de.y, { count: 2 });
+      await esperar(350);
+      await p.keyboard.type(esp.digitar, { delay: 80 });
+      await esperar(800);
+      fotos.push(await naPagina(foto, MARCAS_NO_CORPO));
+    }
     const efs = fotos.map((f) => efeitos(antes, f, arq));
     const uniao = (k) => [...new Set(efs.flatMap((e) => e[k]))];
     const ef = { tipos: uniao('tipos'), estados: uniao('estados'), paineis: uniao('paineis'), detalhe: efs.map((e) => e.detalhe).find(Boolean) || '' };
@@ -474,7 +543,9 @@ async function botoesDaBarra(p, { descobrir = false, so = null } = {}) {
       if (!ef.tipos.length && process.env.SPRO_DEPURAR) console.log('    antes:', antes.html.slice(0, 120), '\n    depois:', depois.html.slice(0, 120));
     }
     else {
-      const [ok, criterio] = conferirEfeito(esp, ef);
+      const [ok, criterio] = conferirEfeito(esp, ef, antes);
+      for (const [fato, estados] of Object.entries(esp.soCom || {}))
+        if (!antes[fato]) r.push([`barra: clique em ${classe} (${estados.join('+')})`, null, CONDICOES[fato]]);
       r.push([
         `barra: clique em ${classe} (${criterio})`,
         !info.desativado && ok,
