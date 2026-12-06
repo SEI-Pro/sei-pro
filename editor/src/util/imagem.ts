@@ -26,14 +26,17 @@ export function imagemParaDataUri(win: Window & typeof globalThis, src: string):
   });
 }
 
-/** Qualidade padrao (%) quando a opcao `qualidadeimagens` nao existe. */
+/** Qualidade (%) usada so quando nao ha janela para ler a opcao (sem compressao automatica fica em `qualidadeConfigurada`). */
 const QUALIDADE_PADRAO = 60;
 
 /**
- * Qualidade (0 a 100) das imagens inseridas no editor: `qualidadeimagens` do perfil gravado em `localStorage.configBasePro`
- * (o `qualidadeImagens` do monolito). Sem a opcao, 60; acima de 100 vale 100 e abaixo de 0 vale 0; 0 (ou vazio) desliga a
- * compressao automatica, como diz a pagina de ajuda. Diferenca sobre o legado: ele tratava 0 como "opcao desligada" e
- * caia em 60, de modo que o 0 documentado nunca valia.
+ * Qualidade (0 a 100) da compressao automatica das imagens inseridas: `qualidadeimagens` do perfil gravado em
+ * `localStorage.configBasePro` (o `qualidadeImagens` do monolito). 0 significa "nao comprimir". Casos:
+ *  - opcao ausente ou `configBasePro` vazio: 0. E o legado: `checkConfigValue` da ausente e verdadeiro, `getConfigValue`
+ *    devolve `false` e nada era comprimido (o `: 60` do ternario so valia para 0/vazio gravados);
+ *  - valor gravado 0, vazio ou `false`: 0, como diz `pages/QUALIDADEIMAGENS.md` ("0 ou campo vazio desliga"). Diferenca
+ *    sobre o legado, que nesse caso caia em 60 e fazia o 0 documentado nunca valer;
+ *  - outro valor: o numero, limitado a 0-100 (texto numerico vale; nao numerico conta como ausente).
  */
 export function qualidadeConfigurada(win: Window): number {
   let armazem: Pick<Storage, "getItem"> | null = null;
@@ -43,10 +46,10 @@ export function qualidadeConfigurada(win: Window): number {
     armazem = null;
   }
   const valor = valorOpcaoLegada(armazem ? lerConfigBase(armazem) : null, "qualidadeimagens");
-  if (valor === undefined || valor === null) return QUALIDADE_PADRAO;
+  if (valor === undefined || valor === null) return 0;
   if (valor === false || valor === "") return 0;
   const n = typeof valor === "number" ? valor : Number.parseFloat(String(valor));
-  if (Number.isNaN(n)) return QUALIDADE_PADRAO;
+  if (Number.isNaN(n)) return 0;
   return Math.min(100, Math.max(0, n));
 }
 

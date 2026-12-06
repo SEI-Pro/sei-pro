@@ -725,7 +725,7 @@ export const recurso: Recurso = {
         id: "b64_quality",
         min: "1",
         max: "100",
-        value: String(qualidadePadrao(configuradaPct())),
+        value: String(qualidadePadrao(configuradaPct() || undefined)),
       });
       const painelProps = formulario(
         grupo("Texto Alternativo", { para: "b64_alt", largo: true }, entrada("b64_alt")),

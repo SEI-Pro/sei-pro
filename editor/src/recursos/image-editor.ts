@@ -485,6 +485,7 @@ export const recurso: Recurso = {
 
 /** Botao direito do CK4 sobre a imagem: "Formatar Imagem" e "Editar Imagem" (uma vez por instancia). */
 export function menuImagemCk4(c: Contexto, editor: Editor): void {
+  if (!editor || menuCk4Ligado.has(editor)) return;
   criar(c).menuImagemCk4(editor);
 }
 

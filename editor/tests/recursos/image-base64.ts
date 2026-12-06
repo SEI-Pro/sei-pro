@@ -44,6 +44,7 @@ const htmlInserido = (c: CasoEditor): string => {
 /** Falsos que o linkedom nao tem: Image (carrega em microtarefa), FileReader e canvas. */
 function instalarFalsos(c: CasoEditor) {
   const w = c.win as unknown as Rec;
+  definirQualidadeImagens(w, 60); // sem a opcao nao ha compressao automatica
   const dimensoes: Record<string, [number, number]> = { [DADOS_LARGA]: [400, 100] };
   const falhas = new Set<string>();
   const carregadas: string[] = [];
@@ -397,7 +398,7 @@ export async function verificarImageBase64(): Promise<void> {
     definirQualidadeImagens(f.w, 0);
     g.openDialogUploadImgBase64(null);
     d = dialogoAberto(c.doc) as HTMLElement;
-    igual(`image-base64 ${v}: qualidade 0 na configuracao abre o campo em 1`, campoDe(d, "b64_quality").value, "1");
+    igual(`image-base64 ${v}: qualidade 0 na configuracao abre o campo em 60 (o padrao do dialogo)`, campoDe(d, "b64_quality").value, "60");
     (campoDe(d, "b64_file") as unknown as Rec).files = [arquivoFalso(DADOS)];
     disparar(campoDe(d, "b64_file"), "change");
     await tique(10);

@@ -7,7 +7,7 @@ import type { Contexto, Recurso } from "./tipos";
 /**
  * Reduzir qualidade das imagens (porte de `image-quality.js`): um controle de 1 a 100% e, ao aplicar, a compressao do
  * nucleo (`comprimirImagem`, via canvas) roda sobre todas as imagens do corpo do documento. O valor inicial e a
- * qualidade configurada (`qualidadeConfigurada`, 60 por padrao).
+ * qualidade configurada (`qualidadeConfigurada`); sem compressao automatica configurada (0), 60.
  */
 
 /** Qualidade padrao em % (1 a 100), a partir da configuracao do monolito. */
@@ -31,7 +31,7 @@ export const recurso: Recurso = {
         min: 1,
         max: 100,
         step: 1,
-        value: qualidadePadrao(qualidadeConfigurada(c.win)),
+        value: qualidadePadrao(qualidadeConfigurada(c.win) || undefined),
       });
       faixa.addEventListener("input", () => atualizarValor(raiz, "batchImgQualityRange", `${faixa.value}%`));
       const aplicar = h(

@@ -258,18 +258,24 @@ function verificarCompressao(): void {
     definirQualidadeImagens(w, v);
     return qualidadeConfigurada(w as unknown as Window);
   };
-  igual("qualidadeConfigurada: sem opcao, 60", q(null), 60);
+  igual("qualidadeConfigurada: opcao ausente (config vazia) nao comprime", q(null), 0);
+  (w as { localStorage: unknown }).localStorage = {
+    getItem: (k: string) => (k === "configBasePro" ? JSON.stringify([{ configGeral: [{ name: "outra", value: true }] }]) : null),
+  };
+  igual("qualidadeConfigurada: config preenchida sem a opcao nao comprime (legado)", qualidadeConfigurada(w as unknown as Window), 0);
   igual("qualidadeConfigurada: 150 vira 100", q(150), 100);
   igual("qualidadeConfigurada: -5 vira 0", q(-5), 0);
-  igual('qualidadeConfigurada: 80 e "70" valem como estao', [q(80), q("70")], [80, 70]);
+  igual('qualidadeConfigurada: 45, 80 e "70" valem como estao', [q(45), q(80), q("70")], [45, 80, 70]);
   igual("qualidadeConfigurada: 0 desliga a compressao (como diz a ajuda)", q(0), 0);
-  igual("qualidadeConfigurada: texto que nao e numero cai em 60", q("x"), 60);
-  igual("qualidadeConfigurada: sem localStorage, 60", qualidadeConfigurada({} as Window), 60);
+  igual('qualidadeConfigurada: "" e false desligam', [q(""), q("0")], [0, 0]);
+  igual("qualidadeConfigurada: texto que nao e numero nao comprime", q("x"), 0);
+  igual("qualidadeConfigurada: sem localStorage nao comprime", qualidadeConfigurada({} as Window), 0);
 }
 
 function verificarColagemCk4(): void {
   secao("nucleo/imagens: ligarColagemCk4");
   const { f, w, r, ed } = paginaCk4();
+  definirQualidadeImagens(w, 60);
   const comprimidas: unknown[][] = [];
   const c = ctxDe(f.doc, f.win, {}, { comprimirImagem: (...a: unknown[]) => void comprimidas.push(a) } as Partial<Contexto>);
   ligarColagemCk4(c, ed as never);
@@ -328,7 +334,7 @@ function verificarColagemCk4(): void {
     [1, 1],
   );
   igual("a imagem inserida e a lida (data:)", ed.corpo.querySelector("img.img-base64")?.getAttribute("src"), "data:image/png;base64,AAAA");
-  igual("comprimida (qualidade 60 por padrao)", comprimidas.length, 1);
+  igual("comprimida (qualidade 60 configurada)", comprimidas.length, 1);
   checar("a insercao espera 10 ms (setTimeout)", r.intervalos.includes(10));
 
   // sem item de arquivo ou sem editor: nada
@@ -344,7 +350,13 @@ function verificarColagemCk4(): void {
   ouvintePaste()(eventoPaste(ed, { types: ["Files"], getData: () => "", items: [itemArquivo()] }));
   esvaziar(r);
   igual("qualidade 0: insere sem comprimir", [inseridos.length, comprimidas.length], [2, 1]);
+  definirQualidadeImagens(w, 60);
   definirQualidadeImagens(w, null);
+  const semConfig = inseridos.length;
+  ouvintePaste()(eventoPaste(ed, { types: ["Files"], getData: () => "", items: [itemArquivo()] }));
+  esvaziar(r);
+  igual("opcao ausente: insere sem comprimir", [inseridos.length - semConfig, comprimidas.length], [1, 1]);
+  definirQualidadeImagens(w, 60);
 
   // "Copiar imagem" de um site: a <img> http que o CK colou sai
   ed.corpo.innerHTML = '<p>a <img id="ext" src="https://x/a.png"> <img id="velha" src="https://x/outra.png"></p>';
