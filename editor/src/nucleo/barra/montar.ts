@@ -2,7 +2,16 @@ import { h } from "@comum/ui/dom";
 import type { Editor } from "../../adaptador";
 import type { Contexto } from "../../recursos/tipos";
 import { temaEscuroNoPainel } from "../css-conteudo";
-import { type AmbienteBarra, BOTAO_TARJA, type BotaoPro, botoesDoGrupo, CATALOGO, type GrupoBarra, temFrmEditor } from "./catalogo";
+import {
+  type AmbienteBarra,
+  ambienteBarra,
+  BOTAO_TARJA,
+  type BotaoPro,
+  botoesDoGrupo,
+  CATALOGO,
+  type GrupoBarra,
+  temFrmEditor,
+} from "./catalogo";
 
 /**
  * Barra de botoes do SEI Pro (o `addButton` + `htmlButtonPro` + `setClickButtons` do monolito), so por DOM API.
@@ -256,16 +265,55 @@ export function montarBarra(c: Contexto, a: AmbienteBarra): void {
 }
 
 /**
- * Roda `fn` quando `seletor` existir no documento: agora ou, se ainda nao, em ate `tentativas` novas tentativas a cada
- * `intervalo` ms. Desiste em silencio, como o legado.
+ * Roda `fn` quando `pronto()`: agora ou, se ainda nao, em ate `tentativas` novas tentativas a cada `intervalo` ms.
+ * Esgotadas as tentativas, roda `aoDesistir` (se houver); sem ele desiste em silencio, como o legado.
  */
-export function quandoExistir(c: Contexto, seletor: string, fn: () => void, tentativas: number, intervalo = INTERVALO_MS): void {
-  if (c.doc.querySelector(seletor)) {
+export function quandoPronto(
+  c: Contexto,
+  pronto: () => boolean,
+  fn: () => void,
+  tentativas: number,
+  intervalo = INTERVALO_MS,
+  aoDesistir?: () => void,
+): void {
+  if (pronto()) {
     fn();
     return;
   }
-  if (tentativas <= 0) return;
-  c.win.setTimeout(() => quandoExistir(c, seletor, fn, tentativas - 1, intervalo), intervalo);
+  if (tentativas <= 0) {
+    aoDesistir?.();
+    return;
+  }
+  c.win.setTimeout(() => quandoPronto(c, pronto, fn, tentativas - 1, intervalo, aoDesistir), intervalo);
+}
+
+/**
+ * `sei-functions-pro.js` ja rodou: dele vem `restrictConfigValue` (a regra da IA, `ferramentasIALigadas`) e `isNewSEI`
+ * (o botao do Estilo Avancado), que o `ambienteBarra` le uma vez so. O legado esperava pelo `htmlPro`, do mesmo arquivo;
+ * aqui se espera pelo que o ambiente usa. O script e sincrono: com a funcao definida, o `isNewSEI` tambem ja esta.
+ */
+const legadoCarregado = (c: Contexto): boolean =>
+  typeof (c.win as unknown as { restrictConfigValue?: unknown }).restrictConfigValue === "function";
+
+/**
+ * Monta a barra quando a barra do editor existe E o `sei-functions-pro.js` ja carregou (o `addButton` legado). Se as
+ * tentativas acabam com a barra presente e o legado ausente, monta assim mesmo, com o ambiente como esta (sem IA e
+ * sem Estilo Avancado), em vez de deixar o editor sem barra nenhuma.
+ */
+export function montarBarraQuandoPronta(c: Contexto, tentativas: number, intervalo = INTERVALO_MS): void {
+  const seletor = c.adaptador.versao === 5 ? ".ck.ck-toolbar__items" : "span.cke_toolbox";
+  const temBarra = () => !!c.doc.querySelector(seletor);
+  const montar = () => montarBarra(c, ambienteBarra(c));
+  quandoPronto(
+    c,
+    () => temBarra() && legadoCarregado(c),
+    montar,
+    tentativas,
+    intervalo,
+    () => {
+      if (temBarra()) montar();
+    },
+  );
 }
 
 function marcar(raizes: Element[], seletor: string, desligar: boolean): void {
@@ -303,9 +351,9 @@ export function ativarBarraDa(c: Contexto, editor: Editor): void {
  */
 export function adicionarBotaoTarja(c: Contexto): void {
   if (c.adaptador.versao !== 4) return;
-  quandoExistir(
+  quandoPronto(
     c,
-    ".getMarkSigiloButton",
+    () => !!c.doc.querySelector(".getMarkSigiloButton"),
     () => {
       ligarCliques(c);
       for (const editor of c.adaptador.getAllInstances()) {

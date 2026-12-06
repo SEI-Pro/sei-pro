@@ -1,7 +1,6 @@
 import type { Editor } from "../adaptador";
 import type { Contexto } from "../recursos/tipos";
-import { ambienteBarra } from "./barra/catalogo";
-import { montarBarra, quandoExistir } from "./barra/montar";
+import { montarBarraQuandoPronta } from "./barra/montar";
 import { instalarCompat } from "./compat";
 import { aplicarCssCk4, aplicarCssCk5, religarCssNoContentDom } from "./css-conteudo";
 
@@ -25,6 +24,6 @@ export function iniciarNucleo(c: Contexto): void {
       if (doc && doc !== c.doc) aplicarCssCk4(c, doc, editor);
       religarCssNoContentDom(c, editor);
     }
-  // a barra do editor pode chegar depois do boot: espera por ela (a cada 500 ms, ~45 s, como o legado)
-  quandoExistir(c, ck5 ? ".ck.ck-toolbar__items" : "span.cke_toolbox", () => montarBarra(c, ambienteBarra(c)), TENTATIVAS_DA_BARRA);
+  // a barra do editor e o sei-functions-pro.js podem chegar depois do boot: espera pelos dois (500 ms, ~45 s, como o legado)
+  montarBarraQuandoPronta(c, TENTATIVAS_DA_BARRA);
 }
