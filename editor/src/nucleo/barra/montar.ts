@@ -34,8 +34,10 @@ const CSS_CK5 =
   ".ck.ck-toolbar .spro-grupo-tabela>.divQuickTable .td_hover{background:#72bae2}";
 
 const DESATIVADO = "cke_button_disabled";
-const INTERVALO_MS = 500;
-const PRAZO_MS = 9000;
+/** Intervalo entre tentativas de achar a barra (o `setTimeout(..., 500)` do legado). */
+export const INTERVALO_MS = 500;
+/** Tentativas da tarja: como `initAddButtonTarjaSigilo(9000)` do legado (-100 a cada 500 ms): 90 tentativas, ~45 s. */
+const TENTATIVAS_DA_TARJA = 90;
 
 /** O CSS da barra no documento dela, uma vez (cada editor recebe o que o legado lhe dava). */
 function injetarCss(c: Contexto, versao: 4 | 5): void {
@@ -253,14 +255,17 @@ export function montarBarra(c: Contexto, a: AmbienteBarra): void {
   else montarCk4(c, a);
 }
 
-/** Roda `fn` quando `seletor` existir no documento: agora ou a cada 500 ms, por ate 9 s (o ritmo do `addButton`). */
-export function quandoExistir(c: Contexto, seletor: string, fn: () => void, restante = PRAZO_MS): void {
+/**
+ * Roda `fn` quando `seletor` existir no documento: agora ou, se ainda nao, em ate `tentativas` novas tentativas a cada
+ * `intervalo` ms. Desiste em silencio, como o legado.
+ */
+export function quandoExistir(c: Contexto, seletor: string, fn: () => void, tentativas: number, intervalo = INTERVALO_MS): void {
   if (c.doc.querySelector(seletor)) {
     fn();
     return;
   }
-  if (restante <= 0) return;
-  c.win.setTimeout(() => quandoExistir(c, seletor, fn, restante - INTERVALO_MS), INTERVALO_MS);
+  if (tentativas <= 0) return;
+  c.win.setTimeout(() => quandoExistir(c, seletor, fn, tentativas - 1, intervalo), intervalo);
 }
 
 function marcar(raizes: Element[], seletor: string, desligar: boolean): void {
@@ -294,19 +299,24 @@ export function ativarBarraDa(c: Contexto, editor: Editor): void {
 
 /**
  * So CK4: o botao de tarja de sigilo depois da marca de sigilo, nas secoes editaveis (o `initAddButtonTarjaSigilo`:
- * espera a barra ter a marca, por ate 9 s). Uma vez por barra.
+ * espera a barra ter a marca, ~45 s como o legado). Uma vez por barra.
  */
 export function adicionarBotaoTarja(c: Contexto): void {
   if (c.adaptador.versao !== 4) return;
-  quandoExistir(c, ".getMarkSigiloButton", () => {
-    ligarCliques(c);
-    for (const editor of c.adaptador.getAllInstances()) {
-      if (c.adaptador.somenteLeitura(editor)) continue;
-      for (const raiz of raizesDa(c, editor)) {
-        const marca = raiz.querySelector("span.cke_toolgroup .getMarkSigiloButton");
-        if (!marca || marca.parentElement?.querySelector(`.${BOTAO_TARJA.classe}`)) continue;
-        marca.after(botaoCk4(c, BOTAO_TARJA, { desativado: false, seiSlim: true }));
+  quandoExistir(
+    c,
+    ".getMarkSigiloButton",
+    () => {
+      ligarCliques(c);
+      for (const editor of c.adaptador.getAllInstances()) {
+        if (c.adaptador.somenteLeitura(editor)) continue;
+        for (const raiz of raizesDa(c, editor)) {
+          const marca = raiz.querySelector("span.cke_toolgroup .getMarkSigiloButton");
+          if (!marca || marca.parentElement?.querySelector(`.${BOTAO_TARJA.classe}`)) continue;
+          marca.after(botaoCk4(c, BOTAO_TARJA, { desativado: false, seiSlim: true }));
+        }
       }
-    }
-  });
+    },
+    TENTATIVAS_DA_TARJA,
+  );
 }

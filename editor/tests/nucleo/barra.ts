@@ -3,7 +3,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { criarAdaptador } from "../../src/adaptador";
 import { type AmbienteBarra, ambienteBarra, BOTAO_TARJA, botoesDoGrupo, CATALOGO, type GrupoBarra } from "../../src/nucleo/barra/catalogo";
-import { adicionarBotaoTarja, ativarBarraDa, atualizarEstados, montarBarra } from "../../src/nucleo/barra/montar";
+import { adicionarBotaoTarja, ativarBarraDa, atualizarEstados, montarBarra, quandoExistir } from "../../src/nucleo/barra/montar";
 import { iniciarNucleo } from "../../src/nucleo/boot";
 import type { Contexto } from "../../src/recursos/tipos";
 import { criarCk4, criarCk5, type FalsoCk4 } from "../falsos";
@@ -685,6 +685,20 @@ async function verificarBoot(): Promise<void> {
   g.doc.querySelector("#cke_txaEditor_1")?.append(caixa);
   await new Promise((r) => setTimeout(r, 600));
   checar("CK4: a barra entra quando aparece (nova tentativa em 500 ms)", !!g.doc.querySelector("#cke_txaEditor_1 .getSumarioButtom"));
+
+  // desistencia: tentativas e intervalo injetados (o boot usa 90 x 500 ms, ~45 s, como o addButton do legado)
+  const h = criarCk4({ secoes: [] });
+  const ch = ctxDe(h.doc, h.win);
+  let chamou = 0;
+  quandoExistir(ch, "#nunca", () => chamou++, 2, 1);
+  await new Promise((r) => setTimeout(r, 30));
+  igual("sem o seletor: desiste depois das tentativas, sem chamar", chamou, 0);
+  let tarde = 0;
+  quandoExistir(ch, "#tarde", () => tarde++, 1, 5);
+  await new Promise((r) => setTimeout(r, 2));
+  htmlEm(h.doc, h.doc.body, '<i id="tarde"></i>');
+  await new Promise((r) => setTimeout(r, 20));
+  igual("aparece antes de acabarem as tentativas: chama uma vez", tarde, 1);
 }
 
 export async function verificarNucleoBarra(): Promise<void> {
