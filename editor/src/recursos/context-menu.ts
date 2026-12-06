@@ -7,7 +7,7 @@ import type { Contexto, Recurso } from "./tipos";
  *   - Bloquear Edicao        (`menuBlockEdition`) -> alvo em <p> com selecao (so no SEI 4)
  *   - Adicionar Estilo / Duplicar Tabela / Classificar A -> Z / Z -> A (`tableSorterPro`) -> alvo dentro de <tr>
  *   - Copiar formatacao      (`menuCopyStyle`, de copy-style.ts)
- *   - Inteligencia artificial (`menuPlataformAI`): fica no monolito
+ *   - Inteligencia artificial (`menuPlataformAI`, so CK4, so com selecao)
  *   - Formatar/Editar Imagem (`menuImagemCk4` e `menuImagemCK5Pro`, de image-editor.ts; o `editImgPro` do legado)
  *
  * Os itens passam por `adaptador.addContextMenu(editor, construtor)`: no CK4 entram no menu nativo; no CK5 (e no
@@ -22,13 +22,20 @@ import type { Contexto, Recurso } from "./tipos";
 
 /** O que o monolito (e outros recursos) deixa em `window` e este recurso usa em tempo de clique/boot (todos opcionais). */
 interface Monolito {
-  hasSelection?(editor: Editor): boolean;
   alertaBoxPro?(titulo: string, icone: string, texto: string): void;
   openDialogSyleTable?(editor: Editor): void;
   getSyleSelectedTable?(this_?: Element | null): void;
   menuCopyStyle?(editor: Editor): void;
-  menuPlataformAI?(editor: Editor): void;
   restrictConfigValue?(nome: string): boolean;
+}
+
+/** O que o `menuPlataformAI` usa do editor CK4 (menu de contexto nativo). */
+interface Ck4MenuIA {
+  contextMenu?: { addListener(fn: (el: unknown) => Record<string, number> | null): void };
+  getMenuItem?(nome: string): unknown;
+  addMenuGroup?(nome: string, prioridade: number): void;
+  addMenuItem?(nome: string, def: Record<string, unknown>): void;
+  addCommand?(nome: string, def: { exec(): unknown }): void;
 }
 
 type EditorMarcado = Editor & { __seiProCtxIniciado?: boolean; readOnly?: boolean };
@@ -80,16 +87,13 @@ export const recurso: Recurso = {
     const A = c.adaptador;
     const w = c.win as unknown as Monolito;
 
-    /** Ha selecao nao colapsada: o helper do monolito quando existe; senao, o texto selecionado do adaptador. */
+    /** Ha selecao nao colapsada (o `hasSelection` do legado). */
     const temSelecao = (editor: Editor): boolean => {
-      if (typeof w.hasSelection === "function") {
-        try {
-          return !!w.hasSelection(editor);
-        } catch {
-          // cai no teste do adaptador
-        }
+      try {
+        return A.temSelecao(editor);
+      } catch {
+        return A.getSelectedText(editor).length > 0;
       }
-      return A.getSelectedText(editor).length > 0;
     };
 
     /** Escrita em secao somente leitura: avisa (pelo adaptador) e nao escreve. */
@@ -187,6 +191,30 @@ export const recurso: Recurso = {
       });
     }
 
+    /**
+     * Item "Inteligencia artificial" do menu nativo do CK4 (so com selecao): abre o painel do agente. Uma vez por
+     * instancia; no CK5 nao ha menu nativo (`contextMenu`), entao nada.
+     */
+    function menuPlataformAI(editor: Editor): void {
+      const ed = editor as unknown as Ck4MenuIA | null;
+      if (!ed?.contextMenu || typeof ed.getMenuItem !== "function" || typeof ed.getMenuItem("plataform_ai") !== "undefined") return;
+      const desligado = (c.win as unknown as { CKEDITOR?: { TRISTATE_OFF?: number } }).CKEDITOR?.TRISTATE_OFF ?? 2;
+      ed.addMenuGroup?.("openaiGroup", -30);
+      ed.addMenuItem?.("plataform_ai", {
+        label: "Inteligência artificial",
+        icon: `${c.base}icons/editor/ferramentasia.png`,
+        command: "plataform_ai",
+        group: "openaiGroup",
+      });
+      ed.contextMenu.addListener(() => (temSelecao(editor) ? { plataform_ai: desligado } : null));
+      ed.addCommand?.("plataform_ai", {
+        exec: () => {
+          c.win.top?.postMessage({ __seiProAgente: "abrir" }, "*");
+          return true;
+        },
+      });
+    }
+
     function iniciarEditor(editor: Editor | null): void {
       const ed = editor as EditorMarcado | null;
       if (!ed || ed.__seiProCtxIniciado) return;
@@ -194,7 +222,7 @@ export const recurso: Recurso = {
       tableSorterPro(ed);
       if (typeof w.menuCopyStyle === "function") w.menuCopyStyle(ed);
       menuBlockEdition(ed);
-      if (ferramentasIALigadas(c.win) && typeof w.menuPlataformAI === "function") w.menuPlataformAI(ed);
+      if (ferramentasIALigadas(c.win)) menuPlataformAI(ed);
       if (c.checkOpcao("editarimagens")) {
         // Como o `editImgPro` do legado: sem `contextMenu` e com `model` e o CK5; o resto e o menu nativo do CK4.
         const cru = ed as unknown as { contextMenu?: unknown; model?: unknown };

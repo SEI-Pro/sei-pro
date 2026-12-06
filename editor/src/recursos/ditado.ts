@@ -487,13 +487,6 @@ export const recurso: Recurso = {
       },
       /** Botao de configuracoes do ditado: abre o dialogo de idioma e cultura. */
       getBoxCtrDitado(this_: Element | null) {
-        if (typeof w.setParamEditor === "function") {
-          try {
-            w.setParamEditor(this_);
-          } catch {
-            // o parametro do editor e so conveniencia do monolito
-          }
-        }
         const editor = A.getInstance(this_);
         if (!editor) return;
         const ws = ensureCkWebSpeech(editor);

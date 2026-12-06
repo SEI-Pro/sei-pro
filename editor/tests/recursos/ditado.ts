@@ -380,17 +380,10 @@ export async function verificarDitado(): Promise<void> {
     }
     g.getDialogDitado();
     checar(`ditado ${v}: com 'revisaotexto' desligado nada acontece`, true);
-    const chamadas: unknown[] = [];
-    (c.win as unknown as Record<string, unknown>).setParamEditor = (el: unknown) => chamadas.push(el);
     const botao = c.doc.createElement("a");
     c.doc.body.append(botao);
     g.getBoxCtrDitado(botao);
-    igual(`ditado ${v}: getBoxCtrDitado chama setParamEditor com o botao`, chamadas, [botao]);
-    (c.win as unknown as Record<string, unknown>).setParamEditor = () => {
-      throw new Error("falha do monolito");
-    };
-    g.getBoxCtrDitado(botao);
-    checar(`ditado ${v}: erro no setParamEditor nao impede o dialogo`, !!dialogoAberto(c.doc));
+    checar(`ditado ${v}: getBoxCtrDitado abre o dialogo (sem setParamEditor: a instancia vem do botao)`, !!dialogoAberto(c.doc));
     // sem botoes na pagina, getBoxDitado nao lanca
     g.getBoxDitado(null);
     checar(`ditado ${v}: sem botoes na barra o clique segue sem erro`, true);

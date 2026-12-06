@@ -479,7 +479,18 @@ function verificarBoot(): void {
   igual("CK5: inicializadores na ordem e dados do processo", nomes(reg5), [...INICIALIZADORES_LEGADOS, "getDadosIframeProcessoPro"]);
 }
 
+function verificarDialogosNoBoot(): void {
+  secao("nucleo/boot: dialogos nativos de link do CK4 (o antigo updateDialogDefinitionPro)");
+  const b = paraBoot();
+  const registros: string[] = [];
+  (b.w.CKEDITOR as Record<string, unknown>).on = (evento: string) => registros.push(evento);
+  avisos(() => iniciarNucleo(b.c));
+  avisos(() => iniciarNucleo(b.c));
+  igual("CK4: um listener de dialogDefinition, mesmo com o boot repetido", registros, ["dialogDefinition"]);
+}
+
 export function verificarNucleoBoot(): void {
+  verificarDialogosNoBoot();
   verificarInstancias();
   verificarCorpo();
   verificarBoot();

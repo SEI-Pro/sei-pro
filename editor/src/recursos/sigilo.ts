@@ -28,7 +28,6 @@ const URL_GUIA = "https://seipro.app/pages/SIGILODOC.html";
 
 /** O que o monolito deixa em `window` e este recurso usa (todos opcionais). */
 interface Monolito {
-  hasSelection?(editor: object): boolean;
   randomNumber?(min: number, max: number): number;
 }
 
@@ -324,7 +323,7 @@ export const recurso: Recurso = {
 
     /** Ha texto selecionado para marcar? Devolve o HTML da selecao ou avisa e devolve null. */
     function selecaoParaMarcar(editor: object, mensagemAviso: string): string | null {
-      if (typeof w.hasSelection === "function" && !w.hasSelection(editor)) {
+      if (!A.temSelecao(editor)) {
         avisar(mensagemAviso);
         return null;
       }

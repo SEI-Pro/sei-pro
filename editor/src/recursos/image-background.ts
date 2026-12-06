@@ -316,7 +316,6 @@ export function ehAncoraOrfa(p: Element | null): boolean {
 type Callback = (src: string, config: ConfigImgBg) => void;
 
 interface Monolito {
-  setParamEditor?(this_: Element | null): void;
   alertaBoxPro?(titulo: string, icone: string, texto: string): void;
   enableButtonSavePro?(): void;
   SeiProGhs?: {
@@ -816,7 +815,6 @@ export const recurso: Recurso = {
 
     /** Clique do botao da barra: abre o dialogo no editor do clique. */
     function pageImageBackground(this_: Element | null): void {
-      w.setParamEditor?.(this_);
       const ed = A.getInstance(this_);
       if (!ed) {
         if (typeof w.alertaBoxPro === "function") w.alertaBoxPro("Atenção", "exclamation-circle", "Editor não encontrado.");

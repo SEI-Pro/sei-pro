@@ -5,6 +5,7 @@ import { verificarNucleoBoot } from "./nucleo/boot";
 import { verificarNucleoCamposDinamicos } from "./nucleo/campos-dinamicos";
 import { verificarNucleoCompat } from "./nucleo/compat";
 import { verificarNucleoCssConteudo } from "./nucleo/css-conteudo";
+import { verificarNucleoDialogosCk4 } from "./nucleo/dialogos-ck4";
 import { verificarNucleoImagens } from "./nucleo/imagens";
 import { verificarNucleoTeclas } from "./nucleo/teclas";
 import { verificarAlign } from "./recursos/align";
@@ -54,6 +55,7 @@ import { verificarContrato } from "./verificar-contrato";
 import { verificarInstalar } from "./verificar-instalar";
 import { verificarLegado } from "./verificar-legado";
 import { verificarOpcoes } from "./verificar-opcoes";
+import { verificarSemMonolito } from "./verificar-sem-monolito";
 import { verificarUi } from "./verificar-ui";
 
 secao("ids dos recursos");
@@ -114,5 +116,7 @@ await verificarNucleoBarra();
 verificarNucleoBoot();
 await verificarNucleoCamposDinamicos();
 await verificarNucleoAutomaticos();
+verificarNucleoDialogosCk4();
+verificarSemMonolito();
 
 resumo();

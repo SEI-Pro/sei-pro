@@ -362,28 +362,46 @@ export async function verificarContextMenu(): Promise<void> {
     });
     const c = { win: f.win, doc: f.doc };
     const j = f.win as unknown as Janela;
-    const chamadas: Record<string, unknown[]> = { copy: [], ia: [], img: [] };
+    const chamadas: Record<string, unknown[]> = { copy: [], img: [] };
     j.menuCopyStyle = (e: unknown) => chamadas.copy?.push(e);
-    j.menuPlataformAI = (e: unknown) => chamadas.ia?.push(e);
     j.restrictConfigValue = (n: string) => n === "ferramentasia";
     const g = contextMenu.globais(ctxDe(c, { editarimagens: true })) as Record<string, Fn>;
     g.initContextMenuPro();
     igual("context-menu init: registra copiar formatacao nas secoes editaveis (nao na somente leitura)", chamadas.copy?.length, 2);
     const itensImagem = () => ["txaEditor_1", "txaEditor_2", "txaEditor_3"].map((n) => f.instancia(n).itensMenu.has("ImageEditorPro"));
-    igual("context-menu init: IA (restrictConfigValue) nas secoes editaveis", chamadas.ia?.length, 2);
+    const itensIA = () => ["txaEditor_1", "txaEditor_2", "txaEditor_3"].map((n) => f.instancia(n).itensMenu.has("plataform_ai"));
+    igual("context-menu init: IA (restrictConfigValue) nas secoes editaveis", itensIA(), [true, true, false]);
+    const ia = f.instancia("txaEditor_1").itensMenu.get("plataform_ai") as unknown as { label: string; icon: string };
+    igual(
+      "context-menu IA: rotulo e icone do item",
+      [ia.label, ia.icon],
+      ["Intelig\u00eancia artificial", "chrome-extension://abc/icons/editor/ferramentasia.png"],
+    );
+    igual(
+      "context-menu IA: sem selecao o menu nativo nao oferece o item",
+      f.instancia("txaEditor_1").abrirMenu(null).includes("plataform_ai"),
+      false,
+    );
+    f.selecionar("txaEditor_1", { texto: "algo" });
+    igual("context-menu IA: com selecao oferece o item", f.instancia("txaEditor_1").abrirMenu(null).includes("plataform_ai"), true);
+    const postadas: unknown[] = [];
+    (f.win as unknown as { top: unknown }).top = { postMessage: (m: unknown, alvo: unknown) => postadas.push([m, alvo]) };
+    f.instancia("txaEditor_1").comandosMenu.get("plataform_ai")?.exec();
+    igual("context-menu IA: o comando pede ao agente para abrir o painel", postadas, [[{ __seiProAgente: "abrir" }, "*"]]);
+    f.selecionar("txaEditor_1", { texto: "" });
     igual("context-menu init: Formatar/Editar Imagem (checkOpcao) so nas secoes editaveis", itensImagem(), [true, true, false]);
     // tabela e bloqueio (1 construtor so) + Formatar Imagem + Editar Imagem
     igual(
       "context-menu init: cada secao editavel recebeu o menu de tabela e de bloqueio, e os dois itens de imagem",
       [f.instancia("txaEditor_1").ouvintesMenu.length, f.instancia("txaEditor_2").ouvintesMenu.length],
-      [3, 3],
+      [4, 4],
     );
     checar("context-menu init: a secao somente leitura fica de fora", f.instancia("txaEditor_3").ouvintesMenu.length === 0);
     g.initContextMenuPro();
     igual(
       "context-menu init: repetir nao duplica (marca por editor)",
-      [chamadas.copy?.length, chamadas.ia?.length, f.instancia("txaEditor_1").ouvintesMenu.length],
-      [2, 2, 3],
+      [chamadas.copy?.length, itensIA(), f.instancia("txaEditor_1").ouvintesMenu.length],
+      [2, [true, true, false], 4],
     );
     igual(
       "context-menu init: nem os itens do menu nativo",
@@ -395,13 +413,13 @@ export async function verificarContextMenu(): Promise<void> {
     const f = criarCk4({ secoes: [{ nome: "txaEditor_1", titulo: "Corpo", html: "<p>a</p>" }] });
     const c = { win: f.win, doc: f.doc };
     const j = f.win as unknown as Janela;
-    let ia = 0;
-    j.menuPlataformAI = () => {
-      ia += 1;
-    };
     j.restrictConfigValue = () => false;
     (contextMenu.globais(ctxDe(c, { editarimagens: false })) as Record<string, Fn>).initContextMenuPro();
-    igual("context-menu init: opcoes desligadas: sem IA e sem edicao de imagem", [ia, f.instancia("txaEditor_1").itensMenu.size], [0, 0]);
+    igual(
+      "context-menu init: opcoes desligadas: sem IA e sem edicao de imagem",
+      [f.instancia("txaEditor_1").itensMenu.has("plataform_ai"), f.instancia("txaEditor_1").itensMenu.size],
+      [false, 0],
+    );
     // sem nenhum global do monolito: nada quebra
     const f2 = criarCk4({ secoes: [{ nome: "txaEditor_1", titulo: "Corpo", html: "<p>a</p>" }] });
     let erro = "";

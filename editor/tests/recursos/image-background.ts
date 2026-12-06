@@ -322,10 +322,7 @@ export async function verificarImageBackground(): Promise<void> {
     const v = `[CK${c.versao}]`;
     const w = c.win as unknown as Janela;
     const leitor = instalarLeitor(w);
-    const chamadas = { param: 0, salvar: 0, alertas: [] as unknown[][] };
-    w.setParamEditor = () => {
-      chamadas.param += 1;
-    };
+    const chamadas = { salvar: 0, alertas: [] as unknown[][] };
     w.enableButtonSavePro = () => {
       chamadas.salvar += 1;
     };
@@ -354,7 +351,7 @@ export async function verificarImageBackground(): Promise<void> {
     // ---- abrir ----
     g.pageImageBackground(null);
     const d = dialogoAberto(c.doc) as HTMLElement;
-    checar(`image-background ${v}: o clique abre o dialogo e avisa o monolito do editor`, !!d && chamadas.param === 1);
+    checar(`image-background ${v}: o clique abre o dialogo`, !!d);
     igual(
       `image-background ${v}: os ids do dialogo estao todos la`,
       IDS_CAMPOS.filter((id) => !d.querySelector(`#${id}`)),

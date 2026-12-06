@@ -442,12 +442,6 @@ export const recurso: Recurso = {
         const campoAno = raiz.querySelector<HTMLInputElement>("#legis_anoNorma");
         if (ano && campoAno) campoAno.value = ano[1] ?? "";
       }
-      try {
-        const win = c.win as unknown as { setChosenInCke?: () => void };
-        if (c.verifyOpcao("substituiselecao") && typeof win.setChosenInCke === "function") win.setChosenInCke();
-      } catch {
-        /* opcao do legado: sem efeito se o auxiliar nao existe */
-      }
     }
 
     return {

@@ -11,6 +11,7 @@ import {
 } from "./ck4/instancias";
 import { chamarGlobal, instalarCompat } from "./compat";
 import { aplicarCssCk4, aplicarCssCk5 } from "./css-conteudo";
+import { ligarDialogosNativosCk4 } from "./dialogos-ck4";
 import { ligarColagemCk4, ligarColagemCk5 } from "./imagens/colar";
 import { ligarSoltarCk4 } from "./imagens/soltar";
 import { estilosDoEditor, guardarEstilos, ligarDicasDoPainel } from "./teclas";
@@ -21,8 +22,8 @@ const TENTATIVAS_DA_BARRA = 90;
 /**
  * O `initFunctions` do monolito, na ordem, pelo nome em `window` (recursos TS e `sei-functions-pro.js`). Ficam de fora
  * os que outras tarefas portam (colar, redimensionar e arrastar imagem ja estao no `iniciarNucleo`; certidao e
- * documento automatico rodam no fim de `iniciarLegados`) e o
- * `updateDialogDefinitionPro`, que depende de funcoes que so existem no monolito (Task 9).
+ * documento automatico rodam no fim de `iniciarLegados`; os dialogos nativos de link do CK4, o antigo
+ * `updateDialogDefinitionPro`, sao ligados no `iniciarNucleo`).
  */
 export const INICIALIZADORES_LEGADOS: readonly string[] = [
   "initContextMenuPro",
@@ -132,6 +133,7 @@ export function iniciarNucleo(c: Contexto): void {
     if (doc && doc !== c.doc) aplicarCssCk4(c, doc, editor);
   }
   if (ck4) tentar(c, "getStylesOnEditor", () => iniciarEstilos(c));
+  if (ck4) tentar(c, "updateDialogDefinitionPro", () => ligarDialogosNativosCk4(c));
   montarBarraQuandoPronta(c, TENTATIVAS_DA_BARRA);
   for (const editor of instancias) prepararInstanciaCk4(c, editor);
   for (const editor of instancias) {

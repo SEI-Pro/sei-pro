@@ -60,7 +60,6 @@ interface Monolito {
   dadosProcessoPro?: { listAndamento?: { processo?: string } };
   delayCrash?: boolean;
   getCitacaoDoc?(): string;
-  setParamEditor?(el: Element | null): void;
 }
 
 export const recurso: Recurso = {
@@ -110,11 +109,6 @@ export const recurso: Recurso = {
     }
 
     function openDialogProcessoPublicoPro(this_: Element | null): void {
-      try {
-        w.setParamEditor?.(this_);
-      } catch {
-        // sem o auxiliar: a insercao usa a instancia ativa
-      }
       const ed = A.getInstance(this_);
       if (!ed) return;
 

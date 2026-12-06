@@ -230,7 +230,7 @@ export async function verificarSigilo(): Promise<void> {
     adaptador.aoRecusarEscrita(() => {
       estado.recusas += 1;
     });
-    w.hasSelection = () => estado.sel;
+    adaptador.temSelecao = () => estado.sel;
     w.randomNumber = () => 9;
     vistaSegueOsDados(c);
     const g = sigilo.globais(ctxDe(c.win, c.doc, adaptador)) as Record<string, Fn>;
@@ -345,7 +345,6 @@ export async function verificarSigilo(): Promise<void> {
       roAdapt.aoRecusarEscrita(() => {
         recusas += 1;
       });
-      (ro.win as Qualquer).hasSelection = () => true;
       const gro = sigilo.globais(ctxDe(ro.win, ro.doc, roAdapt)) as Record<string, Fn>;
       const corpoRo = c.versao === 4 ? (ro as FalsoCk4).instancia("txaEditor_1").corpo : (ro as FalsoCk5).elemento("main");
       const quase =
@@ -692,7 +691,6 @@ export async function verificarSigilo(): Promise<void> {
     const caso = (): { f: FalsoCk5; g: Record<string, Fn>; el: Element } => {
       const f = criarCk5({ secoes: [{ raiz: "main", label: "Corpo do Texto", html: "<p>texto</p>", principal: true }] });
       usarDocumento(f.doc);
-      (f.win as Qualquer).hasSelection = () => true;
       const g = sigilo.globais(ctxDe(f.win, f.doc)) as Record<string, Fn>;
       return { f, g, el: f.elemento("main").querySelector("p") as Element };
     };
