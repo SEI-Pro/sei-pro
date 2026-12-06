@@ -4,6 +4,7 @@ import { verificarNucleoBoot } from "./nucleo/boot";
 import { verificarNucleoCompat } from "./nucleo/compat";
 import { verificarNucleoCssConteudo } from "./nucleo/css-conteudo";
 import { verificarNucleoImagens } from "./nucleo/imagens";
+import { verificarNucleoTeclas } from "./nucleo/teclas";
 import { verificarAlign } from "./recursos/align";
 import { verificarAutoCleanup } from "./recursos/auto-cleanup";
 import { verificarCheckboxCapLetter } from "./recursos/checkbox-cap-letter";
@@ -106,6 +107,7 @@ verificarIconesPro();
 await verificarNucleoCompat();
 verificarNucleoCssConteudo();
 verificarNucleoImagens();
+verificarNucleoTeclas();
 await verificarNucleoBarra();
 verificarNucleoBoot();
 

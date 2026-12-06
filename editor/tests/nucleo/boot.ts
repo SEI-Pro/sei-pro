@@ -355,7 +355,6 @@ function verificarBoot(): void {
     "getDialogBatchImgQuality",
     "initDialogImageEditorPro",
     "reloadModalLink",
-    "getStylesOnEditor",
     "checkLoadJqueryUI",
   ]);
   const b = paraBoot();

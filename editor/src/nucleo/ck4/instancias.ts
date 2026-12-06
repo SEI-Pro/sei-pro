@@ -8,6 +8,7 @@ import { religarCssNoContentDom } from "../css-conteudo";
 import { marcarInstanciaAtual } from "../estado";
 import { ligarRedimensionar } from "../imagens/redimensionar";
 import { ligarSoltarCk4 } from "../imagens/soltar";
+import { estilosGuardados, ligarAtalhosCk4, ligarTeclasEscritaCk4 } from "../teclas";
 
 /**
  * CK4 cru (uma instancia por secao, cada corpo no documento do proprio iframe): o preparo de cada instancia, o foco e os
@@ -97,7 +98,10 @@ export function aoFocarCk4(c: Contexto, editor: Editor): void {
   ativarBarraDa(c, editor);
   if (c.checkOpcao("editarimagens") && !c.adaptador.somenteLeitura(editor)) menuImagemCk4(c, editor);
   ligarRedimensionarNasSecoes(c);
-  // GANCHOS da Task 6 (ligarAtalhosCk4, ligarTeclasEscritaCk4): ainda nada.
+  if (!c.adaptador.somenteLeitura(editor)) {
+    ligarAtalhosCk4(c, editor, estilosGuardados(c));
+    ligarTeclasEscritaCk4(c, editor);
+  }
   const doc = documentoDe(c, editor);
   if (doc) inserirIcones(c, doc);
   chamarGlobal(c, "instanceDitadoPro", editor);
@@ -145,7 +149,6 @@ export function ligarCorpoCk4(c: Contexto, docIframe: Document, editor: Editor):
     else esconderDicas();
     limparSrcSalvo(c);
     chamarGlobal(c, "hideQuickTable");
-    // GANCHO da Task 6 (o `setOnKeyEditor`, 1 s depois do mousedown): ainda nada.
   });
   corpo.addEventListener("mouseup", () => {
     chamarGlobal(c, "applyCopyStyle");

@@ -12,6 +12,7 @@ import { chamarGlobal, instalarCompat } from "./compat";
 import { aplicarCssCk4, aplicarCssCk5 } from "./css-conteudo";
 import { ligarColagemCk4, ligarColagemCk5 } from "./imagens/colar";
 import { ligarSoltarCk4 } from "./imagens/soltar";
+import { estilosDoEditor, guardarEstilos, ligarDicasDoPainel } from "./teclas";
 
 /** Espera pela barra do editor: como `addButton(9000)` do legado (-100 a cada 500 ms): 90 tentativas, ~45 s. */
 const TENTATIVAS_DA_BARRA = 90;
@@ -33,7 +34,6 @@ export const INICIALIZADORES_LEGADOS: readonly string[] = [
   "getDialogBatchImgQuality",
   "initDialogImageEditorPro",
   "reloadModalLink",
-  "getStylesOnEditor",
   "checkLoadJqueryUI",
 ];
 
@@ -104,6 +104,13 @@ function ligarSoltarNasSecoes(c: Contexto): void {
   }
 }
 
+/** Estilos de formatacao do SEI (o `getStylesOnEditor`): lidos do DOM uma vez, ficam em memoria e ligam as dicas do painel. */
+function iniciarEstilos(c: Contexto): void {
+  const estilos = estilosDoEditor(c.doc);
+  guardarEstilos(c, estilos);
+  ligarDicasDoPainel(c, estilos);
+}
+
 const legadosAgendados = new WeakSet<object>();
 
 /**
@@ -121,6 +128,7 @@ export function iniciarNucleo(c: Contexto): void {
     // CSS em toda secao (inclusive somente leitura: Cabecalho e Titulo do SEI 4.1); o preparo o religa depois de setData.
     if (doc && doc !== c.doc) aplicarCssCk4(c, doc, editor);
   }
+  if (ck4) tentar(c, "getStylesOnEditor", () => iniciarEstilos(c));
   montarBarraQuandoPronta(c, TENTATIVAS_DA_BARRA);
   for (const editor of instancias) prepararInstanciaCk4(c, editor);
   for (const editor of instancias) {
