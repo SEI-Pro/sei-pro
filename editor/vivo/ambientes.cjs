@@ -144,4 +144,43 @@ async function abrirEditorAntaq(browser) {
   return editorAntaq(browser);
 }
 
-module.exports = { logarSp, abrirEditorSp, editorAntaq, abrirEditorAntaq, fecharModalSp };
+/**
+ * O editor de um SEI local (`sei5-local` em :8800, CK5; `sei3-local` em :8310, CK4 do SEI 3), ja aberto numa aba. Os
+ * dois montam o MODULO SEI Pro, e com ele a extensao cede: so nesta aba de teste, o CDP Fetch bloqueia os scripts do
+ * modulo e tira o `<meta name="seipro-modulo">` do HTML do editor a cada carregamento. A extensao precisa ser a copia
+ * do `dist` com o equivalente `localhost` de cada padrao `*.br` (matches e web_accessible_resources).
+ */
+async function editorLocal(browser) {
+  const p = await pagina(browser, /localhost:\d+\/sei\/.*acao=editor_montar/);
+  if (!p) return null;
+  const s = await p.createCDPSession();
+  await s.send('Fetch.enable', {
+    patterns: [
+      { urlPattern: '*modulos/seipro/*', requestStage: 'Request' },
+      { urlPattern: '*acao=editor_montar*', resourceType: 'Document', requestStage: 'Response' },
+    ],
+  });
+  s.on('Fetch.requestPaused', async (ev) => {
+    try {
+      if (/modulos\/seipro\//.test(ev.request.url)) return await s.send('Fetch.failRequest', { requestId: ev.requestId, errorReason: 'BlockedByClient' });
+      const { body, base64Encoded } = await s.send('Fetch.getResponseBody', { requestId: ev.requestId });
+      const html = (base64Encoded ? Buffer.from(body, 'base64') : Buffer.from(body, 'utf8'))
+        .toString('latin1')
+        .replace(/<meta[^>]+name=["']seipro-modulo["'][^>]*>/gi, '')
+        .replace(/<script[^>]*modulos\/seipro\/[^>]*>\s*<\/script>/gi, '')
+        .replace(/<link[^>]*modulos\/seipro\/[^>]*>/gi, '')
+        .replace(/<script[^>]*>\s*window\.SEIPRO_MODULO\s*=[\s\S]*?<\/script>/gi, '');
+      await s.send('Fetch.fulfillRequest', {
+        requestId: ev.requestId,
+        responseCode: ev.responseStatusCode,
+        responseHeaders: ev.responseHeaders,
+        body: Buffer.from(html, 'latin1').toString('base64'),
+      });
+    } catch (e) {
+      await s.send('Fetch.continueRequest', { requestId: ev.requestId }).catch(() => {});
+    }
+  });
+  return p;
+}
+
+module.exports = { logarSp, abrirEditorSp, editorAntaq, abrirEditorAntaq, editorLocal, fecharModalSp };

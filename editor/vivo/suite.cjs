@@ -4,21 +4,34 @@
  * tema pedido e nao gera erro de pagina; mais os fluxos principais dos modulos portados por ultimo.
  *
  *   node vivo/suite.cjs [antaq|sp|todos] [modal,modal,...]
+ *   node vivo/suite.cjs nucleo <sp|antaq|local> [cenario,cenario,...]
+ * O modo `nucleo` roda os cenarios de `sondas/nucleo.cjs` (boot, barra com clique real em cada botao nos temas claro
+ * e escuro, colar imagem, atalho de estilo, caixa de selecao, campos dinamicos, escrita interativa, menu de IA, tema
+ * escuro) e confere o console (nada de `[SEIPro] ... falhou` nem ReferenceError). `local` = sei5-local (CK5) ou
+ * sei3-local (CK4 do SEI 3); um ambiente por Chrome (SPRO_PORTA). SPRO_VERBOSO=1 lista tambem o que passou.
  * Sai com codigo 1 se algo falhar. Nao salva nada no SEI (so edicao em memoria; cada cenario recarrega a pagina).
  */
 const { conectar, pagina } = require('./lib.cjs');
-const { editorAntaq, abrirEditorSp } = require('./ambientes.cjs');
+const { editorAntaq, abrirEditorSp, editorLocal } = require('./ambientes.cjs');
 const { rodarEm } = require('./cenario.cjs');
 const { CENARIOS } = require('./sondas/modais.cjs');
+const N = require('./sondas/nucleo.cjs');
 
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 // Erros que o proprio SEI gera ao recarregar o editor (frames pai/filho), sem relacao com o SEI Pro.
 const RUIDO_DO_SEI = /infraIsBreakpointBootstrap|reading 'contentWindow'/;
 let ok = 0;
 const falhas = [];
+const naoAplica = [];
+/** `cond === null`: nao se aplica neste ambiente (fica na lista, sem contar como falha). */
 function checar(amb, nome, cond, detalhe) {
-  if (cond) ok++;
-  else {
+  if (cond === null) {
+    naoAplica.push(`${amb}: ${nome}${detalhe ? ' -- ' + detalhe : ''}`);
+    console.log(`  N/A ${nome}${detalhe ? ' -- ' + detalhe : ''}`);
+  } else if (cond) {
+    ok++;
+    if (process.env.SPRO_VERBOSO) console.log(`  ok ${nome}${detalhe ? ' -- ' + detalhe : ''}`);
+  } else {
     falhas.push(`${amb}: ${nome}${detalhe ? ' -- ' + detalhe : ''}`);
     console.log(`  FALHA ${nome}${detalhe ? ' -- ' + detalhe : ''}`);
   }
@@ -159,8 +172,67 @@ async function um(p, amb, modal, tema, erros) {
   await p.evaluate(() => document.querySelector('dialog.spro-dialogo[open]')?.close()).catch(() => {});
 }
 
+const CENARIOS_NUCLEO = ['boot', 'barra', 'colar', 'atalho', 'caixa', 'campos', 'escrita', 'menuia', 'escuro'];
+
+/** Modo `nucleo`: um ambiente; o console da aba e vigiado do comeco ao fim. */
+async function suiteNucleo(amb, lista) {
+  const b = await conectar();
+  let p = null;
+  if (amb === 'sp') p = await abrirEditorSp(b).catch((e) => console.log('SP: nao abriu o editor:', e.message));
+  else if (amb === 'antaq') p = await editorAntaq(b);
+  else if (amb === 'local') p = await editorLocal(b);
+  if (!p) {
+    console.error(`nucleo/${amb}: sem editor aberto`);
+    process.exit(1);
+  }
+  // A janela do Chrome perde o foco do sistema (outra janela, o terminal) e o CK4 fecha menus e paineis no blur:
+  // a emulacao de foco deixa a pagina sempre focada, como a de quem esta usando o editor.
+  const cdp = await p.createCDPSession();
+  await cdp.send('Emulation.setFocusEmulationEnabled', { enabled: true }).catch(() => {});
+  const console_ = [];
+  p.on('console', (m) => {
+    const t = m.text();
+    if (/\[SEIPro\][^\n]*falhou|ReferenceError/.test(t)) console_.push(`console: ${t.slice(0, 200)}`);
+  });
+  p.on('pageerror', (e) => {
+    const t = String(e.message || e);
+    if (/ReferenceError/.test(t)) console_.push(`pageerror: ${t.slice(0, 200)}`);
+  });
+  const cenarios = lista ? lista.split(',') : CENARIOS_NUCLEO;
+  const rodar = async (nome, fn) => {
+    if (!cenarios.includes(nome)) return;
+    console.log(`  ${nome}...`);
+    const res = await fn().catch((e) => [[`${nome}: lancou excecao`, false, e.message]]);
+    for (const [n, passou, det] of res) checar(`${amb}/${nome}`, n, passou, det);
+  };
+  console.log(`\n== nucleo/${amb} ==`);
+  await rodar('boot', () => N.boot(p));
+  await rodar('barra', async () => {
+    const r = [];
+    for (const tema of ['claro', 'escuro']) {
+      await p.evaluate((t) => document.documentElement.setAttribute('data-spro-tema', t), tema);
+      for (const [n, ok, d] of await N.botoesDaBarra(p)) r.push([`${tema}: ${n}`, ok, d]);
+    }
+    await p.evaluate(() => document.documentElement.removeAttribute('data-spro-tema'));
+    return r;
+  });
+  await rodar('colar', () => N.colarImagem(p));
+  await rodar('atalho', () => N.atalhoEstilo(p));
+  await rodar('caixa', () => N.caixaSelecao(p));
+  await rodar('campos', () => N.camposDinamicos(p));
+  await rodar('escrita', () => N.escritaInterativa(p, { unidade: process.env.SPRO_UNIDADE || 'TES' }));
+  await rodar('menuia', () => N.menuIA(p, b));
+  await rodar('escuro', () => N.temaEscuro(p));
+  checar(`${amb}/console`, 'console sem "[SEIPro] ... falhou" nem ReferenceError', console_.length === 0, console_.slice(0, 4).join(' | '));
+  console.log(`\n${ok} ok, ${falhas.length} falha(s), ${naoAplica.length} nao se aplica(m)`);
+  for (const f of falhas) console.log(' -', f);
+  await b.disconnect();
+  process.exit(falhas.length ? 1 : 0);
+}
+
 (async () => {
   const [alvo = 'todos', lista] = process.argv.slice(2);
+  if (alvo === 'nucleo') return suiteNucleo(process.argv[3] || 'sp', process.argv[4]);
   const b = await conectar();
   const ambientes = [];
   if (alvo === 'todos' || alvo === 'antaq') {
@@ -195,7 +267,7 @@ async function um(p, amb, modal, tema, erros) {
     }
     p.removeAllListeners('pageerror');
   }
-  console.log(`\n${ok} ok, ${falhas.length} falha(s)`);
+  console.log(`\n${ok} ok, ${falhas.length} falha(s), ${naoAplica.length} nao se aplica(m)`);
   for (const f of falhas) console.log(' -', f);
   await b.disconnect();
   process.exit(falhas.length ? 1 : 0);

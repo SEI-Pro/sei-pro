@@ -1,3 +1,4 @@
+import { ID_NUCLEO } from "../src/nucleo/interruptor";
 import { IDS_RECURSOS } from "../src/recursos/ids";
 import { RECURSOS } from "../src/recursos/indice";
 import { iniciarRecursos, instalarRecursos } from "../src/recursos/instalar";
@@ -80,8 +81,8 @@ export function verificarInstalar(): void {
   checar("a falha do iniciar e devolvida", f.length === 1 && f[0]?.id === "x");
 
   igual(
-    "indice.ts tem exatamente os ids de ids.ts, na mesma ordem",
+    "indice.ts tem exatamente os ids de ids.ts (menos o do nucleo), na mesma ordem",
     RECURSOS.map((r) => r.id),
-    [...IDS_RECURSOS],
+    IDS_RECURSOS.filter((id) => id !== ID_NUCLEO),
   );
 }

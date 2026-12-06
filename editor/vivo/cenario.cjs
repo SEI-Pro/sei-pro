@@ -20,7 +20,12 @@ function definir() {
   const S = { espera };
   const ck4 = !!(window.CKEDITOR && window.CKEDITOR.instances && Object.keys(window.CKEDITOR.instances).length);
   if (ck4) {
-    const nome = Object.keys(window.CKEDITOR.instances).find((k) => /Corpo/.test(window.CKEDITOR.instances[k].config.title));
+    // SEI 4: a secao "Corpo do Texto"; SEI 3 (sem `config.title`) ou texto padrao: a ultima secao editavel.
+    const todas = Object.keys(window.CKEDITOR.instances);
+    const nome =
+      todas.find((k) => /Corpo/.test(window.CKEDITOR.instances[k].config.title || '')) ||
+      todas.filter((k) => !window.CKEDITOR.instances[k].readOnly).pop() ||
+      todas[0];
     const ed = window.CKEDITOR.instances[nome];
     S.versao = 4;
     S.nome = nome;

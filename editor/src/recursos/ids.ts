@@ -52,7 +52,7 @@ export function idsComNucleo(ids: readonly string[]): readonly string[] {
   return [...ids, ID_NUCLEO];
 }
 
-// Le o define direto (e nao `NUCLEO_ATIVO`): o esbuild so dobra a condicao quando ela e literal neste modulo; assim, com o
-// interruptor desligado, o ramo e o proprio literal "nucleo" nao entram em `init_editor.js`. Em teste (tsx) nao ha define.
+// Le o define direto (e nao `NUCLEO_ATIVO`): o esbuild so dobra a condicao quando ela e literal neste modulo. Em teste (tsx)
+// nao ha define e vale o padrao do build: com o nucleo.
 export const IDS_RECURSOS: readonly string[] =
-  typeof __SPRO_NUCLEO__ !== "undefined" && __SPRO_NUCLEO__ ? idsComNucleo(IDS_PORTADOS) : IDS_PORTADOS;
+  typeof __SPRO_NUCLEO__ === "undefined" || __SPRO_NUCLEO__ ? idsComNucleo(IDS_PORTADOS) : IDS_PORTADOS;

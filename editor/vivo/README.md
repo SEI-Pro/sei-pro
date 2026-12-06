@@ -1,7 +1,9 @@
 # vivo/ — validação ao vivo (CDP) dos recursos do editor
 
-Scripts para validar um recurso no **CK4 (SP treinamento)** e no **CK5 (ANTAQ)** com o Chrome for Testing. Nada aqui roda
-nos testes automatizados (`npm run verificar`); é ferramenta de quem porta um recurso.
+Scripts para validar um recurso no **CK4 (SP treinamento)** e no **CK5 (ANTAQ)** com o Chrome for Testing; sem o login do
+autor, o CK5 é o **`sei5-local`** (SEI 5.0, http://localhost:8800/sei) e o CK4 do SEI 3 é o **`sei3-local`** (SEI 3.1,
+CKEditor 4.5, http://localhost:8310/sei), ambos com `teste`/`teste`. Nada aqui roda nos testes automatizados
+(`npm run verificar`); é ferramenta de quem porta um recurso.
 
 ## Uma vez por sessão
 
@@ -10,6 +12,26 @@ nos testes automatizados (`npm run verificar`); é ferramenta de quem porta um r
 2. SP: `SEI_SP_USUARIO`/`SEI_SP_SENHA` (conta de teste, ver memória `reference_sei_sp_treinamento`); `abrirEditorSp()` de
    `ambientes.cjs` abre o documento de teste no editor. ANTAQ: o login Microsoft é do autor; deixe aberto o editor do
    Despacho-MINUTA de teste (processo 50300.018905/2018-67, documento 3385255).
+
+3. SEIs locais: a extensão precisa de uma cópia do `dist` em que cada padrão `*://*.br/...` de `matches`,
+   `exclude_matches` e `web_accessible_resources` ganha o equivalente exato `*://localhost/...` (nunca padrões largos: o
+   script do Controle passaria a rodar no iframe oculto). Um Chrome por SEI local (os dois dividem os cookies de
+   `localhost`), cada um com `SPRO_PORTA` próprio. Os dois montam o **módulo** SEI Pro, e com ele a extensão cede:
+   `editorLocal()` de `ambientes.cjs` tira o módulo do HTML do editor (CDP Fetch, só naquela aba de teste).
+
+## Suíte do núcleo
+
+    SPRO_PORTA=<porta> node vivo/suite.cjs nucleo <sp|antaq|local> [boot,barra,colar,atalho,caixa,campos,escrita,menuia,escuro]
+
+Boot (atributo com `nucleo`, monólito e adapter fora, barra em segundos com IA e Estilo Avançado), clique real em cada
+botão da barra nos temas claro e escuro (efeito esperado por classe em `sondas/nucleo.cjs`), colar imagem, atalho de
+estilo e caixa de seleção (CK4), campos dinâmicos, escrita interativa `#` e `@` (`SPRO_UNIDADE`, padrão `TES`), menu
+"Inteligência artificial" abrindo o painel do agente (CK4), tema escuro sem "documento alterado" e console sem
+`[SEIPro] ... falhou` nem `ReferenceError`. O que não se aplica ao ambiente sai como `N/A`, com o motivo.
+`SPRO_VERBOSO=1` imprime também os itens que passaram, com o detalhe (tempo da barra, contagens), para guardar como
+evidência. A suíte liga a emulação de foco do CDP: sem ela, quando a janela do Chrome perde o foco do sistema, o CK4
+fecha o menu de contexto e os painéis no blur e os cliques dão falso negativo. O painel do agente é conferido no service
+worker (acordado pelo CDP se estiver dormindo): `painelAba` no `storage.session` e o retorno do `sidePanel.open`.
 
 ## Por recurso
 

@@ -10,6 +10,8 @@ import { checar, igual, secao } from "./util";
 
 const INIT = new URL("../../dist/js/init.js", import.meta.url);
 const ADAPTER = new URL("../../dist/js/sei-pro-editor-adapter.js", import.meta.url);
+const INIT_EDITOR = new URL("../../dist/js/init_editor.js", import.meta.url);
+const BUILD = new URL("../build.mjs", import.meta.url);
 
 interface No {
   type: string;
@@ -105,6 +107,18 @@ export function verificarCedencia(): void {
       (t) => loadScript.indexOf(t) > 0 && (loadScript.indexOf(t) < leitura || loadScript.indexOf(t) > cargaMonolito),
     ),
   );
+
+  // A virada: o build padrao grava `nucleo` no atributo (o init.js deixa de carregar o monolito e o adapter legado).
+  secao("cedencia: nucleo no build padrao");
+  checar("IDS_RECURSOS contem 'nucleo'", IDS_RECURSOS.includes(ID_NUCLEO));
+  igual(
+    "'nucleo' aparece uma vez, no fim",
+    [IDS_RECURSOS.indexOf(ID_NUCLEO), IDS_RECURSOS.lastIndexOf(ID_NUCLEO)],
+    [IDS_RECURSOS.length - 1, IDS_RECURSOS.length - 1],
+  );
+  const initEditor = readFileSync(INIT_EDITOR, "utf8");
+  checar('o init_editor.js versionado (build padrao) leva o literal "nucleo"', /["']nucleo["']/.test(initEditor));
+  checar("o build.mjs fixa __SPRO_NUCLEO__ em true", /__SPRO_NUCLEO__:\s*"true"/.test(readFileSync(BUILD, "utf8")));
 
   secao("cedencia: init_editor.js");
   const novo = () => parseHTML("<!doctype html><html><head></head><body></body></html>").document as unknown as Document;

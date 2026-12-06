@@ -11,7 +11,12 @@ Editor de documentos do SEI Pro em TypeScript. Convive com o legado (`dist/js/se
 - `dist/js/editor/pagina.js` (mundo da pagina, `src/pagina/`): so la existe o CKEditor (`CKEDITOR.instances` no CK4;
   `ckeditorInstance` e `INFRA_EDITOR_CONFIG` no CK5). Instala em `window` os globais de cada recurso (mesmos nomes
   do legado) e inicia os recursos quando o editor esta pronto.
-- O `loadModules` do adapter legado pula os modulos listados no atributo. Os modulos portados foram apagados.
+- O atributo sempre termina em `nucleo` (`src/nucleo/`, ligado por `__SPRO_NUCLEO__` em `build.mjs`): o nucleo TS monta a
+  barra do SEI Pro e faz o que o monolito fazia (boot, instancias CK4, imagens, teclas, campos dinamicos, certidao e
+  documento automatico, dialogos de link do CK4). Com ele, o `init.js` NAO carrega o monolito (`sei-pro-editor.js`) nem o
+  adapter legado; a fachada minima `window.SeiProEditorAdapter` (`nucleo/compat.ts`) atende quem ficou
+  (`modules/editor/tabela-colunas.js`). Sem o atributo (o bundle nao carregou) o legado ainda roda.
+- O `loadModules` do adapter legado (so sem o nucleo) pula os modulos listados no atributo. Os modulos portados foram apagados.
 
 ## Estrutura
 
@@ -31,7 +36,8 @@ Editor de documentos do SEI Pro em TypeScript. Convive com o legado (`dist/js/se
 1. Ler o modulo legado e fixar casos entrada -> saida no teste (rodando o legado, se preciso).
 2. Teste em `tests/recursos/<id>.ts` nos dois editores (`nosDoisEditores`), registrar em `tests/verificar.ts`.
 3. `src/recursos/<id>.ts` exportando os globais EXATOS do legado; registrar em `ids.ts` e `indice.ts`.
-4. Validar ao vivo no CK4 (SP) e no CK5 (ANTAQ). **Depois de `installExtension` o primeiro carregamento usa o content
+4. Validar ao vivo no CK4 (SP; SEI 3: `sei3-local`) e no CK5 (ANTAQ ou `sei5-local`), ver `vivo/README.md`; o nucleo
+   tem a suite `node vivo/suite.cjs nucleo <sp|antaq|local>`. **Depois de `installExtension` o primeiro carregamento usa o content
    script antigo e roda o legado: confira `data-seipro-editor-ts` e recarregue pelo menos 2 vezes.**
 5. So entao apagar o modulo legado (prova de referencias vivas com `acorn`, `node tools/check-dom-injection.mjs`,
    `node tools/conferir-modos.mjs <arquivo> <ref>`, `node tools/escape-nonascii.mjs --check`), tirar de `MODULES` no
