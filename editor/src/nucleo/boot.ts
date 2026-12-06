@@ -1,5 +1,6 @@
 import type { Editor } from "../adaptador";
 import type { Contexto } from "../recursos/tipos";
+import { executarAutomaticos } from "./automaticos";
 import { INTERVALO_MS, legadoCarregado, montarBarraQuandoPronta, quandoPronto } from "./barra/montar";
 import {
   inserirIconesNasSecoes,
@@ -19,8 +20,8 @@ const TENTATIVAS_DA_BARRA = 90;
 
 /**
  * O `initFunctions` do monolito, na ordem, pelo nome em `window` (recursos TS e `sei-functions-pro.js`). Ficam de fora
- * os que outras tarefas portam (certidao e documento automatico; colar, redimensionar e arrastar imagem ja estao no
- * `iniciarNucleo`) e o
+ * os que outras tarefas portam (colar, redimensionar e arrastar imagem ja estao no `iniciarNucleo`; certidao e
+ * documento automatico rodam no fim de `iniciarLegados`) e o
  * `updateDialogDefinitionPro`, que depende de funcoes que so existem no monolito (Task 9).
  */
 export const INICIALIZADORES_LEGADOS: readonly string[] = [
@@ -76,6 +77,8 @@ function iniciarLegados(c: Contexto): void {
     const limite = (c.win as unknown as { checkHostLimit?: () => unknown }).checkHostLimit;
     if (id && typeof limite === "function" && !limite()) chamarGlobal(c, "getDadosIframeProcessoPro", id, "editor");
   });
+  // o antigo `setDocCertidao`/`setDocAutomatico`: depois dos inicializadores, ja com o `sei-functions-pro.js`
+  tentar(c, "setDocCertidao", () => void executarAutomaticos(c, String(c.win.location?.href ?? ""), c.win.sessionStorage));
 }
 
 /** Documento (iframe) do corpo da secao CK4; null se a instancia ainda nao o tem. */

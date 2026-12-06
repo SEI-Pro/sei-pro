@@ -1,0 +1,392 @@
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { criarAdaptador } from "../../src/adaptador";
+import { alvoAutomaticoCk4, executarAutomaticos, modeloCertidao, submeter } from "../../src/nucleo/automaticos";
+import { iniciarNucleo } from "../../src/nucleo/boot";
+import type { Contexto } from "../../src/recursos/tipos";
+import { criarCk4, criarCk5, type FalsoCk4, type FalsoCk5 } from "../falsos";
+import { checar, igual, secao } from "../util";
+
+const aqui = dirname(fileURLToPath(import.meta.url));
+const LEGADO = JSON.parse(readFileSync(join(aqui, "../legado-certidao.json"), "utf8")) as {
+  nome: string;
+  conteudo: string;
+  modelo: string;
+};
+
+type Chamada = [string, unknown[]];
+type Janela = Record<string, unknown>;
+
+const URL_CERTIDAO = "https://sei.exemplo/sei/controlador.php?acao=editor_montar&id_procedimento=1&id_documento=2#&acao_pro=set_certidao";
+const URL_AUTOMATICO =
+  "https://sei.exemplo/sei/controlador.php?acao=editor_montar&id_procedimento=1&id_documento=2#&acao_pro=set_automatico";
+const URL_SEM_ACAO = "https://sei.exemplo/sei/controlador.php?acao=editor_montar&id_procedimento=1&id_documento=2";
+
+/** Relogio falso na janela: `setTimeout` so enfileira; `passo()` roda o proximo (sem dormir). */
+function relogio(win: Window): { passo(): boolean; pendentes(): number; intervalos: number[] } {
+  const fila: Array<() => void> = [];
+  const intervalos: number[] = [];
+  (win as unknown as { setTimeout: unknown }).setTimeout = (fn: () => void, ms: number) => {
+    fila.push(fn);
+    intervalos.push(ms);
+    return fila.length;
+  };
+  return {
+    passo() {
+      const fn = fila.shift();
+      fn?.();
+      return !!fn;
+    },
+    pendentes: () => fila.length,
+    intervalos,
+  };
+}
+function esvaziar(r: ReturnType<typeof relogio>, teto = 100): void {
+  for (let i = 0; i < teto && r.passo(); i++);
+}
+
+/** `sessionStorage` falso, no formato do legado: valores em JSON (o `sessionStorageStorePro`). */
+function sessaoCom(
+  chaves: Record<string, string>,
+): Pick<Storage, "getItem" | "removeItem"> & { removidas: string[]; dados: Map<string, string> } {
+  const dados = new Map(Object.entries(chaves).map(([k, v]) => [k, JSON.stringify(v)]));
+  const removidas: string[] = [];
+  return {
+    dados,
+    removidas,
+    getItem: (k) => dados.get(k) ?? null,
+    removeItem: (k) => {
+      removidas.push(k);
+      dados.delete(k);
+    },
+  };
+}
+const CERTIDAO = { dadosDocCertidao: "<p>conteudo original</p>", nomeDocCertidao: "Ofício 1" };
+const AUTOMATICO = { dadosDocAutomatico: "<p>comparado</p>", nomeDocAutomatico: "Comparação" };
+
+function espioes(win: Window, registro: Chamada[]): void {
+  const w = win as unknown as Janela;
+  for (const n of ["actionsMarkSigilo", "enableButtonSavePro"])
+    w[n] = (...a: unknown[]) => {
+      registro.push([n, a]);
+    };
+}
+const contar = (r: Chamada[], nome: string) => r.filter(([n]) => n === nome).length;
+
+function ctxDe(doc: Document, win: Window): Contexto {
+  (globalThis as { document?: Document }).document = doc;
+  return { adaptador: criarAdaptador(win), doc, win, base: "", checkOpcao: () => true, verifyOpcao: () => false };
+}
+
+/** Instancia CK4 falsa que conta os envios do formulario (`editor.element.$.form.submit()`). */
+function formularioNaInstancia(f: FalsoCk4, nome: string, envios: string[]): void {
+  (f.instancia(nome) as unknown as { element: unknown }).element = { $: { form: { submit: () => envios.push(nome) } } };
+}
+
+function ck4Corpo(): FalsoCk4 {
+  return criarCk4({
+    secoes: [
+      { nome: "txaEditor_1", titulo: "Cabeçalho", html: "<p>cab</p>", somenteLeitura: true },
+      { nome: "txaEditor_2", titulo: "Processo e Interessado", html: "<p>proc</p>" },
+      { nome: "txaEditor_3", titulo: "Corpo do Texto", html: "<p>corpo antigo</p>" },
+    ],
+  });
+}
+
+function verificarModelo(): void {
+  secao("automaticos: modelo da certidao");
+  igual("identico ao legado (NOME e CONTEUDO)", modeloCertidao(LEGADO.nome, LEGADO.conteudo), LEGADO.modelo);
+  const m = modeloCertidao('<b>Ofício & "x"</b>', "<p>c</p>");
+  checar("o nome entra escapado no inicio", m.includes("Início do(a) &lt;b&gt;Ofício &amp; &quot;x&quot;&lt;/b&gt;"), m.slice(0, 400));
+  checar("... e no fim", m.includes("Fim do(a) &lt;b&gt;Ofício &amp; &quot;x&quot;&lt;/b&gt;<br>"));
+  checar("o conteudo entra como HTML, sem escape", m.includes("<p>c</p>") && !m.includes("&lt;p&gt;c"));
+  checar("nao sobra marcacao do nome", !m.includes("<b>Ofício"));
+}
+
+function verificarAlvo(): void {
+  secao("automaticos: alvo do CK4");
+  {
+    const f = ck4Corpo();
+    const c = ctxDe(f.doc, f.win);
+    const alvo = alvoAutomaticoCk4(c);
+    igual("SEI 4.1: a secao 'Corpo do Texto' (nao a primeira editavel)", (alvo?.editor as { name?: string })?.name, "txaEditor_3");
+    checar("... com o documento do corpo", alvo?.doc === f.instancia("txaEditor_3").corpo.ownerDocument);
+  }
+  {
+    const f = criarCk4({
+      secoes: [
+        { nome: "txaEditor_1", titulo: "Cabeçalho", html: "<p>c</p>", somenteLeitura: true },
+        { nome: "txaEditor_2", titulo: "Processo e Interessado", html: "<p>a</p>" },
+        { nome: "txaEditor_3", titulo: "Anexo", html: "<p>b</p>" },
+      ],
+    });
+    const alvo = alvoAutomaticoCk4(ctxDe(f.doc, f.win));
+    igual("sem 'corpo' no titulo: a primeira editavel", (alvo?.editor as { name?: string })?.name, "txaEditor_2");
+  }
+  {
+    const f = criarCk4({ secoes: [{ nome: "txaEditor_1", titulo: "Cabeçalho", html: "<p>c</p>", somenteLeitura: true }] });
+    igual("nenhuma editavel: null", alvoAutomaticoCk4(ctxDe(f.doc, f.win)), null);
+  }
+  {
+    // SEI 3: o title do iframe e "Editor de Rich Text, txaEditor_N" e manda na escolha
+    const f = criarCk4({
+      secoes: [
+        { nome: "txaEditor_10", titulo: "Corpo do Texto", html: "<p>a</p>" },
+        { nome: "txaEditor_11", titulo: "Corpo do Texto", html: "<p>b</p>" },
+      ],
+    });
+    const iframe = f.doc.createElement("iframe");
+    iframe.className = "cke_wysiwyg_frame";
+    iframe.setAttribute("title", "Editor de Rich Text, txaEditor_11");
+    f.instancia("txaEditor_10").container.$.append(iframe);
+    const alvo = alvoAutomaticoCk4(ctxDe(f.doc, f.win));
+    igual("SEI 3: o title '..., txaEditor_N' escolhe a instancia N", (alvo?.editor as { name?: string })?.name, "txaEditor_11");
+  }
+  {
+    const f = ck4Corpo();
+    delete (f.win as unknown as Janela).CKEDITOR;
+    igual("sem CKEDITOR: null", alvoAutomaticoCk4(ctxDe(f.doc, f.win)), null);
+  }
+}
+
+function verificarSubmeter(): void {
+  secao("automaticos: submeter");
+  {
+    const f = ck4Corpo();
+    const envios: string[] = [];
+    formularioNaInstancia(f, "txaEditor_3", envios);
+    const c = ctxDe(f.doc, f.win);
+    submeter(c, f.instancia("txaEditor_3"));
+    igual("CK4: o formulario da instancia e enviado", envios, ["txaEditor_3"]);
+    submeter(c, f.instancia("txaEditor_2")); // sem `element`: nada, sem lancar
+    igual("CK4 sem formulario: nada", envios, ["txaEditor_3"]);
+  }
+  {
+    const f = criarCk5({ secoes: [{ raiz: "main", label: "Corpo do Texto", html: "<p>x</p>", principal: true }] });
+    const ed = f.instancia();
+    const c = ctxDe(f.doc, f.win);
+    const cliques: string[] = [];
+    const salvar = f.doc.createElement("button");
+    salvar.setAttribute("aria-label", "Salvar");
+    salvar.addEventListener("click", () => cliques.push("aria-label"));
+    const barra = f.doc.createElement("div");
+    barra.id = "divInfraBarraComandosSuperior";
+    const outro = f.doc.createElement("button");
+    outro.addEventListener("click", () => cliques.push("barra"));
+    barra.append(outro);
+    f.doc.body.append(barra, salvar);
+    submeter(c, ed);
+    // a ordem do seletor: o botao Salvar vem antes do botao da barra de comandos no documento? o primeiro do seletor, na ordem do DOM
+    igual("CK5: clica um so botao (o primeiro que o seletor acha)", cliques.length, 1);
+    igual("... o primeiro na ordem do documento", cliques, ["barra"]);
+  }
+}
+
+function verificarFluxo(): void {
+  secao("automaticos: CK4");
+  const ids = ["certidao", "automatico"] as const;
+  for (const modo of ids) {
+    const url = modo === "certidao" ? URL_CERTIDAO : URL_AUTOMATICO;
+    const chaves = modo === "certidao" ? CERTIDAO : AUTOMATICO;
+    const f = ck4Corpo();
+    const reg: Chamada[] = [];
+    espioes(f.win, reg);
+    const envios: string[] = [];
+    formularioNaInstancia(f, "txaEditor_3", envios);
+    const rel = relogio(f.win);
+    const c = ctxDe(f.doc, f.win);
+    const sessao = sessaoCom(chaves);
+    const r = executarAutomaticos(c, url, sessao);
+    igual(`[${modo}] devolve o modo`, r, modo);
+    const corpo = f.instancia("txaEditor_3").corpo;
+    if (modo === "certidao") {
+      checar(
+        "[certidao] o corpo virou o modelo (nome escapado)",
+        corpo.innerHTML.includes("Início do(a) Ofício 1") && corpo.innerHTML.includes("conteudo original"),
+        corpo.innerHTML.slice(0, 200),
+      );
+      igual("[certidao] submete na hora", envios, ["txaEditor_3"]);
+    } else {
+      igual("[automatico] o corpo virou o conteudo", corpo.innerHTML, "<p>comparado</p>");
+      igual("[automatico] ainda nao submeteu (1,5 s)", envios, []);
+      checar("[automatico] o atraso e de 1500 ms", rel.intervalos.includes(1500), rel.intervalos);
+      esvaziar(rel);
+      igual("[automatico] submete depois do atraso", envios, ["txaEditor_3"]);
+    }
+    igual(
+      `[${modo}] actionsMarkSigilo uma vez, na secao alvo, com 'apply'`,
+      reg.filter(([n]) => n === "actionsMarkSigilo").map(([, a]) => [a[0], a[1], a[2], a[3], (a[4] as { name?: string }).name]),
+      [[undefined, "apply", false, false, "txaEditor_3"]],
+    );
+    igual(`[${modo}] habilita o salvar uma vez`, contar(reg, "enableButtonSavePro"), 1);
+    igual(`[${modo}] chaves removidas`, sessao.dados.size, 0);
+    igual(`[${modo}] estado legado aponta para o alvo`, (f.win as unknown as Janela).idEditor, "txaEditor_3");
+    esvaziar(rel);
+    igual(`[${modo}] a segunda chamada devolve null`, executarAutomaticos(c, url, sessao), null);
+    esvaziar(rel);
+    igual(`[${modo}] ... sem segunda submissao`, [envios.length, contar(reg, "actionsMarkSigilo")], [1, 1]);
+    igual(
+      `[${modo}] um passo de desfazer: snapshot antes e depois`,
+      f.instancia("txaEditor_3").eventosDisparados.filter((e) => e === "saveSnapshot").length >= 2,
+      true,
+    );
+  }
+
+  // sem as chaves, sem acao, sem alvo
+  {
+    const f = ck4Corpo();
+    const reg: Chamada[] = [];
+    espioes(f.win, reg);
+    const envios: string[] = [];
+    formularioNaInstancia(f, "txaEditor_3", envios);
+    const rel = relogio(f.win);
+    const c = ctxDe(f.doc, f.win);
+    igual("sem as chaves: null", executarAutomaticos(c, URL_CERTIDAO, sessaoCom({})), null);
+    igual("so o nome (sem dados): null", executarAutomaticos(c, URL_CERTIDAO, sessaoCom({ nomeDocCertidao: "x" })), null);
+    const s = sessaoCom(CERTIDAO);
+    igual("URL sem acao_pro: null", executarAutomaticos(c, URL_SEM_ACAO, s), null);
+    igual("acao_pro de outro modo: null", executarAutomaticos(c, `${URL_SEM_ACAO}#&acao_pro=set_new_doc`, s), null);
+    igual("acao 'set_automatico' sem as chaves do automatico: null", executarAutomaticos(c, URL_AUTOMATICO, s), null);
+    esvaziar(rel);
+    igual("nada chamado, nada removido", [reg.length, envios.length, s.removidas.length, s.dados.size], [0, 0, 0, 2]);
+    const ruim = { getItem: () => "{nao e json", removeItem: () => {} };
+    igual("JSON invalido: null, sem lancar", executarAutomaticos(c, URL_CERTIDAO, ruim), null);
+  }
+  {
+    const f = criarCk4({ secoes: [{ nome: "txaEditor_1", titulo: "Cabeçalho", html: "<p>c</p>", somenteLeitura: true }] });
+    const reg: Chamada[] = [];
+    espioes(f.win, reg);
+    const rel = relogio(f.win);
+    const s = sessaoCom(CERTIDAO);
+    const r = executarAutomaticos(ctxDe(f.doc, f.win), URL_CERTIDAO, s);
+    esvaziar(rel);
+    igual("sem alvo: null, nada submetido e chaves mantidas", [r, reg.length, s.removidas.length, s.dados.size], [null, 0, 0, 2]);
+  }
+  {
+    // conteudo hostil: o nome com marcacao aparece como texto no corpo
+    const f = ck4Corpo();
+    espioes(f.win, []);
+    formularioNaInstancia(f, "txaEditor_3", []);
+    relogio(f.win);
+    const s = sessaoCom({ dadosDocCertidao: "<p>c</p>", nomeDocCertidao: '<img src=x onerror="alert(1)">' });
+    executarAutomaticos(ctxDe(f.doc, f.win), URL_CERTIDAO, s);
+    const corpo = f.instancia("txaEditor_3").corpo;
+    checar("nome hostil nao vira elemento", !corpo.querySelector("img[onerror]"), corpo.innerHTML.slice(0, 300));
+    checar("... aparece como texto", (corpo.textContent ?? "").includes('<img src=x onerror="alert(1)">'));
+  }
+  {
+    // falha no enableButtonSavePro nao impede a submissao
+    const f = ck4Corpo();
+    const reg: Chamada[] = [];
+    espioes(f.win, reg);
+    (f.win as unknown as Janela).enableButtonSavePro = () => {
+      throw new Error("falhou");
+    };
+    const envios: string[] = [];
+    formularioNaInstancia(f, "txaEditor_3", envios);
+    relogio(f.win);
+    const original = console.warn;
+    console.warn = () => {};
+    try {
+      executarAutomaticos(ctxDe(f.doc, f.win), URL_CERTIDAO, sessaoCom(CERTIDAO));
+    } finally {
+      console.warn = original;
+    }
+    igual("enableButtonSavePro lancando: ainda submete", envios, ["txaEditor_3"]);
+  }
+}
+
+function ck5Pronto(): { f: FalsoCk5; ed: ReturnType<FalsoCk5["instancia"]> } {
+  const f = criarCk5({ secoes: [{ raiz: "main", label: "Corpo do Texto", html: "<p>antigo</p>", principal: true }] });
+  const ed = f.instancia();
+  return { f, ed };
+}
+
+function verificarCk5(): void {
+  secao("automaticos: CK5");
+  for (const modo of ["certidao", "automatico"] as const) {
+    const { f, ed } = ck5Pronto();
+    const reg: Chamada[] = [];
+    espioes(f.win, reg);
+    const cliques: string[] = [];
+    const salvar = f.doc.createElement("button");
+    salvar.setAttribute("aria-label", "Salvar");
+    salvar.addEventListener("click", () => cliques.push("salvar"));
+    f.doc.body.append(salvar);
+    const rel = relogio(f.win);
+    const c = ctxDe(f.doc, f.win);
+    const sessao = sessaoCom(modo === "certidao" ? CERTIDAO : AUTOMATICO);
+    const r = executarAutomaticos(c, modo === "certidao" ? URL_CERTIDAO : URL_AUTOMATICO, sessao);
+    igual(`[CK5 ${modo}] devolve o modo`, r, modo);
+    const dados = ed.dadosPorRaiz.main ?? "";
+    checar(
+      `[CK5 ${modo}] o corpo foi trocado`,
+      modo === "certidao" ? dados.includes("Início do(a) Ofício 1") : dados === "<p>comparado</p>",
+      dados.slice(0, 120),
+    );
+    igual(`[CK5 ${modo}] fora do model.change (nao e mutacao de DOM dentro do change)`, ed.profundidade, 0);
+    igual(`[CK5 ${modo}] nada submetido antes do tique`, [cliques.length, contar(reg, "actionsMarkSigilo")], [0, 0]);
+    igual(`[CK5 ${modo}] chaves removidas ao aplicar`, sessao.dados.size, 0);
+    igual(`[CK5 ${modo}] atraso`, rel.intervalos.includes(modo === "certidao" ? 0 : 1500), true);
+    esvaziar(rel);
+    igual(
+      `[CK5 ${modo}] depois do tique: tarja, salvar habilitado, um clique no Salvar`,
+      [contar(reg, "actionsMarkSigilo"), contar(reg, "enableButtonSavePro"), cliques.length],
+      [1, 1, 1],
+    );
+    const marca = reg.find(([n]) => n === "actionsMarkSigilo");
+    igual(
+      `[CK5 ${modo}] actionsMarkSigilo(null,'apply',false,false,editor)`,
+      [marca?.[1][0], marca?.[1][1], marca?.[1][4] === ed],
+      [null, "apply", true],
+    );
+    const segunda = executarAutomaticos(c, modo === "certidao" ? URL_CERTIDAO : URL_AUTOMATICO, sessao);
+    esvaziar(rel);
+    igual(`[CK5 ${modo}] segunda chamada: null, sem segunda submissao`, [segunda, cliques.length], [null, 1]);
+  }
+  {
+    // so a chave do outro modo / sem acao: nada
+    const { f } = ck5Pronto();
+    const reg: Chamada[] = [];
+    espioes(f.win, reg);
+    const rel = relogio(f.win);
+    const s = sessaoCom(CERTIDAO);
+    igual("[CK5] sem acao_pro: null", executarAutomaticos(ctxDe(f.doc, f.win), URL_SEM_ACAO, s), null);
+    esvaziar(rel);
+    igual("[CK5] nada chamado e chaves mantidas", [reg.length, s.dados.size], [0, 2]);
+  }
+}
+
+/** O `iniciarNucleo` chama os automaticos depois dos inicializadores legados (esperam o `sei-functions-pro.js`). */
+function verificarBoot(): void {
+  secao("automaticos: ligados ao boot, depois dos inicializadores legados");
+  const f = ck4Corpo();
+  const w = f.win as unknown as Janela;
+  const reg: Chamada[] = [];
+  espioes(f.win, reg);
+  const ordem: string[] = [];
+  w.initContextMenuPro = () => ordem.push("legado");
+  const envios: string[] = [];
+  formularioNaInstancia(f, "txaEditor_3", envios);
+  const rel = relogio(f.win);
+  (f.win as unknown as { location: unknown }).location = { href: URL_CERTIDAO };
+  const sessao = sessaoCom(CERTIDAO);
+  (f.win as unknown as { sessionStorage: unknown }).sessionStorage = sessao;
+  const c = ctxDe(f.doc, f.win);
+  iniciarNucleo(c);
+  igual("antes do sei-functions-pro carregar, nada e submetido", [envios.length, ordem.length], [0, 0]);
+  w.restrictConfigValue = () => false; // o sei-functions-pro.js carregou
+  esvaziar(rel);
+  igual("depois: o legado rodou e a certidao foi submetida uma vez", [ordem, envios], [["legado"], ["txaEditor_3"]]);
+  igual("... e as chaves foram removidas", sessao.dados.size, 0);
+}
+
+export async function verificarNucleoAutomaticos(): Promise<void> {
+  verificarModelo();
+  verificarAlvo();
+  verificarSubmeter();
+  verificarFluxo();
+  verificarCk5();
+  verificarBoot();
+}
