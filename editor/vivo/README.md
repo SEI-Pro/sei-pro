@@ -28,6 +28,11 @@ botão da barra nos temas claro e escuro (efeito esperado por classe em `sondas/
 estilo e caixa de seleção (CK4), campos dinâmicos, escrita interativa `#` e `@` (`SPRO_UNIDADE`, padrão `TES`), menu
 "Inteligência artificial" abrindo o painel do agente (CK4), tema escuro sem "documento alterado" e console sem
 `[SEIPro] ... falhou` nem `ReferenceError`. O que não se aplica ao ambiente sai como `N/A`, com o motivo.
+A barra é conferida contra o `CATALOGO` de verdade (`src/nucleo/barra/catalogo.ts`, compilado na hora pelo esbuild,
+com as condições `quando` avaliadas com o ambiente lido na página e as regras de grupo/âncora de `montar.ts`): botão
+esperado e ausente é falha, botão fora da lista também. Botão liga/desliga não passa com "qualquer mudança": exige os
+estados nomeados em `ESPERADO` (`botao:on`, `classe:+X`, `ls:+chave`), e botão de painel exige o painel certo. O
+`@TES` só vira N/A quando a própria consulta da escrita (o autocompletar do Enviar Processo) volta com 0 unidades.
 `SPRO_VERBOSO=1` imprime também os itens que passaram, com o detalhe (tempo da barra, contagens), para guardar como
 evidência. A suíte liga a emulação de foco do CDP: sem ela, quando a janela do Chrome perde o foco do sistema, o CK4
 fecha o menu de contexto e os painéis no blur e os cliques dão falso negativo. O painel do agente é conferido no service

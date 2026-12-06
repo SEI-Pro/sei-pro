@@ -4,6 +4,7 @@
  * Mesmos cenarios no CK4 (SP, SEI 3) e no CK5 (SEI 5); o que nao se aplica a um editor volta com `passou === null`
  * (a suite lista como "N/A", sem contar como falha) e o motivo.
  */
+const path = require('node:path');
 const { rodarEm } = require('../cenario.cjs');
 
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -18,29 +19,36 @@ const HTML_TESTE =
 /**
  * O que cada botao do CATALOGO faz ao receber um clique real (com uma palavra do corpo selecionada). Tipos:
  *   dialogo   abre um dialogo (dialog[open], jQuery UI ou CKEDITOR.dialog)
- *   painel    mostra um painel da barra (dropdown de alinhamento, grade da Tabela Rapida, etc.)
+ *   painel    mostra um painel da barra; com `painel: 'x'`, so vale o painel cuja classe tem `x`
  *   conteudo  muda o HTML do corpo
- *   estado    muda a classe do botao ou do documento (liga/desliga)
  *   janela    abre uma janela/aba (window.open)
  *   agente    posta {__seiProAgente:"abrir"} para o topo
  *   arquivo   abre o seletor de arquivo
- * Uma lista aceita qualquer um dos tipos. `tabela: true` = o cursor vai para uma celula antes do clique; `noPainel` = o
- * botao mora no dropdown de outro (aberto antes); `classeA` = classe do 1o paragrafo de teste; `alternar` = liga/desliga
- * (um 2o clique o devolve ao estado inicial). Depois de cada botao o localStorage/sessionStorage volta a foto inicial.
+ *   aviso     mostra um aviso do SEI Pro
+ * Uma lista aceita qualquer um dos tipos. Nao ha tipo generico de "estado" (qualquer mudanca de classe ou de storage
+ * passaria com a acao quebrada): botao liga/desliga declara em `estado` os efeitos NOMEADOS que exige, TODOS:
+ *   botao:on                   o proprio botao ganhou `cke_button_on`
+ *   classe:+X                  a classe X entrou no <html>/<body> da pagina, no <html>/<body> do documento do editor ou
+ *                              no elemento do corpo
+ *   ls:+chave                  a chave entrou no localStorage
+ * `tabela: true` = o cursor vai para uma celula antes do clique; `noPainel` = o botao mora no dropdown de outro (aberto
+ * antes); `classeA` = classe do 1o paragrafo de teste; `alternar` = liga/desliga (um 2o clique o devolve ao estado
+ * inicial). Depois de cada botao o localStorage/sessionStorage volta a foto inicial.
  */
 const ESPERADO = {
-  getQuickTableButtom: { tipos: ['painel', 'estado'] },
+  getQuickTableButtom: { tipos: ['painel'], painel: 'divQuickTable' },
   getTablestylesButtom: { tipos: ['dialogo'], tabela: true },
   getTabelaColunasButtom: { tipos: ['dialogo'] },
   getBatchImgQualityButtom: { tipos: ['dialogo'] },
   getInsertCheckboxButtom: { tipos: ['conteudo'] },
-  getCopyStyleButtom: { tipos: ['estado'] },
+  // pincel: a classe do CK no conteiner do corpo e o botao ligado
+  getCopyStyleButtom: { estado: ['botao:on', 'classe:+cke_copyformatting_active'], alternar: true },
   getAlignLeftButtom: { tipos: ['conteudo'], noPainel: 'getAlignButtom' },
   getAlignCenterButtom: { tipos: ['conteudo'], noPainel: 'getAlignButtom' },
   getAlignRightButtom: { tipos: ['conteudo'], noPainel: 'getAlignButtom' },
   // o SEI grava paragrafo sem classe como Texto_Justificado: parte de um centralizado
   getAlignJustifyButtom: { tipos: ['conteudo'], noPainel: 'getAlignButtom', classeA: 'Texto_Centralizado' },
-  getAlignButtom: { tipos: ['painel', 'estado'] },
+  getAlignButtom: { tipos: ['painel'], painel: 'divAlignText' },
   getCapLetterButtom: { tipos: ['conteudo'] },
   getFontSizeUpButtom: { tipos: ['conteudo'] },
   getFontSizeDownButtom: { tipos: ['conteudo'] },
@@ -65,14 +73,19 @@ const ESPERADO = {
   getMarkSigiloButton: { tipos: ['conteudo'] },
   getTarjaSigiloButton: { tipos: ['conteudo'] },
   getBoxSigiloButton: { tipos: ['dialogo'] },
-  getReviewButton: { tipos: ['estado', 'dialogo'], alternar: true },
+  // modo revisao: o unico efeito e ligar o botao (as marcas so entram ao digitar)
+  getReviewButton: { estado: ['botao:on'], alternar: true },
   getCtrReviewButton: { tipos: ['dialogo'] },
-  getLegisButtom: { tipos: ['dialogo', 'conteudo', 'estado'] },
+  // modo legistica: liga o botao (o tratamento dos artigos depende de paragrafos "Art.", que o texto de teste nao tem)
+  getLegisButtom: { estado: ['botao:on'], alternar: true },
   helpLegisButtom: { tipos: ['janela'] },
-  getDitadoButton: { tipos: ['estado', 'dialogo', 'aviso'], alternar: true },
+  // ditado: liga o botao e o reconhecimento de voz
+  getDitadoButton: { estado: ['botao:on'], alternar: true },
   getCtrDitadoButton: { tipos: ['dialogo'] },
-  getPaperViewButtom: { tipos: ['estado'], alternar: true },
-  getNewStyleButton: { tipos: ['estado', 'dialogo'], alternar: true },
+  // folha de papel: a chave do localStorage e o botao ligado
+  getPaperViewButtom: { estado: ['botao:on', 'ls:+spro_editor_folha'], alternar: true },
+  // Estilo Avancado: a chave do localStorage e as classes slim no <body> da pagina
+  getNewStyleButton: { estado: ['ls:+seiSlim_editor', 'classe:+seiSlim'], alternar: true },
 };
 
 /** Na pagina: guarda (sem argumento) ou devolve (com a foto) o localStorage e o sessionStorage. */
@@ -139,8 +152,21 @@ function foto() {
     avisos: lista(SEL_AVISO),
     html: S.obterHtml(),
     botao: alvo ? alvo.className.replace(/\s*ck-(on|off)\b/g, '') : '',
-    // sem as classes de foco do CK5 (mudam a cada clique)
-    classes: `${docEd.documentElement.className}|${docEd.body.className}|${corpo.className}|${document.body.className}`.replace(/\s*ck-(focused|blurred)\b/g, ''),
+    botaoOn: !!alvo && alvo.classList.contains('cke_button_on'),
+    // classes por lugar, sem as de foco do CK5 (mudam a cada clique)
+    classes: Object.fromEntries(
+      Object.entries({ pgHtml: document.documentElement, pgBody: document.body, edHtml: docEd.documentElement, edBody: docEd.body, corpo }).map(([k, el]) => [
+        k,
+        [...el.classList].filter((c) => !/^ck-(focused|blurred)$/.test(c)),
+      ]),
+    ),
+    chaves: (() => {
+      try {
+        return Object.keys(localStorage);
+      } catch (_) {
+        return [];
+      }
+    })(),
     ls,
     abertos: window.__sproVivo.abertos.length,
     msgs: window.__sproVivo.msgs.length,
@@ -206,14 +232,147 @@ function efeitos(antes, depois, arquivo) {
   if (novos(antes.paineis, depois.paineis).length) t.push('painel');
   if (novos(antes.avisos, depois.avisos).length) t.push('aviso');
   if (antes.html !== depois.html) t.push('conteudo');
-  if (antes.botao !== depois.botao || antes.classes !== depois.classes || antes.ls !== depois.ls) t.push('estado');
+  // estados nomeados (para os botoes liga/desliga) e o generico "estado" so para o modo de descoberta
+  const estados = [];
+  if (!antes.botaoOn && depois.botaoOn) estados.push('botao:on');
+  if (antes.botaoOn && !depois.botaoOn) estados.push('botao:off');
+  for (const lugar of Object.keys(depois.classes)) {
+    for (const c of novos(antes.classes[lugar], depois.classes[lugar])) estados.push(`classe:+${c}`);
+    for (const c of novos(depois.classes[lugar], antes.classes[lugar])) estados.push(`classe:-${c}`);
+  }
+  for (const k of novos(antes.chaves, depois.chaves)) estados.push(`ls:+${k}`);
+  for (const k of novos(depois.chaves, antes.chaves)) estados.push(`ls:-${k}`);
+  if (estados.length || antes.botao !== depois.botao || antes.ls !== depois.ls) t.push('estado');
   if (depois.abertos > antes.abertos) t.push('janela');
   if (depois.msgs > antes.msgs) t.push('agente');
   if (arquivo) t.push('arquivo');
   return {
     tipos: t,
+    estados: [...new Set(estados)],
+    paineis: novos(antes.paineis, depois.paineis),
     detalhe: [...novos(antes.dialogos, depois.dialogos), ...novos(antes.paineis, depois.paineis), ...novos(antes.avisos, depois.avisos)].join(' ; '),
   };
+}
+
+let catalogoCompilado = null;
+/**
+ * O CATALOGO de verdade (`src/nucleo/barra/catalogo.ts`, com as condicoes `quando` de cada botao) e a leitura de opcoes
+ * do nucleo (`src/opcoes.ts`), compilados na hora pelo esbuild: a lista esperada nao se descola do codigo.
+ */
+function catalogo() {
+  if (catalogoCompilado) return catalogoCompilado;
+  const esbuild = require('esbuild');
+  const r = esbuild.buildSync({
+    stdin: {
+      contents: 'export { CATALOGO, BOTAO_TARJA, botoesDoGrupo } from "./src/nucleo/barra/catalogo"; export { checkOpcao } from "./src/opcoes";',
+      resolveDir: path.join(__dirname, '..', '..'),
+      loader: 'ts',
+    },
+    bundle: true,
+    format: 'cjs',
+    platform: 'node',
+    write: false,
+    define: { __SPRO_NUCLEO__: 'true' },
+    logLevel: 'silent',
+  });
+  const m = { exports: {} };
+  new Function('module', 'exports', 'require', r.outputFiles[0].text)(m, m.exports, require);
+  catalogoCompilado = m.exports;
+  return catalogoCompilado;
+}
+
+/** Na pagina: os fatos que decidem a barra (os mesmos de `ambienteBarra`) e as ancoras nativas do CK4. */
+function fatosDaBarra(classesConhecidas) {
+  const S = window.__spro;
+  const ck4 = S.versao === 4;
+  const raizes = ck4 ? [...document.querySelectorAll(`div[id="cke_${S.nome}"]`)] : [document];
+  const nativo = (k) => raizes.some((r) => !!r.querySelector(`span.cke_toolgroup .cke_button__${k}`));
+  const lerLs = (k) => {
+    try {
+      return localStorage.getItem(k);
+    } catch (_) {
+      return null;
+    }
+  };
+  const presentes = new Set();
+  const estranhos = [];
+  for (const r of raizes)
+    for (const el of r.querySelectorAll('.cke_buttonPro')) {
+      const k = [...el.classList].find((c) => classesConhecidas.includes(c));
+      if (k) presentes.add(k);
+      else estranhos.push(el.className.slice(0, 80));
+    }
+  return {
+    versao: S.versao,
+    temFrmEditor: !!document.querySelector('.infra-editor__editor-completo, #frmEditor'),
+    ferramentasIA: typeof window.restrictConfigValue === 'function' ? !!window.restrictConfigValue('ferramentasia') : false,
+    configBasePro: lerLs('configBasePro'),
+    seiNovo: !!window.isNewSEI,
+    estiloAvancadoEditor: !!lerLs('seiSlim_editor'),
+    seiSlim: !!lerLs('seiSlim'),
+    nativos: { table: nativo('table'), minuscula: nativo('minuscula'), cut: nativo('cut'), numberedlist: nativo('numberedlist'), base64image: nativo('base64image') },
+    presentes: [...presentes],
+    estranhos,
+  };
+}
+
+/**
+ * Lista esperada x barra montada. Quem entra: as condicoes `quando` do proprio catalogo, com o ambiente lido na pagina.
+ * Onde entra (espelho de `montar.ts`): no CK5 todo grupo entra (ancora ausente = fim da barra), menos `antesDoRecortar`,
+ * que o CK5 nunca teve; no CK4 `padrao` e `novoBloco` sempre e os outros grupos so se a ancora nativa existe (o CK 4.5 do
+ * SEI 3 nao tem `base64image`, entao a caixa de selecao e a qualidade de imagens nao entram, como no legado). A tarja de
+ * sigilo (`BOTAO_TARJA`) so entra nos fluxos de certidao: na barra comum e um estranho.
+ */
+async function barraCompleta(p) {
+  const C = catalogo();
+  const conhecidas = [...C.CATALOGO, C.BOTAO_TARJA].map((b) => b.classe);
+  const f = await p.evaluate(fatosDaBarra, conhecidas);
+  const armazem = { getItem: (k) => (k === 'configBasePro' ? f.configBasePro : null) };
+  const amb = {
+    versao: f.versao === 5 ? 5 : 4,
+    temFrmEditor: f.temFrmEditor,
+    ferramentasIA: f.ferramentasIA,
+    revisao: C.checkOpcao('revisaotexto', armazem),
+    ditado: C.checkOpcao('ditado', armazem),
+    seiNovo: f.seiNovo,
+    estiloAvancadoEditor: f.estiloAvancadoEditor,
+    seiSlim: f.seiSlim,
+  };
+  const grupos =
+    amb.versao === 5
+      ? ['padrao', 'tabelas', 'antesDaLista', 'depoisDaImagem', 'depoisDasLetras', 'linkSeiLote', 'novoBloco']
+      : [
+          'padrao',
+          'novoBloco',
+          ...(f.nativos.table ? ['tabelas'] : []),
+          ...(f.nativos.minuscula ? ['depoisDasLetras'] : []),
+          ...(f.nativos.cut ? ['antesDoRecortar'] : []),
+          ...(f.nativos.numberedlist ? ['antesDaLista'] : []),
+          ...(f.nativos.base64image ? ['depoisDaImagem'] : []),
+        ];
+  const esperadas = grupos.flatMap((g) => C.botoesDoGrupo(g, amb).map((b) => b.classe));
+  const faltam = esperadas.filter((k) => !f.presentes.includes(k));
+  const sobram = f.presentes.filter((k) => !esperadas.includes(k));
+  const resumo = `CK${amb.versao} ia=${amb.ferramentasIA} revisao=${amb.revisao} ditado=${amb.ditado} seiNovo=${amb.seiNovo} frm=${amb.temFrmEditor} grupos=${grupos.join(',')}`;
+  return [
+    [`barra: os ${esperadas.length} botoes do CATALOGO esperados neste ambiente estao na barra`, faltam.length === 0, faltam.length ? `faltam: ${faltam.join(', ')}` : resumo],
+    ['barra: nenhum botao fora da lista do ambiente', !sobram.length && !f.estranhos.length, [...sobram, ...f.estranhos].join(', ') || `${f.presentes.length} presentes`],
+  ];
+}
+
+/** Aplica o criterio de ESPERADO ao efeito observado: [passou, criterio legivel]. */
+function conferirEfeito(esp, ef) {
+  const partes = [];
+  let ok = true;
+  if (esp.tipos) {
+    partes.push(esp.tipos.join('|') + (esp.painel ? `:${esp.painel}` : ''));
+    ok = esp.tipos.some((t) => (t === 'painel' && esp.painel ? ef.paineis.some((x) => x.includes(esp.painel)) : ef.tipos.includes(t)));
+  }
+  if (esp.estado) {
+    partes.push(esp.estado.join('+'));
+    ok = ok && esp.estado.every((d) => ef.estados.includes(d));
+  }
+  return [ok, partes.join(' ; ')];
 }
 
 /**
@@ -227,6 +386,7 @@ async function botoesDaBarra(p, { descobrir = false, so = null } = {}) {
   // fecha paineis e o pincel antes da foto
   const naPagina = (fn, ...a) => p.evaluate(fn, ...a);
   const guardado = await naPagina(armazenamento);
+  if (!descobrir && !so) r.push(...(await barraCompleta(p)));
   const classes = await naPagina(() => {
     const S = window.__spro;
     const raizes = S.versao === 4 ? [...document.querySelectorAll(`div[id="cke_${S.nome}"]`)] : [document];
@@ -271,6 +431,25 @@ async function botoesDaBarra(p, { descobrir = false, so = null } = {}) {
       await fecharTudo(p);
       continue;
     }
+    // Estado inicial conhecido para os criterios nomeados: botao de painel fechado e liga/desliga com `cke_button_off`
+    // (um botao anterior pode ter deixado o painel aberto, e no CK5 os botoes nascem sem `cke_button_off`: o 1o clique da
+    // legistica so o desliga, igual no legado). Cada clique de ajuste fica no detalhe.
+    let ajustes = 0;
+    for (; esp && (esp.painel || esp.estado) && ajustes < 2; ajustes++) {
+      const st = await naPagina(() => {
+        const e = document.querySelector('[data-spro-vivo="alvo"]');
+        return { on: e.classList.contains('cke_button_on'), off: e.classList.contains('cke_button_off') };
+      });
+      if (!st.on && (!esp.estado || st.off)) break;
+      await el.click();
+      await esperar(800);
+      await fecharTudo(p);
+    }
+    if (ajustes) {
+      const de = await naPagina(prepararCorpo, html, alvoSel);
+      await p.mouse.click(de.x, de.y, { count: 2 });
+      await esperar(350);
+    }
     const antes = await naPagina(foto);
     const arquivo = p
       .waitForFileChooser({ timeout: 2500 })
@@ -280,22 +459,27 @@ async function botoesDaBarra(p, { descobrir = false, so = null } = {}) {
       })
       .catch(() => false);
     await el.click();
-    // duas fotos: paineis da barra fecham no blur do corpo (como no legado) e alguns efeitos chegam depois
-    await esperar(300);
-    const logo = await naPagina(foto);
-    await esperar(1500);
-    const depois = await naPagina(foto);
+    // tres fotos: paineis da barra fecham no blur do corpo (como no legado) e alguns efeitos chegam depois
+    const fotos = [];
+    for (const ms of [80, 300, 1500]) {
+      await esperar(ms);
+      fotos.push(await naPagina(foto));
+    }
     const arq = await arquivo;
-    const e1 = efeitos(antes, logo, arq);
-    const e2 = efeitos(antes, depois, arq);
-    const ef = { tipos: [...new Set([...e1.tipos, ...e2.tipos])], detalhe: e1.detalhe || e2.detalhe };
+    const efs = fotos.map((f) => efeitos(antes, f, arq));
+    const uniao = (k) => [...new Set(efs.flatMap((e) => e[k]))];
+    const ef = { tipos: uniao('tipos'), estados: uniao('estados'), paineis: uniao('paineis'), detalhe: efs.map((e) => e.detalhe).find(Boolean) || '' };
     if (descobrir) {
       console.log(`  ${classe}${info.desativado ? ' (DESATIVADO)' : ''}: ${ef.tipos.join(',') || 'SEM EFEITO'} ${ef.detalhe}`);
       if (!ef.tipos.length && process.env.SPRO_DEPURAR) console.log('    antes:', antes.html.slice(0, 120), '\n    depois:', depois.html.slice(0, 120));
     }
     else {
-      const ok = !info.desativado && esp.tipos.some((t) => ef.tipos.includes(t));
-      r.push([`barra: clique em ${classe} (${esp.tipos.join('|')})`, ok, `${info.desativado ? 'desativado; ' : ''}efeitos=${ef.tipos.join(',') || 'nenhum'} ${ef.detalhe}`]);
+      const [ok, criterio] = conferirEfeito(esp, ef);
+      r.push([
+        `barra: clique em ${classe} (${criterio})`,
+        !info.desativado && ok,
+        `${info.desativado ? 'desativado; ' : ''}${ajustes ? `ajuste=${ajustes} clique(s); ` : ''}efeitos=${ef.tipos.join(',') || 'nenhum'} estados=${ef.estados.join(',') || '-'} ${ef.detalhe}`,
+      ]);
     }
     await fecharTudo(p);
     if (esp && esp.alternar && ef.tipos.includes('estado')) {
@@ -599,10 +783,34 @@ async function escritaInterativa(p, { unidade = 'TES' } = {}) {
     r.push(['escrita: "#" lista os dados do processo', cerca.length > 0, `${cerca.length}: ${cerca.slice(0, 4).join(' | ')}`]);
     await p.keyboard.press('Escape');
     await esperar(400);
+    // Observa a resposta da PROPRIA consulta da escrita (o autocompletar de unidades do Enviar Processo, pedido pelo
+    // recurso ao digitar "@"): nada de requisicao a mais. Se o SEI responder sem nenhuma unidade para a consulta (base
+    // local com uma unidade so: o autocompletar do envio nao oferece a unidade atual), o item e N/A com esse motivo.
+    await p.evaluate(() => {
+      const w = window;
+      w.__sproVivoUnidades = [];
+      if (typeof w.getInteressadosProcesso !== 'function' || w.getInteressadosProcesso.__sproVivo) return;
+      const orig = w.getInteressadosProcesso;
+      const embrulho = function (consulta, cb) {
+        const reg = { consulta: String(consulta), n: null };
+        w.__sproVivoUnidades.push(reg);
+        return orig.call(this, consulta, function (lista) {
+          reg.n = Array.isArray(lista) ? lista.length : -1;
+          return typeof cb === 'function' ? cb.apply(this, arguments) : undefined;
+        });
+      };
+      embrulho.__sproVivo = true;
+      w.getInteressadosProcesso = embrulho;
+    });
     // no 1o "@" a escrita descobre o autocompletar do Enviar Processo (arvore -> Enviar Processo): segundos
     const arroba = await digitar(' @', 4000, unidade, 8000);
     const unidades = arroba.filter((t) => t.toUpperCase().includes(unidade.toUpperCase()));
-    r.push([`escrita: "@${unidade}" lista unidades`, unidades.length > 0, `${arroba.length}: ${arroba.slice(0, 4).join(' | ')}`]);
+    const consultas = await p.evaluate(() => window.__sproVivoUnidades || []);
+    const respostas = consultas.filter((c) => c.consulta && c.n !== null);
+    const nome = `escrita: "@${unidade}" lista unidades`;
+    if (!unidades.length && respostas.length && respostas.every((c) => c.n === 0))
+      r.push([nome, null, `o autocompletar do SEI respondeu 0 unidades para ${respostas.map((c) => `"${c.consulta}"`).join(', ')} neste ambiente`]);
+    else r.push([nome, unidades.length > 0, `${arroba.length}: ${arroba.slice(0, 4).join(' | ')} | consultas=${JSON.stringify(consultas)}`]);
     await p.keyboard.press('Escape');
     await esperar(400);
   } finally {
@@ -746,6 +954,7 @@ async function temaEscuro(p) {
 module.exports = {
   HTML_TESTE,
   ESPERADO,
+  barraCompleta,
   boot,
   botoesDaBarra,
   colarImagem,
