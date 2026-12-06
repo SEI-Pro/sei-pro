@@ -292,7 +292,7 @@ export function quandoPronto(
  * (o botao do Estilo Avancado), que o `ambienteBarra` le uma vez so. O legado esperava pelo `htmlPro`, do mesmo arquivo;
  * aqui se espera pelo que o ambiente usa. O script e sincrono: com a funcao definida, o `isNewSEI` tambem ja esta.
  */
-const legadoCarregado = (c: Contexto): boolean =>
+export const legadoCarregado = (c: Contexto): boolean =>
   typeof (c.win as unknown as { restrictConfigValue?: unknown }).restrictConfigValue === "function";
 
 /**

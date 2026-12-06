@@ -714,9 +714,14 @@ function verificarBoot(): void {
   rg.passo();
   checar("CK4: sem barra, nada ainda", !g.doc.querySelector(".cke_buttonPro"));
   g.doc.querySelector("#cke_txaEditor_1")?.append(caixa);
-  rg.passo();
+  // na fila tambem entra a 2a passada do reparo do Salvar (3 s, dos inicializadores do boot)
+  while (rg.passo());
   checar("CK4: a barra entra quando aparece", !!g.doc.querySelector("#cke_txaEditor_1 .getSumarioButtom"));
-  igual("CK4: novas tentativas a cada 500 ms", rg.intervalos, [500, 500]);
+  igual(
+    "CK4: novas tentativas a cada 500 ms",
+    rg.intervalos.filter((ms) => ms !== 3000),
+    [500, 500],
+  );
 
   // o sei-functions-pro.js chega depois da barra: a IA e o Estilo Avancado (que dependem dele) entram
   secao("nucleo/barra: boot espera o sei-functions-pro.js");

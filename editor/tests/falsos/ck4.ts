@@ -69,6 +69,11 @@ export class InstanciaCk4 {
   focus() {
     this.focos += 1;
   }
+  /** Atalhos redefinidos por `setKeystroke` (tecla, comando), na ordem. */
+  teclas: Array<[number, unknown]> = [];
+  setKeystroke(tecla: number, comando: unknown) {
+    this.teclas.push([tecla, comando]);
+  }
   fire(evento: string, dados?: unknown) {
     this.eventosDisparados.push(evento);
     if (evento === "saveSnapshot") this.snapshots += 1;
@@ -181,6 +186,8 @@ export function criarCk4(opcoes: { secoes: SecaoCk4[] }): FalsoCk4 {
     instances,
     currentInstance: undefined as InstanciaCk4 | undefined,
     TRISTATE_OFF: 2,
+    /** Modificador Alt do CK4 real (`CKEDITOR.ALT`). */
+    ALT: 0x880000,
     style: class {
       constructor(readonly def: unknown) {}
     },

@@ -169,9 +169,10 @@ export function verificarNucleoCssConteudo(): void {
     // o sei-functions-pro.js ja carregado (sem ele o boot espera pela barra por ~45 s)
     (c.win as unknown as Record<string, unknown>).restrictConfigValue = () => true;
     iniciarNucleo(c);
+    const contentDom = ed.numEscutas("contentDom");
     iniciarNucleo(c);
     igual("CK4: o boot injeta o css uma vez no iframe", estilos(doc).length, 1);
-    igual("CK4: o boot liga um contentDom so", ed.numEscutas("contentDom"), 1);
+    igual("CK4: o boot repetido nao liga contentDom a mais", ed.numEscutas("contentDom"), contentDom);
     const ck5b = criarCk5({ secoes: [{ raiz: "main", label: "Corpo do Texto", html: "<p>x</p>", principal: true }] });
     (globalThis as { document?: Document }).document = ck5b.doc;
     ck5b.win.restrictConfigValue = () => true;

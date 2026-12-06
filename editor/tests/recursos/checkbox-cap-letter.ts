@@ -1,11 +1,23 @@
 import { criarAdaptador } from "../../src/adaptador";
 import { recurso as capLetter } from "../../src/recursos/cap-letter";
-import { recurso as checkbox } from "../../src/recursos/checkbox";
+import { alternarCaixaCk4, recurso as checkbox } from "../../src/recursos/checkbox";
 import type { Contexto, Recurso } from "../../src/recursos/tipos";
 import { capitalizar } from "../../src/util/capitalizar";
 import { escaparHtml } from "../../src/util/html";
 import { type CasoEditor, nosDoisEditores, primeiroP, selecionarTexto, totalInseridos, ultimoInserido } from "../falsos";
 import { checar, igual, instalarDom, secao } from "../util";
+
+/** Instancia CK4 minima para a caixa de selecao: `readOnly` e os `saveSnapshot` disparados. */
+function editorCaixa(readOnly = false) {
+  const e = {
+    readOnly,
+    snapshots: 0,
+    fire(ev: string) {
+      if (ev === "saveSnapshot") e.snapshots += 1;
+    },
+  };
+  return e;
+}
 
 function ctx(c: { win: Window; doc: Document }): Contexto {
   return { adaptador: criarAdaptador(c.win), doc: c.doc, win: c.win, base: "", checkOpcao: () => true, verifyOpcao: () => false };
@@ -38,6 +50,39 @@ export async function verificarCheckboxCapLetter(): Promise<void> {
   igual("dois espacos seguidos nao lancam (legado lancava)", capitalizar("um  dois"), "Um  Dois");
   igual("espaco no inicio nao lanca (legado lancava)", capitalizar(" início"), " Início");
   igual("escaparHtml", escaparHtml(`a<b & "c">`), "a&lt;b &amp; &quot;c&quot;&gt;");
+
+  secao("checkbox: alternarCaixaCk4 (toggleCheckboxSEI do monolito)");
+  {
+    const doc = instalarDom(
+      '<html><body><span id="a" class="checkboxSEI">\u2610 item</span><span id="b" class="checkboxSEI">item</span><span id="c" class="checkboxSEI"><b>\u2610</b> negrito</span></body></html>',
+    );
+    const a = doc.getElementById("a") as Element;
+    const ed = editorCaixa();
+    alternarCaixaCk4(a, ed);
+    igual("marca: troca so o caractere e preserva o texto", a.textContent, "\u2611 item");
+    checar("marca: classe checked", a.classList.contains("checked"));
+    igual("marca: saveSnapshot antes e depois", ed.snapshots, 2);
+    alternarCaixaCk4(a, ed);
+    igual("desmarca: volta o caractere", a.textContent, "\u2610 item");
+    checar("desmarca: sem a classe checked", !a.classList.contains("checked"));
+    igual("desmarca: mais dois saveSnapshot", ed.snapshots, 4);
+    const b = doc.getElementById("b") as Element;
+    alternarCaixaCk4(b, ed);
+    igual("caixa sem caractere: ganha o marcado no inicio", b.textContent, "\u2611item");
+    checar("caixa sem caractere: checked", b.classList.contains("checked"));
+    const cc = doc.getElementById("c") as Element;
+    alternarCaixaCk4(cc, ed);
+    igual("caractere dentro de outro elemento: troca no lugar", cc.innerHTML, "<b>\u2611</b> negrito");
+    const so = editorCaixa(true);
+    alternarCaixaCk4(a, so);
+    igual(
+      "instancia somente leitura: nada muda",
+      [a.textContent, a.classList.contains("checked"), so.snapshots],
+      ["\u2610 item", false, 0],
+    );
+    alternarCaixaCk4(a, null);
+    igual("sem instancia: alterna sem snapshot", a.textContent, "\u2611 item");
+  }
 
   secao("recursos checkbox e cap-letter");
   instalarDom(); // `avisar` usa o document global

@@ -65,3 +65,12 @@ export function instalarCompat(c: Contexto): void {
     (c.doc.head ?? c.doc.documentElement).append(s);
   }
 }
+
+/**
+ * Chama o global `nome` da pagina, se existir (globais dos recursos TS e do `sei-functions-pro.js`), com `window` como
+ * `this`. Sem ele, nada: o legado os chamava pelo nome e quebrava quando faltavam.
+ */
+export function chamarGlobal(c: Contexto, nome: string, ...args: unknown[]): unknown {
+  const fn = (c.win as unknown as Record<string, unknown>)[nome];
+  return typeof fn === "function" ? (fn as (...a: unknown[]) => unknown).apply(c.win, args) : undefined;
+}
