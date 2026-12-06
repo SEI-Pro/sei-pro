@@ -1,4 +1,5 @@
 import { IDS_RECURSOS } from "../src/recursos/ids";
+import { verificarNucleoBarra } from "./nucleo/barra";
 import { verificarNucleoCompat } from "./nucleo/compat";
 import { verificarNucleoCssConteudo } from "./nucleo/css-conteudo";
 import { verificarAlign } from "./recursos/align";
@@ -102,5 +103,6 @@ await verificarMiniToolbar();
 verificarIconesPro();
 await verificarNucleoCompat();
 verificarNucleoCssConteudo();
+await verificarNucleoBarra();
 
 resumo();

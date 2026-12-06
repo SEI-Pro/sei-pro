@@ -1,0 +1,668 @@
+{
+  "botoes": [
+    {
+      "variavel": "htmlButtonTable",
+      "condicao": null,
+      "classe": "getQuickTableButtom",
+      "cke": "quicktable",
+      "titulo": "Tabela Rápida",
+      "icone": {
+        "ck5": "fab fa-bolt rosaColor",
+        "ck4": "icons/menu/quicktable.png"
+      }
+    },
+    {
+      "variavel": "htmlButtonTable",
+      "condicao": null,
+      "classe": "getTablestylesButtom",
+      "cke": "tablestyles",
+      "titulo": "Adicionar estilo à tabela",
+      "icone": {
+        "ck5": "fab fa-paint-brush rosaColor",
+        "ck4": "icons/menu/table.png"
+      }
+    },
+    {
+      "variavel": "htmlButtonTable",
+      "condicao": "isNewEditor",
+      "classe": "getTabelaColunasButtom",
+      "cke": "tabelacolunas",
+      "titulo": "Tabela com colunas em %",
+      "icone": {
+        "unico": "fas fa-columns rosaColor"
+      }
+    },
+    {
+      "variavel": "htmlButtonAfterImage",
+      "condicao": null,
+      "classe": "getBatchImgQualityButtom",
+      "cke": "batch_quality_pro",
+      "titulo": "Reduzir qualidade das imagens",
+      "icone": {
+        "ck5": "fab fa-compress azulColor",
+        "ck4": "icons/menu/batchimgquality.png"
+      }
+    },
+    {
+      "variavel": "htmlButtonAfterImage",
+      "condicao": null,
+      "classe": "getInsertCheckboxButtom",
+      "cke": "insert_checkbox_pro",
+      "titulo": "Inserir caixa de seleção",
+      "icone": {
+        "ck5": "fab fa-check-square azulColor",
+        "ck4": "icons/menu/insertcheckbox.png"
+      }
+    },
+    {
+      "variavel": "htmlButtonBeforeCut",
+      "condicao": null,
+      "classe": "getCopyStyleButtom",
+      "cke": "copy_style_pro",
+      "titulo": "Copiar formatação",
+      "icone": {
+        "ck5": "fab fa-brush rosaColor",
+        "ck4": "icons/menu/copystyle.png"
+      }
+    },
+    {
+      "variavel": "htmlButtonBeforeList",
+      "condicao": null,
+      "classe": "getAlignLeftButtom",
+      "cke": "align_left_pro",
+      "titulo": "Alinhar texto à esquerda",
+      "icone": {
+        "ck5": "fab fa-align-left roxoColor",
+        "ck4": "icons/menu/alignleft.png"
+      }
+    },
+    {
+      "variavel": "htmlButtonBeforeList",
+      "condicao": null,
+      "classe": "getAlignCenterButtom",
+      "cke": "align_center_pro",
+      "titulo": "Alinhar texto ao centro",
+      "icone": {
+        "ck5": "fab fa-align-center roxoColor",
+        "ck4": "icons/menu/aligncenter.png"
+      }
+    },
+    {
+      "variavel": "htmlButtonBeforeList",
+      "condicao": null,
+      "classe": "getAlignRightButtom",
+      "cke": "align_right_pro",
+      "titulo": "Alinhar texto à direita",
+      "icone": {
+        "ck5": "fab fa-align-right roxoColor",
+        "ck4": "icons/menu/alignright.png"
+      }
+    },
+    {
+      "variavel": "htmlButtonBeforeList",
+      "condicao": null,
+      "classe": "getAlignJustifyButtom",
+      "cke": "align_justify_pro",
+      "titulo": "Alinhar texto justificadamente",
+      "icone": {
+        "ck5": "fab fa-align-justify roxoColor",
+        "ck4": "icons/menu/alignjustify.png"
+      }
+    },
+    {
+      "variavel": "htmlButtonBeforeList",
+      "condicao": null,
+      "classe": "getAlignButtom",
+      "cke": "align_pro",
+      "titulo": "Alinhar texto",
+      "icone": {
+        "ck5": "fab fa-align-left roxoColor",
+        "ck4": "icons/menu/aligncenter.png"
+      }
+    },
+    {
+      "variavel": "htmlButtonAfterLetters",
+      "condicao": null,
+      "classe": "getCapLetterButtom",
+      "cke": "capletter_pro",
+      "titulo": "Primeira Letra Maiúscula (Exceto artigos e preposições)",
+      "icone": {
+        "ck5": "fab fa-font-case cianoColor",
+        "ck4": "icons/menu/capletter.png"
+      }
+    },
+    {
+      "variavel": "htmlButtonAfterLetters",
+      "condicao": null,
+      "classe": "getFontSizeUpButtom",
+      "cke": "fontsize_up_pro",
+      "titulo": "Aumentar tamanho da fonte",
+      "icone": {
+        "ck5": "fab fa-sort-alpha-up cianoColor",
+        "ck4": "icons/menu/fontsizeup.png"
+      }
+    },
+    {
+      "variavel": "htmlButtonAfterLetters",
+      "condicao": null,
+      "classe": "getFontSizeDownButtom",
+      "cke": "fontsize_down_pro",
+      "titulo": "Diminuir tamanho da fonte",
+      "icone": {
+        "ck5": "fab fa-sort-alpha-down cianoColor",
+        "ck4": "icons/menu/fontsizedown.png"
+      }
+    },
+    {
+      "variavel": "htmlButtonLinkSeiLote",
+      "condicao": "isNewEditor",
+      "classe": "getLinkSeiLoteButtom",
+      "cke": "linkseilote_pro",
+      "titulo": "Converter os números de documentos e processos do texto em links",
+      "icone": {
+        "unico": "fab fa-magic azulColor"
+      }
+    },
+    {
+      "variavel": "htmlButtonAfterSave",
+      "condicao": null,
+      "classe": "getAutoSaveButtom",
+      "cke": "autosave",
+      "titulo": "`Salvamento autom\\u00E1tico (${autoSaveInterval} ${autoSaveInterval === 1 ? 'minuto' : 'minutos'})`",
+      "icone": {
+        "ck5": "",
+        "ck4": "icons/menu/autosave.png"
+      }
+    },
+    {
+      "variavel": "htmlButton",
+      "condicao": "restrictConfigValue('ferramentasia')",
+      "classe": "getPlataformAIButtom",
+      "cke": "openai",
+      "titulo": "Agente de inteligência artificial",
+      "icone": {
+        "ck5": "fab fa-robot roxoColor",
+        "ck4": "icons/menu/openai.png"
+      }
+    },
+    {
+      "variavel": "htmlButton",
+      "condicao": null,
+      "classe": "importDocButtom",
+      "cke": "externalfile",
+      "titulo": "Inserir conteúdo externo",
+      "icone": {
+        "ck5": "fab fa-upload vermelhoColor",
+        "ck4": "icons/menu/import.png"
+      }
+    },
+    {
+      "variavel": "htmlButton",
+      "condicao": null,
+      "classe": "getLinkLegisButtom",
+      "cke": "linklegis",
+      "titulo": "Adicionar link de legislação",
+      "icone": {
+        "ck5": "fab fa-balance-scale-right verdeColor",
+        "ck4": "icons/menu/legis.png"
+      }
+    },
+    {
+      "variavel": "htmlButton",
+      "condicao": "frmEditor.length",
+      "classe": "getCitacaoDocumentoButtom",
+      "cke": "citacaodoc",
+      "titulo": "Inserir referência de documento do processo",
+      "icone": {
+        "ck5": "fab fa-folder-tree amareloColor",
+        "ck4": "icons/menu/citacao.png"
+      }
+    },
+    {
+      "variavel": "htmlButton",
+      "condicao": null,
+      "classe": "getNotaRodapeButtom",
+      "cke": "notarodape",
+      "titulo": "Inserir nota de rodapé",
+      "icone": {
+        "ck5": "fab fa-comment-alt-dots cianoColor",
+        "ck4": "icons/menu/notarodape.png"
+      }
+    },
+    {
+      "variavel": "htmlButton",
+      "condicao": null,
+      "classe": "getRefInternaButtom",
+      "cke": "refinterna",
+      "titulo": "Inserir referência interna",
+      "icone": {
+        "ck5": "fab fa-retweet cianoColor",
+        "ck4": "icons/menu/refinterna.png"
+      }
+    },
+    {
+      "variavel": "htmlButton",
+      "condicao": null,
+      "classe": "getSumarioButtom",
+      "cke": "sumario",
+      "titulo": "Inserir sumário",
+      "icone": {
+        "ck5": "fab fa-list-alt roxoColor",
+        "ck4": "icons/menu/sumario.png"
+      }
+    },
+    {
+      "variavel": "htmlButton",
+      "condicao": "!(frmEditor.length == 0)",
+      "classe": "getDadosProcessoButtom",
+      "cke": "dadosprocesso",
+      "titulo": "Inserir dados do processo",
+      "icone": {
+        "ck5": "fab fa-book-spells rosaColor",
+        "ck4": "icons/menu/dadosprocesso.png"
+      }
+    },
+    {
+      "variavel": "htmlButton",
+      "condicao": null,
+      "classe": "getTinyUrlButtom",
+      "cke": "tinyurl",
+      "titulo": "Gerar link curto do TinyURL",
+      "icone": {
+        "ck5": "fab fa-compress-arrows-alt azulColor",
+        "ck4": "icons/menu/tinyurl.png"
+      }
+    },
+    {
+      "variavel": "htmlButton",
+      "condicao": null,
+      "classe": "getQrCodeButtom",
+      "cke": "qrcode",
+      "titulo": "Gerar Código QR",
+      "icone": {
+        "ck5": "fab fa-qrcode rosaColor",
+        "ck4": "icons/menu/qrcode.png"
+      }
+    },
+    {
+      "variavel": "htmlButton",
+      "condicao": null,
+      "classe": "getPageBreakButtom",
+      "cke": "pagebreak",
+      "titulo": "Inserir Quebra de Página",
+      "icone": {
+        "ck5": "fab fa-page-break azulColor",
+        "ck4": "icons/menu/pagebreak.png"
+      },
+      "estiloExtraCk4": "",
+      "sexto": "isSeiSlim ? '' : '!important'"
+    },
+    {
+      "variavel": "htmlButton",
+      "condicao": null,
+      "classe": "getSessionBreakButtom",
+      "cke": "sessionbreak",
+      "titulo": "Inserir Quebra de Seção",
+      "icone": {
+        "ck5": "fab fa-page-break verdeColor",
+        "ck4": "icons/menu/sessionbreak.png"
+      }
+    },
+    {
+      "variavel": "htmlButton",
+      "condicao": null,
+      "classe": "getLatexButtom",
+      "cke": "latex",
+      "titulo": "Inserir Equação",
+      "icone": {
+        "ck5": "fab fa-sigma vermelhoColor",
+        "ck4": "icons/menu/latex.png"
+      }
+    },
+    {
+      "variavel": "htmlButton",
+      "condicao": null,
+      "classe": "getProcessoPublicoButton",
+      "cke": "processopublico",
+      "titulo": "Adicionar Link de Documento Público",
+      "icone": {
+        "ck5": "fab fa-globe-americas azulColor",
+        "ck4": "icons/menu/docpublico.png"
+      }
+    },
+    {
+      "variavel": "htmlButton",
+      "condicao": null,
+      "classe": "getMinutaWatermarkButton",
+      "cke": "watermark",
+      "titulo": "Adicionar Marca D'água de MINUTA/MODELO",
+      "icone": {
+        "ck5": "fab fa-layer-plus verdeColor",
+        "ck4": "icons/menu/watermark.png"
+      }
+    },
+    {
+      "variavel": "htmlButton",
+      "condicao": null,
+      "classe": "pageImageBackgroundButtom",
+      "cke": "pageimagebackground",
+      "titulo": "Adicionar Image de Fundo e Configurações de Página para Impressão",
+      "icone": {
+        "ck5": "fab fa-print roxoColor",
+        "ck4": "icons/menu/imagepage.png"
+      }
+    },
+    {
+      "variavel": "htmlButtonReview",
+      "condicao": "checkConfigValue('revisaotexto')",
+      "classe": "getReviewButton",
+      "cke": "review",
+      "titulo": "Ativar revisão de texto",
+      "icone": {
+        "ck5": "fab fa-user-edit azulColor",
+        "ck4": "icons/menu/review.png"
+      }
+    },
+    {
+      "variavel": "htmlButtonReview",
+      "condicao": "checkConfigValue('revisaotexto')",
+      "classe": "getCtrReviewButton",
+      "cke": "ctr_review",
+      "titulo": "Gerenciar revisões de texto",
+      "icone": {
+        "ck5": "fab fa-comments azulColor",
+        "ck4": "icons/menu/ctrreview.png"
+      }
+    },
+    {
+      "variavel": "htmlButtonDitado",
+      "condicao": "checkConfigValue('ditado')",
+      "classe": "getDitadoButton",
+      "cke": "ditado",
+      "titulo": "Ativar ditado de texto",
+      "icone": {
+        "ck5": "fab fa-microphone-alt rosaColor",
+        "ck4": "icons/editor/webspeech.png"
+      }
+    },
+    {
+      "variavel": "htmlButtonDitado",
+      "condicao": "checkConfigValue('ditado')",
+      "classe": "getCtrDitadoButton",
+      "cke": "ctr_ditado",
+      "titulo": "Gerenciar configurações do ditado",
+      "icone": {
+        "ck5": "fab fa-cogs rosaColor",
+        "ck4": "icons/editor/webspeech-settings.png"
+      }
+    },
+    {
+      "variavel": "htmlButtonFolha",
+      "condicao": null,
+      "classe": "getPaperViewButtom",
+      "cke": "folhapapel",
+      "titulo": "Ver o texto como folha de papel",
+      "icone": {
+        "ck5": "fab fa-file-alt azulColor",
+        "ck4": "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Cpath d=%27M4 1.5h5.5L13 5v9.5H4z%27 fill=%27%23fff%27 stroke=%27%234285f4%27 stroke-width=%271.3%27 stroke-linejoin=%27round%27/%3E%3Cpath d=%27M9.5 1.5V5H13M6 8h5M6 10.5h5M6 13h3%27 fill=%27none%27 stroke=%27%234285f4%27 stroke-width=%271.1%27 stroke-linecap=%27round%27/%3E%3C/svg%3E"
+      }
+    },
+    {
+      "variavel": "htmlButtonNewStyle",
+      "condicao": "isNewSEI",
+      "classe": "getNewStyleButton",
+      "cke": "newstyle",
+      "titulo": "Ativar estilo avançado",
+      "icone": {
+        "ck5": "fab fa-palette azulColor",
+        "ck4": "icons/menu/newstyle.png"
+      },
+      "estiloExtraCk4": "",
+      "sexto": "localStorage.getItem('seiSlim_editor') ? 'cke_button_on' : 'cke_button_off'"
+    },
+    {
+      "variavel": "htmlButtonSigilo",
+      "condicao": null,
+      "classe": "getMarkSigiloButton",
+      "cke": "mark_sigilo_pro",
+      "titulo": "Adicionar / Remover marca de sigilo no texto",
+      "icone": {
+        "ck5": "fab fa-lock-open-alt azulColor",
+        "ck4": "icons/menu/marksigilo.png"
+      }
+    },
+    {
+      "variavel": "htmlButtonSigilo",
+      "condicao": null,
+      "classe": "getBoxSigiloButton",
+      "cke": "boxsigilo",
+      "titulo": "Gerenciar marcas de sigilo do documento",
+      "icone": {
+        "ck5": "fab fa-user-unlock azulColor",
+        "ck4": "icons/menu/boxsigilo.png"
+      }
+    },
+    {
+      "variavel": "htmlButtonLegis",
+      "condicao": null,
+      "classe": "getLegisButtom",
+      "cke": "legis",
+      "titulo": "Enumerar norma",
+      "icone": {
+        "ck5": "fab fa-pi azulColor",
+        "ck4": "icons/menu/seilegis.png"
+      }
+    },
+    {
+      "variavel": "htmlButtonLegis",
+      "condicao": null,
+      "classe": "helpLegisButtom",
+      "cke": "legis_help",
+      "titulo": "Ajuda",
+      "icone": {
+        "ck5": "fab fa-info-circle azulColor",
+        "ck4": "/sei/editor/ck/skins/moonocolor/icons.png"
+      },
+      "estiloExtraCk4": ";background-position: 0 -168px;",
+      "sexto": "''"
+    }
+  ],
+  "ordemNovoBloco": [
+    "htmlButtonSigilo",
+    "htmlButtonReview",
+    "htmlButtonLegis",
+    "htmlButtonDitado",
+    "htmlButtonFolha",
+    "htmlButtonNewStyle"
+  ],
+  "cliques": [
+    {
+      "classe": "getTablestylesButtom",
+      "funcao": "getSyleSelectedTable"
+    },
+    {
+      "classe": "getQuickTableButtom",
+      "funcao": "getQuickTable"
+    },
+    {
+      "classe": "getTabelaColunasButtom",
+      "funcao": "getTabelaColunasButtom"
+    },
+    {
+      "classe": "importDocButtom",
+      "funcao": "importDocPro"
+    },
+    {
+      "classe": "getLinkLegisButtom",
+      "funcao": "getLegisSEI"
+    },
+    {
+      "classe": "getCapLetterButtom",
+      "funcao": "convertFirstLetter"
+    },
+    {
+      "classe": "getFontSizeUpButtom",
+      "funcao": "changeFontSize",
+      "argumento": "up"
+    },
+    {
+      "classe": "getFontSizeDownButtom",
+      "funcao": "changeFontSize",
+      "argumento": "down"
+    },
+    {
+      "classe": "getCopyStyleButtom",
+      "funcao": "setCopyStyle"
+    },
+    {
+      "classe": "getLinkSeiLoteButtom",
+      "funcao": "converterNumerosSeiEmLotePro"
+    },
+    {
+      "classe": "getAlignButtom",
+      "funcao": "openAlignText"
+    },
+    {
+      "classe": "getAlignLeftButtom",
+      "funcao": "setAlignText",
+      "argumento": "left"
+    },
+    {
+      "classe": "getAlignCenterButtom",
+      "funcao": "setAlignText",
+      "argumento": "center"
+    },
+    {
+      "classe": "getAlignRightButtom",
+      "funcao": "setAlignText",
+      "argumento": "right"
+    },
+    {
+      "classe": "getAlignJustifyButtom",
+      "funcao": "setAlignText",
+      "argumento": "justify"
+    },
+    {
+      "classe": "getCitacaoDocumentoButtom",
+      "funcao": "getCitacaoDocumento"
+    },
+    {
+      "classe": "getNotaRodapeButtom",
+      "funcao": "getNotaRodape"
+    },
+    {
+      "classe": "getRefInternaButtom",
+      "funcao": "getRefInterna"
+    },
+    {
+      "classe": "getPlataformAIButtom",
+      "funcao": "window.top.postMessage",
+      "argumento": "{ __seiProAgente: 'abrir' }"
+    },
+    {
+      "classe": "getSumarioButtom",
+      "funcao": "getSumarioDocumento"
+    },
+    {
+      "classe": "getDadosProcessoButtom",
+      "funcao": "getDadosEditor"
+    },
+    {
+      "classe": "getTinyUrlButtom",
+      "funcao": "getTinyUrl"
+    },
+    {
+      "classe": "getQrCodeButtom",
+      "funcao": "getQrCode"
+    },
+    {
+      "classe": "getPageBreakButtom",
+      "funcao": "getPageBreak"
+    },
+    {
+      "classe": "getSessionBreakButtom",
+      "funcao": "getSessionBreak"
+    },
+    {
+      "classe": "getLatexButtom",
+      "funcao": "openDialogLatex"
+    },
+    {
+      "classe": "getBatchImgQualityButtom",
+      "funcao": "openDialogBatchImgQuality"
+    },
+    {
+      "classe": "getInsertCheckboxButtom",
+      "funcao": "getInsertCheckboxButtom"
+    },
+    {
+      "classe": "getProcessoPublicoButton",
+      "funcao": "openDialogProcessoPublicoPro"
+    },
+    {
+      "classe": "getMinutaWatermarkButton",
+      "funcao": "getMinutaWatermark"
+    },
+    {
+      "classe": "pageImageBackgroundButtom",
+      "funcao": "pageImageBackground"
+    },
+    {
+      "classe": "getMarkSigiloButton",
+      "funcao": "getMarkSigilo"
+    },
+    {
+      "classe": "getBoxSigiloButton",
+      "funcao": "getBoxSigilo"
+    },
+    {
+      "classe": "getReviewButton",
+      "funcao": "getBoxReview"
+    },
+    {
+      "classe": "getCtrReviewButton",
+      "funcao": "getBoxCtrReview"
+    },
+    {
+      "classe": "getDitadoButton",
+      "funcao": "getBoxDitado"
+    },
+    {
+      "classe": "getCtrDitadoButton",
+      "funcao": "getBoxCtrDitado"
+    },
+    {
+      "classe": "getPaperViewButtom",
+      "funcao": "getPaperViewButtom"
+    },
+    {
+      "classe": "getNewStyleButton",
+      "funcao": "getBoxStyleEditor"
+    },
+    {
+      "classe": "getLegisButtom",
+      "funcao": "initLegis"
+    },
+    {
+      "classe": "helpLegisButtom",
+      "funcao": "window.open",
+      "argumento": "(typeof URLPAGES_SPRO !== 'undefined' && URLPAGES_SPRO ? URLPAGES_SPRO : 'https://seipro.app')+'/pages/LEGISTICA.html'"
+    },
+    {
+      "classe": "cke_combo_button",
+      "funcao": "setDarkModeCkePanel"
+    }
+  ],
+  "tarja": {
+    "titulo": "Adicionar tarja de sigilo no texto",
+    "icone": "icons/menu/tarjasigilo.png",
+    "clique": {
+      "classe": "getTarjaSigiloButton",
+      "funcao": "getTarjaSigilo"
+    }
+  },
+  "css": {
+    "ck4": "   .divAlignText { display:none; background-image: -webkit-linear-gradient(top,#fff,#e4e4e4); position: absolute; display: initial; margin-top: 25px; box-shadow: 0 0 3px rgba(0,0,0,.15); border-radius: 3px; border: 1px solid #b6b6b6; }  .divQuickTable { display:none; position: absolute; background: #f1f1f1; display: initial; margin-top: 25px; box-shadow: 0 0 3px rgba(0,0,0,.15); border-radius: 3px; border: 1px solid #b6b6b6; }  .divQuickTable td { height: 15px; width: 15px; border: 1px solid #ccc; background: #fff; }  .divQuickTable .quickTableInfo { text-align: center; padding: 5px; color: #777; }  .divQuickTable .td_hover { background: #72bae2; }",
+    "ck5": ".ck.ck-toolbar .spro-grupo-tabela{display:inline-flex;flex-wrap:nowrap;align-items:center;position:relative;flex:none}.ck.ck-toolbar .spro-grupo-tabela>.ck-button{flex:none}.ck.ck-toolbar .spro-grupo-tabela>.divQuickTable{position:absolute;top:100%;left:0;margin-top:2px;z-index:1000;background:#f1f1f1;box-shadow:0 0 3px rgba(0,0,0,.15);border-radius:3px;border:1px solid #b6b6b6}.ck.ck-toolbar .spro-grupo-tabela>.divQuickTable td{height:15px;width:15px;border:1px solid #ccc;background:#fff}.ck.ck-toolbar .spro-grupo-tabela>.divQuickTable .quickTableInfo{text-align:center;padding:5px;color:#777}.ck.ck-toolbar .spro-grupo-tabela>.divQuickTable .td_hover{background:#72bae2}"
+  }
+}

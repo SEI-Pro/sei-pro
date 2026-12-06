@@ -36,6 +36,12 @@ const CLASSE_NOVA_LINHA = "Texto_Justificado_Recuo_Primeira_Linha";
 /** Trava contra laco no encadeamento de paragrafos do "Bloquear Edicao". */
 const LIMITE_PARAGRAFOS = 5000;
 
+/** Ferramentas de IA liberadas: a regra `restrictConfigValue("ferramentasia")` do legado; sem o helper, desligadas. */
+export function ferramentasIALigadas(win: Window): boolean {
+  const w = win as unknown as Monolito;
+  return typeof w.restrictConfigValue === "function" ? !!w.restrictConfigValue("ferramentasia") : false;
+}
+
 /** `closest` tolerante: o alvo do contextmenu pode ser um no de texto ou nulo. */
 export function maisProximo(alvo: Node | null | undefined, seletor: string): Element | null {
   if (!alvo) return null;
@@ -187,8 +193,7 @@ export const recurso: Recurso = {
       tableSorterPro(ed);
       if (typeof w.menuCopyStyle === "function") w.menuCopyStyle(ed);
       menuBlockEdition(ed);
-      const temFerramentasIA = typeof w.restrictConfigValue === "function" ? !!w.restrictConfigValue("ferramentasia") : false;
-      if (temFerramentasIA && typeof w.menuPlataformAI === "function") w.menuPlataformAI(ed);
+      if (ferramentasIALigadas(c.win) && typeof w.menuPlataformAI === "function") w.menuPlataformAI(ed);
       if (c.checkOpcao("editarimagens") && typeof w.editImgPro === "function") w.editImgPro(ed);
     }
 

@@ -164,11 +164,14 @@ export function verificarNucleoCssConteudo(): void {
   secao("nucleo: boot injeta o css");
   {
     const { ed, doc, c } = montar(false, false);
+    // o boot monta a barra, e o `h()` dela cria no `document` global (na pagina e o do editor)
+    (globalThis as { document?: Document }).document = c.doc;
     iniciarNucleo(c);
     iniciarNucleo(c);
     igual("CK4: o boot injeta o css uma vez no iframe", estilos(doc).length, 1);
     igual("CK4: o boot liga um contentDom so", ed.numEscutas("contentDom"), 1);
     const ck5b = criarCk5({ secoes: [{ raiz: "main", label: "Corpo do Texto", html: "<p>x</p>", principal: true }] });
+    (globalThis as { document?: Document }).document = ck5b.doc;
     iniciarNucleo(ctxDe(ck5b.doc, ck5b.win));
     iniciarNucleo(ctxDe(ck5b.doc, ck5b.win));
     igual("CK5: o boot injeta o css uma vez na pagina", estilos(ck5b.doc).length, 1);

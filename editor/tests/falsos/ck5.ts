@@ -282,6 +282,13 @@ export function criarCk5(opcoes: { secoes: SecaoCk5[]; montarLogo?: boolean }): 
     doc,
     win,
     montar() {
+      // a barra do CK5 (vazia): o nucleo monta a barra do SEI Pro nela
+      const barra = doc.createElement("div");
+      barra.className = "ck ck-toolbar";
+      const itens = doc.createElement("div");
+      itens.className = "ck ck-toolbar__items";
+      barra.append(itens);
+      doc.body.append(barra);
       inst = new InstanciaCk5(opcoes.secoes, doc);
       return inst;
     },
