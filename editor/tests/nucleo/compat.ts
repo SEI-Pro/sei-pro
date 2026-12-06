@@ -1,8 +1,8 @@
 import { criarAdaptador } from "../../src/adaptador";
+import { ID_NUCLEO } from "../../src/contrato";
 import { fachadaAdapter, instalarCompat } from "../../src/nucleo/compat";
 import { marcarInstanciaAtual } from "../../src/nucleo/estado";
-import { ID_NUCLEO, NUCLEO_ATIVO } from "../../src/nucleo/interruptor";
-import { IDS_RECURSOS, idsComNucleo } from "../../src/recursos/ids";
+import { IDS_PORTADOS, IDS_RECURSOS } from "../../src/recursos/ids";
 import type { Contexto } from "../../src/recursos/tipos";
 import { dialogoAberto, usarDocumento } from "../dialogo";
 import { type CasoEditor, nosDoisEditores, primeiroP, selecionarTexto } from "../falsos";
@@ -31,14 +31,11 @@ const STUBS = [
 ];
 
 export async function verificarNucleoCompat(): Promise<void> {
-  secao("nucleo: interruptor e ids");
-  const portados = IDS_RECURSOS.filter((id) => id !== ID_NUCLEO);
-  const com = idsComNucleo(portados);
+  secao("nucleo: ids (sem interruptor: o nucleo esta sempre no build)");
   igual("o id do nucleo e 'nucleo'", ID_NUCLEO, "nucleo");
-  igual("com o nucleo: 'nucleo' e o ultimo id", com.at(-1), "nucleo");
-  igual("com o nucleo: so ele a mais", com.length, portados.length + 1);
-  igual("padrao do build: o interruptor esta ligado", NUCLEO_ATIVO, true);
-  igual("padrao do build: IDS_RECURSOS e a lista com o nucleo", [...IDS_RECURSOS], [...com]);
+  igual("'nucleo' e o ultimo id", IDS_RECURSOS.at(-1), "nucleo");
+  igual("so ele a mais que os recursos portados", IDS_RECURSOS.length, IDS_PORTADOS.length + 1);
+  checar("os recursos portados nao trazem o id do nucleo", !IDS_PORTADOS.includes(ID_NUCLEO));
 
   secao("nucleo: compat");
   await nosDoisEditores("stubs infra* so onde nao existiam", (c) => {

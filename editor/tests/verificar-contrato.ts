@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { RECURSOS } from "../src/recursos/indice";
 import type { Contexto } from "../src/recursos/tipos";
-import { contratoDoModulo, nomesReferenciados } from "./contrato";
+import { contratoDoModulo } from "./contrato";
 import { paginaFalsa } from "./falsos";
 import { checar, igual, secao } from "./util";
 
@@ -23,7 +23,7 @@ export function verificarContrato(): void {
   const fix = distFalso({
     "js/modules/editor/foo.js":
       "(function(){ window.foo = function(){}; window.soNoModulo = function(){}; window.viaWindow = function(){}; window.emComentario = function(){}; window.chave = function(){}; window.prop = function(){}; })();",
-    "js/sei-pro-editor.js":
+    "js/outro-legado.js":
       "function x(){ foo(this); window.viaWindow(); var o = { chave: 1 }; o.prop(); } // emComentario()\n/* emComentario() */",
   });
   const c = contratoDoModulo(fix, "foo");
@@ -54,14 +54,13 @@ export function verificarContrato(): void {
     congeladoReal.legis?.necessarios.includes("resolverNormasLegisPro") === true,
   );
 
-  secao("monolito: nenhuma chamada direta a global do TS em caminho de boot, clique ou blur do editor");
-  // Sem o bundle (falha de carga, manifest de marca sem o bloco), uma chamada DIRETA lancaria ReferenceError e
-  // abortaria o handler/initFunctions inteiro do editor legado. Por isso o monolito chama por window[nome] com guarda.
-  const chamadasDiretas = nomesReferenciados(
-    `${DIST_REAL}/js/sei-pro-editor.js`,
-    new Set(["hideQuickTable", "closeAlignText", "initFolhaEditorPro"]),
+  // O monolito e o adapter legado foram apagados (Task 11 do plano do monolito): quem chamava os globais dos recursos
+  // agora e o nucleo TS, e o contrato dos modulos portados segue congelado em tests/contrato-legado.json.
+  secao("contrato: monolito e adapter legado apagados");
+  checar(
+    "dist/js/sei-pro-editor.js e dist/js/sei-pro-editor-adapter.js nao existem",
+    !existsSync(`${DIST_REAL}/js/sei-pro-editor.js`) && !existsSync(`${DIST_REAL}/js/sei-pro-editor-adapter.js`),
   );
-  igual("hideQuickTable, closeAlignText e initFolhaEditorPro so via chamarRecursoTsPro", [...chamadasDiretas], []);
 
   secao("contrato de nomes globais (recursos TS)");
   const { doc, win } = paginaFalsa();

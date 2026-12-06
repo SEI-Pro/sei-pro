@@ -123,7 +123,7 @@ de Favoritos (`favorites`), do Editor (`editor`) e de Projetos (`projeto`). Cons
 
 | Consumidor | Onde lê `dadosProcessoPro` | Observação |
 | --- | --- | --- |
-| Editor | `sei-pro-editor.js`: `arrayDadosEditor`, `replaceDadosEditor`; `sei-functions-pro.js`: `camposDinamicosProcesso`, `openCamposDinamicosForm`, `getInteressadosProcesso`, `getListaAtribuicaoProcesso`, `sumTagValue`, título do editor (`updateTitlePage`, modo `editor`) | janela do editor, outro documento: o módulo não roda lá |
+| Editor | núcleo TS do editor (`editor/src/nucleo/campos-dinamicos.ts`, no lugar de `arrayDadosEditor`, `replaceDadosEditor`, `camposDinamicosProcesso` e `sumTagValue`, apagados em 06/12/2026) e os recursos `dados-processo`, `citacao`, `escrita-interativa`, `link-sei-lote`, `minuta-watermark` e `processo-publico` leem `window.dadosProcessoPro`; `sei-functions-pro.js`: `openCamposDinamicosForm`, `getInteressadosProcesso`, `getListaAtribuicaoProcesso`, título do editor (`updateTitlePage`, modo `editor`) | janela do editor, outro documento: o módulo não roda lá |
 | Edição legada de dados do processo | `editDadosArvorePro_`, `updateDadosArvore*` (Iframe, Mult), `updateDadosProcesso`, `formControlerAlterarProcesso`, `getSelectHipoteseLegal`, `getHipoteseLegal`, `addUrgenteProcessoPro`, `addTrancadoProcessoPro`, `getIsProcUrgente`, `getIsProcTrancado`, `confirmaDadosUrgencia` | chamada pelo menu legado, pelo Enviar Processo (remover marcador/atribuição) e pelas Ações em lote |
 | URL amigável | `updateUrlPage` (opção `urlamigavel`; o título já não passa por ela) | lê o número do processo de `dadosProcessoPro.propProcesso` |
 | Lista de documentos e Ações em lote | `getListDocumentosArvore`, `checkDadosIframeDocumentosPro`, `arrayDadosIframeDocumentosPro`, `getBatchActionsPro`, `fillDocumentosActionsPro`, `refreshDocumentosActionsPro`, `getDocumentosActions`, `resetDocsActions`, `openDialogDoc`, `setAppendIconsDocumentosActions` | `initCheckNaoAssinados`/`boxCheckNaoAssinados` (o aviso antigo) só rodam agora sem o módulo |
@@ -748,8 +748,9 @@ Ao vivo (SEI SP, tema `#0494c7`, trocado para verde, vermelho e amarelo, claro e
 - O iframe oculto `#frmCheckerProcessoPro` (`initDadosProcesso`, sei-pro.js) e `dadosProcessoPro` NÃO foram desligados: sobram
   consumidores, e a capa legada era só um deles. Os que sobraram (funções, `dist/js`):
   - (Favoritos legado, `sei-pro-favoritos.js`: removido em 20/11/2026, não é mais consumidor);
-  - Editor (`sei-pro-editor.js`: `arrayDadosEditor`, `replaceDadosEditor`, `initFunctions`; e `camposDinamicosProcesso`,
-    `openCamposDinamicosForm`, `getInteressadosProcesso`, `getListaAtribuicaoProcesso`);
+  - Editor: o núcleo TS (`editor/src/nucleo/campos-dinamicos.ts`) e os recursos TS do editor leem `dadosProcessoPro` (o
+    monólito `sei-pro-editor.js` e `camposDinamicosProcesso` foram apagados em 06/12/2026); no legado ficam
+    `openCamposDinamicosForm`, `getInteressadosProcesso` e `getListaAtribuicaoProcesso`;
   - Edição legada de dados do processo: `editDadosArvorePro_`, `addUrgenteProcessoPro`, `addTrancadoProcessoPro`, `getIsProcUrgente`,
     `getIsProcTrancado`, `confirmaDadosUrgencia`, `updateDadosArvore*`, `updateDadosProcesso`, `formControlerAlterarProcesso`,
     `getSelectHipoteseLegal`, `getHipoteseLegal`;

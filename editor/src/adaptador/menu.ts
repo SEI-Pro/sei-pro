@@ -5,8 +5,8 @@ type CorpoComMenu = HTMLElement & { __seiProCtxBuilders?: Construtor[] };
 
 /**
  * Menu de contexto por DOM (CK5 e CK4 sem menu nativo). Cada recurso registra o seu construtor e UM
- * listener junta os itens de todos. O registro (`corpo.__seiProCtxBuilders`) e o MESMO objeto do
- * adapter legado (`attachDomContextMenu`): os dois lados somam construtores sem se descartar.
+ * listener junta os itens de todos. O registro (`corpo.__seiProCtxBuilders`) e o mesmo objeto que o antigo adapter
+ * legado (`attachDomContextMenu`) usava; hoje a fachada do nucleo (`addContextMenu`, para o `tabela-colunas`) soma ao mesmo registro.
  */
 export function anexarMenuDom(corpo: HTMLElement | null, construtor: Construtor): void {
   if (!corpo || typeof construtor !== "function") return;

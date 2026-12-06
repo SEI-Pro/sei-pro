@@ -8,7 +8,7 @@
  *   conjunto (Duotom) e troca tambem os tres nativos.
  * - SEI 4 (CK4) fica com os icones antigos.
  *
- * Chave = classe do botao injetado por `sei-pro-editor.js` (`htmlButtonPro`).
+ * Chave = classe do botao da barra do editor (`classe` em `editor/src/nucleo/barra/catalogo.ts`).
  */
 import type { Forma } from "../ui/dom";
 import { svgDeFormas, uriSvg } from "./svg";

@@ -2,16 +2,18 @@
  * Congela o modelo da certidao do legado em `legado-certidao.json`.
  * Extrai com o acorn `setDocCertidao` de `dist/js/sei-pro-editor.js` e a executa com o nome `NOME` e o conteudo
  * `CONTEUDO` no lugar do `sessionStorage`, e com `reescreverDocumentoPro` registrando o HTML que receberia o corpo.
- * Uso (so enquanto o monolito existir, ate a Task 11): `npx tsx tests/gerar-legado-certidao.ts`.
+ * O monolito foi apagado: a fonte vem do commit `REF_LEGADO` da master (`fonte-legado.ts`).
+ * Uso: `npx tsx tests/gerar-legado-certidao.ts`.
  * O teste (`tests/nucleo/automaticos.ts`) le so o JSON.
  */
-import { readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as acorn from "acorn";
+import { fonteLegada } from "./fonte-legado";
 
 const aqui = dirname(fileURLToPath(import.meta.url));
-const fonte = readFileSync(join(aqui, "../../dist/js/sei-pro-editor.js"), "utf8");
+const fonte = fonteLegada("sei-pro-editor.js");
 const arvore = acorn.parse(fonte, { ecmaVersion: "latest", allowReturnOutsideFunction: true }) as unknown as {
   body: Array<{ type: string; id?: { name: string }; start: number; end: number }>;
 };

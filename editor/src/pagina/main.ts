@@ -1,14 +1,13 @@
 /**
  * Bundle do MUNDO DA PAGINA do editor (`js/editor/pagina.js`). Injetado por `init_editor.js`; so aqui
- * existem `CKEDITOR.instances` (CK4) e `ckeditorInstance`/`INFRA_EDITOR_CONFIG` (CK5). Instala os
- * globais dos recursos de imediato (o monolito os chama pelo nome) e inicia os recursos quando o editor
- * estiver pronto.
+ * existem `CKEDITOR.instances` (CK4) e `ckeditorInstance`/`INFRA_EDITOR_CONFIG` (CK5). Instala a fachada do
+ * nucleo e os globais dos recursos de imediato (a barra e o `sei-functions-pro.js` os chamam pelo nome) e inicia os
+ * recursos e o nucleo quando o editor estiver pronto.
  */
 import { criarAdaptador } from "../adaptador";
 import { ATRIBUTO_BASE } from "../contrato";
 import { iniciarNucleo } from "../nucleo/boot";
 import { instalarCompat } from "../nucleo/compat";
-import { NUCLEO_ATIVO } from "../nucleo/interruptor";
 import { checkOpcao, verifyOpcao } from "../opcoes";
 import { RECURSOS } from "../recursos/indice";
 import { iniciarRecursos, instalarRecursos } from "../recursos/instalar";
@@ -34,13 +33,13 @@ if (!janela[marca]) {
     verifyOpcao: (n) => verifyOpcao(n),
   };
   // a fachada precisa existir antes: o `registerFeature` dos recursos a procura
-  if (NUCLEO_ATIVO) instalarCompat(c);
+  instalarCompat(c);
   for (const f of instalarRecursos(window, RECURSOS, c).falhas) console.warn(`[SEIPro] recurso ${f.id} nao instalado:`, f.erro);
   adaptador
     .waitReady(20000)
     .then(() => {
       for (const f of iniciarRecursos(RECURSOS, c)) console.warn(`[SEIPro] recurso ${f.id} falhou ao iniciar:`, f.erro);
-      if (NUCLEO_ATIVO) iniciarNucleo(c);
+      iniciarNucleo(c);
     })
     .catch((e) => console.warn("[SEIPro] editor nao detectado:", e));
 }

@@ -10,9 +10,9 @@ type JanelaComAdaptadorLegado = Record<string, unknown> & {
 };
 
 /**
- * Poe os globais dos recursos em `window`. NUNCA sobrescreve: um nome ja definido (por um modulo
- * legado que nao cedeu, ou por outro recurso) vira falha, para nunca haver dois donos do mesmo nome.
- * Registra o recurso no adapter legado (`registerFeature`) quando ele existe.
+ * Poe os globais dos recursos em `window`. NUNCA sobrescreve: um nome ja definido (pelo legado ou por outro
+ * recurso) vira falha, para nunca haver dois donos do mesmo nome.
+ * Registra o recurso na fachada `SeiProEditorAdapter` do nucleo (`registerFeature`) quando ela existe.
  */
 export function instalarRecursos(win: Window, recursos: readonly Recurso[], c: Contexto): { instalados: string[]; falhas: Falha[] } {
   const w = win as unknown as JanelaComAdaptadorLegado;

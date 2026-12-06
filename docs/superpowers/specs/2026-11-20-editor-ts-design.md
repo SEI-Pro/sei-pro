@@ -1,6 +1,6 @@
 # Editor de documentos em TS: desenho
 
-Data: 20/11/2026. Branch: `feat/editor-ts`. Status: aprovado. Plano 1 executado em 20/11/2026: Fundação + grupo 0 + tiny-url e latex (12 recursos); os 8 recursos restantes do grupo 1 (ref-interna, table-styles, sumario, link-pro, nota-rodape, copy-style, qr-code, legis) passaram para o plano 2, executado em 22/11/2026 (modulos legados apagados) por decisão do autor.
+Data: 20/11/2026. Branch: `feat/editor-ts`. Status: aprovado. Plano 1 executado em 20/11/2026: Fundação + grupo 0 + tiny-url e latex (12 recursos); os 8 recursos restantes do grupo 1 (ref-interna, table-styles, sumario, link-pro, nota-rodape, copy-style, qr-code, legis) passaram para o plano 2, executado em 22/11/2026 (modulos legados apagados) por decisão do autor. Grupos 2 a 4 portados em 24/11/2026. Plano do monólito (`docs/superpowers/plans/2026-12-06-editor-ts-monolito.md`) executado em 06/12/2026: o núcleo TS (`editor/src/nucleo/`) assumiu o editor e o monólito `sei-pro-editor.js`, o adapter legado `sei-pro-editor-adapter.js` e as funções de D6 do `sei-functions-pro.js` foram apagados, com a prova da seção 9. O desenho está concluído.
 
 ## 1. Intenção
 

@@ -420,21 +420,8 @@ function loadScriptPro() {
                 loadConfigPro();
                 sproGetScript("js/lib/moment.min.js");
                 sproGetScript("js/lib/jquery-qrcode-0.18.0.min.js");
-                // O adapter precisa estar em place antes do editor, pois o editor
-                // passa a depender de SeiProEditorAdapter para operar em CK4 e CK5
-                // de forma transparente.
-                // O adapter (mundo da pagina) auto-carrega seus modulos de
-                // js/modules/editor/ via SeiProEditorAdapter.MODULES. Aqui so
-                // garantimos a ordem adapter -> editor. NAO chamar loadModules
-                // daqui: init.js roda no mundo isolado e nao enxerga o
-                // window.SeiProEditorAdapter (definido no mundo da pagina).
-                // Pacote TS do editor (js/editor/pagina.js) com o nucleo: ele faz o papel do adapter e do
-                // monolito, entao nenhum dos dois e carregado (init_editor.js grava os ids no <html>).
-                if ((document.documentElement.getAttribute('data-seipro-editor-ts') || '').split(',').indexOf('nucleo') === -1) {
-                    sproGetScript("js/sei-pro-editor-adapter.js", function () {
-                        sproGetScript("js/sei-pro-editor.js");
-                    });
-                }
+                // A barra, os botoes e o resto do editor vem do pacote TS (js/editor/pagina.js), injetado pelo
+                // init_editor.js no mundo da pagina. Aqui ficam so as bibliotecas e o sei-legis.js.
                 sproGetScript("js/sei-legis.js");
                 console.log('loadScriptPro-Editor');
                 loadFilesUI();

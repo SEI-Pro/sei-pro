@@ -2,14 +2,12 @@ import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import * as acorn from "acorn";
 import { parseHTML } from "linkedom";
-import { ATRIBUTO_CEDENCIA } from "../src/contrato";
-import { ID_NUCLEO } from "../src/nucleo/interruptor";
+import { ATRIBUTO_CEDENCIA, ID_NUCLEO } from "../src/contrato";
 import { executarInit } from "../src/ponte/executar";
-import { IDS_RECURSOS } from "../src/recursos/ids";
+import { IDS_PORTADOS, IDS_RECURSOS } from "../src/recursos/ids";
 import { checar, igual, secao } from "./util";
 
 const INIT = new URL("../../dist/js/init.js", import.meta.url);
-const ADAPTER = new URL("../../dist/js/sei-pro-editor-adapter.js", import.meta.url);
 const INIT_EDITOR = new URL("../../dist/js/init_editor.js", import.meta.url);
 const BUILD = new URL("../build.mjs", import.meta.url);
 
@@ -18,66 +16,13 @@ interface No {
   start: number;
   end: number;
   id?: { name: string };
-  declarations?: Array<{ id: { name: string }; init: No }>;
   [k: string]: unknown;
 }
 
-/** Acha, no codigo do adapter legado, a funcao `loadModules` e a lista `MODULES` (sem executar o adapter). */
-function extrairDoAdapter(): { fonteLoad: string; modulos: string[] } {
-  const fonte = readFileSync(ADAPTER, "utf8");
-  const ast = acorn.parse(fonte, { ecmaVersion: "latest" }) as unknown as No;
-  let fonteLoad = "";
-  let fonteModulos = "";
-  const visita = (n: unknown): void => {
-    if (!n || typeof n !== "object") return;
-    if (Array.isArray(n)) {
-      n.forEach(visita);
-      return;
-    }
-    const no = n as No;
-    if (no.type === "FunctionDeclaration" && no.id?.name === "loadModules") fonteLoad = fonte.slice(no.start, no.end);
-    if (no.type === "VariableDeclaration") {
-      for (const d of no.declarations ?? []) if (d.id.name === "MODULES") fonteModulos = fonte.slice(d.init.start, d.init.end);
-    }
-    for (const k of Object.keys(no)) if (k !== "type") visita(no[k]);
-  };
-  visita(ast);
-  return { fonteLoad, modulos: new Function(`return ${fonteModulos}`)() as string[] };
-}
-
-/** Executa o `loadModules` do legado com o `<html>` marcado como `atributo` (null = sem atributo); devolve o que ele pediu. */
-function rodar(fonteLoad: string, modulos: string[], atributo: string | null): string[] {
-  const { document } = parseHTML("<html><body></body></html>");
-  if (atributo !== null) document.documentElement.setAttribute(ATRIBUTO_CEDENCIA, atributo);
-  const pedidos: string[] = [];
-  const jq = { getScript: (url: string) => pedidos.push(url.replace("BASE/js/modules/editor/", "")) };
-  const janela = { jQuery: jq };
-  const fn = new Function("MODULES", "resolveExtBase", "window", "document", `${fonteLoad}; return loadModules;`);
-  fn(modulos, () => "BASE/", janela, document)();
-  return pedidos;
-}
-
 export function verificarCedencia(): void {
-  secao("cedencia: loadModules do adapter legado");
-  const { fonteLoad, modulos } = extrairDoAdapter();
-  checar("achou loadModules e MODULES no adapter legado", fonteLoad.length > 0 && modulos.length > 0);
-
-  igual("sem atributo: pede todos os modulos", rodar(fonteLoad, modulos, null), modulos);
-  const sem = rodar(fonteLoad, modulos, "tabela-colunas");
-  checar("com 'tabela-colunas': nao pede esses dois", !sem.includes("tabela-colunas.js") && !sem.includes("tabela-colunas.js"));
-  igual("com 'tabela-colunas': pede os demais", sem.length, modulos.length - 1);
-  igual("atributo vazio: pede todos", rodar(fonteLoad, modulos, ""), modulos);
-  igual("id desconhecido: pede todos", rodar(fonteLoad, modulos, "inexistente"), modulos);
-  // Um recurso portado cujo modulo legado AINDA existe fica em MODULES (cedido pelo atributo); so sai de MODULES, junto com o
-  // arquivo, na tarefa de limpeza. Os dois estados precisam andar juntos: nunca em MODULES sem arquivo, nunca arquivo orfao.
-  const raiz = fileURLToPath(new URL("../../dist/js/modules/editor/", import.meta.url));
-  checar(
-    "para cada id de IDS_RECURSOS: esta em MODULES se e somente se o arquivo legado ainda existe",
-    IDS_RECURSOS.filter((id) => id !== ID_NUCLEO).every((id) => modulos.includes(`${id}.js`) === existsSync(`${raiz}${id}.js`)),
-  );
-
-  // init.js (isolado) so carrega adapter e monolito quando o id do nucleo NAO esta no <html>.
-  secao("cedencia: loadScriptPro do init.js");
+  // O monolito e o adapter legado foram apagados (Task 11): o init.js so carrega as bibliotecas e o sei-legis.js no
+  // editor; a barra e o resto vem do bundle TS que o init_editor.js injeta.
+  secao("cedencia: loadScriptPro do init.js sem o legado do editor");
   const fonteInit = readFileSync(INIT, "utf8");
   const astInit = acorn.parse(fonteInit, { ecmaVersion: "latest" }) as unknown as No;
   let loadScript = "";
@@ -92,33 +37,34 @@ export function verificarCedencia(): void {
     for (const k of Object.keys(no)) if (k !== "type") procura(no[k]);
   };
   procura(astInit);
-  const leitura = loadScript.indexOf("data-seipro-editor-ts");
-  const literal = loadScript.indexOf("'nucleo'");
-  const cargaAdapter = loadScript.indexOf('sproGetScript("js/sei-pro-editor-adapter.js"');
-  const cargaMonolito = loadScript.indexOf('sproGetScript("js/sei-pro-editor.js"');
-  checar("achou loadScriptPro e as duas cargas", loadScript.length > 0 && cargaAdapter > 0 && cargaMonolito > 0);
+  checar("achou loadScriptPro", loadScript.length > 0);
   checar(
-    "le data-seipro-editor-ts e o literal 'nucleo' antes das duas cargas",
-    leitura > 0 && literal > leitura && literal < cargaAdapter && literal < cargaMonolito,
+    "nao carrega mais o adapter legado nem o monolito",
+    !loadScript.includes("sei-pro-editor-adapter.js") && !loadScript.includes("sei-pro-editor.js"),
+  );
+  checar("nao depende mais do atributo do bundle", !loadScript.includes(ATRIBUTO_CEDENCIA));
+  checar(
+    "moment, qrcode, sei-legis e loadFilesUI continuam no ramo do editor",
+    ["moment.min.js", "jquery-qrcode", "sei-legis.js", "loadFilesUI()"].every((t) => loadScript.includes(t)),
   );
   checar(
-    "moment, qrcode, sei-legis e loadFilesUI continuam incondicionais",
-    ["moment.min.js", "jquery-qrcode", "sei-legis.js", "loadFilesUI()"].every(
-      (t) => loadScript.indexOf(t) > 0 && (loadScript.indexOf(t) < leitura || loadScript.indexOf(t) > cargaMonolito),
-    ),
+    "os dois arquivos sairam do dist/js",
+    ["sei-pro-editor.js", "sei-pro-editor-adapter.js"].every((f) => !existsSync(fileURLToPath(new URL(`../../dist/js/${f}`, INIT)))),
+  );
+  const raiz = fileURLToPath(new URL("../../dist/js/modules/editor/", import.meta.url));
+  igual(
+    "nenhum recurso portado tem modulo legado em dist/js/modules/editor",
+    IDS_PORTADOS.filter((id) => existsSync(`${raiz}${id}.js`)),
+    [],
   );
 
-  // A virada: o build padrao grava `nucleo` no atributo (o init.js deixa de carregar o monolito e o adapter legado).
-  secao("cedencia: nucleo no build padrao");
-  checar("IDS_RECURSOS contem 'nucleo'", IDS_RECURSOS.includes(ID_NUCLEO));
-  igual(
-    "'nucleo' aparece uma vez, no fim",
-    [IDS_RECURSOS.indexOf(ID_NUCLEO), IDS_RECURSOS.lastIndexOf(ID_NUCLEO)],
-    [IDS_RECURSOS.length - 1, IDS_RECURSOS.length - 1],
-  );
+  secao("cedencia: nucleo sempre no atributo");
+  igual("IDS_RECURSOS = recursos portados + nucleo, no fim", [...IDS_RECURSOS], [...IDS_PORTADOS, ID_NUCLEO]);
+  igual("o id do nucleo e 'nucleo'", ID_NUCLEO, "nucleo");
+  checar("'nucleo' aparece uma vez", IDS_RECURSOS.indexOf(ID_NUCLEO) === IDS_RECURSOS.lastIndexOf(ID_NUCLEO));
   const initEditor = readFileSync(INIT_EDITOR, "utf8");
-  checar('o init_editor.js versionado (build padrao) leva o literal "nucleo"', /["']nucleo["']/.test(initEditor));
-  checar("o build.mjs fixa __SPRO_NUCLEO__ em true", /__SPRO_NUCLEO__:\s*"true"/.test(readFileSync(BUILD, "utf8")));
+  checar('o init_editor.js versionado leva o literal "nucleo"', /["']nucleo["']/.test(initEditor));
+  checar("o build.mjs nao tem mais o interruptor (__SPRO_NUCLEO__)", !readFileSync(BUILD, "utf8").includes("__SPRO_NUCLEO__"));
 
   secao("cedencia: init_editor.js");
   const novo = () => parseHTML("<!doctype html><html><head></head><body></body></html>").document as unknown as Document;
@@ -168,5 +114,13 @@ export function verificarManifest(): void {
   checar(
     "o bundle da pagina e recurso acessivel",
     m.web_accessible_resources.some((r) => r.resources.includes("js/editor/pagina.js")),
+  );
+  checar(
+    "o monolito e o adapter legado sairam dos recursos acessiveis",
+    !m.web_accessible_resources.some((r) => r.resources.some((x) => /sei-pro-editor(-adapter)?\.js$/.test(x))),
+  );
+  checar(
+    "js/modules/editor/*.js continua acessivel (o nucleo injeta o tabela-colunas.js)",
+    m.web_accessible_resources.some((r) => r.resources.includes("js/modules/editor/*.js")),
   );
 }

@@ -1,6 +1,6 @@
 # Mapa do legado do SEI Pro
 
-Data: 20/11/2026 (após o Comparador de Documentos em TS e a limpeza do legado, versão em preparação 3.9.5). Atualizado em 06/12/2026: seção 2.1 (editor) e ordem sugerida (seção 4).
+Data: 20/11/2026 (após o Comparador de Documentos em TS e a limpeza do legado, versão em preparação 3.9.5). Atualizado em 06/12/2026: seção 2.1 (editor: recursos e, depois, o núcleo em TS; monólito e adapter legado apagados) e ordem sugerida (seção 4).
 
 Este documento diz **o que já foi refatorado para a stack TypeScript** e **o que ainda roda no código legado** (JavaScript com jQuery, em `dist/js/`), com o tamanho de cada pedaço, as dependências que impedem removê-lo e uma ordem sugerida para as próximas refatorações.
 
@@ -36,7 +36,7 @@ Cada pasta tem `src/`, `tests/` e build próprio; compartilham `sei-comum` (UI, 
 | `ferramentas-pdf` | Ferramentas de PDF |
 | `opcoes-pagina` | Página de opções |
 | `base-conhecimento` | Base de Conhecimento em pastas (árvore + coluna "Pasta") |
-| `editor` | Editor de documentos: os 39 recursos (CK4 e CK5); falta o núcleo, ver 2.1 |
+| `editor` | Editor de documentos: os 39 recursos e o núcleo (barra, boot, imagens, teclas, campos dinâmicos, certidão), CK4 e CK5; ver 2.1 |
 | `tabela-colunas` | Tabela com colunas em % (só CK5) |
 
 ## 2. Ainda no legado
@@ -51,11 +51,14 @@ Tamanho = linhas do arquivo em `dist/js/`; "restantes" = funções que **não** 
 - grupos 2 a 4 (24/11/2026, `ab3ae637`): image-quality, image-base64, image-background, image-editor, dados-processo, escrita-interativa, citacao, processo-publico, link-sei-lote, minuta-watermark, sigilo, review, ditado, importar-doc, context-menu, auto-cleanup;
 - depois: styles-frequentes e mini-toolbar (PR #205), icones-pro, e o menu de contexto do CK5 com o mouse (`df98252c`).
 
-**Ainda no legado: o núcleo que monta e governa o editor.** Plano de port: `docs/superpowers/plans/2026-12-06-editor-ts-monolito.md`.
-- `sei-pro-editor.js` (2,5 mil linhas, ~75 funções): barra de botões (`htmlButton`, `addButton`, `setClickButtons`), boot e estado por instância (`setParamEditor`, `setCKEDITOR_instances`, `setCKEDITOR_SEIPRO`, `initFunctions`), CSS do conteúdo e tema escuro, colar e soltar imagens com compressão (`initPasteImgToBase64`, `initDropImages`, `qualityImages`), atalhos de estilo (`stylesEditorKeystroke`) e teclas da escrita interativa no CK4, campos dinâmicos (`replaceDadosEditor`, `arrayDadosEditor`, ainda lendo `dadosProcessoPro`, ver 2.9), certidão e documento automático (`setDocCertidao`, `setDocAutomatico`), tarja de sigilo, links nos diálogos nativos de link do CK4 e reparos do CK4 (`repairSaveButtonBug`, `repairBugChrome116`).
-- `sei-pro-editor-adapter.js` (1,1 mil linhas): só o monólito e o `tabela-colunas` ainda o usam; sai junto com o monólito.
-- ~19 funções do editor em `sei-functions-pro.js` (`updateDialogDefinitionPro`, `initResizeImg`, `getStylesOnEditor`, `enableButtonSavePro`, `camposDinamicosProcesso`...).
-- O salvamento automático é código morto (o botão e `getAutoSave` estão comentados).
+**Núcleo: em TS desde 06/12/2026** (plano `docs/superpowers/plans/2026-12-06-editor-ts-monolito.md`). O núcleo (`editor/src/nucleo/`) monta a barra, faz o boot e o estado por instância, o CSS do conteúdo e o tema escuro, colar, soltar e redimensionar imagens, os atalhos de estilo e as teclas da escrita interativa no CK4, os campos dinâmicos, a certidão e o documento automático, a tarja de sigilo, os diálogos nativos de link do CK4 e os reparos do CK4. Foram **apagados**:
+- `sei-pro-editor.js` (o monólito, 2,5 mil linhas) e `sei-pro-editor-adapter.js` (1,1 mil linhas). A fachada mínima `window.SeiProEditorAdapter` do núcleo atende o `tabela-colunas`.
+- As funções de D6 em `sei-functions-pro.js` (`updateDialogDefinitionPro`, `montarAtalhoLoteNoDialogoPro`, `initResizeImg`, `loadCSSResize`, `getStylesOnEditor`, `camposDinamicosProcesso`, `sumTagValue`, `getQRProcesso`, com `getHtmlListDocumentos`) e os globais do redimensionar imagem antigo (`Resizer`, `DragEvent`, que sobrescrevia o `DragEvent` nativo da página, `toArray`, `bind`, `positionElement`, `resizeElement`, `getBoundingBox`).
+
+**Ainda no legado, ligado ao editor:**
+- Os ajudantes genéricos de `sei-functions-pro.js` que o núcleo chama por `window` com guarda (`enableButtonSavePro`, `insertFontIcon`, `reloadModalLink`, `checkLoadJqueryUI`, `getDadosIframeProcessoPro`, `checkHostLimit`, `alertaBoxPro`, `getHashTagsPro`, `loadGoogleDocs`), e o estado de compatibilidade `oEditor`/`idEditor` que o núcleo mantém para eles.
+- O editor continua lendo `dadosProcessoPro`, que o iframe oculto carrega (ver 2.9).
+- O salvamento automático, código morto, não foi portado (a opção `salvamentoautomatico` continua na página de opções).
 - Link curto (tiny-url e QR Code com link curto) está quebrado por CORS do TinyURL; o autor fará um encurtador próprio no seipro.app.
 
 ### 2.2 Atividades (modo servidor)
@@ -69,7 +72,7 @@ Tamanho = linhas do arquivo em `dist/js/`; "restantes" = funções que **não** 
 ### 2.3 `sei-functions-pro.js` (depósito de utilidades)
 
 - 14,8 mil linhas, 652 funções, 66 com substituto TS; **~585 restantes**.
-- Grupos por nome: utilitários gerais (~254), árvore e processo (~77), menu/UI (~57), controle (~50), configuração (~29), histórico do legado (~29, em grande parte substituído por `historico`/`processo`), editor (~19), links/QR/hash (~18), arquivos/CSV (~17), marcadores e cores (~15).
+- Grupos por nome: utilitários gerais (~254), árvore e processo (~77), menu/UI (~57), controle (~50), configuração (~29), histórico do legado (~29, em grande parte substituído por `historico`/`processo`), editor (~19; as de D6, `getHtmlListDocumentos` e o redimensionar antigo saíram em 06/12/2026, e o arquivo caiu para ~14,1 mil linhas), links/QR/hash (~18), arquivos/CSV (~17), marcadores e cores (~15).
 - Funcionalidades: Urgente/trancado, Sigilo do documento, Certidão de sigilo, Hashcode, QR Code, Copiar e duplicar documento, Baixar documento, Documento público, Barra de ações, Marca de minuta **(confirmar)**, Inserir documento e planilha **(confirmar)**, Play de vídeo **(confirmar)**.
 - É o arquivo mais difícil de fatiar: não tem fronteira de funcionalidade, e muita coisa dele é chamada por todos os outros.
 
@@ -124,9 +127,9 @@ Resta um resíduo:
 ## 4. Ordem sugerida
 
 1. ~~Limpeza de baixo risco (Google Sheets e pontes dos lotes)~~: feita em 20/11/2026.
-2. **Editor** (2.1), em andamento: os recursos já estão em TS; falta o núcleo (monólito e adapter legado), com plano próprio.
+2. ~~**Editor** (2.1)~~: feito. Recursos em TS (20/11 a 24/11/2026) e núcleo em TS, com o monólito e o adapter legado apagados (06/12/2026).
 3. **Pequenos e isolados:** Prescrições (2.7), Legística (2.6), ZIP (2.8). **Decisão do autor (06/12/2026): só depois de fechar o editor.**
-4. **Fechar a cadeia do iframe oculto:** Árvore (2.4) e home/controle (2.5), que são os consumidores que sobram de `dadosProcessoPro` (o editor deixa de ser consumidor direto do legado quando o item 2 terminar, mas continua lendo os dados que o iframe carrega).
+4. **Fechar a cadeia do iframe oculto:** Árvore (2.4) e home/controle (2.5), que são os consumidores que sobram de `dadosProcessoPro` (o editor já não é consumidor direto do legado, mas continua lendo os dados que o iframe carrega).
 5. **Atividades** (2.2) e, com ele, `sei-pro-projetos.js` legado e o login Google: decisão de produto antes de qualquer trabalho.
 6. **`sei-functions-pro.js`** (2.3): vai diminuindo conforme os itens acima levam suas funções; no fim, o que sobrar vira `sei-comum`/`sei-nucleo` ou é descartado.
 
@@ -134,7 +137,7 @@ Resta um resíduo:
 
 Sem os arquivos legados, **nenhum pacote pode sair sem os três content scripts TS** `js/init_favoritos.js`, `js/init_processos_lote.js` e `js/init_documentos_lote.js`: sem eles, o botão Documentos em lote e o item Processos em lote só mostram "Recarregue a página (F5)", e o Favoritos desaparece. O último zip oficial do Chrome em `release/` (3.4) e os manifests de marca locais (`dist/manifest_*.json`) **não** têm esses scripts: regenere-os a partir de `dist/manifest.json` e ajuste a receita do Chrome oficial (que tratava o Processos em lote como "só do Lab") antes de qualquer build que não seja o Lab.
 
-**Editor em TS (20/11/2026):** além dos três content scripts acima, todo pacote precisa do bloco de content script `js/init_editor.js` (mesmos `matches` e `exclude_matches` do bloco do editor legado, `run_at: document_end`) e de `js/editor/pagina.js` em `web_accessible_resources`. Sem eles todos os recursos do editor somem (o monólito legado só ignora a falta, via `chamarRecursoTsPro`); depois do port do monólito, sem eles o editor fica sem nenhuma ferramenta do SEI Pro. `dist/manifest_*.json` e a receita de empacotamento (`tools/gerar-pacote-firefox.mjs` só copia blocos que já têm `exclude_matches`) não foram atualizados.
+**Editor em TS (20/11/2026):** além dos três content scripts acima, todo pacote precisa do bloco de content script `js/init_editor.js` (mesmos `matches` e `exclude_matches` do bloco do editor legado, `run_at: document_end`) e de `js/editor/pagina.js` em `web_accessible_resources`. Sem eles o editor fica sem nenhuma ferramenta do SEI Pro (o monólito e o adapter legado foram apagados em 06/12/2026, não há mais legado para cair). `js/sei-pro-editor.js` e `js/sei-pro-editor-adapter.js` saíram do `web_accessible_resources`; `js/modules/editor/*.js` fica (o núcleo injeta o `tabela-colunas.js`). `dist/manifest_*.json` e a receita de empacotamento (`tools/gerar-pacote-firefox.mjs` só copia blocos que já têm `exclude_matches`) não foram atualizados: conferir no próximo release que não esperam mais os dois arquivos apagados.
 
 **Base de Conhecimento (24/11/2026; incorporada em 01/12/2026): MÓDULO SÓ DO LAB.** A opção `baseconhecimento` tem `visivelEm: "lab"` e vem desligada. O pacote Lab (Chrome e o Lab do Firefox) leva o bloco de content script `js/init_base_conhecimento.js` (carregador de ~2 KB; mesmos `matches`/`exclude_matches` canônicos, `all_frames: true`, `run_at: document_start`) e o pacote da página `js/base-conhecimento/pagina.js`, que precisa estar em `web_accessible_resources`. **Na receita do pacote oficial (Chrome e Firefox)**, tirar o content script `js/init_base_conhecimento.js`, a entrada `js/base-conhecimento/` do WAR e a pasta `js/base-conhecimento/` do zip: em `tools/gerar-pacote-firefox.mjs` (privado), `SO_LAB = { scripts: ['js/init_base_conhecimento.js'], war: ['js/base-conhecimento/'], arquivos: ['js/init_base_conhecimento.js', 'js/base-conhecimento'] }`; idem na receita do Chrome oficial. Sem isso, o oficial carrega só o carregador, que lê a opção (escondida e desligada) e para ali.
 

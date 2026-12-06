@@ -1,17 +1,18 @@
 /**
  * Congela o CSS do conteudo do monolito legado em `legado-css-conteudo.json`.
  * Extrai `cssConteudoSEIPro` com o acorn e a avalia em Node com `isSeiSlim` injetado.
- * Uso (so enquanto o monolito existir, ate a Task 11): `npx tsx tests/gerar-legado-css.ts`.
+ * O monolito foi apagado: a fonte vem do commit `REF_LEGADO` da master (`fonte-legado.ts`).
+ * Uso: `npx tsx tests/gerar-legado-css.ts`.
  * O teste (`tests/nucleo/css-conteudo.ts`) le so o JSON.
  */
-import { readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as acorn from "acorn";
+import { fonteLegada } from "./fonte-legado";
 
 const aqui = dirname(fileURLToPath(import.meta.url));
-const monolito = join(aqui, "../../dist/js/sei-pro-editor.js");
-const fonte = readFileSync(monolito, "utf8");
+const fonte = fonteLegada("sei-pro-editor.js");
 const arvore = acorn.parse(fonte, { ecmaVersion: "latest", allowReturnOutsideFunction: true }) as unknown as {
   body: Array<{ type: string; id?: { name: string }; start: number; end: number }>;
 };

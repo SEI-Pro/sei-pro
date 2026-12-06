@@ -25,9 +25,6 @@ const comum = {
   legalComments: "none",
   loader: { ".css": "text" },
   format: "iife",
-  // Interruptor do nucleo (ver src/nucleo/interruptor.ts): ligado. O nucleo TS assume o editor e o init.js nao carrega
-  // mais o monolito nem o adapter legado.
-  define: { __SPRO_NUCLEO__: "true" },
   banner: { js: "/* GERADO por editor/build.mjs. NAO EDITE ESTE ARQUIVO. Rode: npm run build */" },
 };
 

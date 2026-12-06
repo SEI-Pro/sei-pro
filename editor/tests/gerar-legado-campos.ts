@@ -5,7 +5,9 @@
  * (`camposDinamicosProcesso`, `sumTagValue` e os ajudantes que elas chamam) e as avalia em Node com o jQuery e o
  * moment e o jmespath do `dist/js/lib`, o DOM do linkedom, a data fixa 2026-12-06, `siglaUnidadeAtual = "SEPRO"` e os dados de
  * `fixtures/dados-processo.json`. Sem o plugin do QR Code o `getQRProcesso` devolve "" (o QR e testado a parte).
- * Uso (so enquanto o monolito existir, ate a Task 11): `npx tsx tests/gerar-legado-campos.ts`.
+ * O monolito e as funcoes de D6 do `sei-functions-pro.js` foram apagados: as duas fontes vem do commit `REF_LEGADO` da
+ * master (`fonte-legado.ts`); as bibliotecas, do `dist/js/lib` atual.
+ * Uso: `npx tsx tests/gerar-legado-campos.ts`.
  * O teste (`tests/nucleo/campos-dinamicos.ts`) le so o JSON.
  */
 import { execFileSync } from "node:child_process";
@@ -14,13 +16,14 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as acorn from "acorn";
 import { parseHTML } from "linkedom";
+import { fonteLegada } from "./fonte-legado";
 
 const aqui = dirname(fileURLToPath(import.meta.url));
 const dist = join(aqui, "../../dist/js");
 
-/** Fonte das declaracoes `function <nome>` de um arquivo do legado. */
+/** Fonte das declaracoes `function <nome>` de um arquivo do legado (no commit `REF_LEGADO`). */
 function extrair(arquivo: string, nomes: string[]): string {
-  const fonte = readFileSync(join(dist, arquivo), "utf8");
+  const fonte = fonteLegada(arquivo);
   const arvore = acorn.parse(fonte, { ecmaVersion: "latest", allowReturnOutsideFunction: true }) as unknown as {
     body: Array<{ type: string; id?: { name: string }; start: number; end: number }>;
   };

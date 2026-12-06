@@ -5,7 +5,7 @@ import { criarEscritaInterativa, type EscritaInterativa } from "../recursos/escr
 import type { Contexto } from "../recursos/tipos";
 
 /**
- * Teclas do editor CK4 que o monolito tratava em `stylesEditorKeystroke` e `setOnKeyEditor`: atalhos dos estilos de
+ * Teclas do editor CK4 que o antigo monolito (apagado) tratava em `stylesEditorKeystroke` e `setOnKeyEditor`: atalhos dos estilos de
  * formatacao do SEI (Ctrl/Alt/Shift + 0-9, A-Z), dicas das combinacoes no painel "Estilos de Formatacao" e as teclas
  * da escrita interativa (`#` e `@`).
  */
@@ -45,7 +45,7 @@ const CSS_PAINEL =
   " border-radius: 5px; opacity: 0.5; top: calc(50% - 10px); }";
 
 /**
- * Nomes dos estilos de formatacao que o SEI configura no editor (`getStylesOnEditor`): o `<script>` inline da pagina
+ * Nomes dos estilos de formatacao que o SEI configura no editor (o antigo `getStylesOnEditor`): o `<script>` inline da pagina
  * com `stylesheetParser_validSelectors` traz as classes entre parenteses. Sem `:before`, sem repetidos, em ordem alfabetica (como o `uniqPro` do legado); vazio se nao
  * houver. Vale o ultimo `<script>` que traga a chave, como no legado. So le o DOM (sem requisicao).
  */
@@ -77,7 +77,10 @@ export function estilosDoEditor(doc: Document): string[] {
   return estilos;
 }
 
-/** A lista fica em memoria (o legado a gravava em `stylesEditor`, que ninguem mais le), por pagina. */
+/**
+ * A lista fica em memoria, por pagina. O legado a gravava no storage em `stylesEditor`, e so o monolito a lia; os dois
+ * foram apagados, entao nada mais le nem grava a chave. Quem ja usou o legado guarda a chave antiga (inocua, nao e limpa).
+ */
 const estilosPorPagina = new WeakMap<Document, string[]>();
 
 export function guardarEstilos(c: Contexto, estilos: string[]): void {

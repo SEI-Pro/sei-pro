@@ -4,10 +4,10 @@ const MARCA_SCRIPT = "data-seipro-editor";
 
 /**
  * Content script do editor (mundo ISOLADO), em duas coisas, nesta ordem:
- *  1. grava no `<html>` os ids dos recursos que o TS assumiu: o `loadModules` do adapter legado le isto
- *     (o atributo e visivel aos dois mundos) e nao carrega esses modulos. SINCRONO, antes de tudo;
+ *  1. grava no `<html>` os ids dos recursos e o do nucleo (o atributo e visivel aos dois mundos: diz que o editor e o do
+ *     pacote TS). SINCRONO, antes de tudo;
  *  2. injeta o bundle do mundo da pagina (`js/editor/pagina.js`), onde existe o CKEditor.
- * Sem ids nao faz nada: o legado carrega tudo. Idempotente.
+ * Sem ids nao faz nada. Idempotente.
  */
 export function executarInit(doc: Document, ids: readonly string[], runtime: { getURL(caminho: string): string }): void {
   if (ids.length === 0) return;

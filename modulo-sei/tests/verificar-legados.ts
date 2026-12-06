@@ -345,6 +345,7 @@ const CENARIOS: Record<(typeof ARQUIVOS)[number], Omit<Cenario, "modo">[]> = {
  * Tirados da versao anterior a esta mudanca (a0226239) com este mesmo harness: o comportamento sem o modulo nao muda.
  * init.js: refeito do init.js da master com o jquery-preservar-plugins-pro.js (#111) e a trava dos plugins do jQuery
  * (sproPortaoJqueryPro, 04/12/2026: tablesorter recarregado depois da preservacao) (VERIFICAR_LEGADOS_DUMP=1).
+ * Editor: sem o adapter legado e o monolito (apagados; o editor vem do pacote TS, js/init_editor.js).
  */
 const X = "chrome-extension://idext/";
 const PEDIDOS_EXTENSAO: Record<string, string[][]> = {
@@ -401,10 +402,8 @@ const PEDIDOS_EXTENSAO: Record<string, string[][]> = {
       "2 js/lib/jquery.tablesorter.combined.min.js",
       "1 js/lib/moment.min.js",
       "1 js/lib/jquery-qrcode-0.18.0.min.js",
-      "2 js/sei-pro-editor-adapter.js",
       "1 js/sei-legis.js",
       "1 js/lib/jquery-ui.min.js",
-      "1 js/sei-pro-editor.js",
     ],
   ],
   "init_arvore.js": [

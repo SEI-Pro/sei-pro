@@ -1,5 +1,4 @@
-import { ID_NUCLEO } from "../src/nucleo/interruptor";
-import { IDS_RECURSOS } from "../src/recursos/ids";
+import { IDS_PORTADOS } from "../src/recursos/ids";
 import { RECURSOS } from "../src/recursos/indice";
 import { iniciarRecursos, instalarRecursos } from "../src/recursos/instalar";
 import type { Contexto, Recurso } from "../src/recursos/tipos";
@@ -83,6 +82,6 @@ export function verificarInstalar(): void {
   igual(
     "indice.ts tem exatamente os ids de ids.ts (menos o do nucleo), na mesma ordem",
     RECURSOS.map((r) => r.id),
-    IDS_RECURSOS.filter((id) => id !== ID_NUCLEO),
+    [...IDS_PORTADOS],
   );
 }

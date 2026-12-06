@@ -74,5 +74,6 @@ npm run build       # testes + dist/js/modules/editor/tabela-colunas.js
 npm run tipos
 ```
 
-O bundle é carregado pelo `SeiProEditorAdapter` (lista `MODULES` em `dist/js/sei-pro-editor-adapter.js`);
-o botão e o clique estão em `dist/js/sei-pro-editor.js` (`getTabelaColunasButtom`).
+O bundle é injetado pelo núcleo TS do editor (`editor/src/nucleo/compat.ts`), que também expõe a fachada
+`window.SeiProEditorAdapter` (`getInstance`, `openDialog`, `addContextMenu`, `registerFeature`); o botão e o clique
+estão na barra do núcleo (`editor/src/nucleo/barra/catalogo.ts`, `getTabelaColunasButtom`).

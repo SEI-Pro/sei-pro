@@ -4,8 +4,8 @@
  * Botão `.getTabelaColunasButtom` da barra do editor (só no SEI 5 / CKEditor 5). Com o cursor numa
  * tabela, ajusta essa tabela; fora de tabela, cria uma nova no lugar do cursor. Ver editor.ts.
  *
- * Roda no mundo da página: carregado pelo SeiProEditorAdapter (lista MODULES), antes do monólito
- * sei-pro-editor.js, que liga o clique do botão a `window.getTabelaColunasButtom`.
+ * Roda no mundo da página: injetado pelo núcleo TS do editor (`editor/src/nucleo/compat.ts`), que também expõe a
+ * fachada `window.SeiProEditorAdapter`; a barra do núcleo liga o clique do botão a `window.getTabelaColunasButtom`.
  */
 
 import { criarAviso, garantirCss, guardarSelecaoDoMenu, itensDoMenu, registrarBloqueio } from './bloqueio';

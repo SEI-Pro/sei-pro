@@ -7,13 +7,15 @@
  *   - `ordemNovoBloco`: as variaveis que formam o bloco novo do CK5 (a ordem em que os botoes aparecem);
  *   - `cliques`: de `setClickButtons`, a classe, a funcao chamada no clique e o argumento extra literal;
  *   - `tarja`: o botao de `addButtonTarjaSigilo` (titulo, icone e funcao do clique).
- * Uso (so enquanto o monolito existir, ate a Task 11): `npx tsx tests/gerar-legado-barra.ts`.
+ * O monolito foi apagado: a fonte vem do commit `REF_LEGADO` da master (`fonte-legado.ts`).
+ * Uso: `npx tsx tests/gerar-legado-barra.ts`.
  * O teste (`tests/nucleo/barra.ts`) le so o JSON.
  */
-import { readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as acorn from "acorn";
+import { fonteLegada } from "./fonte-legado";
 
 interface No {
   type: string;
@@ -23,7 +25,7 @@ interface No {
 }
 
 const aqui = dirname(fileURLToPath(import.meta.url));
-const fonte = readFileSync(join(aqui, "../../dist/js/sei-pro-editor.js"), "utf8");
+const fonte = fonteLegada("sei-pro-editor.js");
 const arvore = acorn.parse(fonte, { ecmaVersion: "latest", allowReturnOutsideFunction: true }) as unknown as No;
 const texto = (n: No) => fonte.slice(n.start, n.end);
 

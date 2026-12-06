@@ -68,7 +68,7 @@ export function criarBackendCk4(win: Janela, recusa: { fn?: () => void } = {}): 
      * Qual instancia recebe a acao. Ordem: (1) a que tem o FOCO (mesmo somente leitura) — com a barra compartilhada do SEI
      * 4.1 (`#divComandos`, uma so para todas as secoes) o botao mora dentro do wrapper da PRIMEIRA instancia (o
      * Cabecalho, somente leitura), entao o wrapper do botao nao diz onde esta o cursor; (2) a do wrapper `div.cke`
-     * do elemento `ref`, se editavel (barras proprias por instancia); (3) a fixada em `oEditor` pelo monolito;
+     * do elemento `ref`, se editavel (barras proprias por instancia); (3) a fixada em `oEditor` (gravada no foco por `nucleo/estado.ts`);
      * (4) a primeira EDITAVEL; (5) a primeira.
      */
     getInstance(ref) {

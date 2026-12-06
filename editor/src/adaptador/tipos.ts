@@ -1,6 +1,6 @@
 /**
- * Contrato do adaptador do editor (CKEditor 4 e 5). Espelha o `SeiProEditorAdapter` legado
- * (`dist/js/sei-pro-editor-adapter.js`): os recursos falam so com isto, nunca com `CKEDITOR.*`.
+ * Contrato do adaptador do editor (CKEditor 4 e 5). Nasceu espelhando o antigo adapter legado
+ * (`sei-pro-editor-adapter.js`, apagado): os recursos falam so com isto, nunca com `CKEDITOR.*`.
  */
 
 export type Versao = 4 | 5;
