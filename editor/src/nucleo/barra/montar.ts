@@ -194,6 +194,9 @@ function desativado(botao: Element): boolean {
   return botao.classList.contains(DESATIVADO) || !!botao.parentElement?.closest(`.cke_iconPro.${DESATIVADO}`);
 }
 
+/** A Ajuda da legistica so abre a pagina de ajuda (nao escreve no documento): abre sempre, como no legado. */
+const abreSempre = (b: BotaoPro): boolean => typeof b.acao === "object" && b.acao.abrir === "ajudaLegis";
+
 function lerLocal(c: Contexto, chave: string): string | null {
   try {
     return c.win.localStorage?.getItem(chave) ?? null;
@@ -248,7 +251,7 @@ function ligarCliques(c: Contexto): void {
         .find(Boolean);
       if (!def) return;
       if (botao.tagName === "A") ev.preventDefault();
-      if (desativado(botao)) return;
+      if (desativado(botao) && !abreSempre(def)) return;
       executar(c, def, botao);
     },
     true,

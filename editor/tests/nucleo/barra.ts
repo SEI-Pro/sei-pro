@@ -573,6 +573,18 @@ async function verificarCliques(): Promise<void> {
     ["https://paginas.exemplo/pages/LEGISTICA.html", "_blank"],
   ]);
   checar("ajuda da legistica: cancela a navegacao", evAjuda.defaultPrevented);
+  // como no legado, a Ajuda abre sempre, mesmo na barra da secao somente leitura (so le, nao escreve no documento)
+  abertos.length = 0;
+  const ajudaLeitura = f.doc.querySelector("#cke_txaEditor_2 .helpLegisButtom") as Element;
+  const evAjudaLeitura = clicar(f, ajudaLeitura);
+  igual("ajuda da legistica na secao somente leitura: abre mesmo assim", abertos, [
+    ["https://paginas.exemplo/pages/LEGISTICA.html", "_blank"],
+  ]);
+  checar("...e cancela a navegacao", evAjudaLeitura.defaultPrevented);
+  abertos.length = 0;
+  ajudaLeitura.classList.add("cke_button_disabled");
+  clicar(f, ajudaLeitura);
+  igual("ajuda da legistica com cke_button_disabled no proprio botao: abre", abertos.length, 1);
 
   // uma delegacao so: montar de novo e a tarja nao dobram o clique
   montarBarra(c, TUDO);

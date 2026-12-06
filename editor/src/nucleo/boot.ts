@@ -135,11 +135,12 @@ export function iniciarNucleo(c: Contexto): void {
   if (ck4) tentar(c, "getStylesOnEditor", () => iniciarEstilos(c));
   if (ck4) tentar(c, "updateDialogDefinitionPro", () => ligarDialogosNativosCk4(c));
   montarBarraQuandoPronta(c, TENTATIVAS_DA_BARRA);
-  for (const editor of instancias) prepararInstanciaCk4(c, editor);
+  // por instancia: uma secao que lanca nao derruba as demais nem o resto do boot
+  for (const editor of instancias) tentar(c, "prepararInstanciaCk4", () => prepararInstanciaCk4(c, editor));
   for (const editor of instancias) {
     if (c.adaptador.somenteLeitura(editor)) continue; // Cabecalho e Titulo do SEI 4.1 nunca tiveram os eventos do corpo
     const doc = documentoDaSecao(c, editor);
-    if (doc && doc !== c.doc) ligarCorpoCk4(c, doc, editor);
+    if (doc && doc !== c.doc) tentar(c, "ligarCorpoCk4", () => ligarCorpoCk4(c, doc, editor));
   }
   iniciarImagens(c, instancias);
   if (legadosAgendados.has(c.doc)) return;

@@ -462,12 +462,11 @@ export const recurso: Recurso = {
       if (maxLarg) delete spec.attrs.height;
       if (maxAlt) delete spec.attrs.width;
 
-      const configurada = configuradaPct();
-      const digitada = ler(box, "b64_quality").trim();
-      let q = digitada !== "" ? Number.parseInt(digitada, 10) * 0.01 : configurada * 0.01;
-      if (Number.isNaN(q)) q = configurada * 0.01;
-      q = Math.round(Math.min(1, Math.max(0, q)) * 100) / 100;
-      if (configurada > 0) spec.attrs.quality = String(q);
+      // qualidade: o valor digitado (inteiro > 0) vale nos dois editores; sem ele, a da configuracao; sem as duas, a imagem
+      // entra sem o atributo quality e sem compressao (campo vazio = sem compressao automatica)
+      const digitada = Number.parseInt(ler(box, "b64_quality").trim(), 10);
+      const pct = !Number.isNaN(digitada) && digitada > 0 ? digitada : configuradaPct();
+      if (pct > 0) spec.attrs.quality = String(Math.round(Math.min(1, pct * 0.01) * 100) / 100);
       return spec;
     }
 
@@ -583,8 +582,8 @@ export const recurso: Recurso = {
       // Recomprime so a imagem nova ou trocada, como no CK5 (#95). Antes passavam todas as que nao tinham o
       // data-cke-quality-applied, que o CK4 descarta ao salvar: cada sessao de edicao recomprimia as imagens ja salvas.
       const trocada = !selecionada || selecionada.getAttribute("src") !== spec.src;
-      const configurada = configuradaPct();
-      const comprimir = trocada && configurada > 0;
+      // o quality ja traz o valor digitado ou o da configuracao (montarSpec); sem ele nao ha compressao
+      const comprimir = trocada && !!spec.attrs.quality;
       A.withEdit(ed, () => {
         if (selecionada && typeof selecionada.setAttribute === "function") {
           // atualiza a imagem selecionada no lugar
@@ -608,7 +607,7 @@ export const recurso: Recurso = {
             (c.comprimirImagem ?? comprimirImagem)(
               img as HTMLImageElement,
               img as HTMLImageElement,
-              qAttr ? Number.parseFloat(qAttr) : configurada * 0.01,
+              qAttr ? Number.parseFloat(qAttr) : configuradaPct() * 0.01,
             );
           }
         } catch {
@@ -725,7 +724,8 @@ export const recurso: Recurso = {
         id: "b64_quality",
         min: "1",
         max: "100",
-        value: String(qualidadePadrao(configuradaPct() || undefined)),
+        // sem qualidade configurada o campo abre vazio: a imagem so e comprimida se o usuario digitar um valor
+        value: configuradaPct() > 0 ? String(qualidadePadrao(configuradaPct())) : "",
       });
       const painelProps = formulario(
         grupo("Texto Alternativo", { para: "b64_alt", largo: true }, entrada("b64_alt")),

@@ -113,7 +113,7 @@ verificarNucleoCssConteudo();
 verificarNucleoImagens();
 verificarNucleoTeclas();
 await verificarNucleoBarra();
-verificarNucleoBoot();
+await verificarNucleoBoot();
 await verificarNucleoCamposDinamicos();
 await verificarNucleoAutomaticos();
 verificarNucleoDialogosCk4();

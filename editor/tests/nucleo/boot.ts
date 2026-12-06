@@ -3,6 +3,7 @@ import type { AmbienteBarra } from "../../src/nucleo/barra/catalogo";
 import { montarBarra } from "../../src/nucleo/barra/montar";
 import { INICIALIZADORES_LEGADOS, iniciarNucleo } from "../../src/nucleo/boot";
 import { ligarCorpoCk4, prepararInstanciaCk4 } from "../../src/nucleo/ck4/instancias";
+import { iniciarQuandoPronto } from "../../src/pagina/iniciar";
 import type { Contexto } from "../../src/recursos/tipos";
 import { criarCk4, criarCk5, type FalsoCk4 } from "../falsos";
 import { checar, disparar, igual, secao } from "../util";
@@ -61,7 +62,7 @@ function ctxDe(doc: Document, win: Window, opcoes: Record<string, boolean> = {})
 }
 
 /** Corpo (editavel) e Cabecalho (somente leitura) do SEI 4.1, com `frmEditor`. */
-function ck4Secoes(): FalsoCk4 {
+function ck4Secoes(terceira = false): FalsoCk4 {
   const f = criarCk4({
     secoes: [
       {
@@ -77,6 +78,7 @@ function ck4Secoes(): FalsoCk4 {
         html: '<p>cab <a href="http://sei.exemplo/c">c</a> <span class="checkboxSEI">☐ c</span></p><img src="y.png" data-cke-saved-src="y.png">',
         somenteLeitura: true,
       },
+      ...(terceira ? [{ nome: "txaEditor_3", titulo: "Assinatura", html: "<p>outra secao editavel</p>" }] : []),
     ],
   });
   const form = f.doc.createElement("form");
@@ -310,8 +312,8 @@ function verificarCorpo(): void {
 }
 
 /** Pagina CK4 pronta para o boot: sei-functions-pro carregado, relogio falso e os inicializadores espionados. */
-function paraBoot(o: { url?: string; limite?: boolean; legado?: boolean; salvarOff?: boolean } = {}) {
-  const f = ck4Secoes();
+function paraBoot(o: { url?: string; limite?: boolean; legado?: boolean; salvarOff?: boolean; terceira?: boolean } = {}) {
+  const f = ck4Secoes(o.terceira);
   const w = f.win as unknown as Janela;
   if (o.legado !== false) w.restrictConfigValue = () => false;
   w.location = { href: o.url ?? URL_COM_PROCESSO, origin: "https://sei.exemplo" };
@@ -489,7 +491,132 @@ function verificarDialogosNoBoot(): void {
   igual("CK4: um listener de dialogDefinition, mesmo com o boot repetido", registros, ["dialogDefinition"]);
 }
 
-export function verificarNucleoBoot(): void {
+/** Uma secao que lanca no preparo ou na ligacao do corpo nao derruba as demais nem os passos seguintes do boot. */
+function verificarBootIsolado(): void {
+  secao("nucleo/boot: falha numa secao fica nela");
+  {
+    const b = paraBoot({ terceira: true });
+    b.w.registrarLimpezaAutomaticaPro = (ed: { name?: string }) => {
+      if (ed.name === "txaEditor_1") throw new Error("preparo quebrou");
+    };
+    let lancou = false;
+    const ditos = avisos(() => {
+      try {
+        iniciarNucleo(b.c);
+        esvaziar(b.r);
+      } catch {
+        lancou = true;
+      }
+    });
+    igual("preparo que lanca: o boot nao lanca", lancou, false);
+    igual(
+      "...as outras secoes sao preparadas (focus)",
+      [b.f.instancia("txaEditor_2").numEscutas("focus"), b.f.instancia("txaEditor_3").numEscutas("focus")],
+      [1, 1],
+    );
+    igual("...e os inicializadores legados rodam", b.ordem.includes("initContextMenuPro"), true);
+    checar(
+      "...a falha e avisada com o nome do passo",
+      ditos.some((d) => d.includes("prepararInstanciaCk4") && d.includes("preparo quebrou")),
+      ditos,
+    );
+  }
+  {
+    const b = paraBoot({ terceira: true });
+    const corpo1 = b.f.instancia("txaEditor_1").corpo;
+    const original = corpo1.addEventListener.bind(corpo1);
+    corpo1.addEventListener = ((tipo: string, ...resto: [EventListenerOrEventListenerObject]) => {
+      if (tipo === "mousedown") throw new Error("corpo quebrou");
+      return original(tipo, ...resto);
+    }) as typeof corpo1.addEventListener;
+    let lancou = false;
+    const ditos = avisos(() => {
+      try {
+        iniciarNucleo(b.c);
+        esvaziar(b.r);
+      } catch {
+        lancou = true;
+      }
+    });
+    igual("eventos do corpo que lancam: o boot nao lanca", lancou, false);
+    const tips = espioes(b.f.win, ["hideLinkTips", "hideReviewTips", "hideQuickTable"]);
+    disparar(b.f.instancia("txaEditor_3").corpo.querySelector("p") as Element, "mousedown");
+    igual("...a outra secao editavel tem os eventos do corpo", contar(tips, "hideQuickTable"), 1);
+    igual("...e os inicializadores legados rodam", b.ordem.includes("initContextMenuPro"), true);
+    checar(
+      "...a falha e avisada com o nome do passo",
+      ditos.some((d) => d.includes("ligarCorpoCk4") && d.includes("corpo quebrou")),
+      ditos,
+    );
+  }
+}
+
+/** O `then` do `waitReady` na pagina: uma falha do nucleo e registrada como tal, nao como "editor nao detectado". */
+async function verificarIniciarNaPagina(): Promise<void> {
+  secao("pagina: inicio quando o editor fica pronto");
+  const ctxCom = (pronto: boolean): Contexto =>
+    ({
+      adaptador: { waitReady: () => (pronto ? Promise.resolve({}) : Promise.reject(new Error("tempo esgotado"))) },
+    }) as unknown as Contexto;
+  const capturar = async (fn: () => Promise<void>): Promise<string[]> => {
+    const ditos: string[] = [];
+    const original = console.warn;
+    console.warn = (...a: unknown[]) => {
+      ditos.push(a.map((x) => (x instanceof Error ? x.message : String(x))).join(" "));
+    };
+    try {
+      await fn();
+    } finally {
+      console.warn = original;
+    }
+    return ditos;
+  };
+  const ordem: string[] = [];
+  let ditos = await capturar(() =>
+    iniciarQuandoPronto(ctxCom(true), {
+      recursos: () => {
+        ordem.push("recursos");
+        return [{ id: "x", erro: "falhou" }];
+      },
+      nucleo: () => {
+        ordem.push("nucleo");
+        throw new Error("nucleo quebrou");
+      },
+    }),
+  );
+  igual("editor pronto: recursos e depois o nucleo", ordem, ["recursos", "nucleo"]);
+  checar(
+    "falha do nucleo registrada como falha do nucleo",
+    ditos.some((d) => /nucleo/.test(d) && d.includes("nucleo quebrou")),
+    ditos,
+  );
+  checar("...e nunca como 'editor nao detectado'", !ditos.some((d) => d.includes("editor nao detectado")), ditos);
+  checar(
+    "falha de recurso continua avisada",
+    ditos.some((d) => d.includes("recurso x falhou ao iniciar")),
+    ditos,
+  );
+  ordem.length = 0;
+  ditos = await capturar(() =>
+    iniciarQuandoPronto(ctxCom(false), {
+      recursos: () => {
+        ordem.push("recursos");
+        return [];
+      },
+      nucleo: () => void ordem.push("nucleo"),
+    }),
+  );
+  igual("editor nao pronto: nada roda", ordem, []);
+  checar(
+    "...e avisa 'editor nao detectado'",
+    ditos.some((d) => d.includes("editor nao detectado") && d.includes("tempo esgotado")),
+    ditos,
+  );
+}
+
+export async function verificarNucleoBoot(): Promise<void> {
+  await verificarIniciarNaPagina();
+  verificarBootIsolado();
   verificarDialogosNoBoot();
   verificarInstancias();
   verificarCorpo();

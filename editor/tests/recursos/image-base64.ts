@@ -398,7 +398,7 @@ export async function verificarImageBase64(): Promise<void> {
     definirQualidadeImagens(f.w, 0);
     g.openDialogUploadImgBase64(null);
     d = dialogoAberto(c.doc) as HTMLElement;
-    igual(`image-base64 ${v}: qualidade 0 na configuracao abre o campo em 60 (o padrao do dialogo)`, campoDe(d, "b64_quality").value, "60");
+    igual(`image-base64 ${v}: qualidade 0 na configuracao abre o campo vazio (sem compressao)`, campoDe(d, "b64_quality").value, "");
     (campoDe(d, "b64_file") as unknown as Rec).files = [arquivoFalso(DADOS)];
     disparar(campoDe(d, "b64_file"), "change");
     await tique(10);
@@ -786,7 +786,77 @@ export async function verificarImageBase64(): Promise<void> {
       [true, 1, true],
     );
     for (const dlg of c.doc.querySelectorAll("dialog")) dlg.remove();
+
+    // 4) sem a opcao, o valor digitado faz o comprimirImagem rodar com ele
+    chamadas.length = 0;
+    definirQualidadeImagens(f.w, null);
+    const fim2 = c.doc.createElement("p");
+    fim2.textContent = "y";
+    corpo.append(fim2);
+    cursorEm(c, fim2);
+    g.openDialogUploadImgBase64(null);
+    d = dialogoAberto(c.doc) as HTMLElement;
+    igual("image-base64 [CK4]: sem a opcao o campo de qualidade abre vazio", campoDe(d, "b64_quality").value, "");
+    (campoDe(d, "b64_file") as unknown as Rec).files = [arquivoFalso(DADOS)];
+    disparar(campoDe(d, "b64_file"), "change");
+    await tique(10);
+    definir(d, "b64_quality", "50");
+    clicar(d, "Inserir");
+    await tique(30);
+    igual(
+      "image-base64 [CK4]: sem a opcao, 50 digitado chega ao comprimirImagem",
+      [chamadas.length, Math.round((chamadas[0]?.[2] ?? 0) * 100) / 100],
+      [1, 0.5],
+    );
+    for (const dlg of c.doc.querySelectorAll("dialog")) dlg.remove();
   }
+
+  // ---------- qualidade: o campo mostra o que vale e o valor digitado vale nos dois editores ----------
+  // Opcao ausente (ou 0) = sem compressao automatica: o campo abre vazio. Valor digitado comprime (CK4 e CK5).
+  await nosDoisEditores("image-base64 qualidade", async (c: CasoEditor) => {
+    usarDocumento(c.doc);
+    const v = `[CK${c.versao}]`;
+    const f = instalarFalsos(c);
+    const g = imageBase64.globais(contexto(c)) as Record<string, Fn>;
+    /** Abre o dialogo, carrega um arquivo, digita a qualidade (se houver) e insere. */
+    const inserirCom = async (digitada?: string) => {
+      g.openDialogUploadImgBase64(null);
+      const d = dialogoAberto(c.doc) as HTMLElement;
+      const campo = campoDe(d, "b64_quality").value;
+      (campoDe(d, "b64_file") as unknown as Rec).files = [arquivoFalso(DADOS)];
+      disparar(campoDe(d, "b64_file"), "change");
+      await tique(10);
+      if (digitada !== undefined) definir(d, "b64_quality", digitada);
+      f.canvasChamadas.length = 0;
+      clicar(d, "Inserir");
+      await tique(20);
+      const html = htmlInserido(c);
+      // CK4: o atributo quality e a marca de compressao na <img>; CK5: a qualidade que chegou ao canvas
+      const q4 = /quality="([^"]*)"/.exec(html)?.[1];
+      return c.versao === 4
+        ? { campo, comprime: /data-cke-spro-comprimir="1"/.test(html), q: q4 === undefined ? null : Number.parseFloat(q4) }
+        : { campo, comprime: f.canvasChamadas.length > 0, q: f.canvasChamadas.at(-1)?.[1] ?? null };
+    };
+
+    definirQualidadeImagens(f.w, null);
+    igual(`image-base64 ${v}: opcao ausente: campo vazio e sem compressao`, await inserirCom(), { campo: "", comprime: false, q: null });
+    igual(`image-base64 ${v}: opcao ausente + 50 digitado: grava 0.5 e comprime`, await inserirCom("50"), {
+      campo: "",
+      comprime: true,
+      q: 0.5,
+    });
+    igual(`image-base64 ${v}: opcao ausente + valor invalido: sem compressao`, await inserirCom("abc"), {
+      campo: "",
+      comprime: false,
+      q: null,
+    });
+    definirQualidadeImagens(f.w, 0);
+    igual(`image-base64 ${v}: opcao 0: campo vazio e sem compressao`, await inserirCom(), { campo: "", comprime: false, q: null });
+    definirQualidadeImagens(f.w, 70);
+    igual(`image-base64 ${v}: opcao 70: campo 70 e compressao 0.7`, await inserirCom(), { campo: "70", comprime: true, q: 0.7 });
+    igual(`image-base64 ${v}: opcao 70 + 40 digitado: o digitado vence`, await inserirCom("40"), { campo: "70", comprime: true, q: 0.4 });
+    for (const dlg of c.doc.querySelectorAll("dialog")) dlg.remove();
+  });
 
   // ---------- secao somente leitura ----------
   for (const cenario of [

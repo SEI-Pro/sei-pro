@@ -1,5 +1,6 @@
 import type { Editor } from "../adaptador";
 import type { Contexto } from "../recursos/tipos";
+import { avisarEditor } from "../ui/avisar";
 import { escaparHtml } from "../util/html";
 import { adicionarBotaoTarja } from "./barra/montar";
 import { prepararInstanciaCk4 } from "./ck4/instancias";
@@ -157,10 +158,35 @@ function garantirDespachante(c: Contexto, doc: Document, html: string): void {
   if (!chamarGlobal(c, "installActionsPro", doc)) chamarGlobal(c, "cobrarDespachantePro", doc);
 }
 
-/** Tarja, salvar habilitado e envio: o fim comum dos fluxos. Cada passo isolado: falha em um nao impede o envio. */
-function tarjarESalvar(c: Contexto, editor: Editor): void {
+/** Aviso da certidao que nao recebeu a tarja (texto novo, sem equivalente no legado). */
+export const MSG_TARJA_FALHOU = "Não foi possível aplicar a tarja de sigilo; a certidão não foi salva.";
+
+/**
+ * Tarja obrigatoria da certidao: a certidao existe para ocultar o trecho sigiloso, e salvar sem a tarja deixaria o texto
+ * nas versoes do documento. Sem o `actionsMarkSigilo` (recurso sigilo fora) ou com ele lancando, avisa e devolve false.
+ */
+function tarjarCertidao(c: Contexto, editor: Editor, primeiroArg: null | undefined): boolean {
+  const fn = (c.win as unknown as Record<string, unknown>).actionsMarkSigilo;
+  try {
+    if (typeof fn !== "function") throw new Error("actionsMarkSigilo ausente");
+    fn.call(c.win, primeiroArg, "apply", false, false, editor);
+    return true;
+  } catch (e) {
+    console.warn("[SEIPro] certidao nao salva, a tarja falhou:", e instanceof Error ? e.message : String(e));
+    avisarEditor(c.doc, MSG_TARJA_FALHOU);
+    return false;
+  }
+}
+
+/**
+ * Tarja, salvar habilitado e envio: o fim comum dos fluxos. Na certidao a tarja e obrigatoria (sem ela nada e salvo e o
+ * editor fica aberto); no documento automatico cada passo e isolado e a falha de um nao impede o envio.
+ */
+function tarjarESalvar(c: Contexto, editor: Editor, modo: "certidao" | "automatico"): void {
   const primeiroArg = c.adaptador.versao === 5 ? null : undefined;
-  tentar("actionsMarkSigilo", () => chamarGlobal(c, "actionsMarkSigilo", primeiroArg, "apply", false, false, editor));
+  if (modo === "certidao") {
+    if (!tarjarCertidao(c, editor, primeiroArg)) return;
+  } else tentar("actionsMarkSigilo", () => chamarGlobal(c, "actionsMarkSigilo", primeiroArg, "apply", false, false, editor));
   tentar("enableButtonSavePro", () => chamarGlobal(c, "enableButtonSavePro"));
   tentar("submeter", () => submeter(c, editor));
 }
@@ -173,7 +199,7 @@ const NOME_DA_CHAVE = {
 /**
  * Certidao e documento automatico: quando a URL do editor traz `acao_pro=set_certidao`/`set_automatico` e o
  * `sessionStorage` tem os dados (gravados pela pagina do processo), poe o conteudo no corpo, aplica a tarja de sigilo,
- * habilita o salvar e salva. As chaves saem do `sessionStorage` so depois de aplicado (sem alvo, ficam), e por isso
+ * habilita o salvar e salva (certidao sem tarja nao e salva: avisa e deixa o editor aberto). As chaves saem do `sessionStorage` so depois de aplicado (sem alvo, ficam), e por isso
  * uma segunda chamada nao aplica nem salva de novo. Devolve o modo aplicado ou null.
  */
 export function executarAutomaticos(c: Contexto, url: string, sessao: Sessao): "certidao" | "automatico" | null {
@@ -198,7 +224,7 @@ export function executarAutomaticos(c: Contexto, url: string, sessao: Sessao): "
     // fora de `withEdit`: o CK5 proibe mutar o DOM dentro do `model.change`
     c.adaptador.transformBodyHtml(editor, () => html);
     limpar();
-    c.win.setTimeout(() => tarjarESalvar(c, editor), modo === "certidao" ? 0 : ESPERA_AUTOMATICO_MS);
+    c.win.setTimeout(() => tarjarESalvar(c, editor, modo), modo === "certidao" ? 0 : ESPERA_AUTOMATICO_MS);
     return modo;
   }
 
@@ -210,7 +236,7 @@ export function executarAutomaticos(c: Contexto, url: string, sessao: Sessao): "
   c.adaptador.withEdit(editor, () => c.adaptador.transformBodyHtml(editor, () => html));
   garantirDespachante(c, doc, html);
   limpar();
-  if (modo === "certidao") tarjarESalvar(c, editor);
+  if (modo === "certidao") tarjarESalvar(c, editor, modo);
   else {
     // a tarja entra ja; o salvar espera o editor assentar (o legado esperava 1,5 s)
     tentar("actionsMarkSigilo", () => chamarGlobal(c, "actionsMarkSigilo", undefined, "apply", false, false, editor));

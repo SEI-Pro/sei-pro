@@ -73,6 +73,7 @@ function espioes(win: Window, registro: Chamada[]): void {
     };
 }
 const contar = (r: Chamada[], nome: string) => r.filter(([n]) => n === nome).length;
+const AVISO_TARJA = "Não foi possível aplicar a tarja de sigilo; a certidão não foi salva.";
 
 function ctxDe(doc: Document, win: Window): Contexto {
   (globalThis as { document?: Document }).document = doc;
@@ -295,6 +296,49 @@ function verificarFluxo(): void {
     }
     igual("enableButtonSavePro lancando: ainda submete", envios, ["txaEditor_3"]);
   }
+  // certidao sem tarja nao e salva: actionsMarkSigilo ausente ou lancando -> aviso, editor aberto, sem envio
+  for (const cenario of ["ausente", "lanca"] as const) {
+    const f = ck4Corpo();
+    const reg: Chamada[] = [];
+    espioes(f.win, reg);
+    const w = f.win as unknown as Janela;
+    if (cenario === "ausente") delete w.actionsMarkSigilo;
+    else
+      w.actionsMarkSigilo = () => {
+        throw new Error("tarja quebrou");
+      };
+    const envios: string[] = [];
+    formularioNaInstancia(f, "txaEditor_3", envios);
+    const rel = relogio(f.win);
+    const original = console.warn;
+    console.warn = () => {};
+    let r: unknown;
+    try {
+      r = executarAutomaticos(ctxDe(f.doc, f.win), URL_CERTIDAO, sessaoCom(CERTIDAO));
+      esvaziar(rel);
+    } finally {
+      console.warn = original;
+    }
+    const aviso = f.doc.querySelector(".spro-aviso")?.textContent ?? "";
+    igual(
+      `[certidao] tarja ${cenario}: nao submete nem habilita o salvar`,
+      [r, envios, contar(reg, "enableButtonSavePro")],
+      ["certidao", [], 0],
+    );
+    checar(`[certidao] tarja ${cenario}: avisa o usuario`, aviso.includes(AVISO_TARJA), aviso);
+  }
+  {
+    // documento automatico: a tarja continua opcional (sem ela, salva como antes)
+    const f = ck4Corpo();
+    espioes(f.win, []);
+    delete (f.win as unknown as Janela).actionsMarkSigilo;
+    const envios: string[] = [];
+    formularioNaInstancia(f, "txaEditor_3", envios);
+    const rel = relogio(f.win);
+    executarAutomaticos(ctxDe(f.doc, f.win), URL_AUTOMATICO, sessaoCom(AUTOMATICO));
+    esvaziar(rel);
+    igual("[automatico] sem actionsMarkSigilo: ainda submete", envios, ["txaEditor_3"]);
+  }
 }
 
 function ck5Pronto(): { f: FalsoCk5; ed: ReturnType<FalsoCk5["instancia"]> } {
@@ -344,6 +388,34 @@ function verificarCk5(): void {
     const segunda = executarAutomaticos(c, modo === "certidao" ? URL_CERTIDAO : URL_AUTOMATICO, sessao);
     esvaziar(rel);
     igual(`[CK5 ${modo}] segunda chamada: null, sem segunda submissao`, [segunda, cliques.length], [null, 1]);
+  }
+  for (const cenario of ["ausente", "lanca"] as const) {
+    const { f } = ck5Pronto();
+    const reg: Chamada[] = [];
+    espioes(f.win, reg);
+    const w = f.win as unknown as Janela;
+    if (cenario === "ausente") delete w.actionsMarkSigilo;
+    else
+      w.actionsMarkSigilo = () => {
+        throw new Error("tarja quebrou");
+      };
+    const cliques: string[] = [];
+    const salvar = f.doc.createElement("button");
+    salvar.setAttribute("aria-label", "Salvar");
+    salvar.addEventListener("click", () => cliques.push("salvar"));
+    f.doc.body.append(salvar);
+    const rel = relogio(f.win);
+    const original = console.warn;
+    console.warn = () => {};
+    try {
+      executarAutomaticos(ctxDe(f.doc, f.win), URL_CERTIDAO, sessaoCom(CERTIDAO));
+      esvaziar(rel);
+    } finally {
+      console.warn = original;
+    }
+    const aviso = f.doc.querySelector(".spro-aviso")?.textContent ?? "";
+    igual(`[CK5 certidao] tarja ${cenario}: nenhum clique no Salvar`, [cliques.length, contar(reg, "enableButtonSavePro")], [0, 0]);
+    checar(`[CK5 certidao] tarja ${cenario}: avisa o usuario`, aviso.includes(AVISO_TARJA), aviso);
   }
   {
     // so a chave do outro modo / sem acao: nada
