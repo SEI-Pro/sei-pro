@@ -1,4 +1,5 @@
 import type { Adaptador } from "../adaptador";
+import type { comprimirImagem } from "../util/imagem";
 
 /** O que cada recurso recebe: o editor (adaptador), a pagina e as opcoes do usuario. */
 export interface Contexto {
@@ -17,6 +18,8 @@ export interface Contexto {
   /** Area de transferencia, injetavel nos testes; o padrao e `navigator.clipboard`. */
   areaDeTransferencia?: { writeText(texto: string): Promise<void> };
   imagemParaDataUri?: (src: string) => Promise<string>;
+  /** Recompressao de imagem (canvas), injetavel nos testes (o linkedom nao desenha); o padrao e `comprimirImagem`. */
+  comprimirImagem?: typeof comprimirImagem;
 }
 
 /** Formato das funcoes globais que o monolito chama pelo nome (`this_` = elemento clicado). */

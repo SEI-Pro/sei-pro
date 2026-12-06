@@ -50,6 +50,12 @@ export class InstanciaCk5 {
   readonly roots: RaizFalsa[];
   readonly elementos = new Map<string, HTMLElement>();
   readonly selecoesDefinidas: unknown[] = [];
+  /** Listeners ligados em `editing.view.document.on`. */
+  readonly escutasVisao: Array<{ evento: string; fn: (evt: { stop(): void }, dados: unknown) => void; prioridade: string }> = [];
+  /** Comandos que existem (`commands.get`); o falso so conhece os que o teste registra aqui. */
+  readonly comandosExistentes = new Set<string>(["uploadImage"]);
+  commands = { get: (nome: string) => (this.comandosExistentes.has(nome) ? { nome } : undefined) };
+  isReadOnly = false;
   /** Intervalos (elemento DOM do link) removidos por `writer.remove` e textos reinseridos por `writer.insertText`. */
   readonly removidos: Array<Element | null> = [];
   readonly textosInseridos: Array<{ texto: string; atributos: Record<string, unknown>; posicao: unknown; profundidade: number }> = [];
@@ -103,6 +109,27 @@ export class InstanciaCk5 {
       this.dadosPorRaiz[s.raiz] = s.html;
     }
     this.selecaoRaiz = (secoes.find((s) => s.principal) ?? (secoes[0] as SecaoCk5)).raiz;
+  }
+
+  /** Dispara o evento da visao nos listeners (do mais alto para o mais baixo); devolve se algum chamou `evt.stop()`. */
+  dispararVisao(evento: string, dados: unknown): boolean {
+    let parou = false;
+    const ordem = ["highest", "high", "normal", "low", "lowest"];
+    const lista = this.escutasVisao
+      .filter((e) => e.evento === evento)
+      .sort((a, b) => ordem.indexOf(a.prioridade) - ordem.indexOf(b.prioridade));
+    for (const e of lista) {
+      if (parou) break;
+      e.fn(
+        {
+          stop: () => {
+            parou = true;
+          },
+        },
+        dados,
+      );
+    }
+    return parou;
   }
 
   raizDoElemento(el: Element | null): string | null {
@@ -217,7 +244,13 @@ export class InstanciaCk5 {
 
   editing = {
     view: {
-      document: { getRoot: (nome: string) => ({ viewRoot: nome }) },
+      document: {
+        getRoot: (nome: string) => ({ viewRoot: nome }),
+        /** `on(evento, fn, {priority})`: guarda o que foi ligado; `disparar` os chama como o CK5 (`evt.stop()` encerra). */
+        on: (evento: string, fn: (evt: { stop(): void }, dados: unknown) => void, opcoes?: { priority?: string }) => {
+          this.escutasVisao.push({ evento, fn, prioridade: opcoes?.priority ?? "normal" });
+        },
+      },
       createRangeOn: (v: { dom?: Element }) => ({ visao: v }),
       domConverter: {
         mapViewToDom: (v: { viewRoot?: string; dom?: Element }) =>

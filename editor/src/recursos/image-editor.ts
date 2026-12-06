@@ -10,7 +10,8 @@ import type { Contexto, Recurso } from "./tipos";
  * ao salvar, troca o `src` da imagem pela imagem editada (data URL). A biblioteca e carregada sob demanda por
  * `checkLoadFileRobot` (global do `sei-functions-pro.js`, consumido por `c.win`). No CK4 basta mudar o DOM do iframe; no CK5
  * o `src` e gravado no model (mudar o DOM seria desfeito na reconciliacao), com a reescrita do HTML do corpo como reserva.
- * No SEI 5 a entrada e a barra da imagem (botao "Editar imagem") e o botao direito sobre ela; no CK4 o menu e do monolito.
+ * No SEI 5 a entrada e a barra da imagem (botao "Editar imagem") e o botao direito sobre ela; no CK4, os itens "Formatar Imagem" e
+ * "Editar Imagem" do botao direito (`menuImagemCk4`).
  */
 
 // biome-ignore lint/suspicious/noExplicitAny: o CKEditor 5 do SEI nao tem tipos; so os membros usados abaixo importam
@@ -51,6 +52,27 @@ const ICONE_FORMATAR_IMAGEM =
   '<path d="M11 11h8v1.5h-8zM11 14h8v1.5h-8zM11 17h8v1.5h-8z"/>' +
   '<path d="M13 10h1.5v3.5H13zM16.5 13h1.5v3.5h-1.5zM13.5 16h1.5v3.5h-1.5z"/>' +
   "</svg>";
+
+/** O elemento do CK4 (`CKEDITOR.dom.element`) na parte usada pelo menu. */
+interface Ck4Elemento {
+  getName?(): string;
+  isReadOnly?(): boolean;
+}
+
+/** A superficie do CK4 usada pelo menu da imagem. */
+interface Ck4Menu {
+  contextMenu?: { addListener(fn: (el: Ck4Elemento | null) => Record<string, number> | null): void };
+  getMenuItem?(nome: string): unknown;
+  removeMenuItem?(nome: string): void;
+  addMenuGroup?(nome: string, prioridade: number): void;
+  addMenuItem?(nome: string, def: Record<string, unknown>): void;
+  addCommand?(nome: string, def: { exec(): unknown }): void;
+  getSelection?(): { selectElement?(el: Ck4Elemento): void } | null;
+  on?(evento: string, fn: (evt: unknown) => void): void;
+}
+
+const menuCk4Ligado = new WeakSet<object>();
+const menuCk5Ligado = new WeakSet<object>();
 
 const SELETOR_IMAGEM_SELECIONADA = ".ck-widget_selected img, .image_selected img, img.ck-widget_selected";
 
@@ -348,9 +370,10 @@ function criar(c: Contexto) {
     return true;
   }
 
-  /** Botao direito sobre a imagem no SEI 5 (chamado por `editImgPro` do monolito quando nao ha `editor.contextMenu`). */
+  /** Botao direito sobre a imagem no SEI 5 (uma vez por instancia; o `editImgPro` do legado a chamava quando nao ha `editor.contextMenu`). */
   function menuImagemCK5Pro(ed: Qualquer): void {
-    if (!ed?.model) return;
+    if (!ed?.model || menuCk5Ligado.has(ed)) return;
+    menuCk5Ligado.add(ed);
     A.addContextMenu(ed, (alvo) => {
       const el = alvo && (alvo.nodeType === 1 ? alvo : alvo.parentElement);
       const widget = el?.closest?.(".ck-widget");
@@ -363,6 +386,63 @@ function criar(c: Contexto) {
           acao.executar(ed, img);
         },
       }));
+    });
+  }
+
+  /**
+   * Botao direito do CK4 sobre a imagem (o ramo CK4 do `editImgPro` legado): "Formatar Imagem" (dialogo de imagem) e "Editar
+   * Imagem" (Filerobot), mais o duplo clique, que abre o dialogo de imagem. Uma vez por instancia, e nada se uma
+   * instalacao anterior (o monolito) ja registrou "ImageEditorPro". Troca o item nativo "image" pelos do SEI Pro.
+   */
+  function menuImagemCk4(editor: Editor): void {
+    const ed = editor as unknown as Ck4Menu | null;
+    if (!ed?.contextMenu || menuCk4Ligado.has(ed) || ed.getMenuItem?.("ImageEditorPro") !== undefined) return;
+    menuCk4Ligado.add(ed);
+    const ligado = (c.win as unknown as { CKEDITOR?: { TRISTATE_ON?: number } }).CKEDITOR?.TRISTATE_ON ?? 1;
+    const ehImagem = (el: Ck4Elemento | null): el is Ck4Elemento => !!el && el.getName?.() === "img";
+    ed.removeMenuItem?.("image");
+    ed.addMenuGroup?.("base64imageGroup", 30);
+    ed.addMenuItem?.("base64imageItem", {
+      label: "Formatar Imagem",
+      icon: `${c.base}icons/editor/formatarimagem.png`,
+      command: "base64imageDialog",
+      group: "base64imageGroup",
+    });
+    ed.contextMenu.addListener((el) => {
+      if (!ehImagem(el)) return null;
+      ed.getSelection?.()?.selectElement?.(el);
+      return { base64imageItem: ligado };
+    });
+    ed.addCommand?.("base64imageDialog", {
+      exec: () => {
+        if (typeof M.openDialogUploadImgBase64 === "function") M.openDialogUploadImgBase64(ed);
+        return true;
+      },
+    });
+    ed.addMenuItem?.("ImageEditorPro", {
+      label: "Editar Imagem",
+      icon: `${c.base}icons/editor/editarimagem.png`,
+      command: "ImageEditorPro",
+      group: "base64imageGroup",
+    });
+    ed.contextMenu.addListener((el) => {
+      if (!ehImagem(el)) return null;
+      ed.getSelection?.()?.selectElement?.(el);
+      return { ImageEditorPro: ligado };
+    });
+    ed.addCommand?.("ImageEditorPro", {
+      exec: () => {
+        openImageEditorPro(ed);
+        return true;
+      },
+    });
+    ed.on?.("doubleclick", (evt: unknown) => {
+      const dados = (evt as { data?: { element?: Ck4Elemento; dialog?: string } }).data;
+      const el = dados?.element;
+      if (dados && el && !el.isReadOnly?.() && el.getName?.() === "img") {
+        dados.dialog = "base64imageDialog";
+        ed.getSelection?.()?.selectElement?.(el);
+      }
     });
   }
 
@@ -394,7 +474,7 @@ function criar(c: Contexto) {
       .catch(() => {});
   }
 
-  return { globais, iniciar };
+  return { globais, iniciar, menuImagemCk4, menuImagemCK5Pro };
 }
 
 export const recurso: Recurso = {
@@ -402,3 +482,13 @@ export const recurso: Recurso = {
   globais: (c: Contexto) => criar(c).globais(),
   iniciar: (c: Contexto) => criar(c).iniciar(),
 };
+
+/** Botao direito do CK4 sobre a imagem: "Formatar Imagem" e "Editar Imagem" (uma vez por instancia). */
+export function menuImagemCk4(c: Contexto, editor: Editor): void {
+  criar(c).menuImagemCk4(editor);
+}
+
+/** Botao direito do CK5 sobre a imagem (uma vez por instancia). */
+export function menuImagemCK5Pro(c: Contexto, editor: Editor): void {
+  criar(c).menuImagemCK5Pro(editor);
+}

@@ -1,18 +1,14 @@
 import { h } from "@comum/ui/dom";
 import { abrirDialogo } from "../ui/abrir";
 import { atualizarValor, dica, formulario, grupo, intervalo } from "../ui/formulario";
+import { comprimirImagem, qualidadeConfigurada } from "../util/imagem";
 import type { Contexto, Recurso } from "./tipos";
 
 /**
  * Reduzir qualidade das imagens (porte de `image-quality.js`): um controle de 1 a 100% e, ao aplicar, a compressao do
- * monolito (`qualityImages`, via canvas) roda sobre todas as imagens do corpo do documento. O valor inicial e a
- * qualidade configurada (`qualidadeImagens`, 60 por padrao).
+ * nucleo (`comprimirImagem`, via canvas) roda sobre todas as imagens do corpo do documento. O valor inicial e a
+ * qualidade configurada (`qualidadeConfigurada`, 60 por padrao).
  */
-
-interface Monolito {
-  qualidadeImagens?: unknown;
-  qualityImages?(origem: Element, destino: Element, qualidade: number): void;
-}
 
 /** Qualidade padrao em % (1 a 100), a partir da configuracao do monolito. */
 export function qualidadePadrao(configurada: unknown): number {
@@ -25,12 +21,18 @@ export const recurso: Recurso = {
   id: "image-quality",
   globais(c: Contexto) {
     const A = c.adaptador;
-    const w = c.win as unknown as Monolito;
+    const comprimir = c.comprimirImagem ?? comprimirImagem;
 
     function openDialogBatchImgQuality(this_: Element | null): void {
       const ed = A.getInstance(this_);
       if (!ed) return;
-      const faixa = intervalo({ id: "batchImgQualityRange", min: 1, max: 100, step: 1, value: qualidadePadrao(w.qualidadeImagens) });
+      const faixa = intervalo({
+        id: "batchImgQualityRange",
+        min: 1,
+        max: 100,
+        step: 1,
+        value: qualidadePadrao(qualidadeConfigurada(c.win)),
+      });
       faixa.addEventListener("input", () => atualizarValor(raiz, "batchImgQualityRange", `${faixa.value}%`));
       const aplicar = h(
         "button",
@@ -40,7 +42,7 @@ export const recurso: Recurso = {
           onclick: () => {
             const qualidade = Number(faixa.value);
             A.withEdit(ed, () => {
-              for (const img of A.findInBody(ed, "img")) w.qualityImages?.(img, img, qualidade * 0.01);
+              for (const img of A.findInBody(ed, "img")) comprimir(img as HTMLImageElement, img as HTMLImageElement, qualidade * 0.01);
             });
             dialogo.fechar();
           },

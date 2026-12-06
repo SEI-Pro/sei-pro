@@ -1,16 +1,25 @@
 import type { Editor } from "../adaptador";
 import type { Contexto } from "../recursos/tipos";
 import { INTERVALO_MS, legadoCarregado, montarBarraQuandoPronta, quandoPronto } from "./barra/montar";
-import { inserirIconesNasSecoes, ligarCorpoCk4, prepararInstanciaCk4, repararBotaoSalvar } from "./ck4/instancias";
+import {
+  inserirIconesNasSecoes,
+  ligarCorpoCk4,
+  ligarRedimensionarNasSecoes,
+  prepararInstanciaCk4,
+  repararBotaoSalvar,
+} from "./ck4/instancias";
 import { chamarGlobal, instalarCompat } from "./compat";
 import { aplicarCssCk4, aplicarCssCk5 } from "./css-conteudo";
+import { ligarColagemCk4, ligarColagemCk5 } from "./imagens/colar";
+import { ligarSoltarCk4 } from "./imagens/soltar";
 
 /** Espera pela barra do editor: como `addButton(9000)` do legado (-100 a cada 500 ms): 90 tentativas, ~45 s. */
 const TENTATIVAS_DA_BARRA = 90;
 
 /**
  * O `initFunctions` do monolito, na ordem, pelo nome em `window` (recursos TS e `sei-functions-pro.js`). Ficam de fora
- * os que outras tarefas portam (colar e redimensionar imagem, certidao, documento automatico, arrastar imagem) e o
+ * os que outras tarefas portam (certidao e documento automatico; colar, redimensionar e arrastar imagem ja estao no
+ * `iniciarNucleo`) e o
  * `updateDialogDefinitionPro`, que depende de funcoes que so existem no monolito (Task 9).
  */
 export const INICIALIZADORES_LEGADOS: readonly string[] = [
@@ -27,6 +36,9 @@ export const INICIALIZADORES_LEGADOS: readonly string[] = [
   "getStylesOnEditor",
   "checkLoadJqueryUI",
 ];
+
+/** O `initDropImages` do legado esperava 1 s antes de ligar o arrasto de imagem nos corpos. */
+const ATRASO_SOLTAR_MS = 1000;
 
 /** Erros esperados no CK5 de quem ainda usa API do CK4 (o `tryRun` do legado os silenciava). */
 const API_CK4_AUSENTE = /reading 'add'|reading 'replace'|CKEDITOR\.on is not a function|CKEDITOR\.dom/;
@@ -71,6 +83,27 @@ function documentoDaSecao(c: Contexto, editor: Editor): Document | null {
   return c.adaptador.getBodyContainer(editor)?.ownerDocument ?? null;
 }
 
+/** Colar imagem (CK4 em cada secao editavel; CK5 na instancia) e o redimensionador do CK4: o `loadPasteImgToBase64` e o `loadResizeImg`. */
+function iniciarImagens(c: Contexto, instancias: Editor[]): void {
+  if (c.adaptador.versao === 5) {
+    tentar(c, "loadPasteImgToBase64", () => ligarColagemCk5(c, c.adaptador.getInstance() as Editor));
+    return;
+  }
+  for (const editor of instancias) {
+    if (!c.adaptador.somenteLeitura(editor)) tentar(c, "loadPasteImgToBase64", () => ligarColagemCk4(c, editor));
+  }
+  tentar(c, "loadResizeImg", () => ligarRedimensionarNasSecoes(c));
+}
+
+/** Arrasto de imagem nos corpos das secoes editaveis (o `initDropImages`). */
+function ligarSoltarNasSecoes(c: Contexto): void {
+  for (const editor of c.adaptador.getAllInstances()) {
+    if (c.adaptador.somenteLeitura(editor)) continue;
+    const doc = documentoDaSecao(c, editor);
+    if (doc && doc !== c.doc) tentar(c, "initDropImages", () => ligarSoltarCk4(c, doc, editor));
+  }
+}
+
 const legadosAgendados = new WeakSet<object>();
 
 /**
@@ -95,8 +128,10 @@ export function iniciarNucleo(c: Contexto): void {
     const doc = documentoDaSecao(c, editor);
     if (doc && doc !== c.doc) ligarCorpoCk4(c, doc, editor);
   }
+  iniciarImagens(c, instancias);
   if (legadosAgendados.has(c.doc)) return;
   legadosAgendados.add(c.doc);
+  if (ck4 && c.checkOpcao("editarimagens")) c.win.setTimeout(() => ligarSoltarNasSecoes(c), ATRASO_SOLTAR_MS);
   const iniciar = () => iniciarLegados(c);
   quandoPronto(c, () => legadoCarregado(c), iniciar, TENTATIVAS_DA_BARRA, INTERVALO_MS, iniciar);
 }

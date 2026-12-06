@@ -5,7 +5,7 @@ import { avisarEditor } from "../ui/avisar";
 import { caixa, criarAbas, formulario, grade, grupo } from "../ui/formulario";
 import { comoBotao } from "../ui/teclado";
 import { escaparHtml } from "../util/html";
-import { imagemParaDataUri } from "../util/imagem";
+import { comprimirImagem, imagemParaDataUri, qualidadeConfigurada } from "../util/imagem";
 import { urlHttpValida } from "../util/url";
 import { qualidadePadrao } from "./image-quality";
 import type { Contexto, Recurso } from "./tipos";
@@ -16,16 +16,10 @@ import type { Contexto, Recurso } from "./tipos";
  * qualidade, e inserir `<img src="data:...">` no documento. Com uma imagem selecionada (menu de contexto do CK4, barra
  * da imagem no SEI 5) o mesmo dialogo a reformata ("Aplicar"), pre-preenchido a partir dela.
  *
- * CK4: a imagem entra por `insertElement` (ou os atributos da selecionada sao trocados no lugar) e depois o `qualityImages`
- * do monolito comprime so a imagem nova ou trocada. CK5 (SEI 5): so `src`, `alt` e a largura ficam na `<img>`; margens,
+ * CK4: a imagem entra por `insertElement` (ou os atributos da selecionada sao trocados no lugar) e depois o `comprimirImagem`
+ * (util/imagem) comprime so a imagem nova ou trocada. CK5 (SEI 5): so `src`, `alt` e a largura ficam na `<img>`; margens,
  * borda, filtro e alinhamento vao num `<span>` em volta (o GHS guarda como `htmlSpan`); a recompressao e feita aqui, por canvas.
  */
-
-/** O que o monolito deixa em `window` e este recurso usa (todos opcionais). */
-interface Monolito {
-  qualidadeImagens?: unknown;
-  qualityImages?(origem: Element, destino: Element, qualidade: number): void;
-}
 
 /** Modelo do CKEditor 5 (so o que a troca da imagem em bloco/em linha usa). */
 interface NoModelo {
@@ -162,14 +156,10 @@ export const recurso: Recurso = {
   id: "image-base64",
   globais(c: Contexto) {
     const A = c.adaptador;
-    const w = c.win as unknown as Monolito;
     const avisar = (t: string) => avisarEditor(c.doc, t);
 
-    /** Qualidade configurada (%, 0 a 100); `padrao` quando o monolito nao a definiu. */
-    const qualidadeConfigurada = (padrao: number): number => {
-      const n = Number.parseFloat(String(w.qualidadeImagens));
-      return Number.isNaN(n) ? padrao : n;
-    };
+    /** Qualidade configurada (%, 0 a 100). */
+    const configuradaPct = (): number => qualidadeConfigurada(c.win);
 
     /** `new Image()` da pagina (injetavel nos testes); sem ela, um `<img>` solto. */
     const novaImagem = (): HTMLImageElement => {
@@ -472,7 +462,7 @@ export const recurso: Recurso = {
       if (maxLarg) delete spec.attrs.height;
       if (maxAlt) delete spec.attrs.width;
 
-      const configurada = qualidadeConfigurada(60);
+      const configurada = configuradaPct();
       const digitada = ler(box, "b64_quality").trim();
       let q = digitada !== "" ? Number.parseInt(digitada, 10) * 0.01 : configurada * 0.01;
       if (Number.isNaN(q)) q = configurada * 0.01;
@@ -593,8 +583,8 @@ export const recurso: Recurso = {
       // Recomprime so a imagem nova ou trocada, como no CK5 (#95). Antes passavam todas as que nao tinham o
       // data-cke-quality-applied, que o CK4 descarta ao salvar: cada sessao de edicao recomprimia as imagens ja salvas.
       const trocada = !selecionada || selecionada.getAttribute("src") !== spec.src;
-      const configurada = qualidadeConfigurada(0);
-      const comprimir = trocada && configurada > 0 && typeof w.qualityImages === "function";
+      const configurada = configuradaPct();
+      const comprimir = trocada && configurada > 0;
       A.withEdit(ed, () => {
         if (selecionada && typeof selecionada.setAttribute === "function") {
           // atualiza a imagem selecionada no lugar
@@ -615,7 +605,11 @@ export const recurso: Recurso = {
             if (!img.getAttribute(MARCA_COMPRIMIR)) continue;
             img.removeAttribute(MARCA_COMPRIMIR);
             const qAttr = img.getAttribute("quality");
-            w.qualityImages?.(img, img, qAttr ? Number.parseFloat(qAttr) : configurada * 0.01);
+            (c.comprimirImagem ?? comprimirImagem)(
+              img as HTMLImageElement,
+              img as HTMLImageElement,
+              qAttr ? Number.parseFloat(qAttr) : configurada * 0.01,
+            );
           }
         } catch {
           // sem a compressao a imagem entra do mesmo jeito
@@ -731,7 +725,7 @@ export const recurso: Recurso = {
         id: "b64_quality",
         min: "1",
         max: "100",
-        value: String(qualidadePadrao(w.qualidadeImagens)),
+        value: String(qualidadePadrao(configuradaPct())),
       });
       const painelProps = formulario(
         grupo("Texto Alternativo", { para: "b64_alt", largo: true }, entrada("b64_alt")),

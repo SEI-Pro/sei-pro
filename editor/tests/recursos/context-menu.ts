@@ -365,26 +365,25 @@ export async function verificarContextMenu(): Promise<void> {
     const chamadas: Record<string, unknown[]> = { copy: [], ia: [], img: [] };
     j.menuCopyStyle = (e: unknown) => chamadas.copy?.push(e);
     j.menuPlataformAI = (e: unknown) => chamadas.ia?.push(e);
-    j.editImgPro = (e: unknown) => chamadas.img?.push(e);
     j.restrictConfigValue = (n: string) => n === "ferramentasia";
     const g = contextMenu.globais(ctxDe(c, { editarimagens: true })) as Record<string, Fn>;
     g.initContextMenuPro();
     igual("context-menu init: registra copiar formatacao nas secoes editaveis (nao na somente leitura)", chamadas.copy?.length, 2);
+    const itensImagem = () => ["txaEditor_1", "txaEditor_2", "txaEditor_3"].map((n) => f.instancia(n).itensMenu.has("ImageEditorPro"));
+    igual("context-menu init: IA (restrictConfigValue) nas secoes editaveis", chamadas.ia?.length, 2);
+    igual("context-menu init: Formatar/Editar Imagem (checkOpcao) so nas secoes editaveis", itensImagem(), [true, true, false]);
+    // tabela e bloqueio (1 construtor so) + Formatar Imagem + Editar Imagem
     igual(
-      "context-menu init: IA (restrictConfigValue) e imagem (checkOpcao) nas mesmas secoes",
-      [chamadas.ia?.length, chamadas.img?.length],
-      [2, 2],
-    );
-    checar(
-      "context-menu init: cada secao editavel recebeu o menu de tabela e o de bloqueio",
-      f.instancia("txaEditor_1").ouvintesMenu.length === 1 && f.instancia("txaEditor_2").ouvintesMenu.length === 1,
+      "context-menu init: cada secao editavel recebeu o menu de tabela e de bloqueio, e os dois itens de imagem",
+      [f.instancia("txaEditor_1").ouvintesMenu.length, f.instancia("txaEditor_2").ouvintesMenu.length],
+      [3, 3],
     );
     checar("context-menu init: a secao somente leitura fica de fora", f.instancia("txaEditor_3").ouvintesMenu.length === 0);
     g.initContextMenuPro();
     igual(
       "context-menu init: repetir nao duplica (marca por editor)",
-      [chamadas.copy?.length, chamadas.ia?.length, chamadas.img?.length],
-      [2, 2, 2],
+      [chamadas.copy?.length, chamadas.ia?.length, f.instancia("txaEditor_1").ouvintesMenu.length],
+      [2, 2, 3],
     );
     igual(
       "context-menu init: nem os itens do menu nativo",
@@ -397,16 +396,12 @@ export async function verificarContextMenu(): Promise<void> {
     const c = { win: f.win, doc: f.doc };
     const j = f.win as unknown as Janela;
     let ia = 0;
-    let img = 0;
     j.menuPlataformAI = () => {
       ia += 1;
     };
-    j.editImgPro = () => {
-      img += 1;
-    };
     j.restrictConfigValue = () => false;
     (contextMenu.globais(ctxDe(c, { editarimagens: false })) as Record<string, Fn>).initContextMenuPro();
-    igual("context-menu init: opcoes desligadas: sem IA e sem edicao de imagem", [ia, img], [0, 0]);
+    igual("context-menu init: opcoes desligadas: sem IA e sem edicao de imagem", [ia, f.instancia("txaEditor_1").itensMenu.size], [0, 0]);
     // sem nenhum global do monolito: nada quebra
     const f2 = criarCk4({ secoes: [{ nome: "txaEditor_1", titulo: "Corpo", html: "<p>a</p>" }] });
     let erro = "";
@@ -415,7 +410,7 @@ export async function verificarContextMenu(): Promise<void> {
     } catch (e) {
       erro = String(e);
     }
-    checar("context-menu init: sem menuCopyStyle/IA/editImgPro no monolito nada quebra", erro === "", erro);
+    checar("context-menu init: sem menuCopyStyle/IA no monolito nada quebra", erro === "", erro);
   }
   await nosDoisEditores("context-menu init CK5", (c: CasoEditor) => {
     if (c.versao !== 5) return;
@@ -429,6 +424,6 @@ export async function verificarContextMenu(): Promise<void> {
     g.initContextMenuPro();
     igual("context-menu init [CK5]: uma instancia, registrada uma vez", copia, 1);
     const corpo = corpoDe(c) as HTMLElement & { __seiProCtxBuilders?: unknown[] };
-    igual("context-menu init [CK5]: dois construtores no corpo (tabela e bloqueio)", corpo.__seiProCtxBuilders?.length, 2);
+    igual("context-menu init [CK5]: tres construtores no corpo (tabela, bloqueio e imagem)", corpo.__seiProCtxBuilders?.length, 3);
   });
 }

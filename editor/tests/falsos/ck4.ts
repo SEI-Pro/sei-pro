@@ -47,7 +47,37 @@ export class InstanciaCk4 {
   }
 
   get document() {
-    return { getBody: () => ({ $: this.corpo }), $: this.corpo.ownerDocument as Document };
+    return {
+      getBody: () => ({ $: this.corpo }),
+      $: this.corpo.ownerDocument as Document,
+      /** `CKEDITOR.dom.document#createElement`: devolve o `<img>` embrulhado (`$`) no documento do iframe. */
+      createElement: (tag: string, def?: { attributes?: Record<string, string> }) => {
+        const el = (this.corpo.ownerDocument as Document).createElement(tag);
+        for (const [k, v] of Object.entries(def?.attributes ?? {})) el.setAttribute(k, v);
+        return { $: el };
+      },
+    };
+  }
+  /** Ouvintes ligados no editavel: `editable().on(evento, fn, escopo, dados)`. */
+  ouvintesEditavel: Array<{ evento: string; fn: (evt: unknown) => void; dados: unknown }> = [];
+  editable() {
+    return {
+      on: (evento: string, fn: (evt: unknown) => void, _escopo: unknown, dados: unknown) => {
+        this.ouvintesEditavel.push({ evento, fn, dados });
+      },
+    };
+  }
+  /** Prioridade com que cada ouvinte foi ligado (`on(evento, fn, escopo, dados, prioridade)`). */
+  prioridades: Array<[string, unknown]> = [];
+  addFeatures: unknown[] = [];
+  addFeature(def: unknown) {
+    this.addFeatures.push(def);
+  }
+  /** Itens do menu removidos (`removeMenuItem`) e quantas vezes `addMenuItem` foi chamado. */
+  menusRemovidos: string[] = [];
+  chamadasAddMenuItem = 0;
+  removeMenuItem(nome: string) {
+    this.menusRemovidos.push(nome);
   }
   checkDirty() {
     return this.sujo;
@@ -79,7 +109,8 @@ export class InstanciaCk4 {
     if (evento === "saveSnapshot") this.snapshots += 1;
     for (const fn of this.escutas.get(evento) ?? []) fn(dados);
   }
-  on(evento: string, fn: (...a: unknown[]) => void) {
+  on(evento: string, fn: (...a: unknown[]) => void, _escopo?: unknown, _dados?: unknown, prioridade?: number) {
+    this.prioridades.push([evento, prioridade]);
     this.escutas.set(evento, [...(this.escutas.get(evento) ?? []), fn]);
   }
   removeListener(evento: string, fn: (...a: unknown[]) => void) {
@@ -123,9 +154,14 @@ export class InstanciaCk4 {
   applyStyle(estilo: unknown) {
     this.estilos.push(estilo);
   }
+  /** Elementos que `getSelection().selectElement(el)` selecionou. */
+  selecionados: unknown[] = [];
   getSelection() {
     const s = this.selecao;
     return {
+      selectElement: (el: unknown) => {
+        this.selecionados.push(el);
+      },
       getStartElement: () => (s.elemento ? { $: s.elemento } : null),
       getSelectedText: () => s.texto,
       getRanges: () => [{ collapsed: !s.texto }],
@@ -154,6 +190,7 @@ export class InstanciaCk4 {
     return this.comandosMenu.get(nome);
   }
   addMenuItem(nome: string, def: { label: string; command: string; group: string }) {
+    this.chamadasAddMenuItem += 1;
     this.itensMenu.set(nome, def);
   }
   getMenuItem(nome: string) {

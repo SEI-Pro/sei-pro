@@ -14,7 +14,7 @@ import {
   totalInseridos,
   ultimoInserido,
 } from "../falsos";
-import { checar, disparar, igual, secao } from "../util";
+import { checar, definirQualidadeImagens, disparar, igual, secao } from "../util";
 
 type Fn = (...a: unknown[]) => unknown;
 type Rec = Record<string, unknown>;
@@ -152,7 +152,6 @@ export async function verificarImageBase64(): Promise<void> {
     checar(`image-base64 ${v}: o X fecha`, !dialogoAberto(c.doc));
 
     const f = instalarFalsos(c);
-    f.w.qualityImages = undefined;
 
     // ---- dialogo ----
     g.openDialogUploadImgBase64(null);
@@ -303,7 +302,7 @@ export async function verificarImageBase64(): Promise<void> {
       igual(
         `image-base64 ${v}: CK4 insere <img> com alt, tamanho natural e qualidade (60%)`,
         html,
-        `<img src="${DADOS}" alt="" width="200" height="100" vspace="0" hspace="0" border="0" quality="0.6" ` +
+        `<img src="${DADOS}" alt="" width="200" height="100" vspace="0" hspace="0" border="0" quality="0.6" data-cke-spro-comprimir="1" ` +
           `style="margin-top:0px;margin-bottom:0px;margin-left:0px;margin-right:0px;border:0px solid black;">`,
       );
     } else {
@@ -337,7 +336,7 @@ export async function verificarImageBase64(): Promise<void> {
       igual(
         `image-base64 ${v}: CK4 atributos e estilos na ordem do legado (margem horizontal negativa ignorada)`,
         html,
-        `<img src="${DADOS}" alt="foto &quot;A&quot; &lt;b&gt;" width="300" height="150" vspace="5" align="left" filter="grayscale" border="2" quality="0.8" ` +
+        `<img src="${DADOS}" alt="foto &quot;A&quot; &lt;b&gt;" width="300" height="150" vspace="5" align="left" filter="grayscale" border="2" quality="0.8" data-cke-spro-comprimir="1" ` +
           `style="width:300px;height:150px;margin-top:5px;margin-bottom:5px;float:left;filter:grayscale(1);border:2px solid black;">`,
       );
     } else {
@@ -369,7 +368,7 @@ export async function verificarImageBase64(): Promise<void> {
       igual(
         `image-base64 ${v}: largura maxima descarta altura; invalidos somem; qualidade invalida usa a configurada`,
         html,
-        `<img src="${DADOS}" alt="" maxwidth="150" hspace="0" border="0" quality="0.6" ` +
+        `<img src="${DADOS}" alt="" maxwidth="150" hspace="0" border="0" quality="0.6" data-cke-spro-comprimir="1" ` +
           `style="max-width:150px;object-fit: contain;margin-left:0px;margin-right:0px;border:0px solid black;">`,
       );
     } else {
@@ -395,7 +394,7 @@ export async function verificarImageBase64(): Promise<void> {
       c.versao === 4 ? /quality="1"/.test(html) : html === `<img src="${DADOS}" alt="" style="width:200px;">`,
       html,
     );
-    f.w.qualidadeImagens = 0;
+    definirQualidadeImagens(f.w, 0);
     g.openDialogUploadImgBase64(null);
     d = dialogoAberto(c.doc) as HTMLElement;
     igual(`image-base64 ${v}: qualidade 0 na configuracao abre o campo em 1`, campoDe(d, "b64_quality").value, "1");
@@ -405,7 +404,7 @@ export async function verificarImageBase64(): Promise<void> {
     clicar(d, "Inserir");
     await tique(20);
     checar(`image-base64 ${v}: sem qualidade configurada nao ha atributo quality`, !/quality=/.test(htmlInserido(c)), htmlInserido(c));
-    f.w.qualidadeImagens = undefined;
+    definirQualidadeImagens(f.w, null);
 
     // 5. varios arquivos (arrastar e soltar): um por vez, na ordem, cada um com o seu tamanho natural
     const antes = totalInseridos(c);
@@ -704,7 +703,7 @@ export async function verificarImageBase64(): Promise<void> {
   });
 
   // ---------- compressao do CK4 pelo monolito (#95) ----------
-  // So a imagem inserida (ou trocada) passa pelo qualityImages. Antes passavam todas as que nao tinham o
+  // So a imagem inserida (ou trocada) passa pelo comprimirImagem. Antes passavam todas as que nao tinham o
   // data-cke-quality-applied, que o CK4 descarta ao salvar: a cada sessao de edicao, inserir uma imagem
   // recomprimia de novo todas as imagens ja salvas no documento.
   {
@@ -723,9 +722,11 @@ export async function verificarImageBase64(): Promise<void> {
     usarDocumento(c.doc);
     const f = instalarFalsos(c);
     const chamadas: Array<[Element, Element, number]> = [];
-    f.w.qualityImages = (o: Element, dst: Element, q: number) => chamadas.push([o, dst, q]);
-    f.w.qualidadeImagens = "70";
-    const g = imageBase64.globais(contexto(c)) as Record<string, Fn>;
+    definirQualidadeImagens(f.w, "70");
+    const g = imageBase64.globais(contexto(c, { comprimirImagem: (o, dst, q) => void chamadas.push([o, dst, q as number]) })) as Record<
+      string,
+      Fn
+    >;
     const corpo = inst.corpo;
     const velha = corpo.querySelector("#velha") as HTMLElement;
 
@@ -742,7 +743,7 @@ export async function verificarImageBase64(): Promise<void> {
     const nova = corpo.querySelector("#fim img");
     igual("image-base64 [CK4]: a insercao passou pelo editor", inst.inseridos.length, 1);
     igual(
-      "image-base64 [CK4]: o qualityImages roda so na imagem inserida (a ja salva fica como esta)",
+      "image-base64 [CK4]: o comprimirImagem roda so na imagem inserida (a ja salva fica como esta)",
       [chamadas.length, chamadas[0]?.[0] === nova, chamadas[0]?.[1] === nova, Math.round((chamadas[0]?.[2] ?? 0) * 100) / 100],
       [1, true, true, 0.7],
     );
@@ -802,7 +803,7 @@ export async function verificarImageBase64(): Promise<void> {
     ctx.adaptador.aoRecusarEscrita(() => {
       recusas += 1;
     });
-    f.w.qualidadeImagens = undefined;
+    definirQualidadeImagens(f.w, null);
     const g = imageBase64.globais(ctx) as Record<string, Fn>;
     g.openDialogUploadImgBase64(null);
     const d = dialogoAberto(c.doc) as HTMLElement;

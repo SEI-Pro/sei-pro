@@ -4,7 +4,7 @@ import { recurso as imageQuality, qualidadePadrao } from "../../src/recursos/ima
 import type { Contexto } from "../../src/recursos/tipos";
 import { clicar, dialogoAberto, usarDocumento } from "../dialogo";
 import { type CasoEditor, type FalsoCk4, type FalsoCk5, nosDoisEditores } from "../falsos";
-import { checar, disparar, igual, secao } from "../util";
+import { checar, definirQualidadeImagens, disparar, igual, secao } from "../util";
 
 type Fn = (...a: unknown[]) => unknown;
 
@@ -21,8 +21,7 @@ export async function verificarImageQuality(): Promise<void> {
     const v = `[CK${c.versao}]`;
     const w = c.win as unknown as Record<string, unknown>;
     const chamadas: Array<[Element, Element, number]> = [];
-    w.qualidadeImagens = 75;
-    w.qualityImages = (o: Element, d: Element, q: number) => chamadas.push([o, d, q]);
+    definirQualidadeImagens(w, 75);
     const corpo = c.versao === 4 ? (c.ed as FalsoCk4).instancia("txaEditor_1").corpo : (c.ed as FalsoCk5).elemento("main");
     corpo.replaceChildren(...htmlParaNos(corpo.ownerDocument, '<p>x</p><img src="a.png"><img src="b.png">'));
     const ctx: Contexto = {
@@ -32,6 +31,7 @@ export async function verificarImageQuality(): Promise<void> {
       base: "",
       checkOpcao: () => true,
       verifyOpcao: () => false,
+      comprimirImagem: (o, d, q) => void chamadas.push([o, d, q as number]),
     };
     const g = imageQuality.globais(ctx) as Record<string, Fn>;
     igual(`image-quality ${v}: globais do contrato`, Object.keys(g).sort(), ["getDialogBatchImgQuality", "openDialogBatchImgQuality"]);

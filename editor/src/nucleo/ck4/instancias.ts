@@ -1,10 +1,13 @@
 import type { Editor } from "../../adaptador";
 import { alternarCaixaCk4 } from "../../recursos/checkbox";
+import { menuImagemCk4 } from "../../recursos/image-editor";
 import type { Contexto } from "../../recursos/tipos";
 import { ativarBarraDa, atualizarEstados } from "../barra/montar";
 import { chamarGlobal } from "../compat";
 import { religarCssNoContentDom } from "../css-conteudo";
 import { marcarInstanciaAtual } from "../estado";
+import { ligarRedimensionar } from "../imagens/redimensionar";
+import { ligarSoltarCk4 } from "../imagens/soltar";
 
 /**
  * CK4 cru (uma instancia por secao, cada corpo no documento do proprio iframe): o preparo de cada instancia, o foco e os
@@ -79,6 +82,7 @@ export function prepararInstanciaCk4(c: Contexto, editor: Editor): void {
     if (c.adaptador.somenteLeitura(editor)) return;
     inserirIcones(c, novo);
     ligarCorpoCk4(c, novo, editor);
+    ligarSoltarCk4(c, novo, editor); // o documento recriado perde o arrasto de imagem do boot
   });
   chamarGlobal(c, "registrarSaidaSigiloCK4Pro", editor);
   c.adaptador.on(editor, "focus", () => aoFocarCk4(c, editor));
@@ -91,11 +95,22 @@ export function prepararInstanciaCk4(c: Contexto, editor: Editor): void {
 export function aoFocarCk4(c: Contexto, editor: Editor): void {
   marcarInstanciaAtual(c, editor);
   ativarBarraDa(c, editor);
-  // GANCHOS das Tasks 5 e 6 (menuImagemCk4, ligarRedimensionar, ligarAtalhosCk4, ligarTeclasEscritaCk4): ainda nada.
+  if (c.checkOpcao("editarimagens") && !c.adaptador.somenteLeitura(editor)) menuImagemCk4(c, editor);
+  ligarRedimensionarNasSecoes(c);
+  // GANCHOS da Task 6 (ligarAtalhosCk4, ligarTeclasEscritaCk4): ainda nada.
   const doc = documentoDe(c, editor);
   if (doc) inserirIcones(c, doc);
   chamarGlobal(c, "instanceDitadoPro", editor);
   atualizarEstados(c, editor);
+}
+
+/** O `loadResizeImg` do legado: o redimensionador em toda secao editavel (idempotente por instancia; roda no boot e a cada foco). */
+export function ligarRedimensionarNasSecoes(c: Contexto): void {
+  for (const editor of c.adaptador.getAllInstances()) {
+    if (c.adaptador.somenteLeitura(editor)) continue;
+    const doc = documentoDe(c, editor);
+    if (doc) ligarRedimensionar(c, editor, doc);
+  }
 }
 
 /** `data-cke-saved-src` fora das imagens de todos os corpos editaveis (o `removeDataCkeSavedImg`). */

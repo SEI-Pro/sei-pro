@@ -18,7 +18,7 @@ import {
 import type { Contexto } from "../../src/recursos/tipos";
 import { clicar, dialogoAberto, tique, usarDocumento } from "../dialogo";
 import { type CasoEditor, criarCk4, criarCk5, type FalsoCk4, type FalsoCk5, nosDoisEditores, paginaFalsa } from "../falsos";
-import { checar, disparar, escolher, igual, secao } from "../util";
+import { checar, definirQualidadeImagens, disparar, escolher, igual, secao } from "../util";
 
 type Fn = (...a: unknown[]) => unknown;
 type Janela = Record<string, unknown>;
@@ -329,7 +329,7 @@ export async function verificarImageBackground(): Promise<void> {
     w.enableButtonSavePro = () => {
       chamadas.salvar += 1;
     };
-    w.qualidadeImagens = 0;
+    definirQualidadeImagens(w, 0);
     const ctx = criarCtx(c);
     const g = imageBackground.globais(ctx) as Record<string, Fn>;
     igual(`image-background ${v}: id do recurso`, imageBackground.id, "image-background");
@@ -728,9 +728,9 @@ export async function verificarImageBackground(): Promise<void> {
       if (t === "img") imgs.push(el);
       return el;
     };
-    w.qualidadeImagens = 60;
+    definirQualidadeImagens(w, 60);
     const reduzidas: Element[] = [];
-    w.qualityImages = (o: Element, dst: Element) => {
+    ctx.comprimirImagem = (o, dst) => {
       reduzidas.push(o);
       setTimeout(() => dst.setAttribute("src", JPG), 20);
     };
@@ -758,14 +758,13 @@ export async function verificarImageBackground(): Promise<void> {
     );
     await tique(40);
     igual(`image-background ${v}: reducao desligada entrega a imagem original`, [reduzidas.length, resultados.at(-1)?.[0]], [1, PNG]);
-    w.qualidadeImagens = 0;
+    definirQualidadeImagens(w, 0);
     g.loadImagePageBackground({ name: "g3.png", type: "image/png", dados: PNG } as never, { ...A4, reducao: true }, (s: string) =>
       resultados.push([s, A4]),
     );
     await tique(40);
     igual(`image-background ${v}: qualidade 0 nao reduz`, [reduzidas.length, resultados.at(-1)?.[0]], [1, PNG]);
     (c.doc as unknown as { createElement: unknown }).createElement = criar;
-    w.qualityImages = undefined;
     g.loadImagePageBackground({ name: "g4.png", type: "image/png", dados: PNG } as never, A4, undefined);
     await tique(30);
     checar(`image-background ${v}: sem callback nao quebra`, true);
@@ -807,7 +806,7 @@ export async function verificarImageBackground(): Promise<void> {
     const v = `[CK${versao}]`;
     const w = ed.win as unknown as Janela;
     instalarLeitor(w);
-    w.qualidadeImagens = 0;
+    definirQualidadeImagens(w, 0);
     const ctx = criarCtx(ed);
     let recusas = 0;
     ctx.adaptador.aoRecusarEscrita(() => {

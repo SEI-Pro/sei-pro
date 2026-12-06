@@ -714,12 +714,12 @@ function verificarBoot(): void {
   rg.passo();
   checar("CK4: sem barra, nada ainda", !g.doc.querySelector(".cke_buttonPro"));
   g.doc.querySelector("#cke_txaEditor_1")?.append(caixa);
-  // na fila tambem entra a 2a passada do reparo do Salvar (3 s, dos inicializadores do boot)
+  // na fila tambem entram a 2a passada do reparo do Salvar (3 s, dos inicializadores do boot) e o arrasto de imagem (1 s)
   while (rg.passo());
   checar("CK4: a barra entra quando aparece", !!g.doc.querySelector("#cke_txaEditor_1 .getSumarioButtom"));
   igual(
     "CK4: novas tentativas a cada 500 ms",
-    rg.intervalos.filter((ms) => ms !== 3000),
+    rg.intervalos.filter((ms) => ms !== 3000 && ms !== 1000),
     [500, 500],
   );
 

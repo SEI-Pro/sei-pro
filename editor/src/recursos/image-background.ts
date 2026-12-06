@@ -3,6 +3,7 @@ import type { Editor } from "../adaptador/tipos";
 import { abrirDialogo } from "../ui/abrir";
 import { avisarEditor } from "../ui/avisar";
 import { botaoTexto, caixa, campoComSufixo, formulario, grade, grupo } from "../ui/formulario";
+import { comprimirImagem, qualidadeConfigurada } from "../util/imagem";
 import type { Contexto, Recurso } from "./tipos";
 
 /**
@@ -317,8 +318,6 @@ type Callback = (src: string, config: ConfigImgBg) => void;
 interface Monolito {
   setParamEditor?(this_: Element | null): void;
   alertaBoxPro?(titulo: string, icone: string, texto: string): void;
-  qualityImages?(origem: Element, destino: Element): void;
-  qualidadeImagens?: unknown;
   enableButtonSavePro?(): void;
   SeiProGhs?: {
     semSujar?(fn: () => void, editor?: Editor): void;
@@ -560,7 +559,7 @@ export const recurso: Recurso = {
       return false;
     }
 
-    /** Le o arquivo como data URI; reduz a qualidade (monolito, via canvas) quando a opcao esta ligada e entrega o `src` final. */
+    /** Le o arquivo como data URI; reduz a qualidade (`comprimirImagem`, via canvas) quando a opcao esta ligada e entrega o `src` final. */
     function loadImagePageBackground(item: Blob, config: ConfigImgBg, callback?: Callback): void {
       const leitor = new w.FileReader();
       leitor.onload = () => {
@@ -569,15 +568,15 @@ export const recurso: Recurso = {
           avisar("Escolha um arquivo de imagem.");
           return;
         }
-        const qualidade = Number(w.qualidadeImagens ?? 0);
-        if (qualidade > 0 && config.reducao && typeof w.qualityImages === "function") {
-          // `qualityImages` le naturalWidth/Height e escreve `dst.src` quando o `Image` interno carrega (assincrono):
+        const qualidade = qualidadeConfigurada(c.win);
+        if (qualidade > 0 && config.reducao) {
+          // `comprimirImagem` le naturalWidth/Height e escreve `dst.src` quando o `Image` interno carrega (assincrono):
           // um <img> solto serve de origem e de destino; espera o `src` mudar (ate ~3s) em vez de um atraso fixo.
           const img = c.doc.createElement("img");
           img.className = "img-base64";
           img.onload = () => {
             try {
-              w.qualityImages?.(img, img);
+              (c.comprimirImagem ?? comprimirImagem)(img, img, qualidade * 0.01);
             } catch {
               // sem reducao: segue com a imagem original
             }

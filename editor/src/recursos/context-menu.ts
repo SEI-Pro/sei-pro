@@ -1,4 +1,5 @@
 import type { Editor, ItemMenu } from "../adaptador/tipos";
+import { menuImagemCK5Pro, menuImagemCk4 } from "./image-editor";
 import type { Contexto, Recurso } from "./tipos";
 
 /**
@@ -6,7 +7,8 @@ import type { Contexto, Recurso } from "./tipos";
  *   - Bloquear Edicao        (`menuBlockEdition`) -> alvo em <p> com selecao (so no SEI 4)
  *   - Adicionar Estilo / Duplicar Tabela / Classificar A -> Z / Z -> A (`tableSorterPro`) -> alvo dentro de <tr>
  *   - Copiar formatacao      (`menuCopyStyle`, de copy-style.ts)
- *   - Inteligencia artificial (`menuPlataformAI`) e Formatar/Editar Imagem (`editImgPro`): ficam no monolito
+ *   - Inteligencia artificial (`menuPlataformAI`): fica no monolito
+ *   - Formatar/Editar Imagem (`menuImagemCk4` e `menuImagemCK5Pro`, de image-editor.ts; o `editImgPro` do legado)
  *
  * Os itens passam por `adaptador.addContextMenu(editor, construtor)`: no CK4 entram no menu nativo; no CK5 (e no
  * CK4 sem menu nativo) vao para o menu proprio do adaptador. O alvo e o elemento clicado (valido no iframe do CK4
@@ -26,7 +28,6 @@ interface Monolito {
   getSyleSelectedTable?(this_?: Element | null): void;
   menuCopyStyle?(editor: Editor): void;
   menuPlataformAI?(editor: Editor): void;
-  editImgPro?(editor: Editor): void;
   restrictConfigValue?(nome: string): boolean;
 }
 
@@ -194,7 +195,12 @@ export const recurso: Recurso = {
       if (typeof w.menuCopyStyle === "function") w.menuCopyStyle(ed);
       menuBlockEdition(ed);
       if (ferramentasIALigadas(c.win) && typeof w.menuPlataformAI === "function") w.menuPlataformAI(ed);
-      if (c.checkOpcao("editarimagens") && typeof w.editImgPro === "function") w.editImgPro(ed);
+      if (c.checkOpcao("editarimagens")) {
+        // Como o `editImgPro` do legado: sem `contextMenu` e com `model` e o CK5; o resto e o menu nativo do CK4.
+        const cru = ed as unknown as { contextMenu?: unknown; model?: unknown };
+        if (!cru.contextMenu && cru.model) menuImagemCK5Pro(c, ed);
+        else menuImagemCk4(c, ed);
+      }
     }
 
     /** Boot: registra os menus em toda secao editavel (CK4 com secoes tem uma instancia por secao). */
