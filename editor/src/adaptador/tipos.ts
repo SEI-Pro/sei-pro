@@ -51,6 +51,8 @@ export interface Adaptador {
   restoreSelection(e: Editor, token: unknown): void;
   getSelectedText(e: Editor): string;
   getSelectedHtml(e: Editor): string;
+  /** Ha texto/objeto selecionado (cursor nao colapsado). */
+  temSelecao(e: Editor): boolean;
   on(e: Editor, evento: string, fn: (...a: unknown[]) => void): void;
   off(e: Editor, evento: string, fn: (...a: unknown[]) => void): void;
   fire(e: Editor, evento: string, dados?: unknown): void;

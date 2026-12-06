@@ -6,6 +6,9 @@
  */
 import { criarAdaptador } from "../adaptador";
 import { ATRIBUTO_BASE } from "../contrato";
+import { iniciarNucleo } from "../nucleo/boot";
+import { instalarCompat } from "../nucleo/compat";
+import { NUCLEO_ATIVO } from "../nucleo/interruptor";
 import { checkOpcao, verifyOpcao } from "../opcoes";
 import { RECURSOS } from "../recursos/indice";
 import { iniciarRecursos, instalarRecursos } from "../recursos/instalar";
@@ -30,11 +33,14 @@ if (!janela[marca]) {
     checkOpcao: (n) => checkOpcao(n),
     verifyOpcao: (n) => verifyOpcao(n),
   };
+  // a fachada precisa existir antes: o `registerFeature` dos recursos a procura
+  if (NUCLEO_ATIVO) instalarCompat(c);
   for (const f of instalarRecursos(window, RECURSOS, c).falhas) console.warn(`[SEIPro] recurso ${f.id} nao instalado:`, f.erro);
   adaptador
     .waitReady(20000)
     .then(() => {
       for (const f of iniciarRecursos(RECURSOS, c)) console.warn(`[SEIPro] recurso ${f.id} falhou ao iniciar:`, f.erro);
+      if (NUCLEO_ATIVO) iniciarNucleo(c);
     })
     .catch((e) => console.warn("[SEIPro] editor nao detectado:", e));
 }

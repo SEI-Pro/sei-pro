@@ -428,9 +428,13 @@ function loadScriptPro() {
                 // garantimos a ordem adapter -> editor. NAO chamar loadModules
                 // daqui: init.js roda no mundo isolado e nao enxerga o
                 // window.SeiProEditorAdapter (definido no mundo da pagina).
-                sproGetScript("js/sei-pro-editor-adapter.js", function () {
-                    sproGetScript("js/sei-pro-editor.js");
-                });
+                // Pacote TS do editor (js/editor/pagina.js) com o nucleo: ele faz o papel do adapter e do
+                // monolito, entao nenhum dos dois e carregado (init_editor.js grava os ids no <html>).
+                if ((document.documentElement.getAttribute('data-seipro-editor-ts') || '').split(',').indexOf('nucleo') === -1) {
+                    sproGetScript("js/sei-pro-editor-adapter.js", function () {
+                        sproGetScript("js/sei-pro-editor.js");
+                    });
+                }
                 sproGetScript("js/sei-legis.js");
                 console.log('loadScriptPro-Editor');
                 loadFilesUI();

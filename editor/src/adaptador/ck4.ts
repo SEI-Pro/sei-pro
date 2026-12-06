@@ -27,6 +27,7 @@ interface Ck4Instancia extends Partial<Ck4ComMenu> {
 interface Ck4Selecao {
   getStartElement(): { $: Element } | null;
   getSelectedText(): string;
+  getRanges?(): Array<{ collapsed: boolean }>;
   createBookmarks(serializavel: boolean): unknown;
   selectBookmarks(marcas: unknown): void;
 }
@@ -157,6 +158,11 @@ export function criarBackendCk4(win: Janela, recusa: { fn?: () => void } = {}): 
       if (sel && marcas) sel.selectBookmarks(marcas);
     },
     getSelectedText: (e) => ck(e).getSelection()?.getSelectedText() ?? "",
+    temSelecao: (e) =>
+      !!ck(e)
+        .getSelection()
+        ?.getRanges?.()
+        .some((r) => !r.collapsed),
     /** `getSelectedHtml` e metodo do EDITOR (a selecao nao o tem); o CK 4.17 do SEI o tem. */
     getSelectedHtml(e) {
       const frag = ck(e).getSelectedHtml?.();

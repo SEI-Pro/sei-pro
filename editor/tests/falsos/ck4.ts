@@ -103,6 +103,7 @@ export class InstanciaCk4 {
     return {
       getStartElement: () => (s.elemento ? { $: s.elemento } : null),
       getSelectedText: () => s.texto,
+      getRanges: () => [{ collapsed: !s.texto }],
       createBookmarks: () => ["marca"],
       selectBookmarks: (m: unknown) => {
         this.comandos.push(["selectBookmarks", m]);

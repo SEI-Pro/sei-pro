@@ -59,6 +59,7 @@ export function criarAdaptador(win: Window): Adaptador {
     restoreSelection: delega("restoreSelection"),
     getSelectedText: delega("getSelectedText"),
     getSelectedHtml: delega("getSelectedHtml"),
+    temSelecao: delega("temSelecao"),
     on: delega("on"),
     off: delega("off"),
     fire: delega("fire"),

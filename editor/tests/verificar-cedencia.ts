@@ -3,10 +3,12 @@ import { fileURLToPath } from "node:url";
 import * as acorn from "acorn";
 import { parseHTML } from "linkedom";
 import { ATRIBUTO_CEDENCIA } from "../src/contrato";
+import { ID_NUCLEO } from "../src/nucleo/interruptor";
 import { executarInit } from "../src/ponte/executar";
 import { IDS_RECURSOS } from "../src/recursos/ids";
 import { checar, igual, secao } from "./util";
 
+const INIT = new URL("../../dist/js/init.js", import.meta.url);
 const ADAPTER = new URL("../../dist/js/sei-pro-editor-adapter.js", import.meta.url);
 
 interface No {
@@ -69,7 +71,39 @@ export function verificarCedencia(): void {
   const raiz = fileURLToPath(new URL("../../dist/js/modules/editor/", import.meta.url));
   checar(
     "para cada id de IDS_RECURSOS: esta em MODULES se e somente se o arquivo legado ainda existe",
-    IDS_RECURSOS.every((id) => modulos.includes(`${id}.js`) === existsSync(`${raiz}${id}.js`)),
+    IDS_RECURSOS.filter((id) => id !== ID_NUCLEO).every((id) => modulos.includes(`${id}.js`) === existsSync(`${raiz}${id}.js`)),
+  );
+
+  // init.js (isolado) so carrega adapter e monolito quando o id do nucleo NAO esta no <html>.
+  secao("cedencia: loadScriptPro do init.js");
+  const fonteInit = readFileSync(INIT, "utf8");
+  const astInit = acorn.parse(fonteInit, { ecmaVersion: "latest" }) as unknown as No;
+  let loadScript = "";
+  const procura = (n: unknown): void => {
+    if (!n || typeof n !== "object") return;
+    if (Array.isArray(n)) {
+      n.forEach(procura);
+      return;
+    }
+    const no = n as No;
+    if (no.type === "FunctionDeclaration" && no.id?.name === "loadScriptPro") loadScript = fonteInit.slice(no.start, no.end);
+    for (const k of Object.keys(no)) if (k !== "type") procura(no[k]);
+  };
+  procura(astInit);
+  const leitura = loadScript.indexOf("data-seipro-editor-ts");
+  const literal = loadScript.indexOf("'nucleo'");
+  const cargaAdapter = loadScript.indexOf('sproGetScript("js/sei-pro-editor-adapter.js"');
+  const cargaMonolito = loadScript.indexOf('sproGetScript("js/sei-pro-editor.js"');
+  checar("achou loadScriptPro e as duas cargas", loadScript.length > 0 && cargaAdapter > 0 && cargaMonolito > 0);
+  checar(
+    "le data-seipro-editor-ts e o literal 'nucleo' antes das duas cargas",
+    leitura > 0 && literal > leitura && literal < cargaAdapter && literal < cargaMonolito,
+  );
+  checar(
+    "moment, qrcode, sei-legis e loadFilesUI continuam incondicionais",
+    ["moment.min.js", "jquery-qrcode", "sei-legis.js", "loadFilesUI()"].every(
+      (t) => loadScript.indexOf(t) > 0 && (loadScript.indexOf(t) < leitura || loadScript.indexOf(t) > cargaMonolito),
+    ),
   );
 
   secao("cedencia: init_editor.js");

@@ -25,6 +25,8 @@ const comum = {
   legalComments: "none",
   loader: { ".css": "text" },
   format: "iife",
+  // Interruptor do nucleo (ver src/nucleo/interruptor.ts): ligado so com SPRO_NUCLEO=1 ate a ultima tarefa do plano.
+  define: { __SPRO_NUCLEO__: process.env.SPRO_NUCLEO === "1" ? "true" : "false" },
   banner: { js: "/* GERADO por editor/build.mjs. NAO EDITE ESTE ARQUIVO. Rode: npm run build */" },
 };
 

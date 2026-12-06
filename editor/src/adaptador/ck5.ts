@@ -42,6 +42,7 @@ interface Ck5Instancia {
       getRoot(nome: string): Ck5Raiz | undefined;
       selection: {
         isBackward: boolean;
+        isCollapsed: boolean;
         getFirstPosition(): { root: Ck5Raiz } | null;
         getFirstRange(): { start: { root: Ck5Raiz; path: number[] }; end: { root: Ck5Raiz; path: number[] } } | null;
       };
@@ -288,6 +289,7 @@ export function criarBackendCk5(win: Janela, recusa: { fn?: () => void } = {}): 
       });
     },
     getSelectedText: () => String(win.getSelection?.() ?? ""),
+    temSelecao: (e) => !ck(e).model.document.selection.isCollapsed,
     getSelectedHtml() {
       const s = win.getSelection?.();
       if (!s || s.rangeCount === 0) return "";

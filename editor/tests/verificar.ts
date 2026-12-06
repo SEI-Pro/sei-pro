@@ -1,4 +1,5 @@
 import { IDS_RECURSOS } from "../src/recursos/ids";
+import { verificarNucleoCompat } from "./nucleo/compat";
 import { verificarAlign } from "./recursos/align";
 import { verificarAutoCleanup } from "./recursos/auto-cleanup";
 import { verificarCheckboxCapLetter } from "./recursos/checkbox-cap-letter";
@@ -11,6 +12,7 @@ import { verificarEscritaInterativa } from "./recursos/escrita-interativa";
 import { verificarFolhaPapel } from "./recursos/folha-papel";
 import { verificarFontSizeStyleEditor } from "./recursos/font-size-style-editor";
 import { verificarGhsUnlock } from "./recursos/ghs-unlock";
+import { verificarIconesPro } from "./recursos/icones-pro";
 import { verificarImageBackground } from "./recursos/image-background";
 import { verificarImageBase64 } from "./recursos/image-base64";
 import { verificarImageEditor } from "./recursos/image-editor";
@@ -21,7 +23,6 @@ import { verificarLegis } from "./recursos/legis";
 import { verificarLinkPro } from "./recursos/link-pro";
 import { verificarLinkSeiLote } from "./recursos/link-sei-lote";
 import { verificarMenores } from "./recursos/menores";
-import { verificarIconesPro } from "./recursos/icones-pro";
 import { verificarMiniToolbar } from "./recursos/mini-toolbar";
 import { verificarMinutaWatermark } from "./recursos/minuta-watermark";
 import { verificarNotaRodape } from "./recursos/nota-rodape";
@@ -98,5 +99,6 @@ await verificarMenores();
 await verificarStylesFrequentes();
 await verificarMiniToolbar();
 verificarIconesPro();
+await verificarNucleoCompat();
 
 resumo();

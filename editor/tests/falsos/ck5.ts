@@ -194,6 +194,7 @@ export class InstanciaCk5 {
       getRoot: (nome: string) => this.roots.find((r) => r.rootName === nome),
       selection: {
         isBackward: false,
+        isCollapsed: true,
         getSelectedBlocks: () => self.blocos.map((b) => self.modeloDe(b)),
         getFirstPosition: () => ({ root: this.roots.find((r) => r.rootName === this.selecaoRaiz) }),
         getFirstRange: () => {
@@ -290,6 +291,7 @@ export function criarCk5(opcoes: { secoes: SecaoCk5[]; montarLogo?: boolean }): 
       const i = inst as InstanciaCk5;
       if (s.raiz) i.selecaoRaiz = s.raiz;
       i.blocos = s.blocos ?? [];
+      i.model.document.selection.isCollapsed = !s.texto;
       const el = s.elemento ?? null;
       win.getSelection = () =>
         ({
