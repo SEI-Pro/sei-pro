@@ -16,7 +16,7 @@ import type { Contexto, Recurso } from "./tipos";
  *   registra o marcador '#' e um TextWatcher com os dois, e trata a escolha dos itens do SEI Pro com prioridade
  *   'highest' (antes do `_buscaInsereConteudoTag` do SEI, que tentaria buscar o item como variavel).
  * - CK4 (SEI 3.1/4): lista propria no documento da pagina (position: fixed, fora do iframe), para nunca entrar no
- *   conteudo salvo. O monolito (`onKeyEditorPro`) repassa as teclas para `ck4Tecla`/`ck4AoDigitar`.
+ *   conteudo salvo. O nucleo (`nucleo/teclas.ts`, o antigo `onKeyEditorPro`) repassa as teclas para `ck4Tecla`/`ck4AoDigitar`.
  *
  * Opcao: "escrivainterativa" (`verifyOpcao`, desligada se ausente), lida a cada consulta.
  * Diferencas em relacao ao legado: a insercao no CK4 roda em `withEdit` (um passo de desfazer; secao somente leitura nao
@@ -67,7 +67,7 @@ interface DocumentoDoProcesso {
   nr_sei?: string;
 }
 
-/** O que o monolito deixa em `window` e este recurso usa (todos opcionais: a ausencia nunca derruba a escrita). */
+/** Globais da pagina que este recurso usa (`sei-functions-pro.js` e dados do processo; todos opcionais: a ausencia nunca derruba a escrita). */
 interface Monolito {
   dadosProcessoPro?: { propProcesso?: unknown; listDocumentos?: DocumentoDoProcesso[] };
   getCitacaoDoc?(): string;

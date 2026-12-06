@@ -174,7 +174,7 @@ function criar(c: Contexto) {
     });
   }
 
-  /** No CK5 o evento e ligado aqui (documento da pagina); no CK4 o monolito o liga no iframe de cada secao. */
+  /** No CK5 o evento e ligado aqui (documento da pagina); no CK4 o nucleo o liga no iframe de cada secao. */
   function iniciar(): void {
     if (c.adaptador.versao !== 5) return;
     c.doc.addEventListener(

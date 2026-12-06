@@ -10,6 +10,7 @@ import { checar, igual, secao } from "./util";
 const INIT = new URL("../../dist/js/init.js", import.meta.url);
 const INIT_EDITOR = new URL("../../dist/js/init_editor.js", import.meta.url);
 const BUILD = new URL("../build.mjs", import.meta.url);
+const SONDA_NUCLEO = new URL("../vivo/sondas/nucleo.cjs", import.meta.url);
 
 interface No {
   type: string;
@@ -65,6 +66,7 @@ export function verificarCedencia(): void {
   const initEditor = readFileSync(INIT_EDITOR, "utf8");
   checar('o init_editor.js versionado leva o literal "nucleo"', /["']nucleo["']/.test(initEditor));
   checar("o build.mjs nao tem mais o interruptor (__SPRO_NUCLEO__)", !readFileSync(BUILD, "utf8").includes("__SPRO_NUCLEO__"));
+  checar("a sonda do nucleo (vivo/) tambem nao o define", !readFileSync(SONDA_NUCLEO, "utf8").includes("__SPRO_NUCLEO__"));
 
   secao("cedencia: init_editor.js");
   const novo = () => parseHTML("<!doctype html><html><head></head><body></body></html>").document as unknown as Document;

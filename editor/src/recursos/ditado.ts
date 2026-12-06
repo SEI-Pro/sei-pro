@@ -117,10 +117,9 @@ export function traduzirTranscricao(t: string): string {
 /** Comandos de quebra; se mais de um aparecer na frase, o ultimo da lista decide o corte (como no legado). */
 const QUEBRAS = ["nova linha", "ponto final", "novo parágrafo"] as const;
 
-/** O que o monolito deixa em `window` e este recurso usa (todos opcionais). */
+/** Global da pagina que este recurso usa (opcional): o `alertaBoxPro` do `sei-functions-pro.js`. */
 interface Monolito {
   alertaBoxPro?(titulo: string, icone: string, texto: string): void;
-  setParamEditor?(el: Element | null): void;
 }
 
 interface ResultadoFala {
@@ -466,7 +465,7 @@ export const recurso: Recurso = {
     }
 
     function initDitadoPro(): void {
-      // as classes do plugin ja sao do modulo (sem estado a montar): fica por compatibilidade com o monolito
+      // as classes do plugin ja sao do modulo (sem estado a montar): fica por compatibilidade com quem chamava o nome
     }
 
     return {

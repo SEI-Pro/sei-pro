@@ -28,7 +28,7 @@ interface FilerobotClasse {
   TOOLS: Record<string, string>;
 }
 
-/** O que o monolito deixa em `window` (disponivel no clique, nao na carga). */
+/** Globais da pagina que este recurso usa (`sei-functions-pro.js` e outros recursos; disponiveis no clique, nao na carga). */
 interface Monolito {
   checkLoadFileRobot?: (callback: () => void) => void;
   FilerobotImageEditor?: FilerobotClasse;
@@ -392,7 +392,7 @@ function criar(c: Contexto) {
   /**
    * Botao direito do CK4 sobre a imagem (o ramo CK4 do `editImgPro` legado): "Formatar Imagem" (dialogo de imagem) e "Editar
    * Imagem" (Filerobot), mais o duplo clique, que abre o dialogo de imagem. Uma vez por instancia, e nada se uma
-   * instalacao anterior (o monolito) ja registrou "ImageEditorPro". Troca o item nativo "image" pelos do SEI Pro.
+   * instalacao anterior ja registrou "ImageEditorPro". Troca o item nativo "image" pelos do SEI Pro.
    */
   function menuImagemCk4(editor: Editor): void {
     const ed = editor as unknown as Ck4Menu | null;
@@ -452,7 +452,7 @@ function criar(c: Contexto) {
 
   function globais(): Record<string, unknown> {
     return {
-      /** Instancia ativa do Filerobot (o monolito declara o nome; o legado o mantinha em `window`). */
+      /** Instancia ativa do Filerobot (o legado a mantinha em `window`; o nome continua global). */
       imgEditor: null,
       openImageEditorPro,
       /** Compat com o `initFunctions` do legado: o dialogo agora abre sob demanda, so a opcao e verificada. */

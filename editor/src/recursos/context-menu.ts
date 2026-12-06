@@ -20,7 +20,7 @@ import type { Contexto, Recurso } from "./tipos";
  * item "Ditado" nao e daqui (e do recurso `ditado`).
  */
 
-/** O que o monolito (e outros recursos) deixa em `window` e este recurso usa em tempo de clique/boot (todos opcionais). */
+/** Globais da pagina (`sei-functions-pro.js` e outros recursos) que este recurso usa em tempo de clique/boot (todos opcionais). */
 interface Monolito {
   alertaBoxPro?(titulo: string, icone: string, texto: string): void;
   openDialogSyleTable?(editor: Editor): void;

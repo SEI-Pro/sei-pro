@@ -12,12 +12,12 @@ import type { Contexto, Recurso } from "./tipos";
  *   no model (a vista nao chega ao `data.get`); no CK4 e um `span` no corpo.
  * - `getTarjaSigilo`: marca a selecao e ja tarja todas as marcas.
  * - `getBoxSigilo`/`openDialogSigilo`: dialogo "Gerenciar marcas de sigilo do documento" (localizar, tarjar, remover, guia).
- * - `actionsMarkSigilo`: as acoes em massa (`replace`, `email_cpf`, `apply`, `remove`), tambem chamadas pelo monolito
+ * - `actionsMarkSigilo`: as acoes em massa (`replace`, `email_cpf`, `apply`, `remove`), tambem chamadas pelo nucleo (certidao e documento automatico)
  *   (certidao de sigilo e Documento Modelo) com `this_` nulo.
  * - A tarja guarda o texto original em `data-text` (para "Remover marcas" reverter com o editor aberto); o filtro de saida
  *   (`registrarSaidaSigiloCK4Pro`/`CK5Pro`) tira esse atributo do HTML gravado.
  *
- * Os helpers do monolito (`hasSelection`, `randomNumber`) sao opcionais em `window`: a ausencia nunca derruba a acao.
+ * O `randomNumber` do `sei-functions-pro.js` e opcional em `window`: a ausencia nunca derruba a acao.
  */
 
 /** Bloco cheio que forma a tarja. */
@@ -26,7 +26,7 @@ const CLASSE_MARCA = "sigiloSEI";
 const CLASSE_TARJA = "sigiloSEI_tarja";
 const URL_GUIA = "https://seipro.app/pages/SIGILODOC.html";
 
-/** O que o monolito deixa em `window` e este recurso usa (todos opcionais). */
+/** Global da pagina que este recurso usa (opcional): o `randomNumber` do `sei-functions-pro.js`. */
 interface Monolito {
   randomNumber?(min: number, max: number): number;
 }
@@ -707,7 +707,7 @@ export const recurso: Recurso = {
       openDialogSigilo(editor);
     }
 
-    /** Mantido por compatibilidade com o `initFunctions()` do monolito: o dialogo abre sob demanda. */
+    /** Mantido por compatibilidade com os inicializadores do nucleo (o antigo `initFunctions()`): o dialogo abre sob demanda. */
     function getDialogSigilo(): void {}
 
     return {
@@ -724,7 +724,7 @@ export const recurso: Recurso = {
     };
   },
 
-  /** Registra o filtro de saida da tarja: no CK5 na instancia unica; no CK4 em todas as secoes (o monolito tambem o faz; e idempotente). */
+  /** Registra o filtro de saida da tarja: no CK5 na instancia unica; no CK4 em todas as secoes (o nucleo tambem o faz; e idempotente). */
   iniciar(c: Contexto) {
     if (c.adaptador.versao === 5) registrarSaidaSigiloCK5Pro(c.adaptador.getInstance());
     else for (const e of c.adaptador.getAllInstances()) registrarSaidaSigiloCK4Pro(e);

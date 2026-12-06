@@ -17,7 +17,7 @@ import type { Contexto, Recurso } from "./tipos";
  *    de reserva, quando o editor nao tem o evento `get`: limpeza do corpo no tick seguinte, via `transformBodyHtml`).
  *  - Caminho de reserva (editor sem `data.on` / sem `htmlFilter`): colagem + mousedown no botao Salvar + `change` coalescido.
  *
- * O monolito chama `registrarLimpezaAutomaticaPro(editor)` por instancia do CK4 (`setCKEDITOR_instances`); `iniciar` registra
+ * O nucleo chama `registrarLimpezaAutomaticaPro(editor)` por instancia do CK4 (`prepararInstanciaCk4`, o antigo `setCKEDITOR_instances`); `iniciar` registra
  * o CK5 (instancia unica; idempotente, por flag na instancia).
  */
 
@@ -49,7 +49,7 @@ const preservaAtributo = (preservar: string[] | undefined, nome: string): boolea
 
 type FnRgbToHex = (r: number, g: number, b: number) => string;
 
-/** Fallback trivial do `rgbToHex` do monolito (o legado usava o global quando existe). */
+/** Fallback trivial do `rgbToHex` do `sei-functions-pro.js` (usa o global quando existe, como o legado). */
 function hexLocal(r: number, g: number, b: number): string {
   const hex = (n: number): string => {
     const s = (n & 255).toString(16);
@@ -197,7 +197,7 @@ interface EventoColagem {
 const SELETOR_SALVAR =
   '.cke_button__save, button[data-cke-tooltip-text*="Salvar"], button[aria-label*="Salvar"], #divInfraBarraComandosSuperior button';
 
-/** Monta as funcoes ligadas a pagina (DOMParser, adaptador, helpers do monolito). */
+/** Monta as funcoes ligadas a pagina (DOMParser, adaptador, helpers do `sei-functions-pro.js`). */
 function criarLimpeza(c: Contexto) {
   const A = c.adaptador;
   const w = c.win as unknown as Monolito;
@@ -385,7 +385,7 @@ export const recurso: Recurso = {
   },
 
   /**
-   * CK5: registra na instancia unica (o legado fazia no boot). No CK4 quem registra e o monolito (`setCKEDITOR_instances`):
+   * CK5: registra na instancia unica (o legado fazia no boot). No CK4 quem registra e o nucleo (`prepararInstanciaCk4`):
    * registrar aqui, antes de a instancia ter o `dataProcessor`, travaria a flag no caminho de reserva.
    */
   iniciar(c: Contexto) {

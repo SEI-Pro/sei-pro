@@ -9,7 +9,7 @@ import type { Contexto, Recurso } from "./tipos";
 /**
  * Referencia de documento do processo (porte de `citacao.js`): o dialogo lista os documentos do processo, com filtro e
  * caixas de marcacao; Inserir poe no cursor a referencia (ancora SEI) de cada um, separadas por virgula e "e". A lista
- * (`dadosProcessoPro.listDocumentos`) e o prefixo ("SEI no ") vem do monolito.
+ * (`dadosProcessoPro.listDocumentos`) vem dos dados do processo e o prefixo ("SEI no "), do `getCitacaoDoc` do `sei-functions-pro.js`.
  */
 
 interface DocumentoDoProcesso {
@@ -18,7 +18,7 @@ interface DocumentoDoProcesso {
   nr_sei: string;
 }
 
-/** O que o monolito deixa em `window` e este recurso usa (todos opcionais). */
+/** Globais da pagina que este recurso usa (todos opcionais): `sei-functions-pro.js`, dados do processo e outros recursos. */
 interface Monolito {
   dadosProcessoPro?: { listDocumentos?: DocumentoDoProcesso[] };
   checkProcessoSigiloso?(): boolean;

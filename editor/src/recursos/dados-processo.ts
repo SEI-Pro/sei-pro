@@ -101,7 +101,7 @@ interface Monolito {
 
 const ENTIDADES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
 
-/** Rotulos do monolito vem com entidades (`&amp;`): vira texto simples para o `<option>`. Nunca interpreta tags. */
+/** Rotulos da lista de dados do processo (nucleo) vem com entidades (`&amp;`): vira texto simples para o `<option>`. Nunca interpreta tags. */
 export function entidadesParaTexto(html: string): string {
   return html.replace(/&(?:#x([0-9a-f]+)|#(\d+)|([a-z]+));/gi, (todo, hex?: string, dec?: string, nome?: string) => {
     if (hex) return String.fromCodePoint(Number.parseInt(hex, 16));

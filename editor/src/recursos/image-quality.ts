@@ -10,7 +10,7 @@ import type { Contexto, Recurso } from "./tipos";
  * qualidade configurada (`qualidadeConfigurada`); sem compressao automatica configurada (0), 60.
  */
 
-/** Qualidade padrao em % (1 a 100), a partir da configuracao do monolito. */
+/** Qualidade padrao em % (1 a 100), a partir da qualidade configurada (`qualidadeimagens`). */
 export function qualidadePadrao(configurada: unknown): number {
   const q = Number.parseInt(String(configurada ?? ""), 10);
   if (Number.isNaN(q)) return 60;

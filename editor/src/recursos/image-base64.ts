@@ -597,7 +597,7 @@ export const recurso: Recurso = {
         }
       });
       if (!comprimir) return;
-      // compressao do monolito (canvas) quando a imagem ja esta no documento
+      // compressao do `comprimirImagem` (util/imagem, canvas) quando a imagem ja esta no documento
       setTimeout(() => {
         try {
           for (const img of A.findInBody(ed, "img")) {

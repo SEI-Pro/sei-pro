@@ -23,7 +23,7 @@ import type { Contexto, Recurso } from "./tipos";
 
 export type TipoRevisao = "add" | "delete";
 
-/** O que o monolito deixa em `window` e este recurso usa (opcional: a ausencia nunca derruba a revisao). */
+/** Global da pagina que este recurso usa (`sei-functions-pro.js`; opcional: a ausencia nunca derruba a revisao). */
 interface Monolito {
   getOptionsPro?(item: string): unknown;
 }
@@ -936,7 +936,7 @@ function criar(c: Contexto) {
   const iniciar = (): void => {
     if (A.versao !== 5 || estado.mousedownLigado) return;
     estado.mousedownLigado = true;
-    // CK5: o monolito so liga o mousedown nos iframes do CK4
+    // CK5: o nucleo so liga o mousedown nos iframes do CK4
     doc.addEventListener(
       "mousedown",
       (ev) => {
@@ -960,7 +960,7 @@ function criar(c: Contexto) {
     removeReviewPro,
     setRemoveReviewPro,
     getBoxCtrReview,
-    /** Compat com o `initFunctions` do monolito: o dialogo abre sob demanda em `getBoxCtrReview`. */
+    /** Compat com os inicializadores do nucleo (o antigo `initFunctions`): o dialogo abre sob demanda em `getBoxCtrReview`. */
     getDialogReview: () => {},
     contentDialogReview,
     getBoxReview,

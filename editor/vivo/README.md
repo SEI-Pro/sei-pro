@@ -59,3 +59,7 @@ e roda o legado) e falha se o `data-seipro-editor-ts` não contiver o id. Depois
 - CK5: o cursor do model fica na raiz focada; `focus()` na editável do corpo ANTES da seleção nativa. Selecionar por
   `model.change(setSelection)` e depois focar faz o CK5 reler o cursor antigo.
 - Nada é salvo pelos testes (só edição em memória); recarregar a página descarta.
+- sei3-local: a base não traz cargo de assinatura e o modal de assinar vem vazio. Para assinar (ex.: gerar certidão),
+  cadastre no banco local (container `sei3-local-db-1`, base `sei`): `INSERT INTO assinante (id_assinante, cargo_funcao)
+  VALUES (1, 'Servidor de Testes'); INSERT INTO seq_assinante (id) VALUES (1); INSERT INTO rel_assinante_unidade (id_unidade,
+  id_assinante) VALUES (110000834, 1);` (110000834 = unidade TESTE). Depois, o cargo "Servidor de Testes" aparece no modal.

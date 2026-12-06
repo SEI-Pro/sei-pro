@@ -330,7 +330,6 @@ function catalogo() {
     format: 'cjs',
     platform: 'node',
     write: false,
-    define: { __SPRO_NUCLEO__: 'true' },
     logLevel: 'silent',
   });
   const m = { exports: {} };

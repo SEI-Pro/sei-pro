@@ -9,7 +9,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /** Ultimo commit da master com o monolito, o adapter e as funcoes de D6 (identicos aos da branch do nucleo). */
-export const REF_LEGADO = process.env.SPRO_LEGADO_REF ?? "8bd98ebf";
+export const REF_LEGADO_PADRAO = "8bd98ebffabd4989b9df4223fdce9da4ecc9a7bc";
+export const REF_LEGADO = process.env.SPRO_LEGADO_REF ?? REF_LEGADO_PADRAO;
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), "../..");
 

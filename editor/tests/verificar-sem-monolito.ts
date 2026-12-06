@@ -7,6 +7,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { REF_LEGADO_PADRAO } from "./fonte-legado";
 import { checar, igual, secao } from "./util";
 
 const aqui = dirname(fileURLToPath(import.meta.url));
@@ -46,4 +47,28 @@ export function verificarSemMonolito(): void {
   );
   igual("so oEditor e idEditor sao excecao", COMPAT_DO_NUCLEO, ["oEditor", "idEditor"]);
   igual("nenhum arquivo de editor/src le global do monolito", leiturasDeGlobaisDoMonolito(), []);
+  igual("nenhum arquivo de editor/src declara global do monolito (D5)", declaracoesDeGlobaisD5(), []);
+  checar(
+    "a referencia do legado e o hash completo do commit da master (8bd98ebf...)",
+    /^[0-9a-f]{40}$/.test(REF_LEGADO_PADRAO) && REF_LEGADO_PADRAO.startsWith("8bd98ebf"),
+    REF_LEGADO_PADRAO,
+  );
+}
+
+/** Nomes de D5 (agora importados do nucleo) que tambem nao podem sobrar declarados como membro de `window`. */
+const NOMES_D5 = ["arrayDadosEditor", "replaceDadosEditor", "qualidadeImagens", "qualityImages", "hasSelection", "setParamEditor"];
+
+/** Declaracoes orfas (`nome?(` ou `nome?:` numa interface) dos nomes de D5: `arquivo:linha nome`. */
+export function declaracoesDeGlobaisD5(): string[] {
+  const re = new RegExp(`^\\s*(${NOMES_D5.join("|")})\\?\\s*[(:]`);
+  const achados: string[] = [];
+  for (const arquivo of arquivos(raiz)) {
+    readFileSync(arquivo, "utf8")
+      .split("\n")
+      .forEach((linha, i) => {
+        const m = re.exec(linha);
+        if (m) achados.push(`${relative(raiz, arquivo)}:${i + 1} ${m[1]}`);
+      });
+  }
+  return achados;
 }

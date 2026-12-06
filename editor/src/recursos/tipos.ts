@@ -22,7 +22,7 @@ export interface Contexto {
   comprimirImagem?: typeof comprimirImagem;
 }
 
-/** Formato das funcoes globais que o monolito chama pelo nome (`this_` = elemento clicado). */
+/** Formato das funcoes globais que a barra do nucleo chama pelo nome (`this_` = elemento clicado). */
 // biome-ignore lint/suspicious/noExplicitAny: os globais do legado tem assinaturas livres por recurso
 export type GlobalDoRecurso = (this_: Element | null, ...args: any[]) => unknown;
 

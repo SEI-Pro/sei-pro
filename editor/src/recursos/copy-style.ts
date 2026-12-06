@@ -97,7 +97,7 @@ export const recurso: Recurso = {
       botao(true);
     }
 
-    /** Chamado em todo mouseup pelo monolito: so age com o pincel ativo E selecao; tambem (des)habilita o botao. */
+    /** Chamado em todo mouseup pelo nucleo (eventos do corpo do CK4): so age com o pincel ativo E selecao; tambem (des)habilita o botao. */
     function applyCopyStyle(): void {
       const ed = a.getInstance();
       if (!ed) return;

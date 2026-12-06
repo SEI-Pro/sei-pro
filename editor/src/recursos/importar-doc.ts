@@ -26,7 +26,7 @@ interface Mammoth {
   convertToHtml(entrada: { arrayBuffer: ArrayBuffer }): Promise<{ value: string; messages?: unknown[] }>;
 }
 
-/** O que o monolito deixa em `window` e este recurso usa (todos opcionais). */
+/** Globais da pagina que este recurso usa (todos opcionais): `sei-functions-pro.js`, dados do processo e outros recursos. */
 interface Monolito {
   mammoth?: Mammoth;
   /** Recebe o documento do iframe embrulhado no jQuery da pagina (le-o com `.find`), como o legado o passava. */
@@ -216,7 +216,7 @@ export const recurso: Recurso = {
       }
     }
 
-    /** Google Docs/Planilhas pelo endereco publico. CK4: esteira do monolito. CK5: busca o HTML e insere com a limpeza basica. */
+    /** Google Docs/Planilhas pelo endereco publico. CK4: esteira do `loadGoogleDocs` (`sei-functions-pro.js`). CK5: busca o HTML e insere com a limpeza basica. */
     async function importGoogleByUrl(url: string, modo: ModoGoogle, substituir: boolean, editor?: object): Promise<boolean> {
       const ed = editor ?? A.getInstance();
       const docDoCorpo = A.versao === 4 && ed ? A.getBodyContainer(ed)?.ownerDocument : null;
