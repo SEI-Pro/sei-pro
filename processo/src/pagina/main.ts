@@ -4,7 +4,7 @@
  * painéis abaixo da árvore. Os dados vêm da loja do processo: cada painel carrega e falha sozinho.
  */
 import { areaChrome } from "@comum/armazenamento/area";
-import { opcaoLegadaLigada, opcaoLegadaMarcada } from "@comum/opcoes/legadas";
+import { definirOpcaoLegada, opcaoLegadaLigada, opcaoLegadaMarcada } from "@comum/opcoes/legadas";
 import { aguardarDecisaoModulo } from "@comum/pagina/moduloSei";
 import base from "@comum/ui/base.css";
 import { criarHttp } from "@nucleo/sessao/http";
@@ -25,7 +25,7 @@ import { type Decorador, ligarDecoracao } from "./decoracao/ligar";
 import { decoradorDeNaoAssinados, destacarNaoAssinados } from "./decoracao/naoAssinados";
 import { decoradorDeNumeracao } from "./decoracao/numeracao";
 import { ligarEdicaoDaCapa } from "./edicaoDaCapa";
-import { aoMudarTema, definirCss } from "./estilo";
+import { aoMudarTema, definirCss, garantirEstilo } from "./estilo";
 import { ligarFiltro } from "./filtro/barra";
 import { criarLeituras } from "./leituras";
 import {
@@ -40,6 +40,7 @@ import {
   marcarTituloEAviso,
 } from "./marca";
 import { ligarMenuDaArvore } from "./menuDoc/ligar";
+import { consultasBloqueadas, estilizarNativos, mostrarAvisoConsultas } from "./nativos";
 import { lerSelecao, painelLigado } from "./opcoes";
 import { ligarPaineisVivos } from "./paineisVivos";
 import { criarAbertura, ligarPersonalizar } from "./personalizar/ligar";
@@ -163,6 +164,12 @@ async function montarContexto(): Promise<ContextoProcesso | null> {
   });
 }
 
+/** O clique no aviso "Bloqueada consultas adicionais": grava a opção desligada e recarrega a árvore (o legado também recarregava). */
+async function ativarConsultas(): Promise<void> {
+  await definirOpcaoLegada("disablequery", false);
+  location.reload();
+}
+
 let siglaLida = "";
 /** A sigla da unidade atual, do cabeçalho da janela de topo (o quadro da árvore não a tem). Lida até aparecer. */
 function siglaDaUnidade(): string {
@@ -195,6 +202,17 @@ async function principal(): Promise<void> {
     });
   }
   const comInfoArvore = opcaoLegadaLigada(dataValues, "infoarvore");
+  // Os elementos nativos abaixo da árvore (Consultar Andamento, Relacionados) e o aviso de consultas bloqueadas não dependem
+  // de pastas nem do contexto: uma vez, com a árvore pronta. O CSS vem no do pacote, mesmo sem decoração nem painel ligados.
+  const comAviso = consultasBloqueadas(dataValues, location.host, chrome.runtime.getManifest().short_name ?? "");
+  if (comInfoArvore || comAviso) {
+    void aguardarArvore(document).then((arv) => {
+      if (!arv) return;
+      garantirEstilo(document);
+      if (comInfoArvore) estilizarNativos(document);
+      if (comAviso) mostrarAvisoConsultas(document, ativarConsultas);
+    });
+  }
   const comMenu = opcaoLegadaLigada(dataValues, "menurapido");
   // A dica dos ícones de assinatura é do menu rápido no legado (`getTooltipOnSign`): mesma opção, sem precisar do contexto.
   if (comMenu) void aguardarArvore(document).then((arv) => arv && ligarDicaAssinatura(document));

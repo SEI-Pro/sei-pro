@@ -1627,32 +1627,88 @@ a[data-spro-pasta="falhou"]::after {
   }
 }
 
-/* ---------- Legado no quadro da arvore (Consultar Andamento, Processos Relacionados) na mesma escala ---------- */
-/* O legado estiliza esses dois por classe (.newLink: 1.2em sobre 12px = 14,4px, lupa de 17px); com o modulo ativo eles descem
-   um pouco e os nossos paineis sobem, para o cabecalho de cada painel ser IGUAL ao rotulo "Consultar Andamento" (README, "Escala"). */
-html[data-seipro-processo-paineis] #divConsultarAndamento a.newLink,
-html[data-seipro-processo-paineis] #divRelacionados label.newLink {
-  font-size: var(--spro-p-fonte-titulo);
-  line-height: 1.4;
-  font-weight: 400;
-  color: var(--spro-p-cor-titulo);
+/* ---------- Elementos nativos abaixo da arvore (src/pagina/nativos.ts; porte do stylePanelArvore) ---------- */
+/* Os mesmos valores que o legado dava (a.newLink, .panelDadosArvore, azulColor e cinzaColor do sei-pro.css), na escala do
+   quadro: o rotulo "Consultar Andamento" e o cabecalho dos nossos paineis sao iguais (README, "Escala"). Lupa em x 25,4 px:
+   8 (quadro) + 2,4 (padding do SEI) + 5 (margem do link) + 5 (padding do link) + 5 (margem do icone); o texto 21 px depois. */
+body.dark-mode [data-spro-nativo],
+html[data-spro-tema="escuro"] [data-spro-nativo] {
+  --spro-p-cor-titulo: #fbfbfe;
+  --spro-p-cor-icone: #0494c7;
 }
-html[data-seipro-processo-paineis] #divConsultarAndamento a.newLink i.iconDadosProcesso,
-html[data-seipro-processo-paineis] #divRelacionados label.newLink i.iconDadosProcesso {
-  font-size: var(--spro-p-icone);
-  line-height: 1;
+#divConsultarAndamento[data-spro-nativo] {
+  border-top: 1px solid #dadada;
 }
-/* "Processos Relacionados" e um label dentro do painel do legado (padding de 1,2em): o icone vai para o mesmo x do da lupa (25,4 px
-   do quadro), numa caixa de 16 px (o glifo retweet tem 20 px de largura e se centra nela), e o texto 5 px depois. */
-html[data-seipro-processo-paineis] #divRelacionados label.newLink i.iconDadosProcesso {
+/* O painel do legado (.panelDadosArvore): filete, recuo de 1,2em e a largura que desconta o recuo. */
+#divRelacionados[data-spro-nativo] {
+  border-top: 1px solid rgb(218, 218, 218);
+  padding: 1.2em 0.2em 1.2em 1.2em;
+  width: calc(100% - 1.4em);
+}
+#divRelacionadosParciais[data-spro-nativo] {
+  margin-bottom: 10px;
+}
+#divConsultaExtras {
+  width: 99%;
+  margin-top: 1em;
+  padding: 1em 0.2em;
+  border-top: 1px solid rgb(218, 218, 218);
+}
+/* O link do legado (a.newLink): caixa de 5 px com 5 px de margem, cinza, fundo #eee ao passar o mouse. */
+#divConsultarAndamento[data-spro-nativo] a,
+#divRelacionadosParciais[data-spro-nativo] a,
+#divConsultaExtras a {
   display: inline-block;
-  width: var(--spro-p-icone);
-  margin: 0 var(--spro-p-gap-icone) 0 3px;
-  text-align: center;
+  margin: 0 5px;
+  padding: 5px;
+  border-radius: 5px;
+  color: var(--spro-p-cor-titulo, #666666);
+  text-decoration: none;
+  cursor: pointer;
+  word-break: break-word;
+  user-select: none;
 }
-html[data-seipro-processo-paineis] #divRelacionados .divRelacionadosParcial a,
-html[data-seipro-processo-paineis] #divRelacionadosParciais a {
-  font-size: var(--spro-p-fonte-corpo);
+#divConsultarAndamento[data-spro-nativo] a:hover,
+#divRelacionadosParciais[data-spro-nativo] a:hover,
+#divConsultaExtras a:hover {
+  background-color: #eeeeee;
+}
+body.dark-mode #divConsultarAndamento[data-spro-nativo] a:hover,
+body.dark-mode #divRelacionadosParciais[data-spro-nativo] a:hover,
+body.dark-mode #divConsultaExtras a:hover {
+  color: #202123 !important;
+}
+#divConsultarAndamento[data-spro-nativo] a,
+#divRelacionados[data-spro-nativo] label,
+#divConsultaExtras a {
+  font-size: var(--spro-p-fonte-titulo, 13.5px);
+  font-weight: 400;
+  line-height: 1.4;
+}
+#divRelacionados[data-spro-nativo] label {
+  color: var(--spro-p-cor-titulo, #666666);
+}
+#divRelacionadosParciais[data-spro-nativo] a {
+  font-size: var(--spro-p-fonte-corpo, 13px);
+}
+/* Os icones (SVG preenchidos do processo/, no lugar dos fas fa-*): 16 px, 5 px de cada lado, na linha de base como o glifo da
+   fonte. O modo escuro antigo pinta todo descendente (.seiSlim.dark-mode *): a cor e reafirmada. */
+svg.spro-nat-icone,
+svg.spro-nat-pasta {
+  width: var(--spro-p-icone, 16px);
+  height: var(--spro-p-icone, 16px);
+  margin: 0 var(--spro-p-gap-icone, 5px);
+  vertical-align: -0.125em;
+}
+svg.spro-nat-icone {
+  color: var(--spro-p-cor-icone, #4285f4) !important;
+}
+svg.spro-nat-pasta {
+  color: #c0c0c0 !important;
+}
+/* "Processos Relacionados" e um label dentro do painel (padding de 1,2em): o icone fica 3 px depois do recuo, como medido. */
+#divRelacionados[data-spro-nativo] label svg.spro-nat-icone {
+  margin: 0 var(--spro-p-gap-icone, 5px) 0 3px;
 }
 
 /* ---------- Aviso de documentos nao assinados (quadro do Enviar Processo) ---------- */

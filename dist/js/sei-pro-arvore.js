@@ -10,6 +10,7 @@ var delayAjax = false;
 var selectedItensPanelArvore = false;
 var stickNoteDivSelected = 0;
 var initSeiProArvoreAplicado = false;
+var atividadesPainelArvorePro = false;
 // === INICIO RESOLVEDOR ARVORE ===
 // O init_arvore.js pede o sei-functions-pro.js e este arquivo EM PARALELO (linhas 92-93, $.getScript
 // assincrono), e initSeiProArvore roda no ready: pode chegar antes de o bloco existir neste frame. Um
@@ -84,9 +85,8 @@ function dropzoneCancelInfo(e) {
     $(containerUpload).removeClass('dz-drag-hover');
     return false;
 }
-// A selecao dos paineis da arvore (Painel de Informacoes) nao depende do menu rapido: o initStylePanelArvore
-// espera por ela. Antes ela so era lida junto com a barra do menu rapido, entao com o menu rapido desligado (ou cedido ao
-// modulo processo/) o painel legado nunca era estilizado.
+// A selecao dos paineis da arvore (Painel de Informacoes), lida com o menu rapido; a capa legada a consulta
+// (selectedItensPanelArvore, Bloco Interno).
 function loadSelectedItensPanelArvorePro() {
     selectedItensPanelArvore = ( typeof localStorageRestorePro('configViewFlashPanelArvorePro') !== 'undefined' && !$.isEmptyObject(localStorageRestorePro('configViewFlashPanelArvorePro')) ) ? localStorageRestorePro('configViewFlashPanelArvorePro') : [["Anota\u00E7\u00F5es"],["Marcador"],["Acompanhamento Especial"],["Tipo de Procedimento"],["Assuntos"],["Interessados"],["Atribui\u00E7\u00E3o"],["N\u00EDvel de Acesso"],["Observa\u00E7\u00F5es"]];
     return selectedItensPanelArvore;
@@ -1376,70 +1376,6 @@ function getAtividadesProcessoArvore() {
     }
     return htmlAtividades;
 }
-function stylePanelArvore() { 
-    if ($('.iconDadosProcesso').length == 0) {
-        htmlArvorePro($('#divConsultarAndamento').css({'border-top': '1px solid #dadada'}).find('a').addClass('newLink'), '<i class="fas fa-search azulColor iconDadosProcesso"></i>', 'prepend').find('img').remove();
-        htmlArvorePro($('#divRelacionados').addClass('panelDadosArvore').find('label').addClass('newLink'), '<i class="fas fa-retweet azulColor iconDadosProcesso"></i>', 'prepend');
-        $('#divRelacionadosParciais').css('margin-bottom','10px').find('a').addClass('newLink');
-
-        $('.divRelacionadosParcial .iconStatusProcesso').remove();
-        $('.divRelacionadosParcial a').each(function(){
-            if ($(this).hasClass('protocoloFechado')) {
-                htmlArvorePro($(this), '<i class="fas fa-folder cinzaColor iconStatusProcesso"></i>', 'prepend');
-            } else {
-                htmlArvorePro($(this), '<i class="fas fa-folder-open cinzaColor iconStatusProcesso"></i>', 'prepend');
-            }
-            var tooltip = (typeof $(this).attr('onmouseover') !== 'undefined') ? parent.extractTooltip($(this).attr('onmouseover')) : false;
-            if (tooltip) {
-                htmlArvorePro($(this), ' ('+tooltip+')', 'append');
-            }
-        });
-
-        initAtividadesProcesso();
-
-        var disableQuery = `<div id="divConsultaExtras" style="border-top: 1px solid rgb(218, 218, 218);width: 99%;padding: 1em 0.2em 1em 0.2em;margin-top: 1em;">
-                                <a href="#" style="cursor:pointer;text-decoration: none;" data-spro-click="enableConsultasExtras" data-spro-args="${argsArvorePro()}" class="newLink" data-spro-tip="Clique para desativar"><i class="fas fa-lock azulColor iconDadosProcesso"></i>&nbsp;Bloqueada consultas adicionais</a>
-                            </div>`;
-            disableQuery = checkHostLimit() ? disableQuery : '';
-
-        // Os paineis (Atribuicao, Atividades e demais) sao do modulo processo/; aqui fica so o aviso de consultas bloqueadas.
-        htmlArvorePro($('#frmArvore'), disableQuery, 'append');
-
-        $('.kanban-item .checklist_progress').each(function(){
-            $(this).progressbar({
-                value: $(this).data('valuenow'),
-                max: $(this).data('max')
-            });
-        });
-        if (typeof parent.getInsertIconAtividade === 'function') parent.getInsertIconAtividade();
-        if (typeof $(parent.document).find("#divIframeArvore").resizable !== 'undefined') parent.forceOnLoadBodyPage();
-
-        if ($('#divRelacionados').text().trim() == '') $('#divRelacionados').hide();
-    }
-}
-function initStylePanelArvore(TimeOut = 9000) {
-
-    if (TimeOut <= 0 || (!parent.isSEI_5 && (typeof isJanelaAuxiliarPro === 'function' ? isJanelaAuxiliarPro(parent) : parent.window.name != '')) || (parent.isSEI_5 && parent.window.name == 'autopreenchersenha')) { return; }
-    if (!selectedItensPanelArvore && typeof localStorageRestorePro === 'function' && typeof $ === 'function') loadSelectedItensPanelArvorePro();
-    if (
-        typeof getOptionsPro !== 'undefined' && selectedItensPanelArvore && 
-        selectedItensPanelArvore.length && 
-        // (!parent.userHashAtiv || (parent.userHashAtiv && typeof parent.arrayAtividadesPro !== 'undefined' && parent.arrayAtividadesPro.length)) &&
-        typeof parent.__ !== 'undefined'
-    ) {
-        if (!getOptionsPro('optionsFlashMenu_panelinfo') || getOptionsPro('optionsFlashMenu_panelinfo') == 'enabled') { 
-            stylePanelArvore();
-        }
-    } else {
-        setTimeout(function(){ 
-            if (typeof parent.initNameConst === 'function') {
-                parent.initNameConst();
-            }
-            initStylePanelArvore(TimeOut - 100); 
-            if(typeof verifyConfigValue !== 'undefined' && verifyConfigValue('debugpage'))console.log('Reload initStylePanelArvore => '+TimeOut); 
-        }, 500);
-    }
-}
 function checkProcessoSigiloso() {
     if ($('a[id*="anchorNA"] img[src*="_sigiloso"]').length > 0) {
         var id_protocolo = getParamsUrlPro(window.location.href).id_procedimento;
@@ -1593,14 +1529,25 @@ function initSeiProArvore(loop = true) {
     arrayLinksPage = getLinksPage();
     parent.linksArvore = getLinksPage(); 
 
-    if (typeof localStorageRestorePro === "function" && typeof parent.checkConfigValue !== 'undefined' && parent.checkConfigValue('infoarvore') ) { 
-        initStylePanelArvore();
-    } else if (typeof localStorageRestorePro === "function" && typeof parent.checkConfigValue !== 'undefined'  && !parent.checkConfigValue('infoarvore')) {
-        if (typeof $(parent.document).find("#divIframeArvore").resizable !== 'undefined') parent.forceOnLoadBodyPage(); 
-        console.log('forceOnLoadBodyPage');
+    // O estilo do Consultar Andamento e dos Processos Relacionados e o aviso de consultas bloqueadas sao do modulo processo/
+    // (nativos.ts). Aqui ficam so as Atividades, nas condicoes de antes (infoarvore, o painel da personalizacao e fora de janela
+    // auxiliar), uma vez por carga.
+    var janelaSemPainelPro = (!parent.isSEI_5 && (typeof isJanelaAuxiliarPro === 'function' ? isJanelaAuxiliarPro(parent) : parent.window.name != '')) || (parent.isSEI_5 && parent.window.name == 'autopreenchersenha');
+    if (!atividadesPainelArvorePro && !janelaSemPainelPro && typeof localStorageRestorePro === "function" && typeof getOptionsPro === 'function' && typeof parent.checkConfigValue !== 'undefined' && parent.checkConfigValue('infoarvore') && (!getOptionsPro('optionsFlashMenu_panelinfo') || getOptionsPro('optionsFlashMenu_panelinfo') == 'enabled')) {
+        atividadesPainelArvorePro = true;
+        if (typeof parent.__ === 'undefined' && typeof parent.initNameConst === 'function') parent.initNameConst();
+        initAtividadesProcesso();
+        $('.kanban-item .checklist_progress').each(function(){
+            $(this).progressbar({
+                value: $(this).data('valuenow'),
+                max: $(this).data('max')
+            });
+        });
+        if (typeof parent.getInsertIconAtividade === 'function') parent.getInsertIconAtividade();
     }
     
-    if (typeof localStorageRestorePro === "function" && typeof parent.checkConfigValue !== 'undefined'  && parent.checkConfigValue('menurapido') ) { 
+    // Com infoarvore a selecao tambem era lida (pelo initStylePanelArvore, que saiu): a capa legada a consulta.
+    if (typeof localStorageRestorePro === "function" && typeof parent.checkConfigValue !== 'undefined'  && (parent.checkConfigValue('menurapido') || parent.checkConfigValue('infoarvore')) ) { 
         loadSelectedItensPanelArvorePro();
     }
     if (typeof resizeArvoreMaxWidth === "function" && typeof parent.verifyConfigValue !== 'undefined'  && parent.verifyConfigValue('resizearvore') ) { 

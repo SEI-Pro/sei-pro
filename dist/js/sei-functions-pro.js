@@ -1878,10 +1878,6 @@ function escapeHtml(string) {
       return entityMap[s];
     });
   }
-function forceOnLoadBodyPage() {
-    var onload = new Function($('body').attr('onload'));
-    if (typeof $().resizable !== 'undefined' && !$('.sparkling-modal-frame').length) onload();
-}
 function downloadTableCSV(element, nameFile) {
   var titles = [];
   var data = [];
@@ -7237,8 +7233,8 @@ function initNameConst(type = 'get') {
         setNameConst();
     } else if (typeof window.__ === 'undefined') {
         // getName e do sei-pro-atividades.js, que nao vai no pacote do Firefox. Os nomes (__) so sao lidos pelo
-        // botao de Nova Demanda, que exige o Atividades configurado; mas o painel da arvore espera __ existir
-        // (initStylePanelArvore) e, sem ele, nunca montava.
+        // botao de Nova Demanda, que exige o Atividades configurado; mas as Atividades da arvore chamam
+        // initNameConst quando __ falta (initSeiProArvore) e, sem ele, o laco estourava.
         window.__ = {};
     }
 }
@@ -12756,18 +12752,6 @@ function insertActionHipoteseLegal() {
         });
         target.find('#fldNivelAcesso').css('height','110%');
         target.find('#divInfraBarraComandosInferior').css('margin-top','20px');
-}
-function enableConsultasExtras() {
-    var urlConfig = url_host.replace('controlador.php','')+'?#&acao_pro=set_option&option_key=disablequery&option_value=false';
-    if ( $('#frmCheckerProcessoPro').length == 0 ) { getCheckerProcessoPro(); }
-    $('#frmCheckerProcessoPro').attr('src', urlConfig).unbind().on('load', function(){
-        setTimeout(function(){ 
-            parent.alertaBoxPro('Sucess', 'check-circle', 'Consultas adicionais ativadas com sucesso!', function(){
-                window.location.reload();
-            });
-            $('#frmCheckerProcessoPro').remove();
-        }, 500);
-    });
 }
 function openStyleBoxSlimPro() {
     checkLoadJqueryUI(openStyleBoxSlimPro_);
