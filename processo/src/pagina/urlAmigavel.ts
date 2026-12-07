@@ -15,14 +15,16 @@
  *  - vale para os documentos (no SEI 4.1+ eles abrem em `ifrConteudoVisualizacao`; o legado só ouvia `ifrVisualizacao`,
  *    que ali é só o processo) e para o processo;
  *  - sem `pushState` (o legado empilhava uma segunda entrada por clique e o Voltar precisava de dois toques);
- *  - o número é o `DocumentoArvore.numero` (o que está entre parênteses no rótulo), lido como na decoração;
+ *  - o número vem de `numeroDoDocumento` (o modelo do núcleo e, se ele não souber, o número no fim do rótulo, com ou sem
+ *    parênteses; vale no SEI 3, onde os externos têm outros ícones), o mesmo das duas linhas;
+ *  - documento aberto sem número legível deixa o endereço só com o processo (nunca o `@` do documento anterior);
  *  - o protocolo vem da árvore (`lerArvore`), não do iframe oculto (`dadosProcessoPro`);
  *  - documento numa pasta fechada não é aberto: abrir pasta é requisição, e é com o usuário;
  *  - hash de outro uso no topo (o `#&acao_pro=duplicar_documento` que o legado lê depois) não é apagado.
  * Não é link do SEI (sem `acao=` nem `infra_hash`): é só o que a barra mostra.
  */
 import { ancorasDeDocumento } from "./decoracao/ligar";
-import { lerDocumentoDoDom } from "./filtro/dom";
+import { numeroDoDocumento } from "./decoracao/numeroDoDocumento";
 import { idDoNo } from "./menuDoc/documentos";
 
 /** O endereço amigável: o diretório de `caminho` (tudo até a última `/`), `#`, o protocolo e, havendo documento, `@<número>`. */
@@ -72,18 +74,30 @@ function emPastaFechada(el: Element): boolean {
   return false;
 }
 
-/** O número SEI do documento selecionado na árvore, ou "" (processo, ou nada selecionado). */
-function numeroSelecionado(arvore: Document): string {
+/**
+ * O número que o endereço deve mostrar para o nó `id`: "" para o processo e para documento sem número legível (o
+ * endereço fica só com o processo, nunca com o `@` de outro documento), null para o que não é processo nem documento
+ * (pasta, marcador...). Documento é o mesmo critério dos ícones fixos e da numeração: tem `anchorImg<id>` e não tem
+ * filhos (`div<id>`).
+ */
+function numeroDoNo(arvore: Document, id: string, idProcesso: string | null): string | null {
+  if (id === idProcesso) return "";
+  if (!arvore.getElementById(`anchorImg${id}`) || arvore.getElementById(`div${id}`)) return null;
+  return numeroDoDocumento(arvore, id) ?? "";
+}
+
+/** O número SEI do documento selecionado na árvore, ou "" (processo, nada selecionado ou sem número legível). */
+function numeroSelecionado(arvore: Document, idProcesso: string | null): string {
   const a = arvore.querySelector(".infraArvoreNoSelecionado")?.closest("a");
   const id = a ? idDaAncora(a) : null;
-  return id ? (lerDocumentoDoDom(arvore, id)?.numero ?? "") : "";
+  return id ? (numeroDoNo(arvore, id, idProcesso) ?? "") : "";
 }
 
 /** A âncora de nome do documento de número `numero`, se ele está à vista na árvore (pasta aberta). */
 function ancoraDoNumero(arvore: Document, numero: string): HTMLAnchorElement | null {
   for (const a of ancorasDeDocumento(arvore)) {
     const id = idDoNo(a.id, "anchor");
-    if (id && lerDocumentoDoDom(arvore, id)?.numero === numero) return emPastaFechada(a) ? null : a;
+    if (id && numeroDoDocumento(arvore, id) === numero) return emPastaFechada(a) ? null : a;
   }
   return null;
 }
@@ -112,17 +126,14 @@ export function ligarUrlAmigavel(top: Window, arvore: Document, protocolo: strin
     top.history.replaceState({ seiPro: "urlamigavel" }, "", enderecoAmigavel(top.location.pathname, protocolo, numero));
   };
 
-  /** O número de um nó da árvore pelo id: "" para o processo, null para o que não é documento conhecido. */
-  const numeroDoNo = (id: string): string | null => (id === idProcesso ? "" : lerDocumentoDoDom(arvore, id)?.numero || null);
-
-  escrever(numeroSelecionado(arvore));
+  escrever(numeroSelecionado(arvore, idProcesso));
 
   const aoClicar = (e: Event) => {
     const m = e as MouseEvent;
     if (m.button > 0 || m.ctrlKey || m.metaKey || m.shiftKey || m.altKey) return;
     const a = (e.target as Element | null)?.closest?.("a");
     const id = a ? idDaAncora(a) : null;
-    const numero = id ? numeroDoNo(id) : null;
+    const numero = id ? numeroDoNo(arvore, id, idProcesso) : null;
     if (numero !== null) escrever(numero);
   };
 
@@ -141,7 +152,12 @@ export function ligarUrlAmigavel(top: Window, arvore: Document, protocolo: strin
       return;
     }
     const idDoc = p.get("id_documento");
-    const numero = idDoc ? numeroDoNo(idDoc) : p.get("acao") === "arvore_visualizar" && p.get("id_procedimento") === idProcesso ? "" : null;
+    // Com `id_documento` é documento, mesmo fora da tela: sem número legível, o endereço fica só com o processo.
+    const numero = idDoc
+      ? (numeroDoDocumento(arvore, idDoc) ?? "")
+      : p.get("acao") === "arvore_visualizar" && p.get("id_procedimento") === idProcesso
+        ? ""
+        : null;
     if (numero !== null) escrever(numero);
     vigiar(quadro.contentDocument);
   };
@@ -173,7 +189,7 @@ export function ligarUrlAmigavel(top: Window, arvore: Document, protocolo: strin
   /** Só o hash editado à mão (`replaceState` não dispara `popstate`): outro número abre aquele documento, se à vista. */
   const aoVoltar = () => {
     const pedido = pedidoDoHash(top.location.hash, protocolo);
-    if (pedido === null || pedido === mostrado || pedido === numeroSelecionado(arvore)) return;
+    if (pedido === null || pedido === mostrado || pedido === numeroSelecionado(arvore, idProcesso)) return;
     mostrado = pedido;
     const alvo = pedido ? ancoraDoNumero(arvore, pedido) : idProcesso ? arvore.getElementById(`anchor${idProcesso}`) : null;
     alvo?.click();

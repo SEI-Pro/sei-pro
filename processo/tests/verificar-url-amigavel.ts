@@ -275,6 +275,66 @@ export async function verificarUrlAmigavel(): Promise<void> {
     checar("desligado, nem o clique nem a carga do quadro mexem no endereço", topo.chamadas.length === depois, topo.chamadas);
   }
 
+  secao("URL amigável: árvore do SEI 3 (ícones .gif, número sem parênteses) e documento sem número");
+  {
+    // SEI 3: tudo abre em ifrVisualizacao; os externos têm outros ícones (documento.gif, zip.gif); o rótulo traz o número
+    // com ou sem parênteses. Sem `Nos[n]` na página, o número vem do rótulo.
+    const no = (id: string, rotulo: string, icone: string) =>
+      `<img src="/infra_js/arvore/join.gif"><a id="anchorImg${id}" href="controlador.php?acao=arvore_visualizar&id_documento=${id}" target="ifrVisualizacao"><img id="icon${id}" src="imagens/${icone}"></a><a id="anchor${id}" href="controlador.php?acao=arvore_visualizar&id_documento=${id}" target="ifrVisualizacao" class="infraArvoreNo"><span id="span${id}">${rotulo}</span></a><span><br></span>`;
+    const arvore = new DOMParser().parseFromString(
+      `<html><body><form id="frmArvore"><div id="divArvore"><a id="anchorImg900" href="#" target="ifrVisualizacao"><img src="imagens/processo.gif"></a><a id="anchor900" href="#" target="ifrVisualizacao" class="infraArvoreNo"><span id="span900" class="infraArvoreNoSelecionado">26.0.000000002-6</span></a><span><br></span><div id="div900">${no("901", "Despacho TESTE 0000002", "documento.gif")}${no("902", "Anexo (0000007)", "zip.gif")}${no("903", "Ofício sem número", "documento.gif")}</div></div></form></body></html>`,
+      "text/html",
+    ) as unknown as Document;
+    (arvore as unknown as { location: unknown }).location = {
+      href: "https://sei3.exemplo.gov.br/sei/controlador.php?acao=procedimento_visualizar&id_procedimento=900",
+    };
+    const topo = topoFalso("/sei/controlador.php", "?acao=procedimento_trabalhar&id_procedimento=900");
+    const p = "26.0.000000002-6";
+    ligarUrlAmigavel(topo.janela, arvore, p);
+    const ultimo = () => topo.janela.location.hash;
+    disparar(arvore.getElementById("span901") as Element, "click");
+    checar("SEI 3, 'Despacho TESTE 0000002' (documento.gif): @0000002", ultimo() === `#${p}@0000002`, topo.chamadas);
+    disparar(arvore.getElementById("icon902") as Element, "click");
+    checar("SEI 3, 'Anexo (0000007)' (zip.gif): @0000007", ultimo() === `#${p}@0000007`, topo.chamadas);
+    disparar(arvore.getElementById("span903") as Element, "click");
+    checar("documento sem número depois de um com número: endereço só do processo (sem o @ anterior)", ultimo() === `#${p}`, topo.chamadas);
+
+    const URL3 = (id: string) =>
+      `https://sei3.exemplo.gov.br/sei/controlador.php?acao=arvore_visualizar&id_procedimento=900&id_documento=${id}`;
+    topo.carregar("externo", URL3("901"));
+    checar("carga do quadro com o documento sem parênteses: @0000002", ultimo() === `#${p}@0000002`, topo.chamadas);
+    topo.carregar("externo", URL3("903"));
+    checar("Voltar para documento sem número: endereço só do processo", ultimo() === `#${p}`, topo.chamadas);
+    topo.carregar("externo", URL3("999"));
+    checar("documento que a árvore não mostra: endereço só do processo", ultimo() === `#${p}`, topo.chamadas);
+    checar("nenhum pushState", !topo.chamadas.some(([t]) => t === "push"), topo.chamadas);
+
+    const cliques = contarCliques(arvore);
+    topo.voltarPara(`#${p}@0000007`);
+    checar("hash editado para o anexo (número entre parênteses, zip.gif): clica a âncora dele", cliques.get("anchor902") === 1, [
+      ...cliques,
+    ]);
+    topo.voltarPara(`#${p}@0000002`);
+    checar("hash editado para o despacho (número sem parênteses): clica a âncora dele", cliques.get("anchor901") === 1, [...cliques]);
+  }
+
+  secao("URL amigável: documento sem número não herda o @ do anterior (árvore 4.1)");
+  {
+    const arvore = montarArvore();
+    (arvore.getElementById("span160225") as Element).textContent = "Relatório sem número";
+    const topo = topoFalso();
+    const p = "123/2025";
+    ligarUrlAmigavel(topo.janela, arvore, p);
+    disparar(arvore.getElementById("span160224") as Element, "click");
+    disparar(arvore.getElementById("span160225") as Element, "click");
+    checar("clique: com número e depois sem número -> endereço só do processo", topo.janela.location.hash === `#${p}`, topo.chamadas);
+    const URL_DOC = (id: string) =>
+      `https://sei.exemplo.gov.br/sei/controlador.php?acao=arvore_visualizar&id_procedimento=148265&id_documento=${id}`;
+    topo.carregar("externo", URL_DOC("160224"));
+    topo.carregar("externo", URL_DOC("160225"));
+    checar("carga: com número e depois sem número -> endereço só do processo", topo.janela.location.hash === `#${p}`, topo.chamadas);
+  }
+
   secao("URL amigável: hash de outro uso no topo (#&acao_pro=duplicar_documento)");
   {
     const arvore = montarArvore();
