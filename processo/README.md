@@ -99,7 +99,7 @@ etapa poder ceder sem desligar as outras:
 
 | Atributo | Posto em | O que o legado deixa de fazer (`dist/js/…`) |
 | --- | --- | --- |
-| `data-seipro-processo-paineis` | quadro da árvore | `sei-pro-arvore.js`: só `setAtividadesProcesso` (preenche o espaço do módulo). O `stylePanelArvore` já não desenha o painel legado de Atribuição em caso nenhum (com ou sem o módulo); a guarda dele, a de `setDadosProcessoArvore` e a de `getDadosAnotacao` saíram em 07/12/2026 (plano 1); o próprio `stylePanelArvore` foi apagado no plano 2 |
+| `data-seipro-processo-paineis` | quadro da árvore | `sei-pro-arvore.js`: só `setAtividadesProcesso` (preenche o espaço do módulo). Antes, o `stylePanelArvore` já não desenhava o painel legado de Atribuição em caso nenhum; a guarda dele, a de `setDadosProcessoArvore` e a de `getDadosAnotacao` saíram em 07/12/2026 (plano 1), e o próprio `stylePanelArvore` foi apagado no plano 2 |
 | `data-seipro-processo-menu` | quadro da árvore | nada hoje: `initToolbarDocs`, `setToolbarDocs`, `getToolbarPro`, `addIconActionsArvore` e `menuCedidoPro()`, que a guardavam, foram apagados em 07/12/2026 (plano 1); o atributo segue posto pelo módulo, e o legado só escuta o evento `seipro-processo-menu` |
 | `data-seipro-processo-gantt` | quadro da árvore | `sei-functions-pro.js`: `initGanttHistoryProc` dispara `spro-processo-gantt-abrir` e sai (sem frappe-gantt nem jmespath) |
 | `data-seipro-processo-capa` | janela de topo | `sei-functions-pro.js`: `setCapaProcesso` não desenha a capa antiga |
@@ -130,7 +130,7 @@ de Favoritos (`favorites`), do Editor (`editor`) e de Projetos (`projeto`). Cons
 | Controle de processos e pesquisa | `getDadosProcedimentosControlar`, `initCheckDadosProcedimentos`, `newTabDadosProcedimentosControlar`, `breakDadosProcedimentosControlar`, `getDadosPesquisaPro` | |
 | Atividades, prescrição, projetos | `sei-pro-atividades.js` (`getServersPro`, `removeTokenAcessoRevogado`), `sei-pro-prescricoes.js` (`optionSelectDocsPrescricao`, `checkListTipoPrescricaoInProcesso`), `checkTipoPrescricaoProcesso`, `sei-pro-projetos.js` (`updateSelectConcluirProjetoEtapa`) | |
 | Upload pela árvore | `sei-pro.js`: `iniciarUploadArvoreProcessoPro`, `loadIframeProcessUpload`, `setUploadFilesInProcess` | |
-| Outros | `enableConsultasExtras`, `getLinksProcessoPro`, `getAjaxListaAtribuicao`, `setSessionProcessosPro`/`pullDadosProcessoSession`, `getLinksArvore`/`initPanelPrescricaoProcesso` (árvore) | |
+| Outros | `getLinksProcessoPro`, `getAjaxListaAtribuicao`, `setSessionProcessosPro`/`pullDadosProcessoSession`, `getLinksArvore`/`initPanelPrescricaoProcesso` (árvore) | |
 
 Saíram da lista nesta etapa: o título da aba (modo `processo` de `updateTitlePage`), o aviso de não assinados do Enviar Processo
 (`initCheckNaoAssinados`, que também coletava o histórico completo sozinho) e a pesquisa "processos do interessado"
@@ -889,8 +889,8 @@ fábrica (a última); os das pastas abertas depois (clique do usuário ou da fil
 documento e o DOM com 20. `lerDaTela` junta os dois por id (o DOM acrescenta os que o núcleo não conhece, com ícone, assinatura `anchorA<id>` e nível `iconNA<id>`).
 Sem as âncoras `anchorPASTAn` no DOM (página estática, testes) vale só o HTML dos nós.
 
-**O que o legado guarda.** O "contador de documentos na árvore" (`getSumDocsPasta`, `sei-pro-arvore.js`) mantém `optionsPro.sumDocsPasta` no localStorage da origem
-(um inteiro, sem chave por host) e SÓ grava quando a maior pasta lida passa de 20; nunca guarda o 20. Por isso o módulo só LÊ essa chave (último recurso) e guarda o seu
+**O que o legado guardava.** O "contador de documentos na árvore" (`getSumDocsPasta`, apagado no plano 2; a numeração é hoje `decoracao/numeracao.ts`, que não grava essa chave) mantinha `optionsPro.sumDocsPasta` no localStorage da origem
+(um inteiro, sem chave por host) e SÓ gravava quando a maior pasta lida passava de 20; nunca guardava o 20. Hoje ninguém a atualiza: só pode restar o valor deixado por versões antigas. Por isso o módulo só LÊ essa chave (último recurso) e guarda o seu
 próprio valor em `processo/pasta-tamanho/<host>` (localStorage da origem do SEI, inteiro; os dois quadros da capa e da árvore são da mesma origem). Não grava no formato
 do legado.
 
@@ -1461,7 +1461,7 @@ estava na stack TypeScript. A resposta da auditoria vem primeiro; depois, o que 
 | Botão na página de opções | não existe (só o liga/desliga `menurapido` e o manual `MENURAPIDO`) | idem | `pages/MENURAPIDO.md` (e o GIF) ainda mostra o modal antigo |
 | Sincronização entre computadores | **não existe** para estas chaves: ficam no localStorage do SEI (`configViewFlash*`, `optionsPro`), não em `dataValues`/`storage.sync` | idem (nenhum caminho novo criado) | — |
 
-Resto de legado do menu rápido, função por função. Apagadas em 07/12/2026 (plano 1): `initToolbarDocs`, `setToolbarDocs`, `getToolbarPro`, `actionToolbarPro`, `actionToolbarDocs`, `updateLinksToolbar`, `callActionsArvore`, `addIconActionsArvore`, `getActionsArvore`. Ainda no arquivo: `getTooltipOnSign` (roda sempre) e `getLinksArvore` (`sei-pro-arvore.js`);
+Resto de legado do menu rápido, função por função. Apagadas em 07/12/2026 (plano 1): `initToolbarDocs`, `setToolbarDocs`, `getToolbarPro`, `actionToolbarPro`, `actionToolbarDocs`, `updateLinksToolbar`, `callActionsArvore`, `addIconActionsArvore`, `getActionsArvore`. Ainda no arquivo: `getLinksArvore` (`sei-pro-arvore.js`); o `getTooltipOnSign` saiu no plano 2 (a dica de assinatura é de `decoracao/dicaAssinatura.ts`);
 `configFlashMenuPro`, `configFlashMenuTrPro`, `changeFlashMenuGeneralPro`, `changeFlashMenuPro`, `getLinksArvoreAjax` e os catálogos `iconsFlash*` (`sei-functions-pro.js`);
 regras `.tableFlashMenu*` (`dist/css/sei-pro.css`). Funcionalidades vizinhas que **continuam por evento ao legado** e não foram portadas, de propósito: Ações em lote,
 Copiar para outro processo, Enviar documento externo.

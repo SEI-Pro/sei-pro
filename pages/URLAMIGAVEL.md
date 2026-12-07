@@ -14,7 +14,7 @@ Você pode copiar esse endereço, colar num e-mail ou chat e **abrir o processo 
 
 * Ao abrir um processo, o endereço vira o caminho do seu SEI (o mesmo da sua instalação, que nem sempre é `/sei/`) + `#` + **número do processo**;
 * Ao clicar num documento da árvore, acrescenta-se `@` + **número SEI do documento**;
-* Os botões **Voltar** e **Avançar** do navegador passam a navegar entre os documentos que você abriu, e o endereço acompanha. O **Voltar** não abre uma pasta que você fechou.
+* Os botões **Voltar** e **Avançar** do navegador passam a navegar entre os documentos que você abriu, e o endereço acompanha. O **Voltar** não abre uma pasta que você fechou. Um documento sem número legível deixa o endereço só com o número do processo.
 
 Ao abrir um endereço amigável, o SEI Pro pesquisa o número pela pesquisa rápida do SEI e leva você ao processo (ou documento). Abrir um endereço recebido funciona mesmo com esta opção desligada; a opção controla só a atualização do endereço enquanto você navega.
 
