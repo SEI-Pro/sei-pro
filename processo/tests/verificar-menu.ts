@@ -16,6 +16,7 @@ import { DOMParser } from "linkedom";
 import { LojaProcesso } from "../src/modelo/loja";
 import { paineisHabilitados } from "../src/modelo/paineis";
 import { criarContexto } from "../src/pagina/contexto";
+import { quebrarEmDuasLinhas } from "../src/pagina/decoracao/duasLinhas";
 import { ehQuadroDaArvore, marcarMenu } from "../src/pagina/marca";
 import {
   type AlvoDocumento,
@@ -779,15 +780,25 @@ export async function verificarMenu(): Promise<void> {
     c.doc.getElementById("div148265")!.append(c.doc.createElement("span"));
     await tique(220);
     checar("a arvore mudou: os icones nao duplicam", c.doc.querySelectorAll(".action-doc").length === antes);
-    // Duas linhas: o legado poe um breackline logo depois do nome
-    const quebra = c.doc.createElement("span");
-    quebra.className = "breackline_doc";
-    nome.after(quebra);
+    // Duas linhas: a quebra (span.breackline_doc) vai logo depois do nome, antes dos icones que ja estavam
+    quebrarEmDuasLinhas(c.doc);
     await tique(220);
     checar(
       "com 'duas linhas' os icones seguem existindo uma vez so",
       c.doc.querySelectorAll(`.action-doc[data-id="${interno.id}"]`).length === 3,
     );
+    const depoisDaQuebra = () => {
+      const q = nome.nextElementSibling;
+      const l: string[] = [];
+      for (let n = q?.nextElementSibling; n?.classList.contains("action-doc"); n = n.nextElementSibling)
+        l.push(n.getAttribute("data-action") ?? "");
+      return q?.classList.contains("breackline_doc") ? l.join() : "";
+    };
+    checar("duas linhas: nome, quebra e depois os icones", depoisDaQuebra() === "copy,link,clone", depoisDaQuebra());
+    // Os icones refeitos (a arvore mudou) voltam depois da quebra, nao entre o nome e ela.
+    for (const e of c.doc.querySelectorAll(`.action-doc[data-id="${interno.id}"]`)) e.remove();
+    await tique(220);
+    checar("icones recolocados com duas linhas: depois da quebra", depoisDaQuebra() === "copy,link,clone", depoisDaQuebra());
     c.menu.parar();
   }
 

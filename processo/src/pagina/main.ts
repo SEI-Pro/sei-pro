@@ -18,9 +18,11 @@ import { paineisHabilitados } from "../modelo/paineis";
 import { aguardarArvore } from "./arvore";
 import { ehEnviarProcesso, ligarAviso } from "./aviso/ligar";
 import { type ContextoProcesso, criarContexto, escopoDoUsuario, lerUsuarioEUnidade } from "./contexto";
+import { quebrarEmDuasLinhas } from "./decoracao/duasLinhas";
 import { type Decorador, ligarDecoracao } from "./decoracao/ligar";
+import { decoradorDeNaoAssinados, destacarNaoAssinados } from "./decoracao/naoAssinados";
 import { decoradorDeNumeracao } from "./decoracao/numeracao";
-import { definirCss } from "./estilo";
+import { aoMudarTema, definirCss } from "./estilo";
 import { ligarFiltro } from "./filtro/barra";
 import { criarLeituras } from "./leituras";
 import {
@@ -154,15 +156,33 @@ async function montarContexto(): Promise<ContextoProcesso | null> {
   });
 }
 
+let siglaLida = "";
+/** A sigla da unidade atual, do cabeçalho da janela de topo (o quadro da árvore não a tem). Lida até aparecer. */
+function siglaDaUnidade(): string {
+  if (siglaLida) return siglaLida;
+  try {
+    siglaLida = lerUsuarioEUnidade(documentoTopo()).unidade.sigla.trim();
+  } catch {
+    // topo inacessível ou ainda sem cabeçalho: tenta de novo na próxima passada
+  }
+  return siglaLida;
+}
+
 async function principal(): Promise<void> {
   if (!document.querySelector("#topmenu") && !document.querySelector("#divArvore") && !document.getElementById("frmArvore")) return;
   const { dataValues } = (await chrome.storage.sync.get("dataValues")) as { dataValues?: unknown };
   // As decorações da árvore valem por si (sem painéis, menu nem filtro), cada uma com a sua opção, desligada de fábrica.
   const decoradores: Decorador[] = [];
   if (opcaoLegadaMarcada(dataValues, "numerar_documentos")) decoradores.push(decoradorDeNumeracao(localStorage, location.host));
+  if (opcaoLegadaMarcada(dataValues, "duaslinhas")) decoradores.push(quebrarEmDuasLinhas);
+  const comNaoAssinados = opcaoLegadaMarcada(dataValues, "destacarnaoassinados");
+  if (comNaoAssinados) decoradores.push(decoradorDeNaoAssinados(siglaDaUnidade));
   if (decoradores.length) {
     void aguardarArvore(document).then((arv) => {
-      if (arv) ligarDecoracao(document, decoradores);
+      if (!arv) return;
+      ligarDecoracao(document, decoradores);
+      // O tema não muda a árvore (o observador da decoração não o vê): o destaque refaz o `data-tema` por conta própria.
+      if (comNaoAssinados) aoMudarTema(document, () => destacarNaoAssinados(document, siglaDaUnidade()));
     });
   }
   const comInfoArvore = opcaoLegadaLigada(dataValues, "infoarvore");

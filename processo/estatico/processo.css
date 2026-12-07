@@ -730,6 +730,40 @@ dialog.spro-p-dialogo .spro-p-erro {
   vertical-align: super !important;
 }
 
+/* Duas linhas (opcao "duaslinhas"): a segunda linha do documento (span.breackline_doc, nome do legado) traz o recuo da
+   arvore e o numero SEI. Mesmas medidas dos estilos inline do legado (breakDocTwoLines). */
+#divArvore span.breackline_doc .spro-dl-recuo,
+#divArvore span.breackline_doc img.spro-dl-fim {
+  margin-left: 18px;
+}
+#divArvore span.breackline_doc .spro-dl-num {
+  font-size: 9pt;
+}
+
+/* Nao assinados da unidade (opcao "destacarnaoassinados"): fundo ambar e filete a esquerda no nome do documento. Copiado
+   do <style data-style="seipro-naoassinados"> do legado; o modo escuro vem de data-tema="escuro" no proprio no (o tema do
+   pacote: Estilo Avancado ou o modo noturno antigo), nao de body.dark-mode. */
+#divArvore a.naoAssinadoPro > span[id^="span"] {
+  box-shadow: inset 2px 0 0 rgba(214, 150, 20, 0.75);
+  border-radius: 3px;
+  padding: 1px 6px 1px 7px;
+  transition: background 0.2s ease;
+}
+/* Selecionado: o SEI pinta o texto de branco sobre o fundo dele; o fundo ambar cobriria esse fundo e o nome sumiria. O
+   selecionado fica so com o filete. */
+#divArvore a.naoAssinadoPro > span[id^="span"]:not(.infraArvoreNoSelecionado) {
+  background: rgba(234, 170, 40, 0.5);
+}
+#divArvore a.naoAssinadoPro:hover > span[id^="span"]:not(.infraArvoreNoSelecionado) {
+  background: rgba(234, 170, 40, 0.6);
+}
+#divArvore a.naoAssinadoPro[data-tema="escuro"] > span[id^="span"] {
+  box-shadow: inset 2px 0 0 rgba(240, 190, 80, 0.8);
+}
+#divArvore a.naoAssinadoPro[data-tema="escuro"] > span[id^="span"]:not(.infraArvoreNoSelecionado) {
+  background: rgba(240, 190, 80, 0.16);
+}
+
 /* Icones fixos ao lado do documento: ficam na propria arvore, entao as cores vem do SEI (claro por padrao). */
 /* Alinhamento vertical: a arvore do SEI e `div.infraArvore { line-height: 0 }` com o nome (a.infraArvoreNo), a unidade e os
    icones nativos em `vertical-align: text-top`. Com line-height 0 o centro dessas caixas cai exatamente no topo da area de

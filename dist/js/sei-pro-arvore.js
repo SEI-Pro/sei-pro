@@ -1459,75 +1459,6 @@ function initStylePanelArvore(TimeOut = 9000) {
         }, 500);
     }
 }
-function breakDocTwoLines() {
-    if ($('.breackline_doc').length > 0) { $('.breackline_doc').remove(); }
-    $('#divArvore').find(`a[target="${parent.ifrVisualizacao_}"]`).each(function(index){
-        var checkLast = (index == $('#divArvore').find(`a[target="${parent.ifrVisualizacao_}"]`).length-1) ? true : false;
-        var checkFolder = ($('#divArvore').find('a[id*="anchorImgPASTA"]').length > 0) ? true : false;
-        var checkLastFolder = (parseInt($(this).closest('.infraArvore').attr('id').replace('divPASTA','')) == $('#divArvore').find('a[id*="anchorImgPASTA"]').length) ? true : false;
-        var checkLastItemFolder = ($(this).attr('id') == $(this).closest('.infraArvore').find(`a[target="${parent.ifrVisualizacao_}"]`).last().attr('id')) ? true : false;
-        var nrSEI = $(this).text().trim();
-            nrSEI = (nrSEI.indexOf(' ') !== -1) ? nrSEI.split(' ') : '';
-            nrSEI = (nrSEI != '') ? '<span style="font-size:9pt">'+nrSEI[nrSEI.length-1]+'</span>' : '';
-        var imgDivPasta = (checkFolder && !checkLast && !checkLastFolder ) ? '<img src="'+getPathArvorePro()+'line.gif" align="absbottom">' : '';
-        var paddingLastFolder = (checkFolder && checkLastFolder) ? '<span style="margin-left: 18px;"></span>' : '';
-        var imgDiv = (checkLast || checkLastItemFolder) ? '<img src="'+getPathArvorePro()+'joinbottom.gif" align="absbottom" style="margin-left: 18px;">' : '<img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACQAAAASCAYAAAAzI3woAAAAGXRFWHRTb2Z0d2FyZQBBZG9iZSBJbWFnZVJlYWR5ccllPAAAAyVpVFh0WE1MOmNvbS5hZG9iZS54bXAAAAAAADw/eHBhY2tldCBiZWdpbj0i77u/IiBpZD0iVzVNME1wQ2VoaUh6cmVTek5UY3prYzlkIj8+IDx4OnhtcG1ldGEgeG1sbnM6eD0iYWRvYmU6bnM6bWV0YS8iIHg6eG1wdGs9IkFkb2JlIFhNUCBDb3JlIDUuNi1jMTQ4IDc5LjE2NDAzNiwgMjAxOS8wOC8xMy0wMTowNjo1NyAgICAgICAgIj4gPHJkZjpSREYgeG1sbnM6cmRmPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5LzAyLzIyLXJkZi1zeW50YXgtbnMjIj4gPHJkZjpEZXNjcmlwdGlvbiByZGY6YWJvdXQ9IiIgeG1sbnM6eG1wPSJodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvIiB4bWxuczp4bXBNTT0iaHR0cDovL25zLmFkb2JlLmNvbS94YXAvMS4wL21tLyIgeG1sbnM6c3RSZWY9Imh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC9zVHlwZS9SZXNvdXJjZVJlZiMiIHhtcDpDcmVhdG9yVG9vbD0iQWRvYmUgUGhvdG9zaG9wIDIxLjAgKE1hY2ludG9zaCkiIHhtcE1NOkluc3RhbmNlSUQ9InhtcC5paWQ6MkIxNDk0NTBFQzFCMTFFQkFERjBGQzQ1Qjk0MkFCNUEiIHhtcE1NOkRvY3VtZW50SUQ9InhtcC5kaWQ6MkIxNDk0NTFFQzFCMTFFQkFERjBGQzQ1Qjk0MkFCNUEiPiA8eG1wTU06RGVyaXZlZEZyb20gc3RSZWY6aW5zdGFuY2VJRD0ieG1wLmlpZDoxRkIyMEY3NUVDMUExMUVCQURGMEZDNDVCOTQyQUI1QSIgc3RSZWY6ZG9jdW1lbnRJRD0ieG1wLmRpZDoxRkIyMEY3NkVDMUExMUVCQURGMEZDNDVCOTQyQUI1QSIvPiA8L3JkZjpEZXNjcmlwdGlvbj4gPC9yZGY6UkRGPiA8L3g6eG1wbWV0YT4gPD94cGFja2V0IGVuZD0iciI/PpIKuNMAAABISURBVHjaYvj//z8DLtzQ0PAfnzwxmFQzGEHEYAJM+CQbGxspdi2pZoyG0GgIjYbQaAiNhtBAhRCx9MgLIVLBaAgNuRACCDAA4Zq1PU3G1rcAAAAASUVORK5CYII=" />';
-            
-        htmlArvorePro($(this), '<span class="breackline_doc"><br>'+paddingLastFolder+imgDivPasta+imgDiv+nrSEI+'</span>', 'after');
-    });
-}
-function initBreakDocTwoLines(TimeOut = 9000) {
-    if (TimeOut <= 0 || (!parent.isSEI_5 && (typeof isJanelaAuxiliarPro === 'function' ? isJanelaAuxiliarPro(parent) : parent.window.name != '')) || (parent.isSEI_5 && parent.window.name == 'autopreenchersenha')) { return; }
-    if (typeof resizeArvoreMaxWidth !== 'undefined') {
-        breakDocTwoLines();
-    } else {
-        setTimeout(function(){ 
-            initBreakDocTwoLines(TimeOut - 100); 
-            if(typeof verifyConfigValue !== 'undefined' && verifyConfigValue('debugpage'))console.log('Reload initBreakDocTwoLines => '+TimeOut); 
-        }, 500);
-    }
-}
-// Destaca na arvore os documentos gerados na unidade atual que ainda nao foram assinados. O SEI ja pinta
-// de #cc9e80 o documento nao assinado de OUTRA unidade (no desabilitado); o da propria unidade fica igual
-// aos assinados. A unidade geradora vem da acao UNIDADE_GERADORA (#anchorUG<id>, SEI 4.0+; no 3.x nao
-// existe e a funcao nao marca nada) e a assinatura, da acao ASSINATURA (#anchorA<id>). So entram os
-// documentos do editor (interno e circular): externo e formulario nao se assinam por aqui, e o cancelado
-// troca de icone. Refaz do zero a cada chamada: a arvore recarrega depois de assinar e ao abrir pasta.
-function initDestacarNaoAssinadosPro() {
-    if ($('head').find('style[data-style="seipro-naoassinados"]').length == 0) {
-        estiloArvorePro('seipro-naoassinados', " "
-            +"   #divArvore a.naoAssinadoPro > span[id^='span'] { "
-            +"      box-shadow: inset 2px 0 0 rgba(214, 150, 20, .75);"
-            +"      border-radius: 3px;"
-            +"      padding: 1px 6px 1px 7px;"
-            +"      transition: background .2s ease;"
-            +"    } "
-            // Selecionado: o SEI pinta o texto de branco sobre o fundo dele; o fundo ambar cobriria esse fundo
-            // e o nome sumiria. O selecionado fica so com o filete.
-            +"   #divArvore a.naoAssinadoPro > span[id^='span']:not(.infraArvoreNoSelecionado) { background: rgba(234, 170, 40, .5); } "
-            +"   #divArvore a.naoAssinadoPro:hover > span[id^='span']:not(.infraArvoreNoSelecionado) { background: rgba(234, 170, 40, .6); } "
-            +"   body.dark-mode #divArvore a.naoAssinadoPro > span[id^='span'] { box-shadow: inset 2px 0 0 rgba(240, 190, 80, .8); } "
-            +"   body.dark-mode #divArvore a.naoAssinadoPro > span[id^='span']:not(.infraArvoreNoSelecionado) { background: rgba(240, 190, 80, .16); } "
-            , 'append');
-    }
-    var sigla = (typeof parent.siglaUnidadeAtual !== 'undefined' && parent.siglaUnidadeAtual) ? parent.siglaUnidadeAtual.trim().toUpperCase() : '';
-    $('#divArvore a.naoAssinadoPro').removeClass('naoAssinadoPro').each(function(){
-        if ($(this).data('naoAssinadoTitlePro') !== undefined) $(this).attr('title', $(this).data('naoAssinadoTitlePro'));
-    });
-    if (!sigla) return;
-    $('#divArvore a[id^="anchorUG"]').each(function(){
-        if ($(this).text().trim().toUpperCase() !== sigla) return;
-        var id = this.id.replace('anchorUG', '');
-        if (document.getElementById('anchorA'+id)) return;
-        var icone = $('#icon'+id).attr('src') || '';
-        if (!/documento_(interno|circular)/.test(icone)) return;
-        var doc = $('#anchor'+id);
-        if (!doc.length) return;
-        var title = doc.attr('title') || '';
-        doc.data('naoAssinadoTitlePro', title).addClass('naoAssinadoPro')
-           .attr('title', (title ? title+' \u2014 ' : '')+'Pendente de assinatura na unidade '+parent.siglaUnidadeAtual.trim());
-    });
-}
 function checkProcessoSigiloso() {
     if ($('a[id*="anchorNA"] img[src*="_sigiloso"]').length > 0) {
         var id_protocolo = getParamsUrlPro(window.location.href).id_procedimento;
@@ -1693,14 +1624,8 @@ function initSeiProArvore(loop = true) {
         getTooltipOnSign();
         initCSSArvore();
     }
-    if (typeof localStorageRestorePro === "function" && typeof parent.verifyConfigValue !== 'undefined'  && parent.verifyConfigValue('duaslinhas') ) { 
-        initBreakDocTwoLines();
-    }
     if (typeof resizeArvoreMaxWidth === "function" && typeof parent.verifyConfigValue !== 'undefined'  && parent.verifyConfigValue('resizearvore') ) { 
         parent.resizeArvoreMaxWidth();
-    }
-    if (typeof parent.verifyConfigValue !== 'undefined'  && parent.verifyConfigValue('destacarnaoassinados') ) {
-        initDestacarNaoAssinadosPro();
     }
     if (
         (typeof parent.initAtividadesProcesso === 'function' || typeof parent.initAtividadesProcesso !== 'undefined') && 

@@ -4,6 +4,7 @@
  * (carga do `#ifrPasta`) e a cada mudança da árvore (`MutationObserver`, com espera), sem nunca abrir pasta nem fazer
  * requisição. O observador fica desligado durante a passada: o que os próprios decoradores mudam não o redispara.
  */
+import { garantirEstilo } from "../estilo";
 import { DocumentosDaTela, idDoNo } from "../menuDoc/documentos";
 
 export type Decorador = (doc: Document) => void;
@@ -75,6 +76,8 @@ export function ligarDecoracao(doc: Document, decoradores: Decorador[], deps: De
     espera = setTimeout(passada, ms);
   }
 
+  // O CSS das decorações vem no do pacote; sem painéis, menu nem filtro ninguém mais o põe no quadro.
+  garantirEstilo(doc);
   passada();
   const pararPastas = new DocumentosDaTela([]).acompanharPastas(doc, () => agendar(ESPERA_PASTA_MS));
   return () => {
