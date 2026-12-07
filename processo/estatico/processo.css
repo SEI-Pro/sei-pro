@@ -764,6 +764,52 @@ dialog.spro-p-dialogo .spro-p-erro {
   background: rgba(240, 190, 80, 0.16);
 }
 
+/* Cores dos marcadores (opcao "coresmarcadores"): o icone do marcador da arvore some e no lugar entra a etiqueta do Font
+   Awesome pintada pela cor do link (style.color, posta por coresMarcadores.ts). Copiado das regras [data-color] do
+   sei-slim.css que valem para a[href*="andamento_marcador_gerenciar"]; as do legado ficam (outras telas as usam). */
+a[href*="andamento_marcador_gerenciar"][data-color] {
+  position: relative;
+  border: none;
+  display: inline-block;
+}
+a[href*="andamento_marcador_gerenciar"][data-color] img,
+a[href*="andamento_marcador_gerenciar"][data-color] img:hover {
+  opacity: 0 !important;
+}
+a[href*="andamento_marcador_gerenciar"][data-color]::before {
+  position: absolute;
+  font-family: "Font Awesome 5 Pro" !important;
+  left: 0;
+  font-size: 11pt;
+  font-weight: bold;
+  content: "\f02b";
+  color: currentColor;
+  top: 0;
+}
+#topmenu a[href*="andamento_marcador_gerenciar"][data-color]::before {
+  top: 10px;
+}
+a[href*="andamento_marcador_gerenciar"][data-shadow="true"]::before {
+  text-shadow: 0 0 2px #000;
+}
+
+/* Dica dos icones de assinatura, ciencia e nivel de acesso (opcao "menurapido"): o balao proprio que troca o title de
+   varias linhas (dicaAssinatura.ts). Fixo na janela do quadro, posto pelo script junto do icone; o \n do title vira
+   quebra de linha. Nao recebe o mouse (sai no mouseleave do icone). */
+.spro-dica {
+  position: fixed;
+  z-index: 2147483000;
+  white-space: pre-line;
+  max-width: 340px;
+  padding: 6px 9px;
+  border-radius: 6px;
+  background: #1b1f24;
+  color: #ffffff;
+  font: 12px/1.4 var(--spro-fonte);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 28%);
+  pointer-events: none;
+}
+
 /* Icones fixos ao lado do documento: ficam na propria arvore, entao as cores vem do SEI (claro por padrao). */
 /* Alinhamento vertical: a arvore do SEI e `div.infraArvore { line-height: 0 }` com o nome (a.infraArvoreNo), a unidade e os
    icones nativos em `vertical-align: text-top`. Com line-height 0 o centro dessas caixas cai exatamente no topo da area de

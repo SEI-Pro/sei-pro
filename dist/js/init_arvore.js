@@ -97,9 +97,6 @@ function loadStyleDesign() {
             body.classList.add("dark-mode");
         }
     }
-    if (parent.isNewSEI) {
-        body.classList.add("newSEI");
-    }
 }
 if (!sproCedeAoModulo()) {
     loadStyleDesign();

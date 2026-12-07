@@ -68,3 +68,18 @@ export function dentroDoVerificadorOculto(janela: Window): boolean {
   }
   return false;
 }
+
+/**
+ * A classe `newSEI` no corpo do quadro da árvore, de que o CSS depende (o do pacote e o legado): o layout novo do SEI
+ * (4.0+) é o que tem o menu lateral `ul#infraMenu` em `#divInfraSidebarMenu` na janela de topo (o mesmo critério do
+ * `isNewSEI` do legado e de `menu-suspenso/src/layout.ts`). Era posta pelo `init_arvore.js`. Se o topo ainda está
+ * carregando sem o menu, olha de novo quando ele terminar.
+ */
+export function marcarLayoutNovo(doc: Document, topo: Document): void {
+  const aplicar = (): boolean => {
+    if (!topo.querySelector("#divInfraSidebarMenu ul#infraMenu")) return false;
+    if (doc.body && !doc.body.classList.contains("newSEI")) doc.body.classList.add("newSEI");
+    return true;
+  };
+  if (!aplicar() && topo !== doc && topo.readyState === "loading") topo.addEventListener("DOMContentLoaded", aplicar, { once: true });
+}

@@ -11,10 +11,13 @@ import { lerDocumentosDaPagina } from "@nucleo/dominio/arvore";
 import { definirAnalisador } from "@nucleo/sessao/dom";
 import { DOMParser } from "linkedom";
 import { chaveTamanhoPasta } from "../src/modelo/constantes";
+import { colorirMarcadores } from "../src/pagina/decoracao/coresMarcadores";
+import { converterDicas, ligarDicaAssinatura } from "../src/pagina/decoracao/dicaAssinatura";
 import { quebrarEmDuasLinhas } from "../src/pagina/decoracao/duasLinhas";
 import { ancorasDeDocumento, type Decorador, ligarDecoracao } from "../src/pagina/decoracao/ligar";
 import { decoradorDeNaoAssinados, destacarNaoAssinados } from "../src/pagina/decoracao/naoAssinados";
 import { decoradorDeNumeracao, numerarDocumentos, tamanhoDaPastaNaTela } from "../src/pagina/decoracao/numeracao";
+import { marcarLayoutNovo } from "../src/pagina/marca";
 import { montarArvoreFalsa } from "./arvore-sei-falsa";
 import { checar, disparar, instalarDom, secao, tique } from "./util";
 
@@ -499,5 +502,134 @@ export async function verificarDecoracao(): Promise<void> {
         /a\.naoAssinadoPro\[data-tema="escuro"\]\s*>\s*span\[id\^="span"\]\s*\{[^}]*rgba\(240, 190, 80, 0?\.8\)/.test(css) &&
         !/body\.dark-mode[^{]*naoAssinadoPro/.test(css),
     );
+  }
+
+  secao("Decoracao: cores dos marcadores da arvore");
+  {
+    const GERENCIAR = "controlador.php?acao=andamento_marcador_gerenciar&acao_origem=arvore_visualizar&id_procedimento=900";
+    /** O marcador como a `InfraArvore.js` monta a ação MARCADOR: `a.infraArvoreNoAcao` com o ícone e o texto no `title` da imagem. */
+    const marcador = (id: string, icone: string, titulo: string) =>
+      `<a id="anchorMC${id}" class="infraArvoreNoAcao" href="${GERENCIAR}" target="ifrVisualizacao"><img id="iconMC${id}" src="svg/${icone}.svg?18" title="${titulo}"></a>`;
+    const doc = instalarDom(
+      `<html><head></head><body><div id="topmenu"><a href="${GERENCIAR}"><img src="svg/marcador_gerenciar.svg?18" title="Gerenciar Marcador"></a></div>` +
+        `<form id="frmArvore"><div id="divArvore" class="infraArvore"><a id="anchorImg900"><img id="icon900" src="svg/processo.svg"></a><a id="anchor900" class="infraArvoreNo"><span id="span900">Processo</span></a>` +
+        marcador("1", "marcador_vermelho", "Marcador Urgente") +
+        marcador("2", "marcador_azul", "Marcador Cor #00ff00 e #123456") +
+        marcador("3", "marcador_branco", "Marcador Branco") +
+        marcador("4", "marcador_amarelo", "Marcador Amarelo") +
+        marcador("5", "marcador_azul_marinho", "Marcador Marinho") +
+        `<span><br></span></div></form></body></html>`,
+    );
+    const a = (id: string) => doc.getElementById(`anchorMC${id}`) as HTMLElement;
+    const cor = (el: Element) => /color:\s*([^;]+)/.exec(el.getAttribute("style") ?? "")?.[1]?.trim() ?? null;
+    colorirMarcadores(doc);
+    checar("vermelho: a cor do mapa do legado", cor(a("1")) === "#ed1c24" && a("1").getAttribute("data-color") === "true", cor(a("1")));
+    checar("vermelho: sem sombra", !a("1").hasAttribute("data-shadow"));
+    checar("#rrggbb no title vence a cor do icone (o primeiro achado)", cor(a("2")) === "#00ff00", cor(a("2")));
+    checar("branco: ganha data-shadow", a("3").getAttribute("data-shadow") === "true" && cor(a("3")) === "#fbfbfe");
+    checar("amarelo: ganha data-shadow", a("4").getAttribute("data-shadow") === "true" && cor(a("4")) === "#fff201");
+    checar("azul_marinho: o azul do mapa (o nome contem 'azul', como no legado)", cor(a("5")) === "#4285f4", cor(a("5")));
+    const gerenciar = doc.querySelector("#topmenu a") as Element;
+    checar("icone sem cor (marcador_gerenciar): intacto", !gerenciar.hasAttribute("data-color") && !gerenciar.hasAttribute("style"));
+    const antes = doc.body.outerHTML;
+    colorirMarcadores(doc);
+    checar("duas passadas dao o mesmo DOM", doc.body.outerHTML === antes);
+    (a("3").querySelector("img") as Element).setAttribute("src", "svg/marcador_vermelho.svg?18");
+    colorirMarcadores(doc);
+    checar("o icone mudou para vermelho: a cor muda e a sombra sai", cor(a("3")) === "#ed1c24" && !a("3").hasAttribute("data-shadow"));
+    const css = readFileSync(join(AQUI, "../estatico/processo.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    checar(
+      "CSS: a etiqueta pinta pela cor do no, a imagem some e o branco/amarelo tem sombra",
+      /a\[href\*="andamento_marcador_gerenciar"\]\[data-color\]::?before\s*\{[^}]*content:\s*"\\f02b"[^}]*color:\s*currentColor/.test(
+        css,
+      ) &&
+        /a\[href\*="andamento_marcador_gerenciar"\]\[data-color\] img[^{]*\{[^}]*opacity:\s*0 !important/.test(css) &&
+        /a\[href\*="andamento_marcador_gerenciar"\]\[data-shadow="true"\]::?before\s*\{[^}]*text-shadow/.test(css),
+    );
+  }
+
+  secao("Decoracao: dica dos icones de assinatura");
+  {
+    const doc = instalarDom(
+      `<html><head></head><body><form id="frmArvore"><div id="divArvore" class="infraArvore">` +
+        `<a id="anchorA101" class="infraArvoreNoAcao" href="#"><img id="iconA101" src="svg/assinatura.svg"></a>` +
+        `<a id="anchorNA101" class="infraArvoreNoAcao" href="#"><img id="iconNA101" src="svg/acesso_restrito.svg"></a>` +
+        `<a id="anchorX101" class="infraArvoreNoAcao" href="#"><img id="iconX101" src="svg/outro.svg" title="Outro"></a>` +
+        `<span><br></span></div></form></body></html>`,
+    );
+    const titulo = "Assinado por:\nFulano <b>de Tal</b>\nAssessor(a)";
+    const icone = doc.getElementById("iconA101") as HTMLElement;
+    icone.setAttribute("title", titulo);
+    (doc.getElementById("iconNA101") as HTMLElement).setAttribute("title", "Acesso Restrito\nSigilo");
+    const desligar = ligarDicaAssinatura(doc);
+    checar(
+      "o title sai e vai para data-spro-dica",
+      !icone.hasAttribute("title") && icone.getAttribute("data-spro-dica") === titulo,
+      icone.getAttribute("data-spro-dica"),
+    );
+    checar(
+      "o nivel de acesso (iconNA) tambem",
+      doc.getElementById("iconNA101")?.getAttribute("data-spro-dica") === "Acesso Restrito\nSigilo",
+    );
+    checar("outro icone: intacto", doc.getElementById("iconX101")?.getAttribute("title") === "Outro");
+    checar(
+      "nenhum atributo on* no icone",
+      [...icone.attributes].every((at) => !at.name.startsWith("on")),
+      [...icone.attributes].map((at) => at.name),
+    );
+    const antes = doc.body.outerHTML;
+    converterDicas(doc);
+    checar("converter de novo deixa o DOM igual", doc.body.outerHTML === antes);
+    disparar(icone, "mouseenter");
+    const balao = () => doc.querySelectorAll<HTMLElement>("div.spro-dica");
+    checar(
+      "mouseenter: um balao com o texto, quebras preservadas",
+      balao().length === 1 && balao()[0]?.textContent === titulo,
+      balao()[0]?.textContent,
+    );
+    checar(
+      "o HTML do title aparece literal (nada interpretado)",
+      !balao()[0]?.querySelector("b") && (balao()[0]?.textContent ?? "").includes("<b>"),
+    );
+    checar("o balao e fixo", /position:\s*fixed/.test(balao()[0]?.getAttribute("style") ?? ""), balao()[0]?.getAttribute("style"));
+    disparar(icone, "mouseleave");
+    checar("mouseleave: o balao sai", balao().length === 0);
+    disparar(doc.getElementById("iconX101") as Element, "mouseenter");
+    checar("outro icone: sem balao", balao().length === 0);
+
+    // Pasta aberta depois: o icone que chega ainda tem o title e ganha a dica na hora.
+    const novo = doc.createElement("img");
+    novo.id = "iconCD102";
+    novo.setAttribute("title", "Ciencia\nde Fulano");
+    doc.getElementById("divArvore")?.append(novo);
+    disparar(novo, "mouseenter");
+    checar(
+      "icone que chegou depois: dica com o texto e sem title",
+      balao()[0]?.textContent === "Ciencia\nde Fulano" &&
+        !novo.hasAttribute("title") &&
+        novo.getAttribute("data-spro-dica") === "Ciencia\nde Fulano",
+    );
+    disparar(icone, "mouseenter");
+    checar("trocar de icone: so um balao, o do novo", balao().length === 1 && balao()[0]?.textContent === titulo);
+    disparar(icone, "mouseleave");
+    desligar();
+    disparar(icone, "mouseenter");
+    checar("desligado: sem balao", balao().length === 0);
+
+    const css = readFileSync(join(AQUI, "../estatico/processo.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    checar("CSS: o balao e fixo e quebra linha no \\n", /\.spro-dica\s*\{[^}]*position:\s*fixed[^}]*white-space:\s*pre-line/.test(css));
+  }
+
+  secao("Decoracao: classe newSEI no quadro da arvore");
+  {
+    const quadro = () => instalarDom(`<html><head></head><body><form id="frmArvore"><div id="divArvore"></div></form></body></html>`);
+    const comMenu = instalarDom(`<html><body><div id="divInfraSidebarMenu"><ul id="infraMenu"><li>Menu</li></ul></div></body></html>`);
+    const semMenu = instalarDom(`<html><body><div id="divInfraAreaTelaE"><div id="main-menu"></div></div></body></html>`);
+    const d1 = quadro();
+    marcarLayoutNovo(d1, comMenu);
+    checar("topo com ul#infraMenu: o corpo da arvore ganha newSEI", d1.body.classList.contains("newSEI"));
+    const d2 = quadro();
+    marcarLayoutNovo(d2, semMenu);
+    checar("topo sem ul#infraMenu: sem newSEI", !d2.body.classList.contains("newSEI"));
   }
 }

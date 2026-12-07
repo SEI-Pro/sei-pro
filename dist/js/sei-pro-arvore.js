@@ -77,19 +77,6 @@ function getPathArvorePro() {
     return parent.isNewSEI ? '/infra_js/arvore/24/' : '/infra_js/arvore/';
 }
 
-function initCSSArvore() {
-    if ( $('head').find('style[data-style="seipro"]').length == 0 ) {
-        estiloArvorePro('seipro', " "
-            +"   #divMsgClipboard.msgGeral.msgSucesso { "
-            +"      margin-top: -50px !important;"
-            +"      padding: .4em;"
-            +"      border: .2em solid #d9d9d9;"
-            +"      background: #ffffaa;"
-            +"      box-shadow: 0 0 5px #a0a0a0;"
-            +"    } "
-            , 'prepend');
-    }
-}
 function dropzoneCancelInfo(e) {
     if (typeof e !== 'undefined'){
         e.stopImmediatePropagation();
@@ -120,12 +107,6 @@ if (!window.__seiProMenuPonteArvore) {
         } else if (partes[0] == 'personalizar') {
             parent.configFlashMenuPro(arrayLinksArvore);
         }
-    });
-}
-function getTooltipOnSign() {
-    $('img[id*="iconA"], img[id*="iconCD"], img[id*="iconNA"]').each(function(){ 
-        var title = (typeof $(this).attr('title') !== 'undefined') ? $(this).attr('title').replace(/(\r\n|\n|\r)/gm, "<br>") : false;
-        if (title) $(this).attr('onmouseover', 'return infraTooltipMostrar(\''+title+'\')').attr('onmouseout', 'return infraTooltipOcultar()').removeAttr('title');
     });
 }
 function getLinksPage() {
@@ -1621,8 +1602,6 @@ function initSeiProArvore(loop = true) {
     
     if (typeof localStorageRestorePro === "function" && typeof parent.checkConfigValue !== 'undefined'  && parent.checkConfigValue('menurapido') ) { 
         loadSelectedItensPanelArvorePro();
-        getTooltipOnSign();
-        initCSSArvore();
     }
     if (typeof resizeArvoreMaxWidth === "function" && typeof parent.verifyConfigValue !== 'undefined'  && parent.verifyConfigValue('resizearvore') ) { 
         parent.resizeArvoreMaxWidth();
@@ -1645,9 +1624,6 @@ function initSeiProArvore(loop = true) {
     }
     if (typeof parent.getOptionsPro !== 'undefined' && parent.getOptionsPro('iframeSizeSlimPro') && typeof parent.setSizeIframePro !== 'undefined') {
         parent.setSizeIframePro(parent.getOptionsPro('iframeSizeSlimPro'));
-    }
-    if (typeof replaceColorsIcons !== 'undefined' && checkConfigValue('coresmarcadores')) {
-        replaceColorsIcons($('a[href*="andamento_marcador_gerenciar"], .tagUserColorPro'));
     }
     
     $('a[id*="anchor"][target="'+parent.ifrVisualizacao_+'"]').data('arvore-pro', true);

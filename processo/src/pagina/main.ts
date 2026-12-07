@@ -18,10 +18,13 @@ import { paineisHabilitados } from "../modelo/paineis";
 import { aguardarArvore } from "./arvore";
 import { ehEnviarProcesso, ligarAviso } from "./aviso/ligar";
 import { type ContextoProcesso, criarContexto, escopoDoUsuario, lerUsuarioEUnidade } from "./contexto";
+import { colorirMarcadores } from "./decoracao/coresMarcadores";
+import { ligarDicaAssinatura } from "./decoracao/dicaAssinatura";
 import { quebrarEmDuasLinhas } from "./decoracao/duasLinhas";
 import { type Decorador, ligarDecoracao } from "./decoracao/ligar";
 import { decoradorDeNaoAssinados, destacarNaoAssinados } from "./decoracao/naoAssinados";
 import { decoradorDeNumeracao } from "./decoracao/numeracao";
+import { ligarEdicaoDaCapa } from "./edicaoDaCapa";
 import { aoMudarTema, definirCss } from "./estilo";
 import { ligarFiltro } from "./filtro/barra";
 import { criarLeituras } from "./leituras";
@@ -32,6 +35,7 @@ import {
   marcarAtivo,
   marcarCapa,
   marcarGantt,
+  marcarLayoutNovo,
   marcarMenu,
   marcarTituloEAviso,
 } from "./marca";
@@ -39,7 +43,6 @@ import { ligarMenuDaArvore } from "./menuDoc/ligar";
 import { lerSelecao, painelLigado } from "./opcoes";
 import { ligarPaineisVivos } from "./paineisVivos";
 import { criarAbertura, ligarPersonalizar } from "./personalizar/ligar";
-import { ligarEdicaoDaCapa } from "./edicaoDaCapa";
 import { ligarPonteDaCapa } from "./ponteCapa";
 import { ligarTitulo } from "./titulo";
 
@@ -78,7 +81,11 @@ function iniciarQuadro(): void {
     ligarPonteDaCapa(document, obterContexto);
     // O lápis dos campos da capa pede o modal de edição (o mesmo dos painéis) por evento.
     ligarEdicaoDaCapa(document, obterContexto);
-    const iniciar = () => void principal().catch((e) => console.warn("[SEI Pro] painéis do processo:", e));
+    const iniciar = () => {
+      // A classe do layout novo vale sempre (o CSS do pacote e o legado dependem dela), com ou sem opção ligada.
+      marcarLayoutNovo(document, documentoTopo());
+      void principal().catch((e) => console.warn("[SEI Pro] painéis do processo:", e));
+    };
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar, { once: true });
     else iniciar();
   }
@@ -171,8 +178,10 @@ function siglaDaUnidade(): string {
 async function principal(): Promise<void> {
   if (!document.querySelector("#topmenu") && !document.querySelector("#divArvore") && !document.getElementById("frmArvore")) return;
   const { dataValues } = (await chrome.storage.sync.get("dataValues")) as { dataValues?: unknown };
-  // As decorações da árvore valem por si (sem painéis, menu nem filtro), cada uma com a sua opção, desligada de fábrica.
+  // As decorações da árvore valem por si (sem painéis, menu nem filtro), cada uma com a sua opção: as do `verifyConfigValue`
+  // do legado vêm desligadas de fábrica, as cores dos marcadores e a dica de assinatura (`checkConfigValue`), ligadas.
   const decoradores: Decorador[] = [];
+  if (opcaoLegadaLigada(dataValues, "coresmarcadores")) decoradores.push(colorirMarcadores);
   if (opcaoLegadaMarcada(dataValues, "numerar_documentos")) decoradores.push(decoradorDeNumeracao(localStorage, location.host));
   if (opcaoLegadaMarcada(dataValues, "duaslinhas")) decoradores.push(quebrarEmDuasLinhas);
   const comNaoAssinados = opcaoLegadaMarcada(dataValues, "destacarnaoassinados");
@@ -187,6 +196,8 @@ async function principal(): Promise<void> {
   }
   const comInfoArvore = opcaoLegadaLigada(dataValues, "infoarvore");
   const comMenu = opcaoLegadaLigada(dataValues, "menurapido");
+  // A dica dos ícones de assinatura é do menu rápido no legado (`getTooltipOnSign`): mesma opção, sem precisar do contexto.
+  if (comMenu) void aguardarArvore(document).then((arv) => arv && ligarDicaAssinatura(document));
   // O filtro vale por si (não depende dos painéis nem do menu) e vem ligado: só esconde nós quando o usuário pede.
   const comFiltro = opcaoLegadaLigada(dataValues, OPCAO_FILTRO_ARVORE);
   // O título da aba vem da especificação (um GET do formulário do processo, ou o cache): vale sem painéis e sem menu.
