@@ -79,8 +79,9 @@ legis = remendar(
 );
 // 6. checkText: `text.replace(disp+'.', '')` so tirava o rotulo minusculo; digitado como a ajuda manda (`Inc.`, `Alin.`,
 //    `Item.`, `Art.`) o rotulo ficava no texto e gerava alerta espurio. Agora sem diferenciar maiusculas, so no inicio.
+//    O ponto vai como `[.]`: dentro do template TS, `\\.` perderia a barra e `'\.'` em string JS vale so `.` (coringa).
 //    Para `par` (rotulo `§`, disp `'par'`) nada muda: o texto nunca comeca com "par.".
-legis = remendar(legis, `text.replace(disp+'.', '')`, `text.replace(new RegExp('^' + disp + '\\.', 'i'), '')`);
+legis = remendar(legis, `text.replace(disp+'.', '')`, `text.replace(new RegExp('^' + disp + '[.]', 'i'), '')`);
 
 /** Extrai com o acorn o codigo de `removeAcentos` (funcao) e `romanToInt` (var = function) do sei-functions-pro. */
 function extrair(fonte: string, nome: string): string {
@@ -102,7 +103,14 @@ const auxiliares = `${extrair(funcoesPro, "removeAcentos")}\n${extrair(funcoesPr
 // ---------------------------------------------------------------------------------------------------------------
 
 type Norma = { titulo: string; apelido?: string; url: string };
-type Caso = { nome: string; secao: string; manterEstilo: boolean; normas: Record<string, Norma> };
+type Caso = {
+  nome: string;
+  secao: string;
+  manterEstilo: boolean;
+  normas: Record<string, Norma>;
+  /** Entrada que ja e ponto fixo do legado (saida igual a entrada): o golden prova que nada muda. */
+  idempotente?: boolean;
+};
 type Janela = {
   eval(codigo: string): unknown;
   document: Document;
@@ -322,6 +330,12 @@ const casos: Caso[] = [
     normas: {},
   },
   {
+    nome: "texto sem rotulo que comeca por Artigo nao e dispositivo; o rotulo digitado e tirado so no inicio, com ponto literal",
+    secao: juntar(p("Artigo único: nada a enumerar neste parágrafo."), p("Art. a norma vale."), p("Art. Artigo correto.")),
+    manterEstilo: false,
+    normas: {},
+  },
+  {
     nome: "paragrafo unico: um so § no artigo vira Paragrafo unico",
     secao: juntar(
       p("Art. A norma entra em vigor na data da publicação."),
@@ -492,6 +506,7 @@ const baseSegundaPassada: Caso = {
 casos.push({
   nome: "segunda passada: documento ja enumerado, refext ja resolvida e alertas reavaliados",
   secao: congelarRefs(executar(baseSegundaPassada)),
+  idempotente: true,
   manterEstilo: false,
   normas: { lei8666: LEI_8666 },
 });
@@ -511,11 +526,10 @@ const saida = casos.map((c) => ({
 }));
 
 // Cada caso precisa mudar o HTML (ou, no da tabela, so os paragrafos de fora): um golden igual a entrada nao prova nada.
-for (const c of saida) {
-  // A segunda passada sobre um texto ja enumerado e idempotente (ponto fixo): la o golden prova que nada muda.
-  if (!c.nome.startsWith("segunda passada: documento") && normalizarLegistica(c.secao) === c.saida)
-    throw new Error(`caso sem efeito: ${c.nome}`);
-}
+// Excecao: os marcados `idempotente`, onde o ponto fixo e justamente o que se congela.
+casos.forEach((c, i) => {
+  if (!c.idempotente && normalizarLegistica(c.secao) === saida[i].saida) throw new Error(`caso sem efeito: ${c.nome}`);
+});
 
 writeFileSync(join(aqui, "legado-legistica.json"), `${JSON.stringify(saida, null, 2)}\n`);
 console.log(`legado-legistica.json: ${saida.length} casos (REF ${REF})`);

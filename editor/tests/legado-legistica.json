@@ -63,6 +63,13 @@
     "saida": "<p class=\"Texto_Justificado_Recuo_Primeira_Linha\"><span class=\"legis art\" contenteditable=\"false\" data-ref=\"r1\"><a data-art=\"1\" name=\"art1\"></a>Art. 1º</span> A norma vale.</p>\n<p class=\"Texto_Justificado_Recuo_Primeira_Linha\"><span class=\"legis inc\" contenteditable=\"false\" data-ref=\"r2\"><a data-art=\"1\" data-inc=\"i\" name=\"art1i\"></a>I -</span>  correto;</p>\n<p class=\"Texto_Justificado_Recuo_Primeira_Linha\"><span class=\"legis alin\" contenteditable=\"false\" data-ref=\"r3\"><a data-alin=\"a\" data-art=\"1\" data-inc=\"i\" name=\"art1ia\"></a>a)</span>  correta;</p>\n<p class=\"Texto_Justificado_Recuo_Primeira_Linha\"><span class=\"legis item\" contenteditable=\"false\" data-ref=\"r4\"><a data-alin=\"\" data-art=\"1\" data-inc=\"i\" data-item=\"1\" name=\"art1i1\"></a>1.</span>  correto.</p>\n<p class=\"Texto_Justificado_Recuo_Primeira_Linha\"><span class=\"legis art alert\" contenteditable=\"false\" data-ref=\"r5\"><span class=\"tooltips\" data-text-tip=\"1\" style=\"display:none\"></span><a data-art=\"2\" name=\"art2\"></a>Art. 2º</span> a norma comeca em minuscula.</p>\n<p class=\"Texto_Justificado_Recuo_Primeira_Linha\"><span class=\"legis inc alert\" contenteditable=\"false\" data-ref=\"r6\"><span class=\"tooltips\" data-text-tip=\"3\" style=\"display:none\"></span><a data-art=\"2\" data-inc=\"i\" name=\"art2i\"></a>I -</span>  Errado com maiúscula;</p>"
   },
   {
+    "nome": "texto sem rotulo que comeca por Artigo nao e dispositivo; o rotulo digitado e tirado so no inicio, com ponto literal",
+    "secao": "<p>Artigo único: nada a enumerar neste parágrafo.</p>\n<p>Art. a norma vale.</p>\n<p>Art. Artigo correto.</p>",
+    "manterEstilo": false,
+    "normas": {},
+    "saida": "<p>Artigo único: nada a enumerar neste parágrafo.</p>\n<p class=\"Texto_Justificado_Recuo_Primeira_Linha\"><span class=\"legis art alert\" contenteditable=\"false\" data-ref=\"r1\"><span class=\"tooltips\" data-text-tip=\"1\" style=\"display:none\"></span><a data-art=\"1\" name=\"art1\"></a>Art. 1º</span> a norma vale.</p>\n<p class=\"Texto_Justificado_Recuo_Primeira_Linha\"><span class=\"legis art\" contenteditable=\"false\" data-ref=\"r2\"><a data-art=\"2\" name=\"art2\"></a>Art. 2º</span> Artigo correto.</p>"
+  },
+  {
     "nome": "paragrafo unico: um so § no artigo vira Paragrafo unico",
     "secao": "<p>Art. A norma entra em vigor na data da publicação.</p>\n<p>§ Este parágrafo é o único do artigo.</p>\n<p>Art. Fica revogada a norma anterior.</p>\n<p>§ Primeiro parágrafo.</p>\n<p>§ Segundo parágrafo.</p>",
     "manterEstilo": false,
