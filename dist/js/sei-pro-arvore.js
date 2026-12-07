@@ -1566,9 +1566,6 @@ function initSeiProArvore(loop = true) {
     if (typeof localStorageRestorePro === "function" && typeof parent.checkConfigValue !== 'undefined' && parent.checkConfigValue('uploaddocsexternos')) {
         initUploadArvore();
     }
-    if (typeof parent.setClickUrlAmigavel !== 'undefined'  && parent.verifyConfigValue('urlamigavel')) {
-        parent.setClickUrlAmigavel();
-    }
     if (typeof parent.getOptionsPro !== 'undefined' && parent.getOptionsPro('iframeSizeSlimPro') && typeof parent.setSizeIframePro !== 'undefined') {
         parent.setSizeIframePro(parent.getOptionsPro('iframeSizeSlimPro'));
     }

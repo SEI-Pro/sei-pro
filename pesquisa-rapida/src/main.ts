@@ -1,12 +1,16 @@
 /** Entrada isolada, como anotacoes-controle: configuração compartilhada e atualização ao vivo. */
 import { opcaoLegadaMarcada } from '../../sei-comum/src/opcoes/legadas';
 import { extensaoDeveCeder } from '../../sei-comum/src/pagina/moduloSei';
+import { abrirEnderecoAmigavel } from './amigavel';
 import { contextoDaPagina } from './leitura';
 import { iniciar } from './controle';
 import css from './style.css';
 const OPCAO = 'filtrarpaginapelapesquisarapida';
 function montar() {
   if (extensaoDeveCeder(document, window)) return;
+  // Endereço amigável (`/sei/#protocolo@numero`) recebido: a pesquisa rápida nativa leva ao processo. Só na janela de
+  // topo, e com a opção `urlamigavel` ligada ou não (quem recebe o endereço pode não usá-la).
+  if (window === window.top && abrirEnderecoAmigavel(document, location.hash)) return;
   const contexto = contextoDaPagina(document);
   if (!contexto) return;
   const estilo = document.createElement('style');

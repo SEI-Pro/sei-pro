@@ -17,6 +17,7 @@ import { verificarPersonalizar } from "./verificar-personalizar";
 import { verificarProcessosDoInteressado } from "./verificar-processos-interessado";
 import { verificarTexto } from "./verificar-texto";
 import { verificarTituloEAviso } from "./verificar-titulo-aviso";
+import { verificarUrlAmigavel } from "./verificar-url-amigavel";
 
 await verificarLoja();
 verificarTexto();
@@ -36,4 +37,5 @@ await verificarTituloEAviso();
 await verificarBlocoInterno();
 await verificarDecoracao();
 await verificarNativos();
+await verificarUrlAmigavel();
 resumo();

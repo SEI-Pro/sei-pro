@@ -38,6 +38,20 @@ export function ehTopoDoProcesso(janela: Pick<Window, "location" | "top">): bool
 }
 
 /**
+ * A janela de topo é a tela do processo? Com a URL amigável (`urlAmigavel.ts`) o endereço dela vira `/sei/#protocolo` e
+ * perde o `acao=`: aí vale a marca que `marcarTituloEAviso` pôs no `document_start`, quando o endereço ainda era o original.
+ * Para quem olha o topo de dentro de um quadro (a árvore, que recarrega depois da troca do endereço).
+ */
+export function topoEhDoProcesso(topo: Window): boolean {
+  if (ehTopoDoProcesso(topo)) return true;
+  try {
+    return topo.document?.documentElement?.hasAttribute(ATRIBUTO_TITULO) ?? false;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Sinal para o legado: com este atributo, `setCapaProcesso` (a capa antiga, desenhada pela janela de topo no quadro do
  * visualizador) não desenha mais; quem desenha é `capa/`. Vai no <html> da JANELA DE TOPO, onde o legado roda, e é posto
  * em `document_start` para existir antes da primeira chamada dele. A capa nova também o reafirma ao montar.

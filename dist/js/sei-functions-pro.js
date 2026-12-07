@@ -67,9 +67,6 @@ var alertBoxPro = false;
 var iframeBoxPro = false;
 var editorBoxPro = false;
 var interessadosSendPro = false;
-var iHistory = 0;
-var iHistoryCurrent = 0;
-var iHistoryArray = [];
 var linksArvore = [];
 var configClassicEditor = [];
 var arrayListTypesSEI = {};
@@ -5194,11 +5191,6 @@ function execArvorePro(func) {
       });
     });
   });
-}
-function setClickUrlAmigavel() {
-    $("#ifrArvore").contents().find('a[target="ifrVisualizacao"]').unbind().on('click',function(){
-        updateUrlPage(false);
-    });
 }
 function arrayIDProcedimentos() {
     return localStorageRestorePro('arrayIDProcedimentos');
@@ -10772,35 +10764,12 @@ function updateTitlePage(mode, dadosProcesso = false) {
             if (!document.documentElement.hasAttribute('data-seipro-processo-titulo')) {
                 $('head title').text(processo.txtDescricao+' | SEI - Processo '+protocolo);
             }
-            if (parent.verifyConfigValue('urlamigavel')) {
-                updateUrlPage(true, dadosProcesso);
-            }
         } else if (mode == 'editor') {
             var title = $('head title').text();
             var partesTitulo = getPartesTituloEditorPro(title);
                 title = (partesTitulo) ? partesTitulo.nome_documento+' '+partesTitulo.nr_sei : title;
             $('head title').text('Editor: '+title+' - '+processo.txtDescricao+' | SEI - Processo '+protocolo);
         }
-    }
-}
-function updateUrlPage(update = true, dadosProcesso = false) {
-    var processo = (dadosProcesso) ? dadosProcesso.propProcesso : dadosProcessoPro.propProcesso;
-    var protocolo = (typeof processo !== 'undefined' && typeof processo.txtProtocoloExibir === 'undefined') 
-            ? processo.hdnProtocoloFormatado 
-            : (typeof processo !== 'undefined') ? processo.txtProtocoloExibir : null;
-    if (typeof protocolo !== 'undefined' && protocolo !== null && $('#ifrArvore').length > 0) {
-        var ifrArvore = $('#ifrArvore').contents();
-        var nrSEI = ifrArvore.find('.infraArvoreNoSelecionado').eq(0);
-            nrSEI = (typeof nrSEI !== 'undefined' && nrSEI !== null) ? getNrSei(nrSEI.text().trim()) : '';
-            nrSEI = (nrSEI != '') ? '@'+nrSEI : '';
-            
-        if (update) {
-            window.history.replaceState({sei: nrSEI}, document.title, "/sei/#"+protocolo+nrSEI);
-        } else {
-            window.history.pushState({sei: nrSEI}, document.title, "/sei/#"+protocolo+nrSEI);
-            iHistoryArray.push({id: iHistory, sei: nrSEI});
-        }
-        iHistory++;
     }
 }
 function getNrSei(nameDoc) {
