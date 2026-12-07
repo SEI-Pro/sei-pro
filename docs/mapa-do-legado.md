@@ -81,13 +81,15 @@ Tamanho = linhas do arquivo em `dist/js/`; "restantes" = funções que **não** 
 
 ### 2.4 Árvore do processo
 
-- Arquivo: `sei-pro-arvore.js` — 3,1 mil linhas, 110 funções (5 com substituto, **105 restantes**).
+- Arquivo: `sei-pro-arvore.js` — 1,8 mil linhas (1.798), 71 funções (5 com substituto, **66 restantes**; eram 3.127 linhas e 110 funções antes do plano 1, 07/12/2026; a 71ª, `guardarLinksPastaArvorePro`, entrou na revisão final do plano 1).
 - Conteúdo: upload de documentos externos por arrastar (dropzone, `uploaddocsexternos`), post-its (`sticknote*`), barra de ações do documento, valores padrão de novo documento (`newdoc*`: formato, nome, nível, sigilo, observação, hoje), numerar documentos, cores de marcadores, divisão de linhas, destaque de não assinados, ajuste do tamanho da árvore, citações.
 - O módulo `processo` já cobre capa, painéis, filtro, menu rápido, Gantt, título e aviso; o que sobra aqui é o resto.
+- Plano 1 (limpeza sem porte) feito em 07/12/2026: saíram o menu rápido legado (`initToolbarDocs`, `getToolbarPro`, `callActionsArvore`, `addIconActionsArvore` e afins), os painéis legados (`initDadosProcessoArvore*`, `getDadosInteressadosArvore`), os efeitos (`setDadosProcessoArvore*`, `initAnchorImg`), a leitura e o desenho automáticos da anotação (`getDadosAnotacao`, `setDadosAnotacao` e auxiliares `sticknote*` de checagem, data e prioridade; as funções de edição `sticknoteEdit`/`sticknoteUpdate` e afins ficam só para o Atividades, até ele sair), o estilo antigo e funções sem chamador (`sei-pro.js`, `sei-pro-all.js` e `sei-functions-pro.js` perderam 9, 4 e 7 funções). Duas requisições automáticas a menos: o POST `procedimento_paginar` por pasta aberta (2 para 1; o que fica é o do SEI) e o GET `andamento_marcador_gerenciar` do legado (2 para 1 no SEI 5 e no SEI 3; o que fica vem do painel Marcador de `processo/`). Validado ao vivo no SEI 4.1.5, 5.0 e 3.1, com o módulo, sem mudança visível nem erro no console; os links dos documentos de pasta aberta depois ("Abrir em nova aba", baixar HTML/DOCX) passaram a ser lidos do `#ifrPasta` que o SEI já carregou, no lugar do POST apagado. Sem o módulo, a numeração no SEI 4.x deixa de aparecer (item abaixo).
+- Defeito antigo, confirmado na linha de base: a numeração de documentos não aparece no SEI 4.1 (`getAnchorDocPro` procura `a.clipboard`, classe que só o menu legado punha), e agora também sem o módulo (o `getToolbarPro`, que punha a classe, foi apagado). O plano 2 (porte da numeração) tem de corrigir.
 
 ### 2.5 Controle de Processos / home legados
 
-- Arquivos: `sei-pro.js` (3,8 mil linhas, 130 funções, 42 com substituto, **88 restantes**) e `sei-pro-all.js` (1 mil linhas, 52 funções, 4 com substituto, **48 restantes**).
+- Arquivos: `sei-pro.js` (3,5 mil linhas, 127 funções, 42 com substituto, **85 restantes**) e `sei-pro-all.js` (0,96 mil linhas, 46 funções, 4 com substituto, **42 restantes**) (contagens de 07/12/2026, depois do plano 1).
 - Conteúdo: tabela ordenável (`ordernartabela`) e filtro, post-its e marcadores da home, acompanhamento especial, reabertura programada, nomes de usuários, contador de processos no ícone, marcar não lido, remover paginação, rolagem infinita da pesquisa, trocar unidade, ordenar menu, upload de arquivos no processo, URL amigável, cor de marcador do usuário.
 - A `grade-controle` TS cobre a grade; esses são os complementos.
 
@@ -141,7 +143,7 @@ Resta um resíduo:
 1. ~~Limpeza de baixo risco (Google Sheets e pontes dos lotes)~~: feita em 20/11/2026.
 2. ~~**Editor** (2.1)~~: feito. Recursos em TS (20/11 a 24/11/2026) e núcleo em TS, com o monólito e o adapter legado apagados (06/12/2026).
 3. ~~**Pequenos e isolados:** Legística (2.6) e ZIP (2.8)~~: feitos em 07/12/2026 (a legística menos o CK5). O editor fechou em 06/12/2026; Prescrições (2.7) saiu da lista, porque será descontinuado (07/12/2026).
-4. **Fechar a cadeia do iframe oculto:** Árvore (2.4) e home/controle (2.5), que são os consumidores que sobram de `dadosProcessoPro` (o editor já não é consumidor direto do legado, mas continua lendo os dados que o iframe carrega). Inventário, desenho e divisão em 9 planos aprovados em 07/12/2026: `docs/superpowers/specs/2026-12-07-arvore-controle-iframe-design.md`; a remoção do item 5 vem antes do plano 4 (corte da carga do iframe).
+4. **Fechar a cadeia do iframe oculto:** Árvore (2.4) e home/controle (2.5), que são os consumidores que sobram de `dadosProcessoPro` (o editor já não é consumidor direto do legado, mas continua lendo os dados que o iframe carrega). Inventário, desenho e divisão em 9 planos aprovados em 07/12/2026: `docs/superpowers/specs/2026-12-07-arvore-controle-iframe-design.md`; a remoção do item 5 vem antes do plano 4 (corte da carga do iframe). **Plano 1 (limpeza sem porte) feito em 07/12/2026** (ver 2.4).
 5. **Descontinuar** Atividades (2.2), `sei-pro-projetos.js` legado, Prescrições (2.7) e o login Google (decisão do autor, 07/12/2026): remover, não portar. Leva junto as funções de `sei-functions-pro.js`, `sei-pro-arvore.js` e `init.js` que só servem a eles e a opção/base `configBasePro_atividades`.
 6. **`sei-functions-pro.js`** (2.3): vai diminuindo conforme os itens acima levam suas funções; no fim, o que sobrar vira `sei-comum`/`sei-nucleo` ou é descartado.
 

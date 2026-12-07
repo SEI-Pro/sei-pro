@@ -1268,11 +1268,6 @@ function getIsProcUrgente() {
     isProcUrgente = typeof isProcUrgente !== 'undefined' && isProcUrgente && isProcUrgente.toLowerCase().indexOf('(urgente)') !== -1 ? true : false;
     return isProcUrgente;
 }
-function getIsProcTrancado() {
-    isProcTrancado = typeof dadosProcessoPro !== 'undefined' && typeof dadosProcessoPro.propProcesso !== 'undefined' && typeof dadosProcessoPro.propProcesso.txtDescricao !== 'undefined' ? dadosProcessoPro.propProcesso.txtDescricao : false;
-    isProcTrancado = typeof isProcTrancado !== 'undefined' && isProcTrancado && isProcTrancado.toLowerCase().indexOf('(trancado)') !== -1 ? true : false;
-    return isProcTrancado;
-}
 function dropzoneCancelInfo(e) {
     if (typeof e !== 'undefined'){
         e.stopImmediatePropagation();
@@ -5199,7 +5194,6 @@ function execArvorePro(func) {
       Obj.find("#ancjoin" + idPasta).on('click', function () {
         waitLoadPro(Obj, "#div" + idPasta, `a[target="${targetIframeVisualizacao_}"]`, func);
         // console.log(idPasta + " -> evento click adicionado2."); 
-        $('#ifrArvore')[0].contentWindow.getLinksArvorePasta(idPasta);
         $(this).off("click");
       });
     });
@@ -5923,9 +5917,6 @@ function initBlocoProcessoHistorico() {
             setTimeout(function(){ delayCrash = false }, 6000);
             mergeAllAndamentosProcesso(function() { 
                 getBlocoProcessoHistorico();
-                if ($('#ifrArvore').contents().find('.panelDadosArvorePro[data-type="bloco_interno"]').length == 0) {
-                    $('#ifrArvore')[0].contentWindow.setDadosProcessoArvore();
-                }
             });
             return false;
         }
@@ -7131,23 +7122,6 @@ function addUrgenteProcessoPro() {
         alertaBoxPro('Sucess', 'check-circle', txtUrgencia);
     });
 }
-function addTrancadoProcessoPro() {
-    var id_procedimento = dadosProcessoPro.propProcesso.hdnIdProcedimento;
-    var new_text = dadosProcessoPro.propProcesso.txtDescricao;
-        new_text = typeof new_text !== 'undefined' && new_text.toLowerCase().indexOf('(trancado)') === -1
-                        ? new_text+' (TRANCADO)'
-                        : (typeof new_text !== 'undefined' && new_text.toLowerCase().indexOf('(trancado)') !== -1) ? new_text.replace(/\(trancado\)/ig,'').trim() : false;
-    var checkTrancado = typeof new_text !== 'undefined' && new_text && new_text.toLowerCase().indexOf('(trancado)') !== -1 ? true : false;
-    var modeTrancado = checkTrancado ? 'Adicionada' : 'Removida';
-    var txtTrancado = modeTrancado+' marca de trancamento no processo para peticionamento intercorrente';
-
-    updateDadosArvore('Consultar/Alterar Processo', 'txtDescricao', new_text, id_procedimento, function(){
-        dadosProcessoPro.propProcesso.txtDescricao = new_text;
-        setSessionProcessosPro(dadosProcessoPro);
-        resetDialogBoxPro('dialogBoxPro');
-        alertaBoxPro('Sucess', 'check-circle', txtTrancado);
-    });
-}
 function dialogCopyNewDoc(doc) {
     var textBox =   '<div>Digite o n\u00FAmero do processo que deseja copiar o documento <span style="display: inline-block; padding: 3px 5px; margin: 3px 5px;background: #eaeaea; border-radius: 5px; color: #666;">'+doc.text().trim()+'</span></div>'+
                     '<div class="dialogBoxDiv seiProForm">'+
@@ -7458,9 +7432,6 @@ function getIframeAcaoVisualizacaoPro(url) {
     var nomeInterno = ifrInterno.attr('name') || ifrInterno.attr('id');
     var botao = ifrConteudo.contents().find('#divArvoreAcoes a[href*="acao='+acao[1]+'&"]').filter(function(){ return $(this).attr('target') === nomeInterno; });
     return botao.length ? ifrInterno : ifrConteudo;
-}
-function execIncluirEmBlocoPro() { 
-    $($ifrVisualizacao)[0].contentWindow.incluirEmBloco();
 }
 function execConcluirReabrirProcessoPro(url) { 
     var ifrVisualizacao = $($ifrVisualizacao).contents();
@@ -8371,37 +8342,6 @@ function getDadosPesquisaPro(iframe, mode) {
     }
 }
 
-const getTypeSEI = async (type = 'documentos') => {
-    try {
-        if (type == 'documentos' && typeof dadosProcessoPro !== 'undefined' && typeof dadosProcessoPro.tiposDocumentos !== 'undefined' && dadosProcessoPro.tiposDocumentos.length) return dadosProcessoPro.tiposDocumentos;
-        if (type == 'processos' && typeof dadosProcessoPro !== 'undefined' && typeof dadosProcessoPro.propProcesso !== 'undefined' && typeof dadosProcessoPro.propProcesso.selTipoProcedimento_select !== 'undefined' && dadosProcessoPro.propProcesso.selTipoProcedimento_select.length) return dadosProcessoPro.propProcesso.selTipoProcedimento_select
-        
-        const href = getLinkMenuAcaoPro('protocolo_pesquisar');
-
-        if (href === '') {
-            throw new Error('Erro ao obter a URL de pesquisa de protocolos');
-        }
-        
-        const html = await $.ajax({ url: href });
-        const $html = lerHtmlPro(html);
-        let listArray = [];
-        const elemSelect = type === 'documentos' ? $html.find("#selSeriePesquisa") : $html.find("#selTipoProcedimentoPesquisa");
-        
-        elemSelect.find('option').each(function(){
-            const id = $(this).attr('value');
-            const name = $(this).text().trim();
-            if (name !== '') { listArray.push({id: id, name: name}); }
-        });
-        
-        return listArray;
-        
-    } catch (error) {
-        console.error('Erro ao obter tipos de documentos:', error);
-        alertaBoxPro('Error', 'exclamation-triangle', error.message);
-        return [];
-    }
-};
-
 function getDadosProcessoPro(_ifrVisualizacao, _ifrArvore, mode) {
     var processo = {};
 
@@ -8429,15 +8369,6 @@ function getDadosProcessoPro(_ifrVisualizacao, _ifrArvore, mode) {
                 }
             });
         }
-    }
-}
-function getLisDocsProcessoPro() {
-    var ifrArvore = $('#ifrArvore');
-    var arrayLinksArvore = ifrArvore[0].contentWindow.arrayLinksArvore;
-        arrayLinksArvore = (typeof arrayLinksArvore === 'undefined') ? parent.linksArvore : arrayLinksArvore;
-    var href = jmespath.search(arrayLinksArvore, "[?name=='Gerar Arquivo PDF do Processo'].url");
-    if (href !== null) {
-        ajaxDadosDocumentosPro(href, false);
     }
 }
 function getLinksArvorePro(_ifrArvore) { 
@@ -9012,25 +8943,7 @@ function getHistoryProcessosPro() {
 }
 function getAllLinksFolder() {
     var _ifrArvore = $('#ifrArvore');
-    var ifrArvore = _ifrArvore.contents();
-        ifrArvore.find('a[id*="ancjoin"]').each(function(){
-            if ($(this).find('img').attr('src').indexOf('plus.gif') !== -1) {
-                var idPasta = $(this).attr('id').replace('ancjoin','');
-                _ifrArvore[0].contentWindow.getLinksArvorePasta(idPasta); 
-            } 
-        });
-        _ifrArvore[0].contentWindow.getLinksArvore();
-}
-function initMergeAllAndamentosProcesso(callback, TimeOut = 9000) {
-    if (TimeOut <= 0 || (typeof isJanelaAuxiliarPro === 'function' ? isJanelaAuxiliarPro(parent) : parent.window.name != '')) { return; }
-    if (typeof dadosProcessoPro !== 'undefined') {
-        mergeAllAndamentosProcesso(callback);
-    } else {
-        setTimeout(function(){ 
-            initMergeAllAndamentosProcesso(callback, TimeOut - 100); 
-            if(typeof verifyConfigValue !== 'undefined' && verifyConfigValue('debugpage'))console.log('Reload initMergeAllAndamentosProcesso => '+TimeOut); 
-        }, 500);
-    }
+    _ifrArvore[0].contentWindow.getLinksArvore();
 }
 var mergeAndamentosEmCursoPro = false;
 // Hora da ultima pagina recebida do historico completo: com todas as paginas (dezenas num processo longo) a
@@ -12774,29 +12687,6 @@ function larguraChosenPro(sel) {
     var larguraCss = (sel.ownerDocument.defaultView || window).getComputedStyle(sel).width;
     if (sel.style.width) { return sel.style.width; }
     return (larguraCss && larguraCss != 'auto' && parseFloat(larguraCss) > 0) ? larguraCss : '100%';
-}
-function setReplaceSelectAllVisualizacao() {
-    if (verifyConfigValue('substituiselecao')) {
-        var target = $($ifrVisualizacao).contents();
-        if (typeof $().chosen !== 'undefined') {
-            target.find('select').chosen('destroy');
-            target.find('select').not('[multiple]').not('#selSerie').not('[size]').filter(function() { 
-                    return !($(this).css('visibility') == 'hidden' || $(this).css('display') == 'none') 
-                }).each(function() {
-                    $(this).chosen({
-                        placeholder_text_single: ' ',
-                        no_results_text: 'Nenhum resultado encontrado',
-                        width: larguraChosenPro(this),
-                        normalize_search_text: function(text) {
-                            return removeAcentos(text.toLowerCase());
-                        }
-                    });
-                });
-            chosenReparePosition(target);
-            target.find('.infraAreaDados').css('overflow','initial');
-            target.find('select').not('[multiple]').eq(0).trigger('chosen:activate');
-        }
-    }
 }
 function aplicarChosenNoIframePro(ifr) {
     if (!ifr || !ifr.contentWindow) { return; }

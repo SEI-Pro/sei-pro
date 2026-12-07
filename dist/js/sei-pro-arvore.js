@@ -1,6 +1,7 @@
 const loadSEIProArvore = true;
 var arrayLinksArvore = [];
 var arrayLinksArvoreAll = [];
+var arrayLinksPastasArvore = [];
 var arrayIconsView = [];
 var arrayLinksPage = [];
 var arvoreDropzone = false;
@@ -32,24 +33,14 @@ function htmlArvorePro(alvo, html, modo) {
     var f = blocoArvorePro('htmlPro');
     return f ? f($alvo, html, modo) : $alvo;
 }
-function htmlCruArvorePro(alvo, html, modo, motivo) {
-    var $alvo = (alvo && alvo.jquery) ? alvo : $(alvo);
-    if (!$alvo.length) return $alvo;
-    var f = blocoArvorePro('htmlCruPro');
-    return f ? f($alvo, html, modo, motivo) : $alvo;
-}
 function lerHtmlArvorePro(html) {
     var f = blocoArvorePro('lerHtmlPro');
     return f ? f(html) : $([]);
 }
-// Chamados NA MONTAGEM das strings (o codemod gera argsArvorePro/literalArvorePro aqui).
+// Chamados NA MONTAGEM das strings (o codemod gera argsArvorePro aqui).
 function argsArvorePro() {
     var f = blocoArvorePro('argsPro');
     return f ? f.apply(null, arguments) : '[]';
-}
-function literalArvorePro(v) {
-    var f = blocoArvorePro('literalInlinePro');
-    return f ? f(v) : v;
 }
 // Estilo constante por DOM API, sem depender do bloco (como o init.js): um <style> que comeca o
 // fragmento nunca sobrevive ao portao.
@@ -109,102 +100,12 @@ function dropzoneCancelInfo(e) {
     $(containerUpload).removeClass('dz-drag-hover');
     return false;
 }
-function encodeUrlUploadArvore(response, params) {
-    var id = response[0];
-    var nome = response[1];
-    var dthora = response[4];
-    var tamanho = response[3];
-    var tamanho_formatado = infraFormatarTamanhoBytes(parseInt(tamanho));
-    var plus = '\u00B1';
-    var hdnAnexos = id+plus+nome+plus+dthora+plus+tamanho+plus+tamanho_formatado+plus+params.userUnidade.user+plus+params.userUnidade.unidade;
-        hdnAnexos = (hdnAnexos.indexOf(' ') !== -1) ? hdnAnexos.replace(/ /g,'+') : hdnAnexos;
-        hdnAnexos = encodeURIComponent(hdnAnexos);
-        hdnAnexos = (hdnAnexos.indexOf('%C2') !== -1) ? hdnAnexos.replace(/%C2/g,'') : hdnAnexos;
-        hdnAnexos = (hdnAnexos.indexOf('%2B') !== -1) ? hdnAnexos.replace(/%2B/g,'+') : hdnAnexos;
-
-        console.log(hdnAnexos);
-
-    return hdnAnexos;
-}
 // A selecao dos paineis da arvore (Painel de Informacoes) nao depende do menu rapido: o initStylePanelArvore
-// espera por ela. Antes ela so era lida dentro do setToolbarDocs, entao com o menu rapido desligado (ou cedido ao
+// espera por ela. Antes ela so era lida junto com a barra do menu rapido, entao com o menu rapido desligado (ou cedido ao
 // modulo processo/) o painel legado nunca era estilizado.
 function loadSelectedItensPanelArvorePro() {
     selectedItensPanelArvore = ( typeof localStorageRestorePro('configViewFlashPanelArvorePro') !== 'undefined' && !$.isEmptyObject(localStorageRestorePro('configViewFlashPanelArvorePro')) ) ? localStorageRestorePro('configViewFlashPanelArvorePro') : [["Anota\u00E7\u00F5es"],["Marcador"],["Acompanhamento Especial"],["Tipo de Procedimento"],["Assuntos"],["Interessados"],["Atribui\u00E7\u00E3o"],["N\u00EDvel de Acesso"],["Observa\u00E7\u00F5es"]];
     return selectedItensPanelArvore;
-}
-// Com o modulo processo/ o menu rapido da arvore (menu do processo e dos documentos, icones fixos) e dele.
-function menuCedidoPro() {
-    return document.documentElement.hasAttribute('data-seipro-processo-menu');
-}
-function initToolbarDocs(TimeOut = 9000) {
-    if (TimeOut <= 0) { return; }
-    if (menuCedidoPro()) {
-        loadSelectedItensPanelArvorePro();
-        if (typeof getTooltipOnSign === 'function') getTooltipOnSign();
-        return;
-    }
-    if (typeof jmespath !== 'undefined' && typeof typeof $().toolbar !== 'undefined') { 
-        setToolbarDocs();
-    } else {
-        setTimeout(function(){ 
-            if (TimeOut == 9000) $.getScript((parent.URL_SPRO+"js/lib/jquery.toolbar.min.js"));
-            initToolbarDocs(TimeOut - 100); 
-            if(typeof verifyConfigValue !== 'undefined' && verifyConfigValue('debugpage'))console.log('Reload initToolbarDocs'); 
-        }, 500);
-    }
-}
-function setToolbarDocs() {
-    var selectedItensMenu = ( typeof localStorageRestorePro('configViewFlashMenuPro') !== 'undefined' && !$.isEmptyObject(localStorageRestorePro('configViewFlashMenuPro')) ) ? (function(l){ return Array.isArray(l) ? l.map(function(v){ return (v && v[0] == 'A\u00E7\u00F5es em lote') ? ['A\u00E7\u00F5es em Lote'] : v; }) : l; })(localStorageRestorePro('configViewFlashMenuPro')) : [['Copiar n\u00FAmero do processo'],['Copiar link do processo'],['Enviar Documento Externo'],['A\u00E7\u00F5es em Lote'],['Atribuir Processo'],['Add/Remover Urg\u00EAncia']];
-    var selectedItensDocMenu = ( typeof localStorageRestorePro('configViewFlashDocMenuPro') !== 'undefined' && !$.isEmptyObject(localStorageRestorePro('configViewFlashDocMenuPro')) ) ? localStorageRestorePro('configViewFlashDocMenuPro') : [['Copiar n\u00FAmero SEI'],['Copiar nome do documento'],['Copiar link do documento'],['Duplicar documento'],['Copiar para...']];
-    var selectedItensDocArvore = ( typeof localStorageRestorePro('configViewFlashDocArvorePro') !== 'undefined' && !$.isEmptyObject(localStorageRestorePro('configViewFlashDocArvorePro')) ) ? localStorageRestorePro('configViewFlashDocArvorePro') : [["Copiar n\u00FAmero SEI"],["Copiar link do documento"],["Duplicar documento"]];
-        selectedItensPanelArvore = loadSelectedItensPanelArvorePro();
-    if (menuCedidoPro()) { getTooltipOnSign(); return; }
-    
-    var htmlToolbarProc =   '<div id="toolbar-options-proc" class="hidden">';
-        if (getOptionsPro('optionsFlashMenu_menuproc') != 'disabled') {
-            $.each(selectedItensMenu,function(index, value){
-                var data = (typeof jmespath !== 'undefined') ? jmespath.search(arrayLinksArvore, "[?name=='"+value[0]+"'] | [0]") : null;
-                if ( data !== null ) {
-                    var valueAlt = ( data.alt != '' ) ? data.alt : data.name;
-                    var icon = data.icon == '' ? jmespath.search(iconsFlashMenu, "[?name=='"+value[0]+"'] | [0].icon") : data.icon;
-                    htmlToolbarProc +=  '   <a href="#" data-action="linksArvore" style="width: 175px;"><i class="fa '+icon+'"></i><span class="info" title="'+data.name+'" alt="'+valueAlt+'">'+valueAlt+'</span></a>';
-                }
-            });
-        }
-        htmlToolbarProc +=  '   <a href="#" data-action="configMenu" style="width: 175px; background: #dedede" class="tool-item-gray"><i class="fa fa-cog" style="color: #666;"></i><span style="color: #666;" class="info" title="Personalizar Menu" alt="Personalizar Menu">Personalizar Menu</span></a>';
-        htmlToolbarProc +=  '</div>';
-    
-    var htmlToolbarDoc =    '';
-    if (getOptionsPro('optionsFlashMenu_menudoc') != 'disabled') {
-        htmlToolbarDoc =    '<div id="toolbar-options-doc" class="hidden">';
-        $.each(selectedItensDocMenu,function(index, value){
-            var data = (typeof jmespath !== 'undefined') ? jmespath.search(iconsFlashDocMenu, "[?name=='"+value[0]+"'] | [0]") : null;
-            if ( data !== null ) {
-                var valueAlt = ( data.alt != '' ) ? data.alt : data.name;
-                var icon = data.icon == '' ? jmespath.search(iconsFlashMenu, "[?name=='"+value[0]+"'] | [0].icon") : data.icon;
-                var show = (data.show) ? '' : 'display:none;';
-                htmlToolbarDoc +=  '   <a href="#" data-action="linksArvore" style="width: 175px;'+show+'"><i class="fa '+icon+'"></i><span class="info" title="'+data.name+'" alt="'+valueAlt+'">'+valueAlt+'</span></a>';
-            }
-        });
-        htmlToolbarDoc +=  '</div>';
-    }
-
-    if (getOptionsPro('optionsFlashMenu_iconstree') != 'disabled') {
-        $.each(reverseArray(selectedItensDocArvore),function(index, value){
-            var data = (typeof jmespath !== 'undefined') ? jmespath.search(iconsFlashDocArvore, "[?name=='"+value[0]+"'] | [0]") : null;
-            if ( data !== null ) {
-                var icon = data.icon == '' ? jmespath.search(iconsFlashMenu, "[?name=='"+value[0]+"'] | [0].icon") : data.icon;
-                addIconActionsArvore({name: data.name, mode: data.mode, action: data.action, icon: icon, alt: data.alt});
-            }
-        });
-    }
-    
-    $('#toolbar-options-doc, #toolbar-options-proc').remove();
-    htmlArvorePro($('body'), htmlToolbarProc+htmlToolbarDoc, 'prepend');
-    var click = ( jmespath.search(selectedItensDocMenu, "[?[0]=='Ativar menu ao clicar'] | length(@)") > 0 ) ? true : false;
-    getToolbarPro(click); 
-    getTooltipOnSign();
 }
 // Pedidos do modulo processo/ (mundo isolado) para as telas que o legado ainda desenha: o modulo grava o pedido no
 // <html> e dispara o evento; aqui (mundo da pagina) o pedido e lido e apagado na hora. Registrado uma vez so por janela.
@@ -253,285 +154,6 @@ function getLinksPage() {
 // A partir do SEI 4.1 as variaveis de target do projeto passaram a valer "ifrConteudoVisualizacao",
 // entao usa-las aqui devolvia o primeiro documento no lugar do processo. A classe fica no <a>
 // no SEI 4.1+/5 e no <span> no SEI 3.x, dai a cascata.
-function getElemProcessoArvorePro() {
-    var raiz = $('a[id^="anchor"][target="ifrVisualizacao"].infraArvoreNo').eq(0);
-    if (!raiz.length) raiz = $('a[id^="anchor"][target="ifrVisualizacao"]').not('.infraArvoreNoAcao').eq(0);
-    if (!raiz.length) raiz = $(`a[target="${parent.ifrVisualizacao_}"]`).eq(0);
-    return raiz;
-}
-function actionToolbarPro(this_, triggerButton) {
-    var button = $(triggerButton);
-    var name_action = button.attr('data-action');
-    var id_protocolo = this_.attr('id').replace('anchorImg', '').replace('anchor', '');      
-    var doc = $('#anchor'+id_protocolo);
-    var button_txt = button.find('.info').attr('title');
-    var button_alt = button.find('.info').attr('alt');
-    var button_clicktxt = '';
-    var processo = getElemProcessoArvorePro().text().trim();
-
-    if ( name_action == 'linksArvore' ) {
-        button_clicktxt = 'Abrindo...'; 
-        var url = jmespath.search(arrayLinksArvore, "[?name=='"+button_txt+"'].url | [0]");
-        if ( button_txt == 'Incluir em Bloco' ) {
-            parent.execIncluirEmBlocoPro();
-        } else if ( button_txt == 'Concluir Processo' ||  button_txt == 'Reabrir Processo' ) {
-            parent.execConcluirReabrirProcessoPro(url);
-        } else if ( button_txt == 'Copiar n\u00FAmero do processo' ) {
-            copyToClipboard(processo);
-            button_clicktxt = 'N\u00FAmero copiado!';
-        } else if ( button_txt == 'Copiar somente o n\u00FAmero' ) {
-            copyToClipboard(onlyNumber(processo));
-            button_clicktxt = 'N\u00FAmero copiado!';
-        } else if ( button_txt == 'Copiar link do processo' ) {
-            callActionsArvore(doc, 'linkproc');
-            button_clicktxt = 'Link copiado!';
-        } else if ( button_txt == 'Copiar n\u00FAmero SEI' ) {
-            callActionsArvore(doc, 'copy');
-            button_clicktxt = 'N\u00FAmero copiado!';
-        } else if ( button_txt == 'A\u00E7\u00F5es em Lote' ) {
-            parent.getDocumentosActions();
-            closeToolbarPro();
-        } else if ( button_txt == 'Enviar Documento Externo' ) {
-            openModalDropzone();
-            closeToolbarPro();
-        } else if ( button_txt == 'Copiar para...' ) {
-            button_clicktxt = 'Abrindo...';
-            callActionsArvore(doc, 'copyto');
-        } else if ( button_txt == 'Adicionar ou Remover Urg\u00EAncia' ) {
-            button_clicktxt = 'Aguarde...';
-            parent.addUrgenteProcessoPro();
-        } else if ( button_txt == 'Duplicar documento' ) {
-            button_clicktxt = 'Duplicando...';
-            callActionsArvore(doc, 'clone');
-            // getDadosDoc(doc);
-            // setLoadingActionDoc(id_protocolo);
-        } else if ( button_txt == 'Copiar nome do documento' ) {
-            button_clicktxt = 'Nome copiado!'; 
-            callActionsArvore(doc, 'name');
-        } else if ( button_txt == 'Copiar nome com link' ) {
-            callActionsArvore(doc, 'namelink');
-            button_clicktxt = 'Nome e link copiado!';
-        } else if ( button_txt == 'Copiar n\u00FAmero com link' ) {
-            callActionsArvore(doc, 'numberlink');
-            button_clicktxt = 'Nome e link copiado!';
-        } else if ( button_txt == 'Copiar link do documento' ) {
-            callActionsArvore(doc, 'link');
-        } else if ( button_txt == 'Imprimir Web' ) {
-            callActionsArvore(doc, 'print');
-            button_clicktxt = 'Abrindo...';
-        } else if ( button_txt == 'Visualizar em nova aba' ) {
-            callActionsArvore(doc, 'view');
-            button_clicktxt = 'Abrindo...';
-        } else if ( button_txt == 'Baixar documento' ) {
-            callActionsArvore(doc, 'download');
-            button_clicktxt = 'Baixando...';
-        } else if ( button_txt == 'Consultar documento' ) {
-            callActionsArvore(doc, 'doc_view');
-            button_clicktxt = 'Abrindo...';
-        } else if ( button_txt == 'Incluir em bloco' ) {
-            callActionsArvore(doc, 'doc_bloco');
-            button_clicktxt = 'Abrindo...';
-        } else if ( button_txt == 'Cancelar documento' ) {
-            callActionsArvore(doc, 'doc_cancelar');
-            button_clicktxt = 'Abrindo...';
-        } else if ( button_txt == 'Vers\u00F5es do documento' ) {
-            callActionsArvore(doc, 'doc_versoes');
-            button_clicktxt = 'Abrindo...';
-        } else if ( button_txt == 'Gerar circular' ) {
-            callActionsArvore(doc, 'doc_circular');
-            button_clicktxt = 'Abrindo...';
-        } else if ( button_txt == 'Assinatura externa' ) {
-            callActionsArvore(doc, 'doc_assinatura_externa');
-            button_clicktxt = 'Abrindo...';
-        } else if ( button_txt == 'Excluir documento' ) {
-            callActionsArvore(doc, 'doc_excluir');
-            button_clicktxt = 'Excluindo...';
-        } else if ( button_txt == 'Editar documento' ) {
-            callActionsArvore(doc, 'doc_editar');
-            button_clicktxt = 'Abrindo...';
-        } else if ( button_txt == 'Assinar documento' ) {
-            callActionsArvore(doc, 'doc_assinar');
-            button_clicktxt = 'Abrindo...';
-        } else if ( button_txt == 'Adicionar aos favoritos' ) {
-            callActionsArvore(doc, 'doc_favorito');
-            button_clicktxt = 'Abrindo...';
-        } else if ( button_txt == 'Ci\u00EAncia' ) {
-            callActionsArvore(doc, 'doc_ciencia');
-            button_clicktxt = 'Abrindo...';
-        } else if ( button_txt == 'Enviar por e-mail' ) {
-            callActionsArvore(doc, 'doc_email');
-            button_clicktxt = 'Abrindo...';
-        } else if ( button_txt == 'Mover p/ outro processo' ) {
-            callActionsArvore(doc, 'doc_mover');
-            button_clicktxt = 'Abrindo...';
-        } else if ( button_txt == 'Intima\u00E7\u00E3o eletr\u00F4nica' ) {
-            callActionsArvore(doc, 'doc_intimacao');
-            button_clicktxt = 'Abrindo...';
-        } else {
-            parent.targetIfrVisualizacaoPro(url);
-        }
-    } else if ( name_action == 'configMenu' ) {
-        button_clicktxt = 'Abrindo...';
-        parent.configFlashMenuPro(arrayLinksArvore);
-    }
-    button.addClass('tool-item-active').find('.info').text(button_clicktxt);
-    button.find('i').addClass('fa-thumbs-up');
-    setTimeout(function () {
-        button.removeClass('tool-item-active').find('.info').text(button_alt);
-        button.find('i').removeClass('fa-thumbs-up');
-        closeToolbarPro();
-    }, 2000);
-}
-function closeToolbarPro() {
-    $('.tool-container.tool-bottom.toolbar-menu.animate-standard:visible').css({'opacity': 0, display:'none'});
-    $(`.clipboard .highlight, a[target="${parent.ifrVisualizacao_}"].highlight`).removeClass('highlight');
-    $('#divMsgClipboard').hide();
-}
-function checkToolbarToClose() {
-    setTimeout(function () { 
-        if ( $('.tool-container.tool-bottom.toolbar-menu.animate-standard:hover').length == 0 ) {
-            closeToolbarPro();
-        } else {
-            checkToolbarToClose();
-            // console.log('checkToolbarToClose');
-        }
-    }, 1000);
-}
-function getToolbarPro(click) {
-    if (menuCedidoPro()) { return; }
-    if ( typeof parent.dadosProcessoPro !== 'undefined') {
-        let elemProc = parent.isSEI_5
-            ? $('a[id*="anchor"][target="ifrVisualizacao"].infraArvoreNo')
-            : $(`a[target="${parent.ifrVisualizacao_}"]`).eq(0);
-            
-        // initSeiProArvore roda mais de uma vez na mesma arvore (a ultima traz os links do processo,
-        // via getLinksProcessoPro). Um segundo .toolbar() criava outro menu e outro handler, e cada
-        // clique no menu do processo executava a acao duas vezes: nas chamadas seguintes so atualiza
-        // os itens.
-        elemProc.each(function(){
-            var _elemProc = $(this);
-            if (_elemProc.data('toolbarObj')) {
-                _elemProc.toolbar('populateContent');
-            } else {
-                _elemProc.toolbar({
-                    content: '#toolbar-options-proc',
-                    position: 'bottom',
-                    //event: 'click', hideOnClick: true,
-                    adjustment: 5,
-                    style: 'menu'
-                }).on('toolbarItemClick', function( event, triggerButton ) {
-                    actionToolbarPro($(this), triggerButton);
-                });
-            }
-        });
-        if (getOptionsPro('optionsFlashMenu_menudoc') != 'disabled') {
-            if ($('a.clipboard').length == 0 || (parent.isNewSEI && $('a[data-toggle="popover"]').length)|| (parent.isSEI_5 && $('a[data-serialtip*="popover"]').length)) {
-                $('a[id*="anchorImg"]').not('[id*="PASTA"]').not('[onclick="copiarParaClipboard(this)"]').each(function(){ $(this).addClass('clipboard') });
-            }
-            var listToolbar = parent.isSEI_5
-                ? $('a[id*="anchorImg"][data-serialtip]').not(':first').not('[data-toolbarpro]').get()
-                : $('.clipboard').not(':first').not('[id*="PASTA"]').not('[onclick="copiarParaClipboard(this)"]').not('[data-toolbarpro]').get();
-
-                listToolbar.forEach(function (v, i) {
-                    // Marca ja no agendamento: se outra chamada chegar antes do setTimeout, nao cria
-                    // um segundo menu para o mesmo documento.
-                    $(v).attr('data-toolbarpro',true);
-                    setTimeout(function(){
-                        actionToolbarDocs($(v), click);
-                    }, 50*i);
-                });
-        }
-    }
-}
-function actionToolbarDocs(_this, click) {
-    _this.toolbar({
-        content: '#toolbar-options-doc',
-        position: 'bottom',
-        event: (click ? 'click' : ''), 
-        hideOnClick: (click ? true : false),
-        adjustment: 5,
-        style: 'menu'
-    }).on('toolbarHidden', function( event ) {
-        if ( $('.tool-container.tool-bottom.toolbar-menu.animate-standard:visible').length == 0 ) {
-            $(event.currentTarget).removeClass('highlight');
-            $(event.currentTarget).next().removeClass('highlight');
-        }
-    }).on('toolbarShown', function( event ) {
-        $(event.currentTarget).addClass('highlight');
-        $(event.currentTarget).next().addClass('highlight');
-        var id_documento = $(event.currentTarget).attr('id');
-            id_documento = (typeof id_documento !== 'undefined') ? parseInt(id_documento.replace('anchorImg','')) : false;
-        var listLinks = (id_documento) ? arrayLinksArvoreAll.filter(function(v){ return v.indexOf('id_documento='+id_documento) !== -1 }) : [];
-            setTimeout(function () { 
-                var toolbar = $('.tool-container.tool-bottom.toolbar-menu.animate-standard:visible');
-                if (id_documento && listLinks.length > 0 && toolbar.length > 0) {
-                        updateLinksToolbar(toolbar, listLinks, id_documento, false);
-                        var doc = listLinks.filter(function(v){ return (v.indexOf('acao=arvore_visualizar') !== -1 && v.indexOf('id_documento='+id_documento) !== -1) });
-                        if (doc.length > 0) {
-                            setTimeout(function () { 
-                                if (toolbar.is(':visible') && !delayAjax) {
-                                    delayAjax = true;
-                                    setTimeout(function(){ delayAjax = false }, 1000);
-                                    $.ajax({ url: doc[0] }).done(function (html) {
-                                        var $html = lerHtmlArvorePro(html);
-                                        var textLink = $html.filter('script').not('[src*="js"]').text();
-                                        var arrayLinksArvoreDoc = getLinksInText(textLink);
-
-                                        var objIndexLink = (typeof arrayLinksArvoreAll === 'undefined' || arrayLinksArvoreAll.length == 0) ? -1 : arrayLinksArvoreAll.findIndex((obj => obj == doc[0]));
-                                        if (objIndexLink !== -1) {
-                                            arrayLinksArvoreAll.splice(objIndexLink, 1);
-                                        }
-
-                                        $.merge(arrayLinksArvoreAll, arrayLinksArvoreDoc);
-                                        setTimeout(function () {
-                                            updateLinksToolbar(toolbar, arrayLinksArvoreAll.filter(function(v){ return v.indexOf('id_documento='+id_documento) !== -1 }), id_documento, true);
-                                            // console.log(arrayLinksArvoreAll.filter(function(v){ return v.indexOf('id_documento='+id_documento) !== -1 }));
-                                        }, 300);
-                                    });
-                                }
-                            }, 300);
-                        }
-                }
-            }, 300);
-        if (click) {
-            checkToolbarToClose();
-        }
-        setTimeout(function () { 
-            if ( $('.tool-container.tool-bottom.toolbar-menu.animate-standard:visible').length > 0 ) {
-                $('.tool-container.tool-bottom.toolbar-menu.animate-standard:visible').not(':first').css({'opacity': 0, display:'none'});
-                $(`.clipboard .highlight, a[target="${parent.ifrVisualizacao_}"].highlight`).not(':first').removeClass('highlight');
-            }
-        }, 300);
-    }).on('toolbarItemClick', function( event, triggerButton ) {
-        if (typeof $(triggerButton).data('click') === 'undefined' || $(triggerButton).data('click') == false) {
-            $(triggerButton).data('click', true);
-            
-            actionToolbarPro($(this), triggerButton);
-            setTimeout(function () { 
-                $(triggerButton).data('click', false);
-            }, 1000);
-        }
-    }); 
-}
-function getLinksArvorePasta(nomePasta) {
-    var href = (nomePasta) ? arrayLinksArvoreAll.filter(function(v){ return (v.indexOf('procedimento_paginar') !== -1 && v.indexOf('no_pai='+nomePasta) !== -1) }) : [];
-    if (href.length > 0) {
-        $.ajax({ 
-            method: 'POST',
-            url: href[0],
-            data: {
-                hdnArvore: $('#hdnArvore').val(),
-                hdnPastaAtual: $('#hdnPastaAtual').val(),
-                hdnProtocolos: $('#hdnProtocolos').val(),
-            }
-        }).done(function (html) {
-            var newLinks = getLinksInText(html);
-                $.merge(newLinks, arrayLinksArvoreAll);
-                newLinks = uniqPro(newLinks);
-                arrayLinksArvoreAll = newLinks;
-        });
-    }
-}
 function getLinksInText(text) {
     var array = [];
     var index = 0;
@@ -558,54 +180,6 @@ function getLinksInText(text) {
             }) 
         : [];
     return array;
-}
-function updateLinksToolbar(toolbar, listLinks, id_documento, checkIconsView = false) {
-    var listIconsView = (checkIconsView && arrayIconsView.length > 0) ? jmespath.search(arrayIconsView, "[?id_documento==`"+id_documento+"`] | [0].icones") : null;
-        listIconsView = (listIconsView === null) ? [] : listIconsView;
-        
-        toolbar.find('.tool-item').each(function(){
-        var a = $(this);
-        if (a.text() == 'Imprimir Web' && listLinks.filter(function(v){ return v.indexOf('documento_imprimir_web') !== -1 }).length > 0 ) {
-            a.show();
-        } else if (a.text() == 'Baixar documento' && listLinks.filter(function(v){ return v.indexOf('documento_visualizar') !== -1 }).length > 0 ) {
-            a.show();
-        } else if (a.text() == 'Visualizar em nova aba' && listLinks.filter(function(v){ return v.indexOf('documento_visualizar') !== -1 }).length > 0 ) {
-            a.show();
-        } else if (a.text() == 'Consultar documento' && listLinks.filter(function(v){ return v.indexOf('documento_alterar') !== -1 }).length > 0 ) {
-            a.show();
-        } else if (a.text() == 'Incluir em bloco' && listLinks.filter(function(v){ return v.indexOf('bloco_escolher') !== -1 }).length > 0 ) {
-            a.show();
-        } else if (a.text() == 'Cancelar documento' && listLinks.filter(function(v){ return v.indexOf('documento_cancelar') !== -1 }).length > 0 ) {
-            a.show();
-        } else if (a.text() == 'Vers\u00F5es do documento' && listLinks.filter(function(v){ return v.indexOf('documento_versao_listar') !== -1 }).length > 0 ) {
-            a.show();
-        } else if (a.text() == 'Gerar circular' && listLinks.filter(function(v){ return v.indexOf('documento_gerar_circular') !== -1 }).length > 0 ) {
-            a.show();
-        } else if (a.text() == 'Assinatura externa' && listLinks.filter(function(v){ return v.indexOf('assinatura_externa_gerenciar') !== -1 }).length > 0 ) {
-            a.show();
-        } else if (a.text() == 'Excluir' && (!checkIconsView || listIconsView.filter(function(v){ return v.indexOf('protocolo_excluir') !== -1 }).length > 0) && listLinks.filter(function(v){ return v.indexOf('documento_excluir') !== -1 }).length > 0 ) {
-            a.show();
-        } else if (a.text() == 'Excluir documento' && (!checkIconsView || listIconsView.filter(function(v){ return v.indexOf('sei_lixeira') !== -1 }).length > 0) && listLinks.filter(function(v){ return v.indexOf('documento_excluir') !== -1 }).length > 0 ) {
-            a.show();
-        } else if (a.text() == 'Editar Conte\u00FAdo' && (!checkIconsView || listIconsView.filter(function(v){ return v.indexOf('documento_editar_conteudo') !== -1 }).length > 0) && listLinks.filter(function(v){ return v.indexOf('editor_montar') !== -1 }).length > 0 ) {
-            a.show();
-        } else if (a.text() == 'Editar documento' && (!checkIconsView || listIconsView.filter(function(v){ return v.indexOf('sei_editar_conteudo') !== -1 }).length > 0) && listLinks.filter(function(v){ return v.indexOf('editor_montar') !== -1 }).length > 0 ) {
-            a.show();
-        } else if (a.text() == 'Assinar documento' && (!checkIconsView || listIconsView.filter(function(v){ return (v.indexOf('sei_assinar') !== -1 || v.indexOf('documento_assinar') !== -1) }).length > 0) && listLinks.filter(function(v){ return v.indexOf('documento_assinar') !== -1 }).length > 0 ) {
-            a.show();
-        } else if (a.text() == 'Adicionar aos favoritos' && (!checkIconsView || listIconsView.filter(function(v){ return v.indexOf('sei_documento_modelo') !== -1 }).length > 0) && listLinks.filter(function(v){ return v.indexOf('protocolo_modelo_cadastrar') !== -1 }).length > 0 ) {
-            a.show();
-        } else if (a.text() == 'Ci\u00EAncia' && (!checkIconsView || listIconsView.filter(function(v){ return v.indexOf('sei_ciencia') !== -1 }).length > 0) && listLinks.filter(function(v){ return v.indexOf('documento_ciencia') !== -1 }).length > 0 ) {
-            a.show();
-        } else if (a.text() == 'Enviar por e-mail' && (!checkIconsView || listIconsView.filter(function(v){ return v.indexOf('sei_email') !== -1 }).length > 0) && listLinks.filter(function(v){ return v.indexOf('email_encaminhar') !== -1 }).length > 0 ) {
-            a.show();
-        } else if (a.text() == 'Mover p/ outro processo' && (!checkIconsView || listIconsView.filter(function(v){ return v.indexOf('sei_mover_documento') !== -1 }).length > 0) && listLinks.filter(function(v){ return v.indexOf('documento_mover') !== -1 }).length > 0 ) {
-            a.show();
-        } else if (a.text() == 'Intima\u00E7\u00E3o eletr\u00F4nica' && (!checkIconsView || listIconsView.filter(function(v){ return v.indexOf('intimacao_eletronica_gerar') !== -1 }).length > 0) && listLinks.filter(function(v){ return v.indexOf('md_pet_intimacao_cadastrar') !== -1 }).length > 0 ) {
-            a.show();
-        }
-
-    });
 }
 function getLinksArvore() {
     var linksArvore = [];
@@ -649,6 +223,8 @@ function getLinksArvore() {
     });
     var textLink = $('script').not('[src*="js"]').text();
     arrayLinksArvoreAll = getLinksInText(textLink);
+    // Os documentos das pastas abertas depois nao estao nos <script> da arvore (veja guardarLinksPastaArvorePro).
+    if (arrayLinksPastasArvore.length) arrayLinksArvoreAll = uniqPro($.merge(arrayLinksArvoreAll, arrayLinksPastasArvore.slice()));
 
     if ( typeof parent.iconsFlashMenu !== 'undefined' ) {
         linksArvore.push(parent.iconsFlashMenu[0]); 
@@ -663,207 +239,6 @@ function getLinksArvore() {
         linksArvore.push(parent.iconsFlashMenu[5]); 
     }
     return linksArvore;
-}
-function initChangeUrl() {
-    $(`a[target="${parent.ifrVisualizacao_}"]`).unbind('click').click(function (e) {
-        //e.preventDefault();
-        var params_url = getParamsUrlPro($(this).attr('href'));
-        var id_procedimento = params_url.id_procedimento;
-        var id_documento = params_url.id_documento;
-        var linkDoc = url_host+'?acao=procedimento_trabalhar&id_procedimento='+id_procedimento;
-            linkDoc = ( typeof id_documento !== 'undefined' ) ? linkDoc+'&id_documento='+id_documento : linkDoc;
-        if (typeof id_procedimento !== 'undefined') { 
-            parent.window.history.pushState({id_procedimento: id_procedimento, id_documento: id_documento}, '', linkDoc); 
-            parent.iHistoryArray.push({id: iHistory, link: linkDoc});
-            iHistory++;
-        }
-    });
-}
-function addIconActionsArvore(param) {
-    if (menuCedidoPro()) { return; }
-    $(containerUpload).find('.action-'+param.mode).remove();
-    $(containerUpload).find(`a[target="${parent.ifrVisualizacao_}"]`).each(function(){
-        var name = (param.alt == '') ? param.name : param.alt;
-        var id_documento = getParamsUrlPro($(this).attr('href')).id_documento;  
-        id_documento = (typeof id_documento !== 'undefined') ? id_documento : $(this).attr('id').replace('anchor', '');
-        id_documento = (typeof id_documento !== 'undefined') ? id_documento : false;
-        var iconDoc = (id_documento && $('#icon'+id_documento).attr('src').indexOf('documento_interno') !== -1) ? true : false;
-        var newDocLink = jmespath.search(arrayLinksPage, "[?name=='Incluir Documento'] | [0].url");
-        var checkThisDocumento = (id_documento && typeof $('#anchorImg'+id_documento).find('img').attr('src') !== 'undefined' && $('#anchorImg'+id_documento).find('img').attr('src').indexOf('procedimento') !== -1) ? false : true;
-        if (
-                (
-                    checkThisDocumento && id_documento && param.mode != 'clone' && typeof $(this).attr('href') !== 'undefined' &&
-                    (
-                        $(this).attr('href').indexOf('acao=arvore_visualizar&acao_origem=procedimento_visualizar&id_procedimento=') !== -1 ||
-                        $(this).attr('href') == 'about:blank'
-                    )
-                ) || 
-                (checkThisDocumento && id_documento && iconDoc && param.mode == 'clone' && newDocLink != null && newDocLink != '')
-            ) {
-            var html =  '<span class="action-doc action-'+param.mode+'" data-id="'+id_documento+'" data-action="'+param.mode+'" data-title="'+param.name+'" data-spro-click="getActionsArvore" data-spro-tip="'+name+'">'+
-                        '   <i class="'+param.icon+'" style="color: #017fff9c; font-size: 10pt;"></i>'+
-                        '</span>';
-            htmlArvorePro($(this), html, 'after');
-        }
-    });
-}    
-function getActionsArvore(this_) {
-    var _this = $(this_);
-    var doc = _this.prevAll(`a[target="${parent.ifrVisualizacao_}"]`).eq(0);
-    var mode = _this.data('action');
-        _this.data('class',_this.find('i').attr('class'));
-        _this.find('i').attr('class', 'far fa-thumbs-up azulColor');
-        $('#divInfraTooltip .infraTooltipTexto').text('Copiado para a \u00E1rea de transfer\u00EAncia');
-        callActionsArvore(doc, mode);
-        setTimeout(function () { 
-            _this.find('i').attr('class', _this.data('class'));
-            $('#divInfraTooltip .infraTooltipTexto').text(_this.data('title'));
-        }, 1000);
-}
-function callActionsArvore(doc, mode) {
-    var nameDoc = doc.text().trim();
-    var nr_sei = getNrSei(nameDoc);
-    var documento = parent.getNomeSei(nameDoc);
-    var citacaoDoc = getCitacaoDoc();
-    var id_documento = doc.attr('id').replace('anchor','');
-    var id_procedimento = getParamsUrlPro(window.location.href).id_procedimento;
-    var linkDoc = parent.url_host+'?acao=procedimento_trabalhar&id_procedimento='+id_procedimento+'&id_documento='+id_documento;
-    var linkProc = parent.url_host+'?acao=procedimento_trabalhar&id_procedimento='+id_procedimento;
-    if (mode == 'clone') {
-        setLoadingActionDoc(id_documento); 
-        window.doc_callActionsArvore = doc
-        if (nameDoc.toLowerCase().indexOf('minuta') !== -1) {
-            nameDoc = nameDoc.replace(/[-\s]?\bminuta\b/gi, '').trim();
-            parent.confirmaBoxPro(
-                'Deseja duplicar o documento sem a denomina\u00E7\u00E3o MINUTA?', 
-                () => getDadosDoc(window.doc_callActionsArvore, false, true, false, false, true), 
-                'Remova a denomina\u00E7\u00E3o MINUTA', 
-                () => getDadosDoc(window.doc_callActionsArvore), 
-                'Mantenha MINUTA'
-            );
-        } else {
-            getDadosDoc(doc);
-        }
-    } else if (mode == 'copyto') {
-        parent.dialogCopyNewDoc(doc);
-    } else if (mode == 'copy') {
-        copyToClipboard(nr_sei);
-    } else if (mode == 'name') {
-        if (getConfigValue('citacaodoc') == 'citacaodoc_4') {
-            copyToClipboard(nr_sei);
-        } else {
-            copyToClipboard(documento+' ('+citacaoDoc+nr_sei+')');
-        }
-    } else if (mode == 'namelink') {
-        if (getConfigValue('citacaodoc') == 'citacaodoc_4') {
-            copyToClipboardHTML('<a href="'+linkDoc+'" target="_blank">'+nr_sei+'</a>');
-        } else {
-            copyToClipboardHTML(documento+' ('+citacaoDoc+'<a href="'+linkDoc+'" target="_blank">'+nr_sei+'</a>)');
-        }
-    } else if (mode == 'numberlink') {
-        copyToClipboardHTML('<a href="'+linkDoc+'" target="_blank">'+nr_sei+'</a>');
-    } else if (mode == 'linkproc') {
-        copyToClipboard(linkProc);
-    } else if (mode == 'print') {
-        var link = arrayLinksArvoreAll.filter(function(v){ return (v.indexOf('id_documento='+id_documento) !== -1 && v.indexOf('documento_imprimir_web') !== -1) });
-        if (link.length > 0 && link[0] !== '') {
-            parent.openLinkNewTab(url_host.replace('controlador.php','')+link[0]);
-        }
-    } else if (mode == 'view') {
-        var link = arrayLinksArvoreAll.filter(function(v){ return (v.indexOf('id_documento='+id_documento) !== -1 && v.indexOf('documento_visualizar') !== -1) });
-        if (link.length > 0 && link[0] !== '') {
-            parent.openLinkNewTab(url_host.replace('controlador.php','')+link[0]);
-        }
-    } else if (mode == 'download') {
-        var link = arrayLinksArvoreAll.filter(function(v){ return (v.indexOf('id_documento='+id_documento) !== -1 && v.indexOf('documento_visualizar') !== -1) });
-        if (link.length > 0 && link[0] !== '') {
-            var urlLink = link[0];
-            var alink = document.createElement('a');
-                alink.href = urlLink;
-                if (urlLink.indexOf('documento_download_anexo') === -1) {
-                    alink.download =  $('#anchor'+id_documento).text().trim()+'.html';
-                } else {
-                    alink.download =  $('#anchor'+id_documento).text().trim();
-                }
-                    document.body.appendChild(alink);
-                    alink.click();
-                    document.body.removeChild(alink);
-        }
-    } else if (mode == 'doc_view') {
-        var link = arrayLinksArvoreAll.filter(function(v){ return (v.indexOf('id_documento='+id_documento) !== -1 && v.indexOf('documento_alterar') !== -1) });
-        if (link.length > 0 && link[0] !== '') {
-            parent.document.getElementById(parent.ifrVisualizacao_).setAttribute("src",link[0]);
-        }
-    } else if (mode == 'doc_bloco') {
-        var link = arrayLinksArvoreAll.filter(function(v){ return (v.indexOf('id_documento='+id_documento) !== -1 && v.indexOf('bloco_escolher') !== -1) });
-        if (link.length > 0 && link[0] !== '') {
-            parent.document.getElementById(parent.ifrVisualizacao_).setAttribute("src",link[0]);
-        }
-    } else if (mode == 'doc_cancelar') {
-        var link = arrayLinksArvoreAll.filter(function(v){ return (v.indexOf('id_documento='+id_documento) !== -1 && v.indexOf('documento_cancelar') !== -1) });
-        if (link.length > 0 && link[0] !== '') {
-            parent.document.getElementById(parent.ifrVisualizacao_).setAttribute("src",link[0]);
-        }
-    } else if (mode == 'doc_versoes') {
-        var link = arrayLinksArvoreAll.filter(function(v){ return (v.indexOf('id_documento='+id_documento) !== -1 && v.indexOf('documento_versao_listar') !== -1) });
-        if (link.length > 0 && link[0] !== '') {
-            parent.document.getElementById(parent.ifrVisualizacao_).setAttribute("src",link[0]);
-        }
-    } else if (mode == 'doc_circular') {
-        var link = arrayLinksArvoreAll.filter(function(v){ return (v.indexOf('id_documento='+id_documento) !== -1 && v.indexOf('documento_gerar_circular') !== -1) });
-        if (link.length > 0 && link[0] !== '') {
-            parent.document.getElementById(parent.ifrVisualizacao_).setAttribute("src",link[0]);
-        }
-    } else if (mode == 'doc_assinatura_externa') {
-        var link = arrayLinksArvoreAll.filter(function(v){ return (v.indexOf('id_documento='+id_documento) !== -1 && v.indexOf('assinatura_externa_gerenciar') !== -1) });
-        if (link.length > 0 && link[0] !== '') {
-            parent.document.getElementById(parent.ifrVisualizacao_).setAttribute("src",link[0]);
-        }
-    } else if (mode == 'doc_excluir') {
-        var link = arrayLinksArvoreAll.filter(function(v){ return (v.indexOf('id_documento='+id_documento) !== -1 && v.indexOf('documento_excluir') !== -1) });
-        if (link.length > 0 && link[0] !== '') {
-            parent.document.getElementById(parent.ifrVisualizacao_).setAttribute("src",link[0]);
-        }
-    } else if (mode == 'doc_editar') {
-        var link = arrayLinksArvoreAll.filter(function(v){ return (v.indexOf('id_documento='+id_documento) !== -1 && v.indexOf('editor_montar') !== -1) });
-        if (link.length > 0 && link[0] !== '') {
-            parent.openLinkNewTab(url_host.replace('controlador.php','')+link[0]);
-        }
-    } else if (mode == 'doc_assinar') {
-        var link = arrayLinksArvoreAll.filter(function(v){ return (v.indexOf('id_documento='+id_documento) !== -1 && v.indexOf('documento_assinar') !== -1) });
-        if (link.length > 0 && link[0] !== '') {
-            parent.openLinkNewTab(url_host.replace('controlador.php','')+link[0]);
-        }
-    } else if (mode == 'doc_favorito') {
-        var link = arrayLinksArvoreAll.filter(function(v){ return (v.indexOf('id_documento='+id_documento) !== -1 && v.indexOf('protocolo_modelo_cadastrar') !== -1) });
-        if (link.length > 0 && link[0] !== '') {
-            parent.document.getElementById(parent.ifrVisualizacao_).setAttribute("src",link[0]);
-        }
-    } else if (mode == 'doc_ciencia') {
-        var link = arrayLinksArvoreAll.filter(function(v){ return (v.indexOf('id_documento='+id_documento) !== -1 && v.indexOf('documento_ciencia') !== -1) });
-        if (link.length > 0 && link[0] !== '') {
-            parent.document.getElementById(parent.ifrVisualizacao_).setAttribute("src",link[0]);
-        }
-    } else if (mode == 'doc_email') {
-        var link = arrayLinksArvoreAll.filter(function(v){ return (v.indexOf('id_documento='+id_documento) !== -1 && v.indexOf('email_encaminhar') !== -1) });
-        if (link.length > 0 && link[0] !== '') {
-            parent.openLinkNewTab(url_host.replace('controlador.php','')+link[0]);
-        }
-    } else if (mode == 'doc_mover') {
-        var link = arrayLinksArvoreAll.filter(function(v){ return (v.indexOf('id_documento='+id_documento) !== -1 && v.indexOf('documento_mover') !== -1) });
-        if (link.length > 0 && link[0] !== '') {
-            parent.document.getElementById(parent.ifrVisualizacao_).setAttribute("src",link[0]);
-        }
-    } else if (mode == 'doc_intimacao') {
-        var link = arrayLinksArvoreAll.filter(function(v){ return (v.indexOf('id_documento='+id_documento) !== -1 && v.indexOf('md_pet_intimacao_cadastrar') !== -1) });
-        if (link.length > 0 && link[0] !== '') {
-            parent.document.getElementById(parent.ifrVisualizacao_).setAttribute("src",link[0]);
-        }
-    } else if (mode == 'link') {
-        copyToClipboard(linkDoc);
-    }
-    // console.log('copyToClipboard', {id_documento: id_documento, mode: mode, nameDoc: nameDoc, nr_sei: nr_sei, documento: documento});
-    // console.log(mode, doc.text(), nr_sei);
 }
 function getDadosDoc(doc, newproc = false, openEditor = true, callback = false, callback_error = false, removeMinuta = false) {    
     var paraUrl = getParamsUrlPro(doc.attr('href'));
@@ -1124,11 +499,6 @@ function openAlertDuplicateDoc(textAlert) {
     } else {
         parent.alertaBoxPro('Error', 'exclamation-triangle', textAlert);
     }
-}
-function setLoadingActionDoc(id_documento) {
-    var html = '<span class="loading-action-doc" data-id="'+id_documento+'"><i class="fas fa-cog fa-spin" style="color: #017FFF; font-size: 10pt;"></i></span>';
-    $(containerUpload).find('.loading-action-doc').remove();
-    htmlArvorePro($('#anchor'+id_documento), html, 'before');
 }
 function loadUploadArvore() {
     dropzoneDivInfoHover();
@@ -1682,29 +1052,6 @@ function initUploadArvore(TimeOut = 9000) {
         }, 500);
     }
 }
-function initDadosProcessoArvoreSession() {
-    var dadosProcesso = parent.getDadosProcessoSession();
-    if (dadosProcesso.propProcesso) {
-        setDadosProcessoArvore(dadosProcesso);
-        parent.updateTitlePage('processo',dadosProcesso);
-    }
-}
-function initDadosProcessoArvore(TimeOut = 1000) {
-    if (TimeOut <= 0 || (!parent.isSEI_5 && (typeof isJanelaAuxiliarPro === 'function' ? isJanelaAuxiliarPro(parent) : parent.window.name != '')) || (parent.isSEI_5 && parent.window.name == 'autopreenchersenha')) { 
-        if ($('#ifrArvore').length > 0) {
-            getLisDocsProcessoPro();
-        }
-        return; 
-    }
-    if (typeof jmespath !== 'undefined' && typeof parent.dadosProcessoPro !== 'undefined' && typeof parent.dadosProcessoPro.propProcesso !== 'undefined' && typeof getOptionsPro !== 'undefined') {
-        setDadosProcessoArvore();
-    } else {
-        setTimeout(function(){ 
-            initDadosProcessoArvore(TimeOut - 100); 
-            if(typeof verifyConfigValue !== 'undefined' && verifyConfigValue('debugpage'))console.log('Reload initDadosProcessoArvore => '+TimeOut); 
-        }, 500);
-    }
-}
 function sticknoteUpdate(this_, value, type, priority = false, mode = 'insert') {
     var _this = $(this_);
     var _parent = _this.closest('.stickDadosArvore');
@@ -1826,6 +1173,9 @@ function sticknoteCancel(this_) {
 function sticknoteEdit(this_) {
     var _this = $(this_);
     var _parent = _this.closest('.stickDadosArvore');
+    // Sem o painel de anotacao na arvore (o Atividades chama com ifrArvore.find('.saveStickNote')[0], hoje undefined)
+    // nao ha o que editar; o sticknoteUpdate que vem depois grava a anotacao mesmo assim.
+    if (!_parent.find('.stickNotePro').length) return;
     _parent.find('.editStickNote').hide();
     _parent.find('.removeStickNote').hide();
     // _parent.find('.priorityStickNote').hide();
@@ -1837,60 +1187,6 @@ function sticknoteEdit(this_) {
     _parent.removeClass('stickEmpty');
     var textarea = _parent.find('.stickNotePro');
         textarea.prop('contenteditable',true).data('oldValue', formatDadosAnotacao(textarea[0].outerHTML, 'line') ).focus();
-}
-function sticknoteSaveDate(this_) {
-    var _this = $(this_);
-    var _parent = _this.closest('.stickDadosArvore');
-    var inputDate = _parent.find('.setDateStickNote_input');
-    var input = inputDate.find('input');
-    var textarea = _parent.find('.stickNotePro');
-    var value = moment(input.val(),'YYYY-MM-DD').format('DD/MM/YYYY');
-    var oldValue = moment(input.data('oldValue'),'YYYY-MM-DD').format('DD/MM/YYYY');
-    var line = formatDadosAnotacao(textarea[0].outerHTML, 'line');
-    var regex = /(\d{1,2})\/(\d{1,2})\/(\d{4})/i;
-    var par = '';
-    if (regex.test(removeAcentos(textarea.text().trim()))) {
-        line = line.replace(oldValue, value);
-        par = formatDadosAnotacao(line, 'paragraph');
-    } else {
-        line = line+' '+value;
-        par = formatDadosAnotacao(line, 'paragraph');
-    }
-    if (par != '' ) {
-        htmlArvorePro(textarea, par);
-        sticknoteSave(this_);
-        _parent.find('.setDateStickNote').toggleClass('fa-calendar-plus fa-spinner').addClass('fa-spin');
-    } 
-    // console.log(value, oldValue, par);
-    inputDate.hide();
-}
-
-function sticknoteSetDateKey(e, this_) {
-    if(e.which == 13) {
-        $(this_).closest('.stickDadosArvore').find('.setDateStickNote').trigger('click');
-    }
-}
-function sticknoteSetDate(this_) {
-    var _this = $(this_);
-    var _parent = _this.closest('.stickDadosArvore');
-    var textarea = _parent.find('.stickNotePro');
-    var inputDate = _parent.find('.setDateStickNote_input');
-    var regex = /(\d{1,2})\/(\d{1,2})\/(\d{4})/i;
-    var checkDate = regex.exec(removeAcentos(textarea.text().trim()));
-    var dateStick = (checkDate !== null) ? moment(checkDate[0], 'DD/MM/YYYY').format('YYYY-MM-DD') : moment().format('YYYY-MM-DD');
-    if (inputDate.is(':visible')) {
-        sticknoteSaveDate(this_);
-        if (_this.hasClass('fa-thumbs-up')) {
-            _this.toggleClass('fa-thumbs-up fa-calendar-plus');
-            _this.attr('data-spro-tip', 'Inserir Data');
-        }
-    } else {
-        inputDate.show().find('input').val(dateStick).data('oldValue', dateStick).focus();
-        if (_this.hasClass('fa-calendar-plus')) {
-            _this.toggleClass('fa-thumbs-up fa-calendar-plus');
-            _this.attr('data-spro-tip', 'Confirmar Data');
-        }
-    }
 }
 function getSticknoteUser() {
     var id_protocolo = getParamsUrlPro(window.location.href).id_procedimento;
@@ -1912,40 +1208,6 @@ function sticknoteDates(this_) {
         htmlDateStick = (htmlDateStick != '') ? lerHtmlArvorePro(htmlDateStick).html() : htmlDateStick;
     var htmlStick = (htmlDateStick || userStick) ? '<span class="dateboxDisplay" style="'+(checkDate !== null && moment(checkDate[0], 'DD/MM/YYYY') < moment() ? 'background: #fac3c4 !important;' : '')+'" >'+htmlDateStick+userStick+'</span>' : '';
     htmlArvorePro(_parent.find('.stickNoteDate'), htmlStick);
-}
-function sticknotePriority(this_) {
-    var _this = $(this_);
-    var _parent = _this.closest('.stickDadosArvore');
-    var _stick = $('.stickNotePro');
-    _parent.toggleClass('priority');
-    if (typeof _stick.attr('contenteditable') === 'undefined' || _stick.attr('contenteditable') == 'false') {
-        _parent.find('.priorityStickNote').addClass('fa-spin').toggleClass('fa-exclamation-circle fa-spinner');
-        sticknoteSave(this_);
-    } else {
-        _stick.data('modify',true); 
-        setTimeout(function() {
-            _stick.trigger('click').focus();
-        }, 0);
-    }
-}
-function removeFormatting(this_) {
-    var _this = $(this_);
-    setTimeout(function(){ 
-        var line = formatDadosAnotacao(_this[0].outerHTML, 'line');
-            line = (line.trim() == '') ? _this.text().trim() : line;
-        var paragraph = formatDadosAnotacao(line, 'paragraph');
-        htmlArvorePro(_this, paragraph);
-        // console.log('pasting', line, paragraph);
-    }, 100);
-}
-function checkLimitTextArvore(this_) {
-    var _this = $(this_);
-    var _parent = _this.closest('.stickDadosArvore');
-    var maxlength = _this.attr('maxlength');
-    var currentLength = (_this.is('textarea')) ? _this.val().length : _this.text().trim().length;
-    var textCount = (currentLength >= maxlength) ? 'Voc\u00EA atingiu o n\u00FAmero m\u00E1ximo de caracteres.' : (maxlength - currentLength)+' caracteres restantes';
-    _parent.find('.countLimit').text(textCount);
-    sticknotePosition();
 }
 function formatDadosAnotacao(value, type, paste = false) {
     var result = '';
@@ -1989,39 +1251,6 @@ function formatDadosAnotacao(value, type, paste = false) {
     }
     return result;
 }
-function setDadosAnotacao(anotacaoTxt, checkPrioridade) {
-    var anotacaoClass = (anotacaoTxt == '') ? 'stickEmpty' : '';
-    var priorityClass = (checkPrioridade) ? 'priority' : '';
-        anotacaoTxt = (anotacaoTxt == '') ? '<div></div>' : formatDadosAnotacao(anotacaoTxt, 'paragraph');
-    var htmlAnotacao =  '<div class="stickDadosArvore '+anotacaoClass+' '+priorityClass+'" style="position: relative; ">'+
-                        '   <label class="newLink" style="margin-bottom: 10px; display: block;"><i class="fas fa-sticky-note azulColor iconDadosProcesso"></i>Anota\u00E7\u00F5es:</label>'+
-                        '   <div class="stickNoteDate"></div>'+
-                        '   <div class="stickNotePro" maxlength="500" data-spro-click="sticknotePosition" data-spro-args="'+argsArvorePro()+'" data-spro-paste="removeFormatting" data-spro-input="checkLimitTextArvore" data-spro-blur="sticknoteSave_" contenteditable="false">'+anotacaoTxt+'</div>'+
-                        '   <div class="actionsNew">'+
-                        '       <a class="newLink" style="font-size: 10pt;cursor: pointer;" data-spro-click="sticknoteEdit">'+
-                        '           <i class="fas fa-sticky-note laranjaColor newStickNote" style="cursor: pointer; display: inline-block;"></i>'+
-                        '           Adicionar Anota\u00E7\u00E3o'+
-                        '       </a>'+
-                        '   </div>'+
-                        '   <div class="actions">'+
-                        '       <div>'+
-                        '           <span class="countLimit" style="font-size: 8pt;position: absolute;color: #666;left: 30px;margin-top: 5px;"></span>'+
-                        '           <i class="fas fa-edit azulColor editStickNote" style="cursor: pointer;" data-spro-click="sticknoteEdit" data-spro-tip="Editar Anota\u00E7\u00E3o"></i>'+
-                        '           <i class="fas fa-save azulColor saveStickNote" style="cursor: pointer; display:none" data-spro-click="sticknoteSave" data-spro-tip="Salvar Anota\u00E7\u00E3o"></i>'+
-                        '           <i class="fas fa-trash-alt removeStickNote" style="margin-top: 2px; cursor: pointer;float: right;font-size: 90%;" data-spro-click="sticknoteRemove" data-spro-tip="Remover Anota\u00E7\u00E3o"></i>'+
-                        '           <i class="fas fa-times-circle cancelStickNote" style="cursor: pointer;float: right;font-size: 90%; display:none;" data-spro-click="sticknoteCancel" data-spro-tip="Cancelar Edi\u00E7\u00E3o"></i>'+
-                        '           <i class="fas fa-calendar-plus azulColor setDateStickNote" style="cursor: pointer;float: right;margin-right: 10px;" data-spro-click="sticknoteSetDate" data-spro-tip="Inserir Data"></i>'+
-                        '           <span class="setDateStickNote_input" style="display:none"><input data-spro-keypress="sticknoteSetDateKey" data-spro-args="'+argsArvorePro('$ev', '$el')+'" type="date"></span>'+
-                        '           <span style="cursor: pointer;float: right;margin: -2px 10px 0 0; display:none;font-size: 100%;" class="checkStickNote" data-spro-click="sticknoteCheck"><i class="fas fa-check-square azulColor" style="font-size: 90%;"></i> <span  class="checkListStickNote" style="font-size: 80%;">Checklist</span></span>'+
-                        '           <i class="fas fa-exclamation-circle priorityStickNote" style="cursor: pointer;float: right;margin-right: 10px;" data-spro-click="sticknotePriority" data-spro-tip="Prioridade"></i>'+
-                        '       </div>'+
-                        '   </div>'+
-                        '</div>';
-    $('.stickDadosArvore').remove();
-    htmlArvorePro($('#divConsultarAndamento'), htmlAnotacao, 'after');
-    sticknoteDates($('.stickNotePro')[0]);
-    setStickNoteCheck();
-}
 function sticknotePosition() {
     if (window.getSelection().type == 'Range') {
         var base = $(window.getSelection().baseNode).closest('div').index();
@@ -2032,33 +1261,6 @@ function sticknotePosition() {
         stickNoteDivSelected = (stickNoteDivSelected > $('.stickNotePro div').length-1) ? 0 : stickNoteDivSelected;
     }
     // console.log(stickNoteDivSelected);
-}
-function sticknoteCheck(this_) {
-    // console.log(stickNoteDivSelected);
-    if (typeof stickNoteDivSelected == 'object') {
-        $('.stickNotePro div').each(function(index){
-            if (index >= stickNoteDivSelected.start && index <= stickNoteDivSelected.end) {
-                sticknoteToggleCheck(index);
-            }
-        });
-    } else {
-        sticknoteToggleCheck(stickNoteDivSelected);
-    }
-}
-function sticknoteToggleCheck(id) {
-    var selected = $('.stickNotePro div').eq(id);
-    if (selected.hasClass('stickNoteCheck')) {
-        selected.removeClass('stickNoteCheck').removeClass('stickNoteChecked');
-    } else {
-        selected.addClass('stickNoteCheck');
-        // console.log('sticknoteToggleCheck', id, selected.text().trim());
-        if (selected.text().trim() == '') {
-            selected.text(' ')
-            setTimeout(function() {
-                $('.stickNotePro').trigger('click').focus();
-            }, 0);
-        }
-    }
 }
 function setStickNoteCheck() {
     $('.stickNotePro div').unbind().on("click", function () {
@@ -2077,19 +1279,6 @@ function setStickNoteCheck() {
         }
     });
 }
-function getDadosAnotacao() {
-    // As anotacoes agora sao do modulo processo/ (sem o iframe oculto).
-    if (document.documentElement.hasAttribute('data-seipro-processo-paineis')) { return; }
-    var urlAnotacao = jmespath.search(arrayLinksPage,"[?name=='Anota\u00E7\u00F5es'] | [0].url");
-    if (urlAnotacao && !parent.checkHostLimit()) {
-        $.ajax({ url: urlAnotacao }).done(function (html) {
-            var $htmlAnotacao = lerHtmlArvorePro(html);
-            var anotacaoTxt = $htmlAnotacao.find('#txaDescricao').val().trim();
-            var checkPrioridade = $htmlAnotacao.find('#chkSinPrioridade').is(':checked');
-            setDadosAnotacao(anotacaoTxt, checkPrioridade);
-        });
-    }
-}
 function togglePanelDadosArvore(this_) {
     var _this = $(this_);
     var _parent = _this.closest('.panelDadosArvore');
@@ -2099,454 +1288,6 @@ function togglePanelDadosArvore(this_) {
         var state = (_parent.find('.infoDadosArvore').is(':visible')) ? 'visible' : 'hide';
         setOptionsPro('panelDadosArvorePro_'+type, state);
       });
-}
-function getDadosInteressadosArvore(this_) {
-    var _this = $(this_);
-    var data = _this.data();
-    if ( $('#frmCheckerProcessoPro').length == 0 ) { getCheckerProcessoPro(); }
-    var hrefConsulta = $((parent.isNewSEI ? '#infraMenu' : '#main-menu')+' a[href*="protocolo_pesquisar"]', parent.document.body).attr('href');
-    if (hrefConsulta) {
-        _this.find('i.iconInteressadosProcesso').toggleClass('fa-folder-open fa-spinner').addClass('fa-spin');
-        $('#frmCheckerProcessoPro').attr('src', hrefConsulta).unbind().on('load', function(){
-            var iframe = $(this).contents();
-                iframe.find('#hdnIdContato').val(data.interessado);
-                iframe.find('#optProcessos').prop('checked',true);
-                if (data.mesmaNatureza) {
-                    iframe.find('#selTipoProcedimentoPesquisa').val(data.tipoProcedimento);
-                }
-                iframe.find('#chkSinTramitacao').prop('checked', data.tramiteUnidade);
-                // console.log({interessado: data.interessado, natureza: data.mesmaNatureza, tipo: data.tipoProcedimento, tramite: data.tramiteUnidade});
-                $(this).unbind().on('load', function(){
-                    $(this).unbind();
-                    _this.find('i.iconInteressadosProcesso').toggleClass('fa-folder-open fa-spinner').removeClass('fa-spin');
-                    var iframeResult = $(this).contents();
-                    var conteudo = iframeResult.find('#conteudo');
-                    var count = conteudo.find('.barra').text().trim();
-                    var result = [];
-                        conteudo.find(isNewSEI ? 'table.pesquisaResultado tr' : 'table.resultado').each(function(i){
-                            var tr = isNewSEI ? $(this) : $(this).find('tr');
-                            var urlArvore = isNewSEI ? tr.find('a.protocoloNormal').attr('href') : tr.eq(0).find('a.arvore').attr('href');
-                            var paramsUrl = (typeof urlArvore !== 'undefined') ? getParamsUrlPro(url_host.replace('controlador.php','')+urlArvore) : false;
-                            var urlTable = (paramsUrl) ? url_host+'?acao=procedimento_trabalhar&id_procedimento='+paramsUrl.id_procedimento+(typeof paramsUrl.id_documento !== 'undefined' ? '&id_documento='+paramsUrl.id_documento : '') : false;
-                            if (isNewSEI && i % 3 == 0) {
-                                var nomeProcesso = (urlTable) ? '<a href="'+urlTable+'" target="_blank">'+tr.find('td.pesquisaTituloEsquerda span').text().replace('N\u00BA', '').trim()+'</a>' : tr.find('td.pesquisaTituloEsquerda span').text().replace('N\u00BA', '').trim();
-                                var unidadeElem = tr.next().next().find('td.pesquisaMetatag').eq(0).find('a');
-                                var usuarioElem = tr.next().next().find('td.pesquisaMetatag').eq(1).find('a');
-                                var param = {
-                                    title: nomeProcesso,
-                                    url_proc: urlTable,
-                                    unidade: {sigla: unidadeElem.text(), nome: unidadeElem.attr('title')},
-                                    usuario: {login: usuarioElem.text(), nome: usuarioElem.attr('title')},
-                                    data: tr.next().next().find('td.pesquisaMetatag').eq(2).text().replace('Inclus\u00E3o:', '').trim()
-                                };
-                                result.push(param);
-                            } else if (!isNewSEI) {
-                                var _this = $(this);
-                                var unidadeElem = _this.find('.metatag table td').eq(0).find('a');
-                                var usuarioElem = _this.find('.metatag table td').eq(1).find('a');
-                                var param = {
-                                    title: _this.find('.resTituloEsquerda').text(),
-                                    url_proc: _this.find('.resTituloEsquerda a').eq(0).attr('href'),
-                                    unidade: {sigla: unidadeElem.text(), nome: unidadeElem.attr('title')},
-                                    usuario: {login: usuarioElem.text(), nome: usuarioElem.attr('title')},
-                                    data: _this.find('.metatag table td').eq(2).text()
-                                };
-                                result.push(param);
-                            }
-                        });
-                        var htmlResult =    '<div class="options_interessado">'+
-                                            '   <a class="newLink" data-type="tramiteUnidade" data-spro-click="optionSearchInteressado">'+
-                                            '       <i class="'+(data.tramiteUnidade ? 'fas fa-check-square' : 'far fa-square')+' cinzaColor"></i>'+
-                                            '       Tramitado na Unidade'+
-                                            '   </a>'+
-                                            '   <a class="newLink" data-type="mesmaNatureza" data-spro-click="optionSearchInteressado">'+
-                                            '       <i class="far '+(data.mesmaNatureza ? 'fas fa-check-square' : 'far fa-square')+' cinzaColor"></i>'+
-                                            '       De mesma natureza'+
-                                            '       </a>'+
-                                            '</div>'+
-                                            (count == '' ? '<div class="notfound_interessado"><i class="fas fa-exclamation-circle vermelhoColor"></i> Nenhum resultado encontrado</div>' : '<div class="count_interessado">'+count+'</div>');
-                        $.each(result, function(index, value){
-                            htmlResult +=   '<div class="proc_interessado">'+
-                                            '   <a class="newLink" href="'+value.url_proc+'" target="_blank">'+
-                                            '       <i class="fas fa-folder-open cinzaColor"></i>'+
-                                            '       '+value.title+
-                                            '   <i class="fas fa-external-link-alt" style="font-size: 90%; text-decoration: underline;"></i>'+
-                                            '   </a>'+
-                                            '   <div style="margin-bottom: 8px;">'+
-                                            '       <span style="color:#666666;">'+
-                                            '           <i class="fas fa-briefcase cinzaColor"></i>'+
-                                            '           '+value.unidade.nome+' ('+value.unidade.sigla+')'+
-                                            '       </span>'+
-                                            '   </div>'+
-                                            '   <div>'+
-                                            '       <span style="color:#666666;">'+
-                                            '           <i class="fas fa-user cinzaColor"></i>'+
-                                            '           '+value.usuario.nome+' ('+value.usuario.login+')'+
-                                            '       </span>'+
-                                            '       <span style="color:#666666; float: right;">'+
-                                            '           <i class="fas fa-calendar cinzaColor"></i>'+
-                                            '           '+value.data+
-                                            '       </span>'+
-                                            '   </div>'+
-                                            '</div>';
-                        })
-                        htmlArvorePro(_this.closest('.dadosInteressados').find('.dadosInteressados_result'), htmlResult).show();
-                        // console.log(count, result);
-                });
-                iframe.find('#sbmPesquisar').trigger('click');
-        });
-    }
-}
-function optionSearchInteressado(this_) {
-    var _this = $(this_);
-    var data = _this.data();
-    var _parent = _this.closest('.dadosInteressados');
-    var checkbox = _this.find('i').hasClass('fa-check-square') ? false : true;
-    // console.log('checkbox',checkbox);
-    if (data.type == 'tramiteUnidade') {
-        _parent.find('a.interessadosProcesso').data('tramite-unidade',checkbox).trigger('click');
-        setOptionsPro('panelDadosArvoreInteressados_tramiteUnidade', checkbox);
-    } else if (data.type == 'mesmaNatureza') {
-        _parent.find('a.interessadosProcesso').data('mesma-natureza',checkbox).trigger('click');
-        setOptionsPro('panelDadosArvoreInteressados_mesmaNatureza', checkbox);
-    }
-    _this.find('i').toggleClass('fa-check-square fa-square');
-}
-// Prazo do controle nativo do SEI (4.1.5+), lido da acao CONTROLEPRAZO que o SEI declara no script da arvore
-// (NosAcoes e variavel local da pagina, nao e global): sem requisicao. O titulo vem como
-// "Controle de Prazo:\nSIGLA dd/mm/aaaa (10 dias | atrasado N dias | ate hoje | concluido em dd/mm/aaaa)".
-function getHtmlPrazoNativoArvore() {
-    try {
-        var fonte = '';
-        for (var i = 0; i < document.scripts.length; i++) { fonte += document.scripts[i].textContent + '\n'; }
-        var acao = /infraArvoreAcao\("CONTROLEPRAZO","[^"]*","[^"]*","(?:[^"\\]|\\.)*",(?:null|"(?:[^"\\]|\\.)*"),"((?:[^"\\]|\\.)*)"/.exec(fonte);
-        if (!acao) return '';
-        var m = /(\d{2}\/\d{2}\/\d{4})\s*\(([^)]*)\)/.exec(acao[1].replace(/\\n/g, ' '));
-        if (!m) return '';
-        var estado = m[2].toLowerCase();
-        var cor = estado.indexOf('atrasado') === 0 ? '#c0392b' : (estado.indexOf('conclu') === 0 ? '#2e7d32' : '#4285f4');
-        var texto = $('<div></div>').text(m[1]+' ('+m[2]+')').html();
-        return '<a class="newLink spro-prazo-nativo" style="cursor:default;display:block;max-width: calc(100% - 70px);" data-spro-tip="Controle de prazo do SEI"><i class="fas fa-clock" style="color:'+cor+';"></i> Prazo: '+texto+'</a>';
-    } catch (e) {
-        return '';
-    }
-}
-// Efeitos de setDadosProcessoArvore que nao sao painel: o cache de marcador que a capa legada le (getHtmlMarcador),
-// a capa, as cores dos marcadores e o dado corporativo. Sai quando a capa nova (Etapa 4 do modulo processo/) existir.
-function setDadosProcessoArvoreEfeitosPro(prop, id_procedimento) {
-    if (typeof prop === 'undefined') { return; }
-    var processoAberto = (jmespath.search(arrayLinksArvore, "[?name=='Consultar/Alterar Processo'] | [0]") !== null) ? true : false;
-    var dataMarcador = parent.getHtmlMarcador(id_procedimento, processoAberto).data;
-    if (typeof $(parent.document).find("#divIframeArvore").resizable !== 'undefined') parent.forceOnLoadBodyPage();
-    if (!dataMarcador && processoAberto) {
-        getDataMarcadorProcesso();
-    }
-    if (typeof parent.setCapaProcesso === 'function') {
-        parent.setCapaProcesso();
-    }
-    if (typeof replaceColorsIcons !== 'undefined' && checkConfigValue('coresmarcadores')) {
-        replaceColorsIcons($('a[href*="andamento_marcador_gerenciar"], .tagUserColorPro'));
-    }
-    if (typeof parent.getDadosCorporativo === 'function' ) parent.getDadosCorporativo();
-}
-function setDadosProcessoArvore(dadosProcessoPro = false) {
-    var id_procedimento = getParamsUrlPro(window.location.href).id_procedimento;
-        id_procedimento = (typeof id_procedimento === 'undefined') ? getParamsUrlPro(window.location.href).id_protocolo : id_procedimento;
-        id_procedimento = (typeof id_procedimento !== 'undefined') ? id_procedimento : false;
-
-    var prop = (dadosProcessoPro) ? dadosProcessoPro.propProcesso : parent.dadosProcessoPro.propProcesso;
-    // Os paineis abaixo da arvore agora sao do modulo processo/ (content script init_processo_arvore.js), que
-    // marca o <html> com este atributo no document_start. Aqui ficam so os efeitos de que a capa legada ainda depende.
-    if (document.documentElement.hasAttribute('data-seipro-processo-paineis')) {
-        setDadosProcessoArvoreEfeitosPro(prop, id_procedimento);
-        return;
-    }
-    if (typeof prop !== 'undefined') {
-        var processoAberto = (jmespath.search(arrayLinksArvore, "[?name=='Consultar/Alterar Processo'] | [0]") !== null) ? true : false;
-        var txtDescricao = typeof prop !== 'undefined' && typeof prop.txtDescricao !== 'undefined' && prop.txtDescricao ? prop.txtDescricao : false;
-        var htmlDescricao =  '<div class="panelDadosArvorePro panelDadosArvore" data-type="descricao">'+
-                                    '   <label class="newLink" style="margin-bottom: 10px; display: block;">'+
-                                    '      <i class="fas fa-comment-dots azulColor iconDadosProcesso"></i>'+
-                                    '      Especifica\u00E7\u00E3o:'+
-                                    '      <i class="fas fa-chevron-'+(getOptionsPro('panelDadosArvorePro_descricao') == 'hide' ? 'right' : 'down')+' azulColor" style="float: right; cursor:pointer; margin-right: 20px;" data-spro-click="togglePanelDadosArvore"></i>'+
-                                    '   </label>'+
-                                    '   <div class="infoDadosArvore" style="position: relative;min-height: 60px;'+(getOptionsPro('panelDadosArvorePro_descricao') == 'hide' ? 'display:none' : '')+'">'+
-                                    '       <a class="newLink '+(txtDescricao && txtDescricao.toLowerCase().indexOf('(urgente)') !== -1 ? 'urgentePro' : '')+(parent.NAMESPACE_SPRO == 'SEI Pro Lab' && txtDescricao && txtDescricao.toLowerCase().indexOf('(trancado)') !== -1 ? ' trancadoPro' : '')+'" style="cursor:pointer;max-width: calc(100% - 70px);" data-spro-click="parent.copyTextThis" data-spro-tip="Clique para copiar">'+(txtDescricao && txtDescricao.toLowerCase().indexOf('(urgente)') !== -1 ? '<div class="urgentePro"></div>' : '')+(parent.NAMESPACE_SPRO == 'SEI Pro Lab' && txtDescricao && txtDescricao.toLowerCase().indexOf('(trancado)') !== -1 ? '<div class="trancadoPro"></div>' : '')+(txtDescricao ? txtDescricao : '')+'</a>'+
-                                    (processoAberto ?
-                                    '       <a class="newLink" maxlength="100" data-mode="descricao" style="cursor:pointer;float: right;" data-spro-click="parent.editDadosArvorePro" data-spro-tip="Clique para editar"><i class="fas fa-edit"></i></a>'+
-                                    '       <a class="newLink" maxlength="100" data-mode="descricao" style="cursor:pointer;float: right;position: absolute;right: 0;top: 30px;" data-spro-click="parent.addUrgenteProcessoPro" data-spro-tip="Clique para Adicionar/Remover Urg\u00EAncia no Processo"><i class="fas fa-exclamation-circle"></i></a>'+
-                                    (parent.NAMESPACE_SPRO == 'SEI Pro Lab' ?
-                                    '       <a class="newLink" maxlength="100" data-mode="descricao" style="cursor:pointer;float: right;position: absolute;right: 0;top: 55px;" data-spro-click="parent.addTrancadoProcessoPro" data-spro-tip="Clique para Adicionar/Remover Trancamento no Processo"><i class="fas fa-lock" style="color:#e89a3c;"></i></a>'
-                                    : '')+
-                                    '' : '')+
-                                    '   </div>'+
-                                    '</div>';
-        var marcadorProcessoPro = parent.getHtmlMarcador(id_procedimento, processoAberto);
-        var iconMarcador = marcadorProcessoPro.icon;
-        // O prazo do marcador vem do getHtmlMarcador (sei-functions-pro.js, plano 3), ainda com onclick,
-        // onmouseover e o selo do getDatesPreview: o portao os arrancaria. O painel continua sanitizado e
-        // so esse trecho entra depois, cru, no ponto reservado. O prazo nativo do SEI ja e marcacao limpa.
-        var prazoMarcadorCruPro = marcadorProcessoPro.prazo;
-        var linkPrazo = '<span class="prazoMarcadorArvorePro"></span>' + getHtmlPrazoNativoArvore();
-        var dataMarcador = marcadorProcessoPro.data;
-
-        if (typeof prop !== 'undefined' && typeof prop.txtDescricao !== 'undefined' && prop.txtDescricao && prop.txtDescricao.toLowerCase().indexOf('(urgente)') !== -1) {
-            htmlArvorePro($('#topmenu a[target="ifrVisualizacao"][href*="controlador.php?acao=arvore_visualizar"]').addClass('urgentePro').find('div.urgentePro').remove().end(), '<div class="urgentePro"></div>', 'prepend');
-        } else {
-            $('#topmenu a[target="ifrVisualizacao"][href*="controlador.php?acao=arvore_visualizar"]').removeClass('urgentePro').find('div.urgentePro').remove();
-        }
-        if (parent.NAMESPACE_SPRO == 'SEI Pro Lab') {
-            if (typeof prop !== 'undefined' && typeof prop.txtDescricao !== 'undefined' && prop.txtDescricao && prop.txtDescricao.toLowerCase().indexOf('(trancado)') !== -1) {
-                htmlArvorePro($('#topmenu a[target="ifrVisualizacao"][href*="controlador.php?acao=arvore_visualizar"]').addClass('trancadoPro').find('div.trancadoPro').remove().end(), '<div class="trancadoPro"></div>', 'prepend');
-            } else {
-                $('#topmenu a[target="ifrVisualizacao"][href*="controlador.php?acao=arvore_visualizar"]').removeClass('trancadoPro').find('div.trancadoPro').remove();
-            }
-        }
-        /*
-        var listMarcadores = sessionStorageRestorePro('dadosMarcadoresProcessoPro');
-        var dataMarcador = (id_procedimento && listMarcadores) ? jmespath.search(listMarcadores, "[?id_procedimento=='"+id_procedimento+"'] | [0]") : null;
-            dataMarcador = (dataMarcador !== null) ? dataMarcador : false;
-        var iconMarcador = (processoAberto) ? '<i class="fas fa-spinner fa-spin"></i>' : '';
-        var linkPrazo = '';
-        if (dataMarcador) {
-            var regex = /(\d{1,2})\/(\d{1,2})\/(\d{4})/i;
-            var time = (typeof dataMarcador.name !== 'undefined' && dataMarcador.name !== null) ? dataMarcador.name.match(/(\d{1,2}:\d{2})/img) : null;
-                time = (time !== null) ? ' '+time[0] : '';
-            var regexDue = /(ate )(\d{1,2})\/(\d{1,2})\/(\d{4})/i;
-            var checkDateDue = (typeof dataMarcador.name !== 'undefined') ? regexDue.exec(removeAcentos(dataMarcador.name.trim()).toLowerCase().replaceAll('  ',' ')) : null;
-                datePrazoDue = (checkDateDue !== null) ? moment(checkDateDue[0]+time, 'DD/MM/YYYY HH:mm').format('YYYY-MM-DD HH:mm:ss') : false;
-            var checkDate = (typeof dataMarcador.name !== 'undefined') ? regex.exec(removeAcentos(dataMarcador.name.trim())) : null;
-                datePrazo = (checkDateDue === null && checkDate !== null) ? moment(checkDate[0]+time, 'DD/MM/YYYY HH:mm').format('YYYY-MM-DD HH:mm:ss') : false;
-                iconPrazo = (datePrazo) ? parent.getDatesPreview({date: datePrazo}) : false;
-                iconPrazo = (datePrazoDue) ? parent.getDatesPreview({date: datePrazoDue}) : iconPrazo;
-                linkPrazo = (iconPrazo) ? '<a class="newLink" style="cursor:pointer;max-width: calc(100% - 70px);" onclick="parent.copyTextThis(this)" onmouseover="return infraTooltipMostrar(\'Clique para copiar\');" onmouseout="return infraTooltipOcultar();">'+iconPrazo+'</a>' : '';
-                iconMarcador = (typeof dataMarcador.icon !== 'undefined') ? '<img src="'+dataMarcador.icon+'" class="imagemStatus"> '+dataMarcador.tag+(dataMarcador.name ? ': '+dataMarcador.name.replace(/\\r\\n/g, "<br>") : '') : 'Nenhum marcador';
-        }
-        */
-        var htmlMarcador =  '<div class="panelDadosArvorePro panelDadosArvore" data-type="marcador">'+
-                                    '   <label class="newLink" style="margin-bottom: 10px; display: block;">'+
-                                    '      <i class="fas fa-tags azulColor iconDadosProcesso"></i>'+
-                                    '      Marcador:'+
-                                    '      <i class="fas fa-chevron-'+(getOptionsPro('panelDadosArvorePro_marcador') == 'hide' ? 'right' : 'down')+' azulColor" style="float: right; cursor:pointer; margin-right: 20px;" data-spro-click="togglePanelDadosArvore"></i>'+
-                                    '   </label>'+
-                                    '   <div class="infoDadosArvore" style="'+(getOptionsPro('panelDadosArvorePro_marcador') == 'hide' ? 'display:none' : 'position: relative;min-height: 60px;')+'">'+
-                                    '       <a class="newLink" style="cursor:pointer;max-width: calc(100% - 70px);" data-spro-click="parent.copyTextThis" data-spro-tip="Clique para copiar">'+iconMarcador+'</a>'+linkPrazo+
-                                    (processoAberto ?
-                                    '       <a class="newLink" maxlength="100" data-mode="marcador" style="cursor:pointer;float: right;" data-spro-click="parent.getRemoverMarcador" data-spro-args="'+argsArvorePro()+'" data-spro-tip="Clique para remover o marcador"><i class="fas fa-trash"></i></a>'+
-                                    '       <a class="newLink" maxlength="100" data-mode="marcador" style="cursor:pointer;float: right;" data-spro-click="parent.editDadosArvorePro" data-spro-tip="Clique para editar"><i class="fas fa-edit"></i></a>'+
-                                    '' : '')+
-                                    '   </div>'+
-                                    '</div>';
-            htmlMarcador = ($.inArray("Marcador",jmespath.search(selectedItensPanelArvore,"[]")) !== -1) ? htmlMarcador : '';
-
-        var storeAcompEsp = localStorageRestorePro('dadosAcompanhamentoEspProcessoPro');
-            storeAcompEsp = storeAcompEsp === null ? parent.getListAcompanhamentoEspecial() : storeAcompEsp;               
-            // A lista e uma so para todas as unidades (fica com a ultima unidade lida): depois de trocar de unidade o painel
-            // mostrava o grupo e a observacao do acompanhamento de outra unidade. So valem os desta unidade.
-            storeAcompEsp = (storeAcompEsp && typeof parent.getListaAcompanhamentoEspUnidadePro === 'function') ? parent.getListaAcompanhamentoEspUnidadePro(storeAcompEsp) : storeAcompEsp;
-        var dataAcompEsp = (storeAcompEsp !== null) ? jmespath.search(storeAcompEsp, "[?id_protocolo=='"+id_procedimento+"'] | [0]") : null;
-            dataAcompEsp = dataAcompEsp ? dataAcompEsp : false;                     
-        var txtAcompEsp = (dataAcompEsp) ? dataAcompEsp.observacoes+(dataAcompEsp.grupo != '' ? ' ('+dataAcompEsp.grupo+')' : '') : '';
-
-        // O selo vem do getDatesPreview (sei-functions-pro.js, plano 3), com onclick: entra cru depois, no ponto
-        // reservado, como o prazo do marcador. O link em volta continua pelo portao.
-        var seloReaberturaCruPro = (dataAcompEsp && dataAcompEsp.config && dataAcompEsp.config.hasOwnProperty('Reabertura')) ? parent.getDatesPreview({date: moment(dataAcompEsp.config.Reabertura, 'DD/MM/YYYY HH:mm').format('YYYY-MM-DD HH:mm:ss') }) : false;
-        var iconReabertura = (seloReaberturaCruPro) ? '<a class="newLink" style="cursor:pointer;max-width: calc(100% - 70px);" data-spro-click="parent.copyTextThis" data-spro-tip="Clique para copiar">Reabertura: '+dataAcompEsp.config.Reabertura+'<span class="seloReaberturaArvorePro"></span></a>' : '';
-
-        var htmlAcompEsp =  '<div class="panelDadosArvorePro panelDadosArvore" data-type="acompanhamento_especial">'+
-                                    '   <label class="newLink" style="margin-bottom: 10px; display: block;">'+
-                                    '      <i class="fas fa-eye azulColor iconDadosProcesso"></i>'+
-                                    '      Acompanhamento Especial:'+
-                                    '      <i class="fas fa-chevron-'+(getOptionsPro('panelDadosArvorePro_acompanhamento_especial') == 'hide' ? 'right' : 'down')+' azulColor" style="float: right; cursor:pointer; margin-right: 20px;" data-spro-click="togglePanelDadosArvore"></i>'+
-                                    '   </label>'+
-                                    '   <div class="infoDadosArvore" style="'+(getOptionsPro('panelDadosArvorePro_acompanhamento_especial') == 'hide' ? 'display:none' : '')+'">'+
-                                    '       <a class="newLink" style="cursor:pointer;max-width: calc(100% - 70px);" data-spro-click="parent.copyTextThis" data-spro-tip="Clique para copiar">'+txtAcompEsp+'</a>'+iconReabertura+
-                                    '       <a class="newLink" maxlength="100" data-mode="acompanhamento_especial" style="cursor:pointer;float: right;" data-spro-click="parent.editDadosArvorePro" data-spro-tip="Clique para editar"><i class="fas fa-edit"></i></a>'+
-                                    '   </div>'+
-                                    '</div>';
-            htmlAcompEsp = ($.inArray("Acompanhamento Especial",jmespath.search(selectedItensPanelArvore,"[]")) !== -1) ? htmlAcompEsp : '';
-            if (htmlAcompEsp != '') checkReleituraAcompEspUnidadeArvorePro();
-
-        var htmlTipoProcedimento =  '<div class="panelDadosArvorePro panelDadosArvore" data-type="tipo_procedimento">'+
-                                    '   <label class="newLink" style="margin-bottom: 10px; display: block;">'+
-                                    '      <i class="fas fa-inbox azulColor iconDadosProcesso"></i>'+
-                                    '      Tipo de Processo:'+
-                                    '      <i class="fas fa-chevron-'+(getOptionsPro('panelDadosArvorePro_tipo_procedimento') == 'hide' ? 'right' : 'down')+' azulColor" style="float: right; cursor:pointer; margin-right: 20px;" data-spro-click="togglePanelDadosArvore"></i>'+
-                                    '   </label>'+
-                                    '   <div class="infoDadosArvore" style="'+(getOptionsPro('panelDadosArvorePro_tipo_procedimento') == 'hide' ? 'display:none' : '')+'">'+
-                                    '       <a class="newLink" style="cursor:pointer;max-width: calc(100% - 70px);" data-spro-click="parent.copyTextThis" data-spro-tip="Clique para copiar">'+prop.hdnNomeTipoProcedimento+'</a>'+
-                                    (processoAberto ?
-                                    '       <a class="newLink" data-mode="tipo_procedimento" style="cursor:pointer;float: right;" data-spro-click="parent.editDadosArvorePro" data-spro-tip="Clique para editar"><i class="fas fa-edit"></i></a>'+
-                                    '' : '')+
-                                    '   </div>'+
-                                    '</div>';
-            htmlTipoProcedimento = ($.inArray("Tipo de Procedimento",jmespath.search(selectedItensPanelArvore,"[]")) !== -1) ? htmlTipoProcedimento : '';
-        
-        var hipoteseLegal = (prop.rdoNivelAcesso == '1') ? jmespath.search(prop.selHipoteseLegal_select, "[?id=='"+prop.selHipoteseLegal+"'] | [0].name") : null;
-            hipoteseLegal = (hipoteseLegal == null) ? '' :  hipoteseLegal;
-        var dataNivelAcesso = (prop.rdoNivelAcesso == '0') ? {name: 'P\u00FAblico', icon: 'fas fa-globe-americas'} : false;
-            dataNivelAcesso = (prop.rdoNivelAcesso == '1') ? {name: 'Restrito: '+hipoteseLegal, icon: 'fas fa-lock'} : dataNivelAcesso;
-            dataNivelAcesso = (prop.rdoNivelAcesso == '2') ? {name: 'Sigiloso', icon: 'fas fa-user-slash'} : dataNivelAcesso;
-            
-        var htmlNivelAcesso =   '<div class="panelDadosArvorePro panelDadosArvore" data-type="nivel_acesso">'+
-                                '   <label class="newLink" style="margin-bottom: 10px; display: block;">'+
-                                '      <i class="'+dataNivelAcesso.icon+' azulColor iconDadosProcesso"></i>'+
-                                '      N\u00EDvel de Acesso:'+
-                                '      <i class="fas fa-chevron-'+(getOptionsPro('panelDadosArvorePro_nivel_acesso') == 'hide' ? 'right' : 'down')+' azulColor" style="float: right; cursor:pointer; margin-right: 20px;" data-spro-click="togglePanelDadosArvore"></i>'+
-                                '   </label>'+
-                                '   <div class="infoDadosArvore" style="'+(getOptionsPro('panelDadosArvorePro_nivel_acesso') == 'hide' ? 'display:none' : '')+'">'+
-                                '      <a class="newLink" style="cursor:pointer;max-width: calc(100% - 70px);" data-spro-click="parent.copyTextThis" data-spro-tip="Clique para copiar">'+dataNivelAcesso.name+'</a>'+
-                                (processoAberto ?
-                                '       <a class="newLink" data-mode="nivel_acesso" style="cursor:pointer;float: right;" data-spro-click="parent.editDadosArvorePro" data-spro-tip="Clique para editar"><i class="fas fa-edit"></i></a>'+
-                                '' : '')+
-                                '   </div>'+
-                                '</div>';
-            htmlNivelAcesso = ($.inArray("N\u00EDvel de Acesso",jmespath.search(selectedItensPanelArvore,"[]")) !== -1) ? htmlNivelAcesso : '';
-
-        var checkBlocoInterno = ($.inArray("Bloco Interno",jmespath.search(selectedItensPanelArvore,"[]")) !== -1) ? true : false;
-        var blocoProcesso = checkBlocoInterno ? parent.initBlocoProcessoHistorico() : false;
-        var dadosProcessoP = typeof parent.getDadosProcessoSession() !== 'undefined' ? parent.getDadosProcessoSession() : false;
-        var descBlocoInterno = (typeof blocoProcesso !== 'undefined' && blocoProcesso !== null) 
-                            ? (blocoProcesso.length > 0 && typeof blocoProcesso[0].descricao !== 'undefined') ? blocoProcesso[0].descricao : '<i class="fas fa-spinner fa-spin"></i>'
-                            : '<i class="fas fa-spinner fa-spin"></i>';
-            descBlocoInterno = (typeof blocoProcesso !== 'undefined' && blocoProcesso !== null && blocoProcesso.length == 0 && typeof dadosProcessoP.listAndamento !== 'undefined' && dadosProcessoP.listAndamento.historico_completo) ? 'Nenhum bloco localizado' : descBlocoInterno;
-
-        var htmlBlocoInterno =  '<div class="panelDadosArvorePro panelDadosArvore" data-type="'+(blocoProcesso ? 'bloco_interno': 'bloco_interno_loading')+'">'+
-                                '   <label class="newLink" style="margin-bottom: 10px; display: block;">'+
-                                '      <i class="fas fa-book azulColor iconDadosProcesso"></i>'+
-                                '      Bloco Interno:'+
-                                '      <i class="fas fa-chevron-'+(getOptionsPro('panelDadosArvorePro_bloco_interno') == 'hide' ? 'right' : 'down')+' azulColor" style="float: right; cursor:pointer; margin-right: 20px;" data-spro-click="togglePanelDadosArvore"></i>'+
-                                '   </label>'+
-                                '   <div class="infoDadosArvore" style="'+(getOptionsPro('panelDadosArvorePro_bloco_interno') == 'hide' ? 'display:none' : '')+'">'+
-                                '      <a class="newLink infoDadosArvore_bloco_interno" style="cursor:pointer;max-width: calc(100% - 70px);" data-spro-click="parent.copyTextThis" data-spro-tip="Clique para copiar">'+descBlocoInterno+'</a>'+
-                                // (processoAberto ?
-                                // '       <a class="newLink" data-mode="bloco_interno" style="cursor:pointer;float: right;" onclick="parent.editDadosArvorePro(this)" onmouseover="return infraTooltipMostrar(\'Clique para editar\');" onmouseout="return infraTooltipOcultar();"><i class="fas fa-edit"></i></a>'+
-                                // '' : '')+
-                                '   </div>'+
-                                '</div>';
-            htmlBlocoInterno = (checkBlocoInterno) ? htmlBlocoInterno : '';
-        
-        var htmlInteressados =      '<div class="panelDadosArvorePro panelDadosArvore" data-type="interessados">'+
-                                    '   <label class="newLink" style="margin-bottom: 10px; display: block;">'+
-                                    '      <i class="fas fa-users azulColor iconDadosProcesso"></i>'+
-                                    '      Interessados:'+
-                                    '      <i class="fas fa-chevron-'+(getOptionsPro('panelDadosArvorePro_interessados') == 'hide' ? 'right' : 'down')+' azulColor" style="float: right; cursor:pointer; margin-right: 20px;" data-spro-click="togglePanelDadosArvore"></i>'+
-                                    '   </label>'+
-                                    '   <div class="infoDadosArvore" style="'+(getOptionsPro('panelDadosArvorePro_interessados') == 'hide' ? 'display:none' : '')+'">'+
-                                            $.map(prop.selInteressadosProcedimento_list, function(v, i){ 
-                                                var return_ = ((prop.selInteressadosProcedimento_list.length-1) != i && prop.selInteressadosProcedimento_list.length > 1) ? '<div style="border-bottom: 1px solid #ececec;" class="dadosInteressados">' : '<div class="dadosInteressados">';
-                                                if (v.name.indexOf('(') !== -1) {
-                                                    return_ += $.map(v.name.split('('), function(int){
-                                                                    return '<a class="newLink" style="cursor:pointer;max-width: calc(100% - 70px);" data-spro-click="parent.copyTextThis" data-spro-tip="Clique para copiar">'+int.trim().replace(')','')+'</a>';
-                                                                }).join('');
-                                                } else {
-                                                    return_ += '<a class="newLink" style="cursor:pointer;max-width: calc(100% - 70px);" data-spro-click="parent.copyTextThis" data-spro-tip="Clique para copiar">'+v.name+'</a>';
-                                                }
-                                                    return_ +=  '<a class="newLink interessadosProcesso" style="cursor:pointer;float: right;" data-interessado="'+v.value+'" data-tramite-unidade="'+(getOptionsPro('panelDadosArvoreInteressados_tramiteUnidade') ? 'true' : 'false' )+'" data-tipo-procedimento="'+prop.hdnIdTipoProcedimento+'" data-mesma-natureza="'+(getOptionsPro('panelDadosArvoreInteressados_mesmaNatureza') ? 'true' : 'false' )+'" data-spro-click="getDadosInteressadosArvore" data-spro-tip="Pesquisar processos relacionados">'+
-                                                                '   <i class="fas fa-folder-open azulColor iconInteressadosProcesso"></i><i class="fas fa-search azulColor" style="margin-left: -10px;"></i>'+
-                                                                '</a>';
-                                                    return_ +=  '<div class="dadosInteressados_result" style="display:none;"></div>'+
-                                                                '</div>';
-                                                return return_;
-                                            }).join('')+
-                                    '   </div>'+
-                                    '   </div>';
-            htmlInteressados = ($.inArray("Interessados",jmespath.search(selectedItensPanelArvore,"[]")) !== -1) ? htmlInteressados : '';
-        
-        var htmlAssuntos =  '<div class="panelDadosArvorePro panelDadosArvore" data-type="assuntos">'+
-                            '   <label class="newLink" style="margin-bottom: 10px; display: block;">'+
-                            '      <i class="fas fa-bookmark azulColor iconDadosProcesso"></i>'+
-                            '      Assuntos:'+
-                            '      <i class="fas fa-chevron-'+(getOptionsPro('panelDadosArvorePro_assuntos') == 'hide' ? 'right' : 'down')+' azulColor" style="float: right; cursor:pointer; margin-right: 20px;" data-spro-click="togglePanelDadosArvore"></i>'+
-                            '   </label>'+
-                            '   <div class="infoDadosArvore" style="'+(getOptionsPro('panelDadosArvorePro_assuntos') == 'hide' ? 'display:none' : '')+'">'+
-                                $.map(prop.selAssuntos_select, function(v){ return '<div><a class="newLink" style="cursor:pointer;max-width: calc(100% - 70px);" data-spro-click="parent.copyTextThis" data-spro-tip="Clique para copiar">'+v+'</a></div>' }).join('')+
-                            '   </div>'+
-                            '</div>';
-            htmlAssuntos = ($.inArray("Assuntos",jmespath.search(selectedItensPanelArvore,"[]")) !== -1) ? htmlAssuntos : '';
-        
-        var htmlObservacoes =   '<div class="panelDadosArvorePro panelDadosArvore" data-type="observacoes">'+
-                                '   <label class="newLink" style="margin-bottom: 10px; display: block;">'+
-                                '      <i class="fas fa-comment-alt azulColor iconDadosProcesso"></i>'+
-                                '      Observa\u00E7\u00F5es:'+
-                                '      <i class="fas fa-chevron-'+(getOptionsPro('panelDadosArvorePro_observacoes') == 'hide' ? 'right' : 'down')+' azulColor" style="float: right; cursor:pointer; margin-right: 20px;" data-spro-click="togglePanelDadosArvore"></i>'+
-                                '   </label>'+
-                                '   <div class="infoDadosArvore" style="'+(getOptionsPro('panelDadosArvorePro_observacoes') == 'hide' ? 'display:none' : '')+'">'+
-                                        $.map(prop.txaObservacoes, function(v){ return '<div><a class="newLink" style="cursor:pointer;max-width: calc(100% - 70px);" data-spro-click="parent.copyTextThis" data-spro-tip="Clique para copiar">'+v.unidade+': '+v.observacao+'</a></div>' }).join('')+
-                                '   </div>'+
-                                '</div>';
-            htmlObservacoes = ($.inArray("Observa\u00E7\u00F5es",jmespath.search(selectedItensPanelArvore,"[]")) !== -1) ? htmlObservacoes : '';
-
-        $('.panelDadosArvorePro').remove();
-        htmlArvorePro($('#frmArvore'), htmlBlocoInterno+htmlMarcador+htmlAcompEsp+htmlDescricao+htmlTipoProcedimento+htmlNivelAcesso+htmlInteressados+htmlAssuntos+htmlObservacoes, 'append');
-        htmlArvorePro($('#frmArvore .prazoMarcadorArvorePro'), prazoMarcadorCruPro || '', 'replace');
-        htmlArvorePro($('#frmArvore .seloReaberturaArvorePro'), seloReaberturaCruPro || '', 'replace');
-        if (typeof $(parent.document).find("#divIframeArvore").resizable !== 'undefined') parent.forceOnLoadBodyPage();  
-        if (!dataMarcador && processoAberto) {
-            getDataMarcadorProcesso();
-        }
-        if (typeof parent.setCapaProcesso === 'function') {
-            parent.setCapaProcesso();
-        }
-        if (typeof replaceColorsIcons !== 'undefined' && checkConfigValue('coresmarcadores')) {
-            replaceColorsIcons($('a[href*="andamento_marcador_gerenciar"], .tagUserColorPro'));
-        }
-        if (typeof parent.getDadosCorporativo === 'function' ) parent.getDadosCorporativo();
-    }
-}
-// Painel "Acompanhamento Especial": so valem os itens da unidade atual (getListaAcompanhamentoEspUnidadePro), mas a lista
-// guardada pode ser de outra unidade (lida por ultimo em outra, ou com itens de outra) - a releitura por unidade da tela
-// inicial so roda no SEI 4.1/5 e so la. Sem ela, processo acompanhado nesta unidade aparecia sem acompanhamento e a caixa
-// de edicao vinha sem a observacao real. Rele a lista desta unidade uma vez por carga da arvore e refaz o painel.
-var releituraAcompEspUnidadeArvorePro = false;
-function checkReleituraAcompEspUnidadeArvorePro() {
-    if (releituraAcompEspUnidadeArvorePro) return;
-    if (typeof parent.getListAcompanhamentoEspecial !== 'function' || typeof parent.getListaAcompanhamentoEspUnidadePro !== 'function' || typeof parent.idUnidade === 'undefined' || !parent.idUnidade) return;
-    if (typeof parent.getLinkMenuAcaoPro !== 'function' || parent.getLinkMenuAcaoPro('acompanhamento_listar') == '') return;
-    var listaCrua = localStorageRestorePro('dadosAcompanhamentoEspProcessoPro');
-    if (!$.isArray(listaCrua)) return;
-    var listaUnidade = parent.getListaAcompanhamentoEspUnidadePro(listaCrua);
-    var lidaNaUnidade = String(getOptionsPro('lastread_AcompEspLista_unidade')) == String(parent.idUnidade);
-    if (lidaNaUnidade && $.isArray(listaUnidade) && listaUnidade.length == listaCrua.length) return;
-    releituraAcompEspUnidadeArvorePro = true;
-    parent.getListAcompanhamentoEspecial(false, function(){
-        try { setDadosProcessoArvore(); } catch(e) {}
-    });
-}
-function getDataMarcadorProcesso() {
-    var href = jmespath.search(arrayLinksArvore, "[?name=='Gerenciar Marcador'].url | [0]");
-    if (href !== null) {
-        $.ajax({ 
-            url: href
-        }).done(function (html) {
-            var $html = lerHtmlArvorePro(html);
-            var marcador =  {
-                id_procedimento: getParamsUrlPro(window.location.href).id_procedimento,
-                icon: $html.find('#selMarcador').find('option:selected').data('imagesrc'),
-                tag: $html.find('#selMarcador').find('option:selected').text(),
-                name: $html.find('#txaTexto').val()
-            }
-            // No SEI 4.1 e no 5, com marcador no processo, "Gerenciar Marcador" abre a LISTAGEM, sem #selMarcador nem
-            // #txaTexto: o painel mostrava "Nenhum marcador" e o cache da sessao ganhava uma entrada vazia a cada leitura.
-            // Ai vale o primeiro marcador da listagem (o mesmo que o painel mostra depois de remover um marcador), com nome e
-            // texto escapados para HTML como os do cache da tela inicial: o painel os insere direto no HTML.
-            var marcadoresListagem = ($html.find('#selMarcador').length == 0 && typeof getMarcadoresListagemPro === 'function' && typeof getMarcadorCacheListagemPro === 'function') ? getMarcadoresListagemPro($html) : [];
-            if (marcadoresListagem.length) {
-                marcador = getMarcadorCacheListagemPro(marcador.id_procedimento, marcadoresListagem[0]);
-            }
-            
-            var listMarcadores = sessionStorageRestorePro('dadosMarcadoresProcessoPro');
-                listMarcadores = (listMarcadores) ? listMarcadores : [];
-                // Uma entrada por processo: leituras que se cruzam na mesma carga da arvore repetiam o processo.
-                listMarcadores = $.grep(listMarcadores, function(v){ return !v || v.id_procedimento != marcador.id_procedimento; });
-                listMarcadores.push(marcador);
-            sessionStorageStorePro('dadosMarcadoresProcessoPro',listMarcadores);
-            setDadosProcessoArvore();
-            if (typeof replaceColorsIcons !== 'undefined' && checkConfigValue('coresmarcadores')) {
-                replaceColorsIcons($('a[href*="andamento_marcador_gerenciar"], .tagUserColorPro'));
-            }
-        });
-    }
 }
 function initAtividadesProcesso(TimeOut = 9000) {
     if (TimeOut <= 0 || (!parent.isSEI_5 && (typeof isJanelaAuxiliarPro === 'function' ? isJanelaAuxiliarPro(parent) : parent.window.name != '')) || (parent.isSEI_5 && parent.window.name == 'autopreenchersenha')) { return; }
@@ -2676,48 +1417,6 @@ function stylePanelArvore() {
             }
         });
 
-        var infoResponsaveis = '';
-        $('script').not('[src*="js"]').each(function(index, value){
-            if ($(this).text().indexOf('Nos[0].html = ') !== -1) {
-                $.each($(this).text().split('\n'), function(ind, val){
-                    if (val.indexOf('Nos[0].html = ') !== -1) {
-                        infoResponsaveis = val.split("'")[1];
-                    }
-                });
-            }
-        });
-        var htmlInfoResponsaveis = '';
-        if (infoResponsaveis != '') {
-            $.each(infoResponsaveis.split('<br />'), function(i, v){
-                var result = lerHtmlArvorePro('<div>' + v + '</div>').contents();
-                var result_text = result.text().trim();
-                if (result_text != '') {
-                    var naoAtribuido = ($('<div/>').append(result).find('a.ancoraSigla').length == 1) ? ' <span class="infoAlerta">(n\u00E3o atribu\u00EDdo)</span>' : '';
-                    var iconEdit = (result_text.indexOf(parent.siglaUnidadeAtual) !== -1) 
-                                    ? '<a class="newLink" data-mode="responsaveis" data-text="'+result_text+'" style="cursor:pointer;float: right;" data-spro-click="parent.editDadosArvorePro" data-spro-tip="Clique para editar"><i class="fas fa-edit"></i></a>' 
-                                    : ''
-                    htmlInfoResponsaveis += '<div>'+
-                                            '   <a class="newLink" style="cursor:pointer;max-width: calc(100% - 70px);" data-spro-click="parent.copyTextThis" data-spro-tip="Clique para copiar">'+
-                                            '   '+result_text+naoAtribuido+iconEdit+
-                                            '   </a>'+
-                                            '</div>';
-                }
-            });
-        }
-
-        var htmlResponsaveis =  '<div class="panelDadosArvore" data-type="responsaveis">'+
-                                '   <label class="newLink" style="margin-bottom: 10px; display: block;">'+
-                                '      <i class="fas fa-user-tie azulColor iconDadosProcesso"></i>'+
-                                '      Atribui\u00E7\u00E3o:'+
-                                '      <i class="fas fa-chevron-'+(getOptionsPro('panelDadosArvorePro_responsaveis') == 'hide' ? 'right' : 'down')+' azulColor" style="float: right; cursor:pointer; margin-right: 20px;" data-spro-click="togglePanelDadosArvore"></i>'+
-                                '   </label>'+
-                                '   <div class="infoDadosArvore" style="'+(getOptionsPro('panelDadosArvorePro_responsaveis') == 'hide' ? 'display:none' : '')+'">'+
-                                '       '+htmlInfoResponsaveis+
-                                '   </div>'+
-                                '</div>';
-            htmlResponsaveis = ($.inArray("Atribui\u00E7\u00E3o",jmespath.search(selectedItensPanelArvore,"[]")) !== -1) ? htmlResponsaveis : '';
-
-        var htmlAtividades = '<div class="panelDadosArvore panelDadosArvore_atividades" data-type="atividades"></div>';
         initAtividadesProcesso();
 
         var disableQuery = `<div id="divConsultaExtras" style="border-top: 1px solid rgb(218, 218, 218);width: 99%;padding: 1em 0.2em 1em 0.2em;margin-top: 1em;">
@@ -2725,31 +1424,19 @@ function stylePanelArvore() {
                             </div>`;
             disableQuery = checkHostLimit() ? disableQuery : '';
 
-        // Com o modulo processo/, a Atribuicao e o espaco das Atividades ([data-spro-slot="atividades"]) sao dele.
-        var moduloPaineisPro = document.documentElement.hasAttribute('data-seipro-processo-paineis');
-        htmlArvorePro($('#frmArvore'), (moduloPaineisPro ? '' : htmlAtividades+htmlResponsaveis)+disableQuery, 'append');
+        // Os paineis (Atribuicao, Atividades e demais) sao do modulo processo/; aqui fica so o aviso de consultas bloqueadas.
+        htmlArvorePro($('#frmArvore'), disableQuery, 'append');
 
-        initDadosProcessoArvore();
-        initDadosProcessoArvoreSession();
-
-        if (htmlAtividades != '') {
-            $('.kanban-item .checklist_progress').each(function(){
-                $(this).progressbar({
-                    value: $(this).data('valuenow'),
-                    max: $(this).data('max')
-                });
+        $('.kanban-item .checklist_progress').each(function(){
+            $(this).progressbar({
+                value: $(this).data('valuenow'),
+                max: $(this).data('max')
             });
-            if (typeof parent.getInsertIconAtividade === 'function') parent.getInsertIconAtividade();
-        }
+        });
+        if (typeof parent.getInsertIconAtividade === 'function') parent.getInsertIconAtividade();
         if (typeof $(parent.document).find("#divIframeArvore").resizable !== 'undefined') parent.forceOnLoadBodyPage();
 
-        if ($.inArray("Anota\u00E7\u00F5es",jmespath.search(selectedItensPanelArvore,"[]")) !== -1) getDadosAnotacao();
-
-        // console.log('getDadosAnotacao', $.inArray("Anota\u00E7\u00F5es",jmespath.search(selectedItensPanelArvore,"[]")) !== -1);
-
         if ($('#divRelacionados').text().trim() == '') $('#divRelacionados').hide();
-    } else {
-        if (!$('.stickDadosArvore').length && $.inArray("Anota\u00E7\u00F5es",jmespath.search(selectedItensPanelArvore,"[]")) !== -1) getDadosAnotacao();
     }
 }
 function initStylePanelArvore(TimeOut = 9000) {
@@ -2801,24 +1488,6 @@ function initBreakDocTwoLines(TimeOut = 9000) {
             initBreakDocTwoLines(TimeOut - 100); 
             if(typeof verifyConfigValue !== 'undefined' && verifyConfigValue('debugpage'))console.log('Reload initBreakDocTwoLines => '+TimeOut); 
         }, 500);
-    }
-}
-function loadStyleDesign(loop = 3) {
-    if (localStorage.getItem('seiSlim')) {
-        var body = document.body;
-        body.classList.add("seiSlim");
-        body.classList.add("seiSlim_arvore");
-        if (localStorage.getItem('darkModePro')) {
-            body.classList.add("dark-mode");
-        }
-        if (loop > 0) {
-            setTimeout(function(){ 
-                loadStyleDesign(loop-1);
-                initAnchorImg();
-                // initOnClickPasta();
-                if(typeof verifyConfigValue !== 'undefined' && verifyConfigValue('debugpage'))console.log('Reload loadStyleDesign', loop);
-            }, 1500);
-        }
     }
 }
 function initNumericDocsPro(loop = true) {
@@ -2965,18 +1634,6 @@ function initPanelPrescricaoProcesso() {
         })
     }
 }
-function initAnchorImg() {
-    $('a[id*="anchorImg"], a[id*="anchorA"], a[id*="ancjoinPASTA"]').each(function(){
-        var img = $(this).find('img').attr('src');
-        if (img !== null) $(this).attr('data-img', img);
-    });
-    $('img[src*="/join"], img[src*="/line"]').wrap(function(){
-        return ($(this).closest('.anchorJoinPro').length == 0) ? '<span class="anchorJoinPro" data-img="'+$(this).attr('src')+'"></span>' : false;
-    });
-    $('img[src*="/espaco"], img[src*="/empty"]').wrap(function(){
-        return ($(this).closest('.anchorSpacePro').length == 0) ? '<span class="anchorSpacePro" data-img="'+$(this).attr('src')+'"></span>' : false;
-    });
-}
 /* function initOnClickPasta() {
     $('a[id*="ancjoinPASTA"]').on('click', function(){
         initAnchorImg();
@@ -3032,6 +1689,7 @@ function initLoadPastaArvorePro() {
     var ifrPasta = $('#ifrPasta');
     if (!ifrPasta.length || ifrPasta.data('sproLoadPasta')) return;
     ifrPasta.data('sproLoadPasta', true).on('load', function(){
+        guardarLinksPastaArvorePro(this);
         setTimeout(function(){
             var idPasta = $('#hdnPastaAtual').val();
             if (!idPasta || typeof parent.ifrVisualizacao_ === 'undefined') return;
@@ -3040,15 +1698,27 @@ function initLoadPastaArvorePro() {
             });
             if (docsNovos.length) {
                 initSeiProArvore();
-                getLinksArvorePasta(idPasta);
             }
         }, 500);
     });
 }
+// Links dos documentos de uma pasta aberta depois (Abrir em nova aba, Baixar HTML/DOCX do insertIconNewTab procuram o
+// documento_visualizar em arrayLinksArvoreAll). O SEI ja trouxe a pasta para #ifrPasta, e processarPasta le o
+// body.innerHTML desse iframe ("OK" e os Nos[...] dentro de um comentario): aqui so se le o mesmo texto, sem
+// requisicao e sem inserir nada. Ficam guardados a parte, acumulando pasta a pasta, porque getLinksArvore refaz
+// arrayLinksArvoreAll so com os <script> da arvore.
+function guardarLinksPastaArvorePro(iframe) {
+    var docPasta = null;
+    try { docPasta = iframe.contentWindow.document; } catch (e) { return; }
+    var texto = (docPasta && docPasta.body) ? docPasta.body.innerHTML : '';
+    if (texto.substring(0, 2) != 'OK') return;
+    var novos = getLinksInText(texto);
+    if (!novos.length) return;
+    arrayLinksPastasArvore = uniqPro($.merge(arrayLinksPastasArvore.slice(), novos));
+    arrayLinksArvoreAll = uniqPro($.merge(arrayLinksArvoreAll.slice(), arrayLinksPastasArvore));
+}
 function initSeiProArvore(loop = true) {
     if (checkArvoreProntaPro()) initSeiProArvoreAplicado = true;
-    initAnchorImg();
-    loadStyleDesign();
     checkProcessoSigiloso();
     if (typeof parent.checkCapacidade !== 'undefined' && parent.checkCapacidade('view_prescricoes') && parent.checkConfigValue('gerenciarprescricoes')) initPanelPrescricaoProcesso();
     arrayLinksArvore = getLinksArvore();
@@ -3063,7 +1733,8 @@ function initSeiProArvore(loop = true) {
     }
     
     if (typeof localStorageRestorePro === "function" && typeof parent.checkConfigValue !== 'undefined'  && parent.checkConfigValue('menurapido') ) { 
-        initToolbarDocs(); 
+        loadSelectedItensPanelArvorePro();
+        getTooltipOnSign();
         initCSSArvore();
     }
     if (typeof localStorageRestorePro === "function" && typeof parent.verifyConfigValue !== 'undefined'  && parent.verifyConfigValue('duaslinhas') ) { 

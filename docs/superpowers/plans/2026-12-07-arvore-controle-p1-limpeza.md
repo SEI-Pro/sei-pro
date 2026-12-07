@@ -2,6 +2,8 @@
 
 > **Para agentes:** SUB-SKILL OBRIGATÓRIA: superpowers:subagent-driven-development (recomendada) ou
 > superpowers:executing-plans, tarefa por tarefa. Passos em caixas (`- [ ]`) para acompanhar.
+>
+> Os títulos `### Task N` ficam em inglês de propósito: as ferramentas de execução do plano os exigem.
 
 **Objetivo:** apagar do legado o que já não tem uso (funções mortas e as cobertas da árvore) e, com isso, cortar duas
 requisições automáticas ao SEI sem consumidor: o POST `procedimento_paginar` a cada pasta aberta e o GET
@@ -27,7 +29,9 @@ Inventário função a função: `docs/superpowers/specs/2026-12-07-arvore-contr
 - Trabalhar só na worktree deste plano (`.claude/worktrees/feat+arvore-controle-limpeza`, branch
   `feat/arvore-controle-limpeza`, a partir da `master`). Nunca entrar em `.claude/worktrees/feat+legado-legis-zip` (outra
   sessão; ela mexe em `init.js`, `dist/manifest.json`, `sei-functions-pro.js` e no mapa: tocar o mínimo nesses arquivos).
-- Na worktree, `tests/node_modules` não existe (ignorado pelo git): rodar `npm ci` em `tests/` antes da Tarefa 1.
+- `tests/` e `tools/` são ignorados pelo git (repositório público): existem só no clone principal. Na worktree são links
+  simbólicos para lá. Testes e ferramentas novos ficam locais e **não entram em commit**; os commits levam só `dist/js` e
+  `docs`. A Tarefa 1 não tem commit.
 - Remover função = apagar a declaração inteira pelo intervalo do acorn (`start`/`end`), mais a linha em branco que a
   segue. Nunca por regex de chaves. `tools/strip-monolith-fns.mjs` não serve (deixa comentário-ponteiro).
 - Não apagar o que o Atividades/Prescrições/Projetos ainda chamam (seção 7 da spec): `togglePanelDadosArvore`,
@@ -53,7 +57,7 @@ Inventário função a função: `docs/superpowers/specs/2026-12-07-arvore-contr
 
 ---
 
-### Tarefa 1: ferramenta de referências no legado
+### Task 1: ferramenta de referências no legado
 
 Serve a este plano e aos 8 seguintes (seção 11 da spec: "nenhum chamador restante").
 
@@ -95,7 +99,7 @@ Serve a este plano e aos 8 seguintes (seção 11 da spec: "nenhum chamador resta
 
 ---
 
-### Tarefa 2: árvore — menu rápido legado e o POST por pasta
+### Task 2: árvore — menu rápido legado e o POST por pasta
 
 O menu da árvore é do `processo/` (marca `data-seipro-processo-menu`); o legado só roda o ramo cedido. Corta o POST
 `procedimento_paginar` automático a cada pasta aberta.
@@ -133,7 +137,7 @@ que as Tarefas 3 a 5 acrescentam.
 
 ---
 
-### Tarefa 3: árvore — painéis, efeitos e anotação legados
+### Task 3: árvore — painéis, efeitos e anotação legados
 
 Os painéis são do `processo/` (marca `data-seipro-processo-paineis`). Corta o GET automático `andamento_marcador_gerenciar`
 (às vezes 2 por carga) e o GET de `getLisDocsProcessoPro` (ramo morto).
@@ -170,7 +174,7 @@ quem o Atividades ainda alcança).
 
 ---
 
-### Tarefa 4: árvore — estilo antigo e funções sem chamador
+### Task 4: árvore — estilo antigo e funções sem chamador
 
 **Arquivos:** modificar `dist/js/sei-pro-arvore.js`, `tools/fora-do-escopo.json`,
 `tests/legado/limpeza-arvore-controle.test.mjs`.
@@ -195,7 +199,7 @@ quem o Atividades ainda alcança).
 
 ---
 
-### Tarefa 5: Controle, todas as telas e funções do SFP sem chamador
+### Task 5: Controle, todas as telas e funções do SFP sem chamador
 
 **Arquivos:** modificar `dist/js/sei-pro.js`, `dist/js/sei-pro-all.js`, `dist/js/sei-functions-pro.js`,
 `tests/legado/limpeza-arvore-controle.test.mjs`.
@@ -220,7 +224,7 @@ quem o Atividades ainda alcança).
 
 ---
 
-### Tarefa 6: validação ao vivo
+### Task 6: validação ao vivo
 
 Sem código novo, salvo correção do que a validação achar (essa correção entra na tarefa de origem, com commit próprio
 `fix(...)`).
@@ -255,7 +259,7 @@ Opções ligadas nos dois lados: `infoarvore`, `menurapido`, `numerar_documentos
 
 ---
 
-### Tarefa 7: documentação do plano 1
+### Task 7: documentação do plano 1
 
 **Arquivos:** modificar `docs/mapa-do-legado.md` (seção 2.4 e a linha do item 4 na seção 4), `processo/README.md`
 ("O que sobra no legado"), `docs/superpowers/specs/2026-12-07-arvore-controle-iframe-design.md` (seção 10: plano 1
