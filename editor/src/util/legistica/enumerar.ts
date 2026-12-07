@@ -137,6 +137,16 @@ function localizar(ts: Trecho[], inicio: number, tamanho: number): Local | null 
 }
 
 /**
+ * O 1o caractere visivel (`inicio`) esta em texto de um `.legis` que nao e dispositivo: a referencia interna
+ * resolvida ("Anexo I", "Cap\u00edtulo II", "art. 2\u00ba"), a externa ou a com erro. Esse texto e da legistica, nao
+ * numeracao digitada: nem o digitado nem o 1o token o leem (senao o 2o passe cria um dispositivo a mais).
+ */
+function comecaEmLegis(ts: Trecho[], inicio: number): boolean {
+  const t = ts.find((x) => x.texto.length > 0 && inicio >= x.inicio && inicio < x.inicio + x.texto.length);
+  return !!t?.no?.parentElement?.closest(".legis");
+}
+
+/**
  * Troca o trecho [de, ate) do no de texto pelos nos dados; o texto em volta fica em nos de texto. Devolve o no de
  * texto com o que sobra depois do trecho (ou null).
  */
@@ -479,7 +489,7 @@ export function enumerarNorma(corpo: HTMLElement, op: OpcoesEnumerar): void {
     if (!Array.from(p.querySelectorAll(".legis")).some((s) => tipoDoSpan(s))) {
       const ts = trechos(p);
       const texto = textoDe(ts);
-      const digitado = detectarDigitado(texto);
+      const digitado = comecaEmLegis(ts, texto.length - texto.trimStart().length) ? null : detectarDigitado(texto);
       if (digitado === "recusado") recusado = true;
       else if (digitado) {
         const inicio = texto.length - texto.trimStart().length;
@@ -505,7 +515,8 @@ export function enumerarNorma(corpo: HTMLElement, op: OpcoesEnumerar): void {
     const aparado = texto.trim();
     const token = aparado.split(" ")[0] ?? "";
     const minusculo = token.toLowerCase();
-    const tipo = token && !recusado ? (TIPOS.find((t) => minusculo.includes(ROTULO_CURTO[t])) ?? null) : null;
+    const emLegis = comecaEmLegis(ts, texto.length - texto.trimStart().length);
+    const tipo = token && !recusado && !emLegis ? (TIPOS.find((t) => minusculo.includes(ROTULO_CURTO[t])) ?? null) : null;
     const plano: Plano = {
       p,
       mudou,

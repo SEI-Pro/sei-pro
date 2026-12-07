@@ -393,6 +393,63 @@ export async function verificarLegistica(): Promise<void> {
     );
   }
 
+  secao("legistica: paragrafo que comeca por referencia interna resolvida nao vira dispositivo (idempotencia)");
+  {
+    // O texto da referencia resolvida ("Anexo I", "Capítulo II", "art. 2º") e da legistica, nao numeracao digitada:
+    // nem o passo 1 (digitado) nem o 3 (1o token) podem le-lo, senao o 2o passe cria um nivel a mais. ("CAPÍTULO"
+    // sozinho nao e rotulo reconhecido, so "ANEXO" e: fica como esta, como no legado.)
+    const casos: Array<[string, string, string[]]> = [
+      [
+        "#anexoi",
+        "<p>Art. Um.</p><p>ANEXO I</p><p>Art. Dois.</p><p>#anexoi contem a tabela.</p><p>ANEXO</p><p>Art. Tres.</p>",
+        ["Art. 1º Um.", "ANEXO I", "Art. 1º Dois.", "Anexo I contem a tabela.", "ANEXO II", "Art. 1º Tres."],
+      ],
+      [
+        "#capituloii",
+        "<p>CAPÍTULO I</p><p>Art. Um.</p><p>CAPÍTULO II</p><p>Art. Dois.</p><p>#capituloii trata do resto.</p><p>CAPÍTULO</p><p>Art. Tres.</p>",
+        ["CAPÍTULO I", "Art. 1º Um.", "CAPÍTULO II", "Art. 2º Dois.", "Capítulo II trata do resto.", "CAPÍTULO", "Art. 3º Tres."],
+      ],
+      [
+        "#art2",
+        "<p>Art. Um.</p><p>Art. Dois.</p><p>#art2 aplica-se.</p><p>Art. Tres.</p>",
+        ["Art. 1º Um.", "Art. 2º Dois.", "art. 2º aplica-se.", "Art. 3º Tres."],
+      ],
+    ];
+    for (const [nome, html, esperado] of casos) {
+      const corpo = corpoCom(html);
+      pipeline(corpo, { manterEstilo: false, normas: {} });
+      const um = serializar(corpo);
+      igual(
+        `referencia no inicio (${nome}): 1o passe`,
+        Array.from(corpo.querySelectorAll("p")).map((p) => p.textContent),
+        esperado,
+      );
+      pipeline(corpo, { manterEstilo: false, normas: {} });
+      igual(`referencia no inicio (${nome}): o 2o passe nao muda nada`, serializar(corpo), um);
+      checar(
+        `referencia no inicio (${nome}): o paragrafo da referencia fica sem classe nem span de dispositivo`,
+        (() => {
+          const p = Array.from(corpo.querySelectorAll("p")).find((x) => x.querySelector(".legis.ref")) as Element;
+          return !p.hasAttribute("class") && !Array.from(p.querySelectorAll(".legis")).some((s) => !s.classList.contains("ref"));
+        })(),
+        serializar(corpo),
+      );
+    }
+    // "@sigla" no meio dos casos do achado 1 continua idempotente
+    const arroba = corpoCom("<p>Art. 1º-A Conforme @Lei8666.</p><p>Art. 9o Conforme @Lei8666.</p>");
+    const normas = { lei8666: { titulo: "Lei nº 8.666, de 21 de junho de 1993", url: "https://x.test/" } };
+    pipeline(arroba, { manterEstilo: false, normas });
+    const umA = serializar(arroba);
+    igual(
+      "referencia no inicio: 'Art. 1º-A @Lei8666' e 'Art. 9o @Lei8666' no 1o passe",
+      Array.from(arroba.querySelectorAll("p")).map((p) => p.textContent),
+      // a 2a citacao da mesma norma sai abreviada (aplicarNormas, como o legado)
+      ["Art. 1º-A Conforme Lei nº 8.666, de 21 de junho de 1993.", "Art. 1º Conforme Lei nº 8.666, de 1993."],
+    );
+    pipeline(arroba, { manterEstilo: false, normas });
+    igual("referencia no inicio: 'Art. 1º-A @Lei8666' e 'Art. 9o @Lei8666' idempotentes", serializar(arroba), umA);
+  }
+
   secao("legistica: siglasExternas");
   {
     const corpo = corpoCom("<p>Art. Aplica-se a @Lei8666, a @CF e a @Lei8666/art5.</p>");
