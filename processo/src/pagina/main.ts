@@ -18,6 +18,8 @@ import { paineisHabilitados } from "../modelo/paineis";
 import { aguardarArvore } from "./arvore";
 import { ehEnviarProcesso, ligarAviso } from "./aviso/ligar";
 import { type ContextoProcesso, criarContexto, escopoDoUsuario, lerUsuarioEUnidade } from "./contexto";
+import { type Decorador, ligarDecoracao } from "./decoracao/ligar";
+import { decoradorDeNumeracao } from "./decoracao/numeracao";
 import { definirCss } from "./estilo";
 import { ligarFiltro } from "./filtro/barra";
 import { criarLeituras } from "./leituras";
@@ -155,6 +157,14 @@ async function montarContexto(): Promise<ContextoProcesso | null> {
 async function principal(): Promise<void> {
   if (!document.querySelector("#topmenu") && !document.querySelector("#divArvore") && !document.getElementById("frmArvore")) return;
   const { dataValues } = (await chrome.storage.sync.get("dataValues")) as { dataValues?: unknown };
+  // As decorações da árvore valem por si (sem painéis, menu nem filtro), cada uma com a sua opção, desligada de fábrica.
+  const decoradores: Decorador[] = [];
+  if (opcaoLegadaMarcada(dataValues, "numerar_documentos")) decoradores.push(decoradorDeNumeracao(localStorage, location.host));
+  if (decoradores.length) {
+    void aguardarArvore(document).then((arv) => {
+      if (arv) ligarDecoracao(document, decoradores);
+    });
+  }
   const comInfoArvore = opcaoLegadaLigada(dataValues, "infoarvore");
   const comMenu = opcaoLegadaLigada(dataValues, "menurapido");
   // O filtro vale por si (não depende dos painéis nem do menu) e vem ligado: só esconde nós quando o usuário pede.

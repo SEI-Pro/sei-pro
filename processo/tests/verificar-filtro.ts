@@ -105,7 +105,7 @@ interface Extras {
 }
 
 function linhaDoc(d: DocumentoArvore, e: Extras): string {
-  const antes = e.decorar ? `<span class="numericDocsPro" data-count="1"></span>` : "";
+  const antes = e.decorar ? `<span class="spro-num-doc" data-spro-num="1"></span>` : "";
   const depois = e.decorar
     ? `<span class="breackline_doc"><br><span style="margin-left: 18px;"></span><span style="font-size:9pt">(${d.numero})</span></span><span class="action-doc action-copy spro-pm-icone" data-id="${d.id}"></span><button type="button" class="spro-fav-doc" data-doc="${d.id}"></button>`
     : "";
@@ -333,7 +333,7 @@ export async function verificarFiltro(): Promise<void> {
     "a linha escondida inclui numeracao, ligacao, icone, nome, duas linhas, icones rapidos, estrela, unidade e quebra",
     linha.length >= 9 &&
       linha.every((el) => el.hasAttribute(ATR_OCULTO)) &&
-      linha.some((el) => el.classList.contains("numericDocsPro")) &&
+      linha.some((el) => el.classList.contains("spro-num-doc")) &&
       linha.some((el) => el.classList.contains("spro-fav-doc")) &&
       linha.some((el) => el.id === `anchorUG${oculto.id}`),
     linha.map((e) => e.tagName + "." + e.className),

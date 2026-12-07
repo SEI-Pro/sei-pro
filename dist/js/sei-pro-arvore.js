@@ -76,9 +76,6 @@ function aguardarBlocoArvorePro(fn, TimeOut) {
 function getPathArvorePro() {
     return parent.isNewSEI ? '/infra_js/arvore/24/' : '/infra_js/arvore/';
 }
-function getAnchorDocPro() {
-    return parent.isSEI_5 ? 'a[id*="anchorImg"][data-serialtip]' : 'a.clipboard[id*="anchorImg"]';
-}
 
 function initCSSArvore() {
     if ( $('head').find('style[data-style="seipro"]').length == 0 ) {
@@ -1490,28 +1487,6 @@ function initBreakDocTwoLines(TimeOut = 9000) {
         }, 500);
     }
 }
-function initNumericDocsPro(loop = true) {
-    var sumP = getSumDocsPasta(loop);
-    $('.numericDocsPro').remove();
-    var folderDiv = $('.infraArvore[id*="divPASTA"]');
-    if (folderDiv.length) {
-        folderDiv.each(function(){
-            var _this = $(this);
-            var folder = _this.attr('id');
-                folder = (typeof folder !== 'undefined') ? folder.replace('divPASTA', '') : false;
-                folder = (folder) ? parseInt(folder) : false;
-            var initCount = (folder * sumP) - sumP;
-            _this.find(getAnchorDocPro()).each(function(i){
-                var count = initCount+i+1;
-                htmlArvorePro($(this), '<span class="numericDocsPro" data-count="'+count+'"></span>', 'before');
-            });
-        });
-    } else {
-        $(`#container ${getAnchorDocPro()}`).each(function(i){
-            htmlArvorePro($(this), '<span class="numericDocsPro" data-count="'+(i+1)+'"></span>', 'before');
-        });
-    }
-}
 // Destaca na arvore os documentos gerados na unidade atual que ainda nao foram assinados. O SEI ja pinta
 // de #cc9e80 o documento nao assinado de OUTRA unidade (no desabilitado); o da propria unidade fica igual
 // aos assinados. A unidade geradora vem da acao UNIDADE_GERADORA (#anchorUG<id>, SEI 4.0+; no 3.x nao
@@ -1552,25 +1527,6 @@ function initDestacarNaoAssinadosPro() {
         doc.data('naoAssinadoTitlePro', title).addClass('naoAssinadoPro')
            .attr('title', (title ? title+' \u2014 ' : '')+'Pendente de assinatura na unidade '+parent.siglaUnidadeAtual.trim());
     });
-}
-function getSumDocsPasta(loop) {
-    if (parent.getOptionsPro('sumDocsPasta')) {
-        return parent.getOptionsPro('sumDocsPasta');
-    } else {
-        var defaultSumPasta = 20;
-        var sumDocsPasta = ($('#anchorImgPASTA2').length) 
-            ? $('.infraArvore[id*="divPASTA"]:not(:last-child)').map(function(){ if( $(this).find(getAnchorDocPro()).length) { return $(this).find(getAnchorDocPro()).length } }).get()
-            : defaultSumPasta;
-        var sumDocsPasta = $.isArray(sumDocsPasta) && !$.isEmptyObject(sumDocsPasta) ? arrayMax(sumDocsPasta) : sumDocsPasta;
-        if (sumDocsPasta > defaultSumPasta && loop) {
-            parent.setOptionsPro('sumDocsPasta',sumDocsPasta);
-            initNumericDocsPro(false);
-        } else {
-            sumDocsPasta = defaultSumPasta;
-        }
-        
-        return sumDocsPasta;
-    }
 }
 function checkProcessoSigiloso() {
     if ($('a[id*="anchorNA"] img[src*="_sigiloso"]').length > 0) {
@@ -1742,9 +1698,6 @@ function initSeiProArvore(loop = true) {
     }
     if (typeof resizeArvoreMaxWidth === "function" && typeof parent.verifyConfigValue !== 'undefined'  && parent.verifyConfigValue('resizearvore') ) { 
         parent.resizeArvoreMaxWidth();
-    }
-    if (typeof parent.verifyConfigValue !== 'undefined'  && parent.verifyConfigValue('numerar_documentos') ) { 
-        initNumericDocsPro();
     }
     if (typeof parent.verifyConfigValue !== 'undefined'  && parent.verifyConfigValue('destacarnaoassinados') ) {
         initDestacarNaoAssinadosPro();

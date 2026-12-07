@@ -714,6 +714,22 @@ dialog.spro-p-dialogo .spro-p-erro {
   opacity: 0.55;
 }
 
+/* Numeracao dos documentos da arvore (opcao "numerar_documentos"): o span vazio antes do icone traz o numero em
+   data-spro-num. Mesmo visual da regra legada (span.numericDocsPro do sei-slim.css), que saiu junto com o legado. */
+.newSEI span.spro-num-doc {
+  vertical-align: super;
+}
+#frmArvore span.spro-num-doc::before {
+  content: attr(data-spro-num);
+  display: inline-block;
+  margin: 0 10px 0 5px;
+  vertical-align: initial;
+  opacity: 0.6;
+}
+.seiSlim_arvore #frmArvore span.spro-num-doc::before {
+  vertical-align: super !important;
+}
+
 /* Icones fixos ao lado do documento: ficam na propria arvore, entao as cores vem do SEI (claro por padrao). */
 /* Alinhamento vertical: a arvore do SEI e `div.infraArvore { line-height: 0 }` com o nome (a.infraArvoreNo), a unidade e os
    icones nativos em `vertical-align: text-top`. Com line-height 0 o centro dessas caixas cai exatamente no topo da area de
