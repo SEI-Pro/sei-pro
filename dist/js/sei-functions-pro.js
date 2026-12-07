@@ -5922,9 +5922,6 @@ function initBlocoProcessoHistorico() {
             setTimeout(function(){ delayCrash = false }, 6000);
             mergeAllAndamentosProcesso(function() { 
                 getBlocoProcessoHistorico();
-                if ($('#ifrArvore').contents().find('.panelDadosArvorePro[data-type="bloco_interno"]').length == 0) {
-                    $('#ifrArvore')[0].contentWindow.setDadosProcessoArvore();
-                }
             });
             return false;
         }
@@ -7128,23 +7125,6 @@ function addUrgenteProcessoPro() {
         setSessionProcessosPro(dadosProcessoPro);
         resetDialogBoxPro('dialogBoxPro');
         alertaBoxPro('Sucess', 'check-circle', txtUrgencia);
-    });
-}
-function addTrancadoProcessoPro() {
-    var id_procedimento = dadosProcessoPro.propProcesso.hdnIdProcedimento;
-    var new_text = dadosProcessoPro.propProcesso.txtDescricao;
-        new_text = typeof new_text !== 'undefined' && new_text.toLowerCase().indexOf('(trancado)') === -1
-                        ? new_text+' (TRANCADO)'
-                        : (typeof new_text !== 'undefined' && new_text.toLowerCase().indexOf('(trancado)') !== -1) ? new_text.replace(/\(trancado\)/ig,'').trim() : false;
-    var checkTrancado = typeof new_text !== 'undefined' && new_text && new_text.toLowerCase().indexOf('(trancado)') !== -1 ? true : false;
-    var modeTrancado = checkTrancado ? 'Adicionada' : 'Removida';
-    var txtTrancado = modeTrancado+' marca de trancamento no processo para peticionamento intercorrente';
-
-    updateDadosArvore('Consultar/Alterar Processo', 'txtDescricao', new_text, id_procedimento, function(){
-        dadosProcessoPro.propProcesso.txtDescricao = new_text;
-        setSessionProcessosPro(dadosProcessoPro);
-        resetDialogBoxPro('dialogBoxPro');
-        alertaBoxPro('Sucess', 'check-circle', txtTrancado);
     });
 }
 function dialogCopyNewDoc(doc) {
@@ -8425,15 +8405,6 @@ function getDadosProcessoPro(_ifrVisualizacao, _ifrArvore, mode) {
                 }
             });
         }
-    }
-}
-function getLisDocsProcessoPro() {
-    var ifrArvore = $('#ifrArvore');
-    var arrayLinksArvore = ifrArvore[0].contentWindow.arrayLinksArvore;
-        arrayLinksArvore = (typeof arrayLinksArvore === 'undefined') ? parent.linksArvore : arrayLinksArvore;
-    var href = jmespath.search(arrayLinksArvore, "[?name=='Gerar Arquivo PDF do Processo'].url");
-    if (href !== null) {
-        ajaxDadosDocumentosPro(href, false);
     }
 }
 function getLinksArvorePro(_ifrArvore) { 

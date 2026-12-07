@@ -127,7 +127,7 @@ function encodeUrlUploadArvore(response, params) {
     return hdnAnexos;
 }
 // A selecao dos paineis da arvore (Painel de Informacoes) nao depende do menu rapido: o initStylePanelArvore
-// espera por ela. Antes ela so era lida dentro do setToolbarDocs, entao com o menu rapido desligado (ou cedido ao
+// espera por ela. Antes ela so era lida junto com a barra do menu rapido, entao com o menu rapido desligado (ou cedido ao
 // modulo processo/) o painel legado nunca era estilizado.
 function loadSelectedItensPanelArvorePro() {
     selectedItensPanelArvore = ( typeof localStorageRestorePro('configViewFlashPanelArvorePro') !== 'undefined' && !$.isEmptyObject(localStorageRestorePro('configViewFlashPanelArvorePro')) ) ? localStorageRestorePro('configViewFlashPanelArvorePro') : [["Anota\u00E7\u00F5es"],["Marcador"],["Acompanhamento Especial"],["Tipo de Procedimento"],["Assuntos"],["Interessados"],["Atribui\u00E7\u00E3o"],["N\u00EDvel de Acesso"],["Observa\u00E7\u00F5es"]];
@@ -1092,29 +1092,6 @@ function initUploadArvore(TimeOut = 9000) {
         }, 500);
     }
 }
-function initDadosProcessoArvoreSession() {
-    var dadosProcesso = parent.getDadosProcessoSession();
-    if (dadosProcesso.propProcesso) {
-        setDadosProcessoArvore(dadosProcesso);
-        parent.updateTitlePage('processo',dadosProcesso);
-    }
-}
-function initDadosProcessoArvore(TimeOut = 1000) {
-    if (TimeOut <= 0 || (!parent.isSEI_5 && (typeof isJanelaAuxiliarPro === 'function' ? isJanelaAuxiliarPro(parent) : parent.window.name != '')) || (parent.isSEI_5 && parent.window.name == 'autopreenchersenha')) { 
-        if ($('#ifrArvore').length > 0) {
-            getLisDocsProcessoPro();
-        }
-        return; 
-    }
-    if (typeof jmespath !== 'undefined' && typeof parent.dadosProcessoPro !== 'undefined' && typeof parent.dadosProcessoPro.propProcesso !== 'undefined' && typeof getOptionsPro !== 'undefined') {
-        setDadosProcessoArvore();
-    } else {
-        setTimeout(function(){ 
-            initDadosProcessoArvore(TimeOut - 100); 
-            if(typeof verifyConfigValue !== 'undefined' && verifyConfigValue('debugpage'))console.log('Reload initDadosProcessoArvore => '+TimeOut); 
-        }, 500);
-    }
-}
 function sticknoteUpdate(this_, value, type, priority = false, mode = 'insert') {
     var _this = $(this_);
     var _parent = _this.closest('.stickDadosArvore');
@@ -1248,60 +1225,6 @@ function sticknoteEdit(this_) {
     var textarea = _parent.find('.stickNotePro');
         textarea.prop('contenteditable',true).data('oldValue', formatDadosAnotacao(textarea[0].outerHTML, 'line') ).focus();
 }
-function sticknoteSaveDate(this_) {
-    var _this = $(this_);
-    var _parent = _this.closest('.stickDadosArvore');
-    var inputDate = _parent.find('.setDateStickNote_input');
-    var input = inputDate.find('input');
-    var textarea = _parent.find('.stickNotePro');
-    var value = moment(input.val(),'YYYY-MM-DD').format('DD/MM/YYYY');
-    var oldValue = moment(input.data('oldValue'),'YYYY-MM-DD').format('DD/MM/YYYY');
-    var line = formatDadosAnotacao(textarea[0].outerHTML, 'line');
-    var regex = /(\d{1,2})\/(\d{1,2})\/(\d{4})/i;
-    var par = '';
-    if (regex.test(removeAcentos(textarea.text().trim()))) {
-        line = line.replace(oldValue, value);
-        par = formatDadosAnotacao(line, 'paragraph');
-    } else {
-        line = line+' '+value;
-        par = formatDadosAnotacao(line, 'paragraph');
-    }
-    if (par != '' ) {
-        htmlArvorePro(textarea, par);
-        sticknoteSave(this_);
-        _parent.find('.setDateStickNote').toggleClass('fa-calendar-plus fa-spinner').addClass('fa-spin');
-    } 
-    // console.log(value, oldValue, par);
-    inputDate.hide();
-}
-
-function sticknoteSetDateKey(e, this_) {
-    if(e.which == 13) {
-        $(this_).closest('.stickDadosArvore').find('.setDateStickNote').trigger('click');
-    }
-}
-function sticknoteSetDate(this_) {
-    var _this = $(this_);
-    var _parent = _this.closest('.stickDadosArvore');
-    var textarea = _parent.find('.stickNotePro');
-    var inputDate = _parent.find('.setDateStickNote_input');
-    var regex = /(\d{1,2})\/(\d{1,2})\/(\d{4})/i;
-    var checkDate = regex.exec(removeAcentos(textarea.text().trim()));
-    var dateStick = (checkDate !== null) ? moment(checkDate[0], 'DD/MM/YYYY').format('YYYY-MM-DD') : moment().format('YYYY-MM-DD');
-    if (inputDate.is(':visible')) {
-        sticknoteSaveDate(this_);
-        if (_this.hasClass('fa-thumbs-up')) {
-            _this.toggleClass('fa-thumbs-up fa-calendar-plus');
-            _this.attr('data-spro-tip', 'Inserir Data');
-        }
-    } else {
-        inputDate.show().find('input').val(dateStick).data('oldValue', dateStick).focus();
-        if (_this.hasClass('fa-calendar-plus')) {
-            _this.toggleClass('fa-thumbs-up fa-calendar-plus');
-            _this.attr('data-spro-tip', 'Confirmar Data');
-        }
-    }
-}
 function getSticknoteUser() {
     var id_protocolo = getParamsUrlPro(window.location.href).id_procedimento;
     var userStick = (getOptionsPro('arraySticknoteHome') && typeof id_protocolo !== 'undefined') ? jmespath.search(getOptionsPro('arraySticknoteHome'),"[?id_protocolo=='"+id_protocolo+"'] | [0]") : null;
@@ -1322,40 +1245,6 @@ function sticknoteDates(this_) {
         htmlDateStick = (htmlDateStick != '') ? lerHtmlArvorePro(htmlDateStick).html() : htmlDateStick;
     var htmlStick = (htmlDateStick || userStick) ? '<span class="dateboxDisplay" style="'+(checkDate !== null && moment(checkDate[0], 'DD/MM/YYYY') < moment() ? 'background: #fac3c4 !important;' : '')+'" >'+htmlDateStick+userStick+'</span>' : '';
     htmlArvorePro(_parent.find('.stickNoteDate'), htmlStick);
-}
-function sticknotePriority(this_) {
-    var _this = $(this_);
-    var _parent = _this.closest('.stickDadosArvore');
-    var _stick = $('.stickNotePro');
-    _parent.toggleClass('priority');
-    if (typeof _stick.attr('contenteditable') === 'undefined' || _stick.attr('contenteditable') == 'false') {
-        _parent.find('.priorityStickNote').addClass('fa-spin').toggleClass('fa-exclamation-circle fa-spinner');
-        sticknoteSave(this_);
-    } else {
-        _stick.data('modify',true); 
-        setTimeout(function() {
-            _stick.trigger('click').focus();
-        }, 0);
-    }
-}
-function removeFormatting(this_) {
-    var _this = $(this_);
-    setTimeout(function(){ 
-        var line = formatDadosAnotacao(_this[0].outerHTML, 'line');
-            line = (line.trim() == '') ? _this.text().trim() : line;
-        var paragraph = formatDadosAnotacao(line, 'paragraph');
-        htmlArvorePro(_this, paragraph);
-        // console.log('pasting', line, paragraph);
-    }, 100);
-}
-function checkLimitTextArvore(this_) {
-    var _this = $(this_);
-    var _parent = _this.closest('.stickDadosArvore');
-    var maxlength = _this.attr('maxlength');
-    var currentLength = (_this.is('textarea')) ? _this.val().length : _this.text().trim().length;
-    var textCount = (currentLength >= maxlength) ? 'Voc\u00EA atingiu o n\u00FAmero m\u00E1ximo de caracteres.' : (maxlength - currentLength)+' caracteres restantes';
-    _parent.find('.countLimit').text(textCount);
-    sticknotePosition();
 }
 function formatDadosAnotacao(value, type, paste = false) {
     var result = '';
@@ -1399,39 +1288,6 @@ function formatDadosAnotacao(value, type, paste = false) {
     }
     return result;
 }
-function setDadosAnotacao(anotacaoTxt, checkPrioridade) {
-    var anotacaoClass = (anotacaoTxt == '') ? 'stickEmpty' : '';
-    var priorityClass = (checkPrioridade) ? 'priority' : '';
-        anotacaoTxt = (anotacaoTxt == '') ? '<div></div>' : formatDadosAnotacao(anotacaoTxt, 'paragraph');
-    var htmlAnotacao =  '<div class="stickDadosArvore '+anotacaoClass+' '+priorityClass+'" style="position: relative; ">'+
-                        '   <label class="newLink" style="margin-bottom: 10px; display: block;"><i class="fas fa-sticky-note azulColor iconDadosProcesso"></i>Anota\u00E7\u00F5es:</label>'+
-                        '   <div class="stickNoteDate"></div>'+
-                        '   <div class="stickNotePro" maxlength="500" data-spro-click="sticknotePosition" data-spro-args="'+argsArvorePro()+'" data-spro-paste="removeFormatting" data-spro-input="checkLimitTextArvore" data-spro-blur="sticknoteSave_" contenteditable="false">'+anotacaoTxt+'</div>'+
-                        '   <div class="actionsNew">'+
-                        '       <a class="newLink" style="font-size: 10pt;cursor: pointer;" data-spro-click="sticknoteEdit">'+
-                        '           <i class="fas fa-sticky-note laranjaColor newStickNote" style="cursor: pointer; display: inline-block;"></i>'+
-                        '           Adicionar Anota\u00E7\u00E3o'+
-                        '       </a>'+
-                        '   </div>'+
-                        '   <div class="actions">'+
-                        '       <div>'+
-                        '           <span class="countLimit" style="font-size: 8pt;position: absolute;color: #666;left: 30px;margin-top: 5px;"></span>'+
-                        '           <i class="fas fa-edit azulColor editStickNote" style="cursor: pointer;" data-spro-click="sticknoteEdit" data-spro-tip="Editar Anota\u00E7\u00E3o"></i>'+
-                        '           <i class="fas fa-save azulColor saveStickNote" style="cursor: pointer; display:none" data-spro-click="sticknoteSave" data-spro-tip="Salvar Anota\u00E7\u00E3o"></i>'+
-                        '           <i class="fas fa-trash-alt removeStickNote" style="margin-top: 2px; cursor: pointer;float: right;font-size: 90%;" data-spro-click="sticknoteRemove" data-spro-tip="Remover Anota\u00E7\u00E3o"></i>'+
-                        '           <i class="fas fa-times-circle cancelStickNote" style="cursor: pointer;float: right;font-size: 90%; display:none;" data-spro-click="sticknoteCancel" data-spro-tip="Cancelar Edi\u00E7\u00E3o"></i>'+
-                        '           <i class="fas fa-calendar-plus azulColor setDateStickNote" style="cursor: pointer;float: right;margin-right: 10px;" data-spro-click="sticknoteSetDate" data-spro-tip="Inserir Data"></i>'+
-                        '           <span class="setDateStickNote_input" style="display:none"><input data-spro-keypress="sticknoteSetDateKey" data-spro-args="'+argsArvorePro('$ev', '$el')+'" type="date"></span>'+
-                        '           <span style="cursor: pointer;float: right;margin: -2px 10px 0 0; display:none;font-size: 100%;" class="checkStickNote" data-spro-click="sticknoteCheck"><i class="fas fa-check-square azulColor" style="font-size: 90%;"></i> <span  class="checkListStickNote" style="font-size: 80%;">Checklist</span></span>'+
-                        '           <i class="fas fa-exclamation-circle priorityStickNote" style="cursor: pointer;float: right;margin-right: 10px;" data-spro-click="sticknotePriority" data-spro-tip="Prioridade"></i>'+
-                        '       </div>'+
-                        '   </div>'+
-                        '</div>';
-    $('.stickDadosArvore').remove();
-    htmlArvorePro($('#divConsultarAndamento'), htmlAnotacao, 'after');
-    sticknoteDates($('.stickNotePro')[0]);
-    setStickNoteCheck();
-}
 function sticknotePosition() {
     if (window.getSelection().type == 'Range') {
         var base = $(window.getSelection().baseNode).closest('div').index();
@@ -1442,33 +1298,6 @@ function sticknotePosition() {
         stickNoteDivSelected = (stickNoteDivSelected > $('.stickNotePro div').length-1) ? 0 : stickNoteDivSelected;
     }
     // console.log(stickNoteDivSelected);
-}
-function sticknoteCheck(this_) {
-    // console.log(stickNoteDivSelected);
-    if (typeof stickNoteDivSelected == 'object') {
-        $('.stickNotePro div').each(function(index){
-            if (index >= stickNoteDivSelected.start && index <= stickNoteDivSelected.end) {
-                sticknoteToggleCheck(index);
-            }
-        });
-    } else {
-        sticknoteToggleCheck(stickNoteDivSelected);
-    }
-}
-function sticknoteToggleCheck(id) {
-    var selected = $('.stickNotePro div').eq(id);
-    if (selected.hasClass('stickNoteCheck')) {
-        selected.removeClass('stickNoteCheck').removeClass('stickNoteChecked');
-    } else {
-        selected.addClass('stickNoteCheck');
-        // console.log('sticknoteToggleCheck', id, selected.text().trim());
-        if (selected.text().trim() == '') {
-            selected.text(' ')
-            setTimeout(function() {
-                $('.stickNotePro').trigger('click').focus();
-            }, 0);
-        }
-    }
 }
 function setStickNoteCheck() {
     $('.stickNotePro div').unbind().on("click", function () {
@@ -1487,19 +1316,6 @@ function setStickNoteCheck() {
         }
     });
 }
-function getDadosAnotacao() {
-    // As anotacoes agora sao do modulo processo/ (sem o iframe oculto).
-    if (document.documentElement.hasAttribute('data-seipro-processo-paineis')) { return; }
-    var urlAnotacao = jmespath.search(arrayLinksPage,"[?name=='Anota\u00E7\u00F5es'] | [0].url");
-    if (urlAnotacao && !parent.checkHostLimit()) {
-        $.ajax({ url: urlAnotacao }).done(function (html) {
-            var $htmlAnotacao = lerHtmlArvorePro(html);
-            var anotacaoTxt = $htmlAnotacao.find('#txaDescricao').val().trim();
-            var checkPrioridade = $htmlAnotacao.find('#chkSinPrioridade').is(':checked');
-            setDadosAnotacao(anotacaoTxt, checkPrioridade);
-        });
-    }
-}
 function togglePanelDadosArvore(this_) {
     var _this = $(this_);
     var _parent = _this.closest('.panelDadosArvore');
@@ -1510,454 +1326,16 @@ function togglePanelDadosArvore(this_) {
         setOptionsPro('panelDadosArvorePro_'+type, state);
       });
 }
-function getDadosInteressadosArvore(this_) {
-    var _this = $(this_);
-    var data = _this.data();
-    if ( $('#frmCheckerProcessoPro').length == 0 ) { getCheckerProcessoPro(); }
-    var hrefConsulta = $((parent.isNewSEI ? '#infraMenu' : '#main-menu')+' a[href*="protocolo_pesquisar"]', parent.document.body).attr('href');
-    if (hrefConsulta) {
-        _this.find('i.iconInteressadosProcesso').toggleClass('fa-folder-open fa-spinner').addClass('fa-spin');
-        $('#frmCheckerProcessoPro').attr('src', hrefConsulta).unbind().on('load', function(){
-            var iframe = $(this).contents();
-                iframe.find('#hdnIdContato').val(data.interessado);
-                iframe.find('#optProcessos').prop('checked',true);
-                if (data.mesmaNatureza) {
-                    iframe.find('#selTipoProcedimentoPesquisa').val(data.tipoProcedimento);
-                }
-                iframe.find('#chkSinTramitacao').prop('checked', data.tramiteUnidade);
-                // console.log({interessado: data.interessado, natureza: data.mesmaNatureza, tipo: data.tipoProcedimento, tramite: data.tramiteUnidade});
-                $(this).unbind().on('load', function(){
-                    $(this).unbind();
-                    _this.find('i.iconInteressadosProcesso').toggleClass('fa-folder-open fa-spinner').removeClass('fa-spin');
-                    var iframeResult = $(this).contents();
-                    var conteudo = iframeResult.find('#conteudo');
-                    var count = conteudo.find('.barra').text().trim();
-                    var result = [];
-                        conteudo.find(isNewSEI ? 'table.pesquisaResultado tr' : 'table.resultado').each(function(i){
-                            var tr = isNewSEI ? $(this) : $(this).find('tr');
-                            var urlArvore = isNewSEI ? tr.find('a.protocoloNormal').attr('href') : tr.eq(0).find('a.arvore').attr('href');
-                            var paramsUrl = (typeof urlArvore !== 'undefined') ? getParamsUrlPro(url_host.replace('controlador.php','')+urlArvore) : false;
-                            var urlTable = (paramsUrl) ? url_host+'?acao=procedimento_trabalhar&id_procedimento='+paramsUrl.id_procedimento+(typeof paramsUrl.id_documento !== 'undefined' ? '&id_documento='+paramsUrl.id_documento : '') : false;
-                            if (isNewSEI && i % 3 == 0) {
-                                var nomeProcesso = (urlTable) ? '<a href="'+urlTable+'" target="_blank">'+tr.find('td.pesquisaTituloEsquerda span').text().replace('N\u00BA', '').trim()+'</a>' : tr.find('td.pesquisaTituloEsquerda span').text().replace('N\u00BA', '').trim();
-                                var unidadeElem = tr.next().next().find('td.pesquisaMetatag').eq(0).find('a');
-                                var usuarioElem = tr.next().next().find('td.pesquisaMetatag').eq(1).find('a');
-                                var param = {
-                                    title: nomeProcesso,
-                                    url_proc: urlTable,
-                                    unidade: {sigla: unidadeElem.text(), nome: unidadeElem.attr('title')},
-                                    usuario: {login: usuarioElem.text(), nome: usuarioElem.attr('title')},
-                                    data: tr.next().next().find('td.pesquisaMetatag').eq(2).text().replace('Inclus\u00E3o:', '').trim()
-                                };
-                                result.push(param);
-                            } else if (!isNewSEI) {
-                                var _this = $(this);
-                                var unidadeElem = _this.find('.metatag table td').eq(0).find('a');
-                                var usuarioElem = _this.find('.metatag table td').eq(1).find('a');
-                                var param = {
-                                    title: _this.find('.resTituloEsquerda').text(),
-                                    url_proc: _this.find('.resTituloEsquerda a').eq(0).attr('href'),
-                                    unidade: {sigla: unidadeElem.text(), nome: unidadeElem.attr('title')},
-                                    usuario: {login: usuarioElem.text(), nome: usuarioElem.attr('title')},
-                                    data: _this.find('.metatag table td').eq(2).text()
-                                };
-                                result.push(param);
-                            }
-                        });
-                        var htmlResult =    '<div class="options_interessado">'+
-                                            '   <a class="newLink" data-type="tramiteUnidade" data-spro-click="optionSearchInteressado">'+
-                                            '       <i class="'+(data.tramiteUnidade ? 'fas fa-check-square' : 'far fa-square')+' cinzaColor"></i>'+
-                                            '       Tramitado na Unidade'+
-                                            '   </a>'+
-                                            '   <a class="newLink" data-type="mesmaNatureza" data-spro-click="optionSearchInteressado">'+
-                                            '       <i class="far '+(data.mesmaNatureza ? 'fas fa-check-square' : 'far fa-square')+' cinzaColor"></i>'+
-                                            '       De mesma natureza'+
-                                            '       </a>'+
-                                            '</div>'+
-                                            (count == '' ? '<div class="notfound_interessado"><i class="fas fa-exclamation-circle vermelhoColor"></i> Nenhum resultado encontrado</div>' : '<div class="count_interessado">'+count+'</div>');
-                        $.each(result, function(index, value){
-                            htmlResult +=   '<div class="proc_interessado">'+
-                                            '   <a class="newLink" href="'+value.url_proc+'" target="_blank">'+
-                                            '       <i class="fas fa-folder-open cinzaColor"></i>'+
-                                            '       '+value.title+
-                                            '   <i class="fas fa-external-link-alt" style="font-size: 90%; text-decoration: underline;"></i>'+
-                                            '   </a>'+
-                                            '   <div style="margin-bottom: 8px;">'+
-                                            '       <span style="color:#666666;">'+
-                                            '           <i class="fas fa-briefcase cinzaColor"></i>'+
-                                            '           '+value.unidade.nome+' ('+value.unidade.sigla+')'+
-                                            '       </span>'+
-                                            '   </div>'+
-                                            '   <div>'+
-                                            '       <span style="color:#666666;">'+
-                                            '           <i class="fas fa-user cinzaColor"></i>'+
-                                            '           '+value.usuario.nome+' ('+value.usuario.login+')'+
-                                            '       </span>'+
-                                            '       <span style="color:#666666; float: right;">'+
-                                            '           <i class="fas fa-calendar cinzaColor"></i>'+
-                                            '           '+value.data+
-                                            '       </span>'+
-                                            '   </div>'+
-                                            '</div>';
-                        })
-                        htmlArvorePro(_this.closest('.dadosInteressados').find('.dadosInteressados_result'), htmlResult).show();
-                        // console.log(count, result);
-                });
-                iframe.find('#sbmPesquisar').trigger('click');
-        });
-    }
-}
-function optionSearchInteressado(this_) {
-    var _this = $(this_);
-    var data = _this.data();
-    var _parent = _this.closest('.dadosInteressados');
-    var checkbox = _this.find('i').hasClass('fa-check-square') ? false : true;
-    // console.log('checkbox',checkbox);
-    if (data.type == 'tramiteUnidade') {
-        _parent.find('a.interessadosProcesso').data('tramite-unidade',checkbox).trigger('click');
-        setOptionsPro('panelDadosArvoreInteressados_tramiteUnidade', checkbox);
-    } else if (data.type == 'mesmaNatureza') {
-        _parent.find('a.interessadosProcesso').data('mesma-natureza',checkbox).trigger('click');
-        setOptionsPro('panelDadosArvoreInteressados_mesmaNatureza', checkbox);
-    }
-    _this.find('i').toggleClass('fa-check-square fa-square');
-}
 // Prazo do controle nativo do SEI (4.1.5+), lido da acao CONTROLEPRAZO que o SEI declara no script da arvore
 // (NosAcoes e variavel local da pagina, nao e global): sem requisicao. O titulo vem como
 // "Controle de Prazo:\nSIGLA dd/mm/aaaa (10 dias | atrasado N dias | ate hoje | concluido em dd/mm/aaaa)".
-function getHtmlPrazoNativoArvore() {
-    try {
-        var fonte = '';
-        for (var i = 0; i < document.scripts.length; i++) { fonte += document.scripts[i].textContent + '\n'; }
-        var acao = /infraArvoreAcao\("CONTROLEPRAZO","[^"]*","[^"]*","(?:[^"\\]|\\.)*",(?:null|"(?:[^"\\]|\\.)*"),"((?:[^"\\]|\\.)*)"/.exec(fonte);
-        if (!acao) return '';
-        var m = /(\d{2}\/\d{2}\/\d{4})\s*\(([^)]*)\)/.exec(acao[1].replace(/\\n/g, ' '));
-        if (!m) return '';
-        var estado = m[2].toLowerCase();
-        var cor = estado.indexOf('atrasado') === 0 ? '#c0392b' : (estado.indexOf('conclu') === 0 ? '#2e7d32' : '#4285f4');
-        var texto = $('<div></div>').text(m[1]+' ('+m[2]+')').html();
-        return '<a class="newLink spro-prazo-nativo" style="cursor:default;display:block;max-width: calc(100% - 70px);" data-spro-tip="Controle de prazo do SEI"><i class="fas fa-clock" style="color:'+cor+';"></i> Prazo: '+texto+'</a>';
-    } catch (e) {
-        return '';
-    }
-}
 // Efeitos de setDadosProcessoArvore que nao sao painel: o cache de marcador que a capa legada le (getHtmlMarcador),
 // a capa, as cores dos marcadores e o dado corporativo. Sai quando a capa nova (Etapa 4 do modulo processo/) existir.
-function setDadosProcessoArvoreEfeitosPro(prop, id_procedimento) {
-    if (typeof prop === 'undefined') { return; }
-    var processoAberto = (jmespath.search(arrayLinksArvore, "[?name=='Consultar/Alterar Processo'] | [0]") !== null) ? true : false;
-    var dataMarcador = parent.getHtmlMarcador(id_procedimento, processoAberto).data;
-    if (typeof $(parent.document).find("#divIframeArvore").resizable !== 'undefined') parent.forceOnLoadBodyPage();
-    if (!dataMarcador && processoAberto) {
-        getDataMarcadorProcesso();
-    }
-    if (typeof parent.setCapaProcesso === 'function') {
-        parent.setCapaProcesso();
-    }
-    if (typeof replaceColorsIcons !== 'undefined' && checkConfigValue('coresmarcadores')) {
-        replaceColorsIcons($('a[href*="andamento_marcador_gerenciar"], .tagUserColorPro'));
-    }
-    if (typeof parent.getDadosCorporativo === 'function' ) parent.getDadosCorporativo();
-}
-function setDadosProcessoArvore(dadosProcessoPro = false) {
-    var id_procedimento = getParamsUrlPro(window.location.href).id_procedimento;
-        id_procedimento = (typeof id_procedimento === 'undefined') ? getParamsUrlPro(window.location.href).id_protocolo : id_procedimento;
-        id_procedimento = (typeof id_procedimento !== 'undefined') ? id_procedimento : false;
-
-    var prop = (dadosProcessoPro) ? dadosProcessoPro.propProcesso : parent.dadosProcessoPro.propProcesso;
-    // Os paineis abaixo da arvore agora sao do modulo processo/ (content script init_processo_arvore.js), que
-    // marca o <html> com este atributo no document_start. Aqui ficam so os efeitos de que a capa legada ainda depende.
-    if (document.documentElement.hasAttribute('data-seipro-processo-paineis')) {
-        setDadosProcessoArvoreEfeitosPro(prop, id_procedimento);
-        return;
-    }
-    if (typeof prop !== 'undefined') {
-        var processoAberto = (jmespath.search(arrayLinksArvore, "[?name=='Consultar/Alterar Processo'] | [0]") !== null) ? true : false;
-        var txtDescricao = typeof prop !== 'undefined' && typeof prop.txtDescricao !== 'undefined' && prop.txtDescricao ? prop.txtDescricao : false;
-        var htmlDescricao =  '<div class="panelDadosArvorePro panelDadosArvore" data-type="descricao">'+
-                                    '   <label class="newLink" style="margin-bottom: 10px; display: block;">'+
-                                    '      <i class="fas fa-comment-dots azulColor iconDadosProcesso"></i>'+
-                                    '      Especifica\u00E7\u00E3o:'+
-                                    '      <i class="fas fa-chevron-'+(getOptionsPro('panelDadosArvorePro_descricao') == 'hide' ? 'right' : 'down')+' azulColor" style="float: right; cursor:pointer; margin-right: 20px;" data-spro-click="togglePanelDadosArvore"></i>'+
-                                    '   </label>'+
-                                    '   <div class="infoDadosArvore" style="position: relative;min-height: 60px;'+(getOptionsPro('panelDadosArvorePro_descricao') == 'hide' ? 'display:none' : '')+'">'+
-                                    '       <a class="newLink '+(txtDescricao && txtDescricao.toLowerCase().indexOf('(urgente)') !== -1 ? 'urgentePro' : '')+(parent.NAMESPACE_SPRO == 'SEI Pro Lab' && txtDescricao && txtDescricao.toLowerCase().indexOf('(trancado)') !== -1 ? ' trancadoPro' : '')+'" style="cursor:pointer;max-width: calc(100% - 70px);" data-spro-click="parent.copyTextThis" data-spro-tip="Clique para copiar">'+(txtDescricao && txtDescricao.toLowerCase().indexOf('(urgente)') !== -1 ? '<div class="urgentePro"></div>' : '')+(parent.NAMESPACE_SPRO == 'SEI Pro Lab' && txtDescricao && txtDescricao.toLowerCase().indexOf('(trancado)') !== -1 ? '<div class="trancadoPro"></div>' : '')+(txtDescricao ? txtDescricao : '')+'</a>'+
-                                    (processoAberto ?
-                                    '       <a class="newLink" maxlength="100" data-mode="descricao" style="cursor:pointer;float: right;" data-spro-click="parent.editDadosArvorePro" data-spro-tip="Clique para editar"><i class="fas fa-edit"></i></a>'+
-                                    '       <a class="newLink" maxlength="100" data-mode="descricao" style="cursor:pointer;float: right;position: absolute;right: 0;top: 30px;" data-spro-click="parent.addUrgenteProcessoPro" data-spro-tip="Clique para Adicionar/Remover Urg\u00EAncia no Processo"><i class="fas fa-exclamation-circle"></i></a>'+
-                                    (parent.NAMESPACE_SPRO == 'SEI Pro Lab' ?
-                                    '       <a class="newLink" maxlength="100" data-mode="descricao" style="cursor:pointer;float: right;position: absolute;right: 0;top: 55px;" data-spro-click="parent.addTrancadoProcessoPro" data-spro-tip="Clique para Adicionar/Remover Trancamento no Processo"><i class="fas fa-lock" style="color:#e89a3c;"></i></a>'
-                                    : '')+
-                                    '' : '')+
-                                    '   </div>'+
-                                    '</div>';
-        var marcadorProcessoPro = parent.getHtmlMarcador(id_procedimento, processoAberto);
-        var iconMarcador = marcadorProcessoPro.icon;
-        // O prazo do marcador vem do getHtmlMarcador (sei-functions-pro.js, plano 3), ainda com onclick,
-        // onmouseover e o selo do getDatesPreview: o portao os arrancaria. O painel continua sanitizado e
-        // so esse trecho entra depois, cru, no ponto reservado. O prazo nativo do SEI ja e marcacao limpa.
-        var prazoMarcadorCruPro = marcadorProcessoPro.prazo;
-        var linkPrazo = '<span class="prazoMarcadorArvorePro"></span>' + getHtmlPrazoNativoArvore();
-        var dataMarcador = marcadorProcessoPro.data;
-
-        if (typeof prop !== 'undefined' && typeof prop.txtDescricao !== 'undefined' && prop.txtDescricao && prop.txtDescricao.toLowerCase().indexOf('(urgente)') !== -1) {
-            htmlArvorePro($('#topmenu a[target="ifrVisualizacao"][href*="controlador.php?acao=arvore_visualizar"]').addClass('urgentePro').find('div.urgentePro').remove().end(), '<div class="urgentePro"></div>', 'prepend');
-        } else {
-            $('#topmenu a[target="ifrVisualizacao"][href*="controlador.php?acao=arvore_visualizar"]').removeClass('urgentePro').find('div.urgentePro').remove();
-        }
-        if (parent.NAMESPACE_SPRO == 'SEI Pro Lab') {
-            if (typeof prop !== 'undefined' && typeof prop.txtDescricao !== 'undefined' && prop.txtDescricao && prop.txtDescricao.toLowerCase().indexOf('(trancado)') !== -1) {
-                htmlArvorePro($('#topmenu a[target="ifrVisualizacao"][href*="controlador.php?acao=arvore_visualizar"]').addClass('trancadoPro').find('div.trancadoPro').remove().end(), '<div class="trancadoPro"></div>', 'prepend');
-            } else {
-                $('#topmenu a[target="ifrVisualizacao"][href*="controlador.php?acao=arvore_visualizar"]').removeClass('trancadoPro').find('div.trancadoPro').remove();
-            }
-        }
-        /*
-        var listMarcadores = sessionStorageRestorePro('dadosMarcadoresProcessoPro');
-        var dataMarcador = (id_procedimento && listMarcadores) ? jmespath.search(listMarcadores, "[?id_procedimento=='"+id_procedimento+"'] | [0]") : null;
-            dataMarcador = (dataMarcador !== null) ? dataMarcador : false;
-        var iconMarcador = (processoAberto) ? '<i class="fas fa-spinner fa-spin"></i>' : '';
-        var linkPrazo = '';
-        if (dataMarcador) {
-            var regex = /(\d{1,2})\/(\d{1,2})\/(\d{4})/i;
-            var time = (typeof dataMarcador.name !== 'undefined' && dataMarcador.name !== null) ? dataMarcador.name.match(/(\d{1,2}:\d{2})/img) : null;
-                time = (time !== null) ? ' '+time[0] : '';
-            var regexDue = /(ate )(\d{1,2})\/(\d{1,2})\/(\d{4})/i;
-            var checkDateDue = (typeof dataMarcador.name !== 'undefined') ? regexDue.exec(removeAcentos(dataMarcador.name.trim()).toLowerCase().replaceAll('  ',' ')) : null;
-                datePrazoDue = (checkDateDue !== null) ? moment(checkDateDue[0]+time, 'DD/MM/YYYY HH:mm').format('YYYY-MM-DD HH:mm:ss') : false;
-            var checkDate = (typeof dataMarcador.name !== 'undefined') ? regex.exec(removeAcentos(dataMarcador.name.trim())) : null;
-                datePrazo = (checkDateDue === null && checkDate !== null) ? moment(checkDate[0]+time, 'DD/MM/YYYY HH:mm').format('YYYY-MM-DD HH:mm:ss') : false;
-                iconPrazo = (datePrazo) ? parent.getDatesPreview({date: datePrazo}) : false;
-                iconPrazo = (datePrazoDue) ? parent.getDatesPreview({date: datePrazoDue}) : iconPrazo;
-                linkPrazo = (iconPrazo) ? '<a class="newLink" style="cursor:pointer;max-width: calc(100% - 70px);" onclick="parent.copyTextThis(this)" onmouseover="return infraTooltipMostrar(\'Clique para copiar\');" onmouseout="return infraTooltipOcultar();">'+iconPrazo+'</a>' : '';
-                iconMarcador = (typeof dataMarcador.icon !== 'undefined') ? '<img src="'+dataMarcador.icon+'" class="imagemStatus"> '+dataMarcador.tag+(dataMarcador.name ? ': '+dataMarcador.name.replace(/\\r\\n/g, "<br>") : '') : 'Nenhum marcador';
-        }
-        */
-        var htmlMarcador =  '<div class="panelDadosArvorePro panelDadosArvore" data-type="marcador">'+
-                                    '   <label class="newLink" style="margin-bottom: 10px; display: block;">'+
-                                    '      <i class="fas fa-tags azulColor iconDadosProcesso"></i>'+
-                                    '      Marcador:'+
-                                    '      <i class="fas fa-chevron-'+(getOptionsPro('panelDadosArvorePro_marcador') == 'hide' ? 'right' : 'down')+' azulColor" style="float: right; cursor:pointer; margin-right: 20px;" data-spro-click="togglePanelDadosArvore"></i>'+
-                                    '   </label>'+
-                                    '   <div class="infoDadosArvore" style="'+(getOptionsPro('panelDadosArvorePro_marcador') == 'hide' ? 'display:none' : 'position: relative;min-height: 60px;')+'">'+
-                                    '       <a class="newLink" style="cursor:pointer;max-width: calc(100% - 70px);" data-spro-click="parent.copyTextThis" data-spro-tip="Clique para copiar">'+iconMarcador+'</a>'+linkPrazo+
-                                    (processoAberto ?
-                                    '       <a class="newLink" maxlength="100" data-mode="marcador" style="cursor:pointer;float: right;" data-spro-click="parent.getRemoverMarcador" data-spro-args="'+argsArvorePro()+'" data-spro-tip="Clique para remover o marcador"><i class="fas fa-trash"></i></a>'+
-                                    '       <a class="newLink" maxlength="100" data-mode="marcador" style="cursor:pointer;float: right;" data-spro-click="parent.editDadosArvorePro" data-spro-tip="Clique para editar"><i class="fas fa-edit"></i></a>'+
-                                    '' : '')+
-                                    '   </div>'+
-                                    '</div>';
-            htmlMarcador = ($.inArray("Marcador",jmespath.search(selectedItensPanelArvore,"[]")) !== -1) ? htmlMarcador : '';
-
-        var storeAcompEsp = localStorageRestorePro('dadosAcompanhamentoEspProcessoPro');
-            storeAcompEsp = storeAcompEsp === null ? parent.getListAcompanhamentoEspecial() : storeAcompEsp;               
-            // A lista e uma so para todas as unidades (fica com a ultima unidade lida): depois de trocar de unidade o painel
-            // mostrava o grupo e a observacao do acompanhamento de outra unidade. So valem os desta unidade.
-            storeAcompEsp = (storeAcompEsp && typeof parent.getListaAcompanhamentoEspUnidadePro === 'function') ? parent.getListaAcompanhamentoEspUnidadePro(storeAcompEsp) : storeAcompEsp;
-        var dataAcompEsp = (storeAcompEsp !== null) ? jmespath.search(storeAcompEsp, "[?id_protocolo=='"+id_procedimento+"'] | [0]") : null;
-            dataAcompEsp = dataAcompEsp ? dataAcompEsp : false;                     
-        var txtAcompEsp = (dataAcompEsp) ? dataAcompEsp.observacoes+(dataAcompEsp.grupo != '' ? ' ('+dataAcompEsp.grupo+')' : '') : '';
-
-        // O selo vem do getDatesPreview (sei-functions-pro.js, plano 3), com onclick: entra cru depois, no ponto
-        // reservado, como o prazo do marcador. O link em volta continua pelo portao.
-        var seloReaberturaCruPro = (dataAcompEsp && dataAcompEsp.config && dataAcompEsp.config.hasOwnProperty('Reabertura')) ? parent.getDatesPreview({date: moment(dataAcompEsp.config.Reabertura, 'DD/MM/YYYY HH:mm').format('YYYY-MM-DD HH:mm:ss') }) : false;
-        var iconReabertura = (seloReaberturaCruPro) ? '<a class="newLink" style="cursor:pointer;max-width: calc(100% - 70px);" data-spro-click="parent.copyTextThis" data-spro-tip="Clique para copiar">Reabertura: '+dataAcompEsp.config.Reabertura+'<span class="seloReaberturaArvorePro"></span></a>' : '';
-
-        var htmlAcompEsp =  '<div class="panelDadosArvorePro panelDadosArvore" data-type="acompanhamento_especial">'+
-                                    '   <label class="newLink" style="margin-bottom: 10px; display: block;">'+
-                                    '      <i class="fas fa-eye azulColor iconDadosProcesso"></i>'+
-                                    '      Acompanhamento Especial:'+
-                                    '      <i class="fas fa-chevron-'+(getOptionsPro('panelDadosArvorePro_acompanhamento_especial') == 'hide' ? 'right' : 'down')+' azulColor" style="float: right; cursor:pointer; margin-right: 20px;" data-spro-click="togglePanelDadosArvore"></i>'+
-                                    '   </label>'+
-                                    '   <div class="infoDadosArvore" style="'+(getOptionsPro('panelDadosArvorePro_acompanhamento_especial') == 'hide' ? 'display:none' : '')+'">'+
-                                    '       <a class="newLink" style="cursor:pointer;max-width: calc(100% - 70px);" data-spro-click="parent.copyTextThis" data-spro-tip="Clique para copiar">'+txtAcompEsp+'</a>'+iconReabertura+
-                                    '       <a class="newLink" maxlength="100" data-mode="acompanhamento_especial" style="cursor:pointer;float: right;" data-spro-click="parent.editDadosArvorePro" data-spro-tip="Clique para editar"><i class="fas fa-edit"></i></a>'+
-                                    '   </div>'+
-                                    '</div>';
-            htmlAcompEsp = ($.inArray("Acompanhamento Especial",jmespath.search(selectedItensPanelArvore,"[]")) !== -1) ? htmlAcompEsp : '';
-            if (htmlAcompEsp != '') checkReleituraAcompEspUnidadeArvorePro();
-
-        var htmlTipoProcedimento =  '<div class="panelDadosArvorePro panelDadosArvore" data-type="tipo_procedimento">'+
-                                    '   <label class="newLink" style="margin-bottom: 10px; display: block;">'+
-                                    '      <i class="fas fa-inbox azulColor iconDadosProcesso"></i>'+
-                                    '      Tipo de Processo:'+
-                                    '      <i class="fas fa-chevron-'+(getOptionsPro('panelDadosArvorePro_tipo_procedimento') == 'hide' ? 'right' : 'down')+' azulColor" style="float: right; cursor:pointer; margin-right: 20px;" data-spro-click="togglePanelDadosArvore"></i>'+
-                                    '   </label>'+
-                                    '   <div class="infoDadosArvore" style="'+(getOptionsPro('panelDadosArvorePro_tipo_procedimento') == 'hide' ? 'display:none' : '')+'">'+
-                                    '       <a class="newLink" style="cursor:pointer;max-width: calc(100% - 70px);" data-spro-click="parent.copyTextThis" data-spro-tip="Clique para copiar">'+prop.hdnNomeTipoProcedimento+'</a>'+
-                                    (processoAberto ?
-                                    '       <a class="newLink" data-mode="tipo_procedimento" style="cursor:pointer;float: right;" data-spro-click="parent.editDadosArvorePro" data-spro-tip="Clique para editar"><i class="fas fa-edit"></i></a>'+
-                                    '' : '')+
-                                    '   </div>'+
-                                    '</div>';
-            htmlTipoProcedimento = ($.inArray("Tipo de Procedimento",jmespath.search(selectedItensPanelArvore,"[]")) !== -1) ? htmlTipoProcedimento : '';
-        
-        var hipoteseLegal = (prop.rdoNivelAcesso == '1') ? jmespath.search(prop.selHipoteseLegal_select, "[?id=='"+prop.selHipoteseLegal+"'] | [0].name") : null;
-            hipoteseLegal = (hipoteseLegal == null) ? '' :  hipoteseLegal;
-        var dataNivelAcesso = (prop.rdoNivelAcesso == '0') ? {name: 'P\u00FAblico', icon: 'fas fa-globe-americas'} : false;
-            dataNivelAcesso = (prop.rdoNivelAcesso == '1') ? {name: 'Restrito: '+hipoteseLegal, icon: 'fas fa-lock'} : dataNivelAcesso;
-            dataNivelAcesso = (prop.rdoNivelAcesso == '2') ? {name: 'Sigiloso', icon: 'fas fa-user-slash'} : dataNivelAcesso;
-            
-        var htmlNivelAcesso =   '<div class="panelDadosArvorePro panelDadosArvore" data-type="nivel_acesso">'+
-                                '   <label class="newLink" style="margin-bottom: 10px; display: block;">'+
-                                '      <i class="'+dataNivelAcesso.icon+' azulColor iconDadosProcesso"></i>'+
-                                '      N\u00EDvel de Acesso:'+
-                                '      <i class="fas fa-chevron-'+(getOptionsPro('panelDadosArvorePro_nivel_acesso') == 'hide' ? 'right' : 'down')+' azulColor" style="float: right; cursor:pointer; margin-right: 20px;" data-spro-click="togglePanelDadosArvore"></i>'+
-                                '   </label>'+
-                                '   <div class="infoDadosArvore" style="'+(getOptionsPro('panelDadosArvorePro_nivel_acesso') == 'hide' ? 'display:none' : '')+'">'+
-                                '      <a class="newLink" style="cursor:pointer;max-width: calc(100% - 70px);" data-spro-click="parent.copyTextThis" data-spro-tip="Clique para copiar">'+dataNivelAcesso.name+'</a>'+
-                                (processoAberto ?
-                                '       <a class="newLink" data-mode="nivel_acesso" style="cursor:pointer;float: right;" data-spro-click="parent.editDadosArvorePro" data-spro-tip="Clique para editar"><i class="fas fa-edit"></i></a>'+
-                                '' : '')+
-                                '   </div>'+
-                                '</div>';
-            htmlNivelAcesso = ($.inArray("N\u00EDvel de Acesso",jmespath.search(selectedItensPanelArvore,"[]")) !== -1) ? htmlNivelAcesso : '';
-
-        var checkBlocoInterno = ($.inArray("Bloco Interno",jmespath.search(selectedItensPanelArvore,"[]")) !== -1) ? true : false;
-        var blocoProcesso = checkBlocoInterno ? parent.initBlocoProcessoHistorico() : false;
-        var dadosProcessoP = typeof parent.getDadosProcessoSession() !== 'undefined' ? parent.getDadosProcessoSession() : false;
-        var descBlocoInterno = (typeof blocoProcesso !== 'undefined' && blocoProcesso !== null) 
-                            ? (blocoProcesso.length > 0 && typeof blocoProcesso[0].descricao !== 'undefined') ? blocoProcesso[0].descricao : '<i class="fas fa-spinner fa-spin"></i>'
-                            : '<i class="fas fa-spinner fa-spin"></i>';
-            descBlocoInterno = (typeof blocoProcesso !== 'undefined' && blocoProcesso !== null && blocoProcesso.length == 0 && typeof dadosProcessoP.listAndamento !== 'undefined' && dadosProcessoP.listAndamento.historico_completo) ? 'Nenhum bloco localizado' : descBlocoInterno;
-
-        var htmlBlocoInterno =  '<div class="panelDadosArvorePro panelDadosArvore" data-type="'+(blocoProcesso ? 'bloco_interno': 'bloco_interno_loading')+'">'+
-                                '   <label class="newLink" style="margin-bottom: 10px; display: block;">'+
-                                '      <i class="fas fa-book azulColor iconDadosProcesso"></i>'+
-                                '      Bloco Interno:'+
-                                '      <i class="fas fa-chevron-'+(getOptionsPro('panelDadosArvorePro_bloco_interno') == 'hide' ? 'right' : 'down')+' azulColor" style="float: right; cursor:pointer; margin-right: 20px;" data-spro-click="togglePanelDadosArvore"></i>'+
-                                '   </label>'+
-                                '   <div class="infoDadosArvore" style="'+(getOptionsPro('panelDadosArvorePro_bloco_interno') == 'hide' ? 'display:none' : '')+'">'+
-                                '      <a class="newLink infoDadosArvore_bloco_interno" style="cursor:pointer;max-width: calc(100% - 70px);" data-spro-click="parent.copyTextThis" data-spro-tip="Clique para copiar">'+descBlocoInterno+'</a>'+
-                                // (processoAberto ?
-                                // '       <a class="newLink" data-mode="bloco_interno" style="cursor:pointer;float: right;" onclick="parent.editDadosArvorePro(this)" onmouseover="return infraTooltipMostrar(\'Clique para editar\');" onmouseout="return infraTooltipOcultar();"><i class="fas fa-edit"></i></a>'+
-                                // '' : '')+
-                                '   </div>'+
-                                '</div>';
-            htmlBlocoInterno = (checkBlocoInterno) ? htmlBlocoInterno : '';
-        
-        var htmlInteressados =      '<div class="panelDadosArvorePro panelDadosArvore" data-type="interessados">'+
-                                    '   <label class="newLink" style="margin-bottom: 10px; display: block;">'+
-                                    '      <i class="fas fa-users azulColor iconDadosProcesso"></i>'+
-                                    '      Interessados:'+
-                                    '      <i class="fas fa-chevron-'+(getOptionsPro('panelDadosArvorePro_interessados') == 'hide' ? 'right' : 'down')+' azulColor" style="float: right; cursor:pointer; margin-right: 20px;" data-spro-click="togglePanelDadosArvore"></i>'+
-                                    '   </label>'+
-                                    '   <div class="infoDadosArvore" style="'+(getOptionsPro('panelDadosArvorePro_interessados') == 'hide' ? 'display:none' : '')+'">'+
-                                            $.map(prop.selInteressadosProcedimento_list, function(v, i){ 
-                                                var return_ = ((prop.selInteressadosProcedimento_list.length-1) != i && prop.selInteressadosProcedimento_list.length > 1) ? '<div style="border-bottom: 1px solid #ececec;" class="dadosInteressados">' : '<div class="dadosInteressados">';
-                                                if (v.name.indexOf('(') !== -1) {
-                                                    return_ += $.map(v.name.split('('), function(int){
-                                                                    return '<a class="newLink" style="cursor:pointer;max-width: calc(100% - 70px);" data-spro-click="parent.copyTextThis" data-spro-tip="Clique para copiar">'+int.trim().replace(')','')+'</a>';
-                                                                }).join('');
-                                                } else {
-                                                    return_ += '<a class="newLink" style="cursor:pointer;max-width: calc(100% - 70px);" data-spro-click="parent.copyTextThis" data-spro-tip="Clique para copiar">'+v.name+'</a>';
-                                                }
-                                                    return_ +=  '<a class="newLink interessadosProcesso" style="cursor:pointer;float: right;" data-interessado="'+v.value+'" data-tramite-unidade="'+(getOptionsPro('panelDadosArvoreInteressados_tramiteUnidade') ? 'true' : 'false' )+'" data-tipo-procedimento="'+prop.hdnIdTipoProcedimento+'" data-mesma-natureza="'+(getOptionsPro('panelDadosArvoreInteressados_mesmaNatureza') ? 'true' : 'false' )+'" data-spro-click="getDadosInteressadosArvore" data-spro-tip="Pesquisar processos relacionados">'+
-                                                                '   <i class="fas fa-folder-open azulColor iconInteressadosProcesso"></i><i class="fas fa-search azulColor" style="margin-left: -10px;"></i>'+
-                                                                '</a>';
-                                                    return_ +=  '<div class="dadosInteressados_result" style="display:none;"></div>'+
-                                                                '</div>';
-                                                return return_;
-                                            }).join('')+
-                                    '   </div>'+
-                                    '   </div>';
-            htmlInteressados = ($.inArray("Interessados",jmespath.search(selectedItensPanelArvore,"[]")) !== -1) ? htmlInteressados : '';
-        
-        var htmlAssuntos =  '<div class="panelDadosArvorePro panelDadosArvore" data-type="assuntos">'+
-                            '   <label class="newLink" style="margin-bottom: 10px; display: block;">'+
-                            '      <i class="fas fa-bookmark azulColor iconDadosProcesso"></i>'+
-                            '      Assuntos:'+
-                            '      <i class="fas fa-chevron-'+(getOptionsPro('panelDadosArvorePro_assuntos') == 'hide' ? 'right' : 'down')+' azulColor" style="float: right; cursor:pointer; margin-right: 20px;" data-spro-click="togglePanelDadosArvore"></i>'+
-                            '   </label>'+
-                            '   <div class="infoDadosArvore" style="'+(getOptionsPro('panelDadosArvorePro_assuntos') == 'hide' ? 'display:none' : '')+'">'+
-                                $.map(prop.selAssuntos_select, function(v){ return '<div><a class="newLink" style="cursor:pointer;max-width: calc(100% - 70px);" data-spro-click="parent.copyTextThis" data-spro-tip="Clique para copiar">'+v+'</a></div>' }).join('')+
-                            '   </div>'+
-                            '</div>';
-            htmlAssuntos = ($.inArray("Assuntos",jmespath.search(selectedItensPanelArvore,"[]")) !== -1) ? htmlAssuntos : '';
-        
-        var htmlObservacoes =   '<div class="panelDadosArvorePro panelDadosArvore" data-type="observacoes">'+
-                                '   <label class="newLink" style="margin-bottom: 10px; display: block;">'+
-                                '      <i class="fas fa-comment-alt azulColor iconDadosProcesso"></i>'+
-                                '      Observa\u00E7\u00F5es:'+
-                                '      <i class="fas fa-chevron-'+(getOptionsPro('panelDadosArvorePro_observacoes') == 'hide' ? 'right' : 'down')+' azulColor" style="float: right; cursor:pointer; margin-right: 20px;" data-spro-click="togglePanelDadosArvore"></i>'+
-                                '   </label>'+
-                                '   <div class="infoDadosArvore" style="'+(getOptionsPro('panelDadosArvorePro_observacoes') == 'hide' ? 'display:none' : '')+'">'+
-                                        $.map(prop.txaObservacoes, function(v){ return '<div><a class="newLink" style="cursor:pointer;max-width: calc(100% - 70px);" data-spro-click="parent.copyTextThis" data-spro-tip="Clique para copiar">'+v.unidade+': '+v.observacao+'</a></div>' }).join('')+
-                                '   </div>'+
-                                '</div>';
-            htmlObservacoes = ($.inArray("Observa\u00E7\u00F5es",jmespath.search(selectedItensPanelArvore,"[]")) !== -1) ? htmlObservacoes : '';
-
-        $('.panelDadosArvorePro').remove();
-        htmlArvorePro($('#frmArvore'), htmlBlocoInterno+htmlMarcador+htmlAcompEsp+htmlDescricao+htmlTipoProcedimento+htmlNivelAcesso+htmlInteressados+htmlAssuntos+htmlObservacoes, 'append');
-        htmlArvorePro($('#frmArvore .prazoMarcadorArvorePro'), prazoMarcadorCruPro || '', 'replace');
-        htmlArvorePro($('#frmArvore .seloReaberturaArvorePro'), seloReaberturaCruPro || '', 'replace');
-        if (typeof $(parent.document).find("#divIframeArvore").resizable !== 'undefined') parent.forceOnLoadBodyPage();  
-        if (!dataMarcador && processoAberto) {
-            getDataMarcadorProcesso();
-        }
-        if (typeof parent.setCapaProcesso === 'function') {
-            parent.setCapaProcesso();
-        }
-        if (typeof replaceColorsIcons !== 'undefined' && checkConfigValue('coresmarcadores')) {
-            replaceColorsIcons($('a[href*="andamento_marcador_gerenciar"], .tagUserColorPro'));
-        }
-        if (typeof parent.getDadosCorporativo === 'function' ) parent.getDadosCorporativo();
-    }
-}
 // Painel "Acompanhamento Especial": so valem os itens da unidade atual (getListaAcompanhamentoEspUnidadePro), mas a lista
 // guardada pode ser de outra unidade (lida por ultimo em outra, ou com itens de outra) - a releitura por unidade da tela
 // inicial so roda no SEI 4.1/5 e so la. Sem ela, processo acompanhado nesta unidade aparecia sem acompanhamento e a caixa
 // de edicao vinha sem a observacao real. Rele a lista desta unidade uma vez por carga da arvore e refaz o painel.
 var releituraAcompEspUnidadeArvorePro = false;
-function checkReleituraAcompEspUnidadeArvorePro() {
-    if (releituraAcompEspUnidadeArvorePro) return;
-    if (typeof parent.getListAcompanhamentoEspecial !== 'function' || typeof parent.getListaAcompanhamentoEspUnidadePro !== 'function' || typeof parent.idUnidade === 'undefined' || !parent.idUnidade) return;
-    if (typeof parent.getLinkMenuAcaoPro !== 'function' || parent.getLinkMenuAcaoPro('acompanhamento_listar') == '') return;
-    var listaCrua = localStorageRestorePro('dadosAcompanhamentoEspProcessoPro');
-    if (!$.isArray(listaCrua)) return;
-    var listaUnidade = parent.getListaAcompanhamentoEspUnidadePro(listaCrua);
-    var lidaNaUnidade = String(getOptionsPro('lastread_AcompEspLista_unidade')) == String(parent.idUnidade);
-    if (lidaNaUnidade && $.isArray(listaUnidade) && listaUnidade.length == listaCrua.length) return;
-    releituraAcompEspUnidadeArvorePro = true;
-    parent.getListAcompanhamentoEspecial(false, function(){
-        try { setDadosProcessoArvore(); } catch(e) {}
-    });
-}
-function getDataMarcadorProcesso() {
-    var href = jmespath.search(arrayLinksArvore, "[?name=='Gerenciar Marcador'].url | [0]");
-    if (href !== null) {
-        $.ajax({ 
-            url: href
-        }).done(function (html) {
-            var $html = lerHtmlArvorePro(html);
-            var marcador =  {
-                id_procedimento: getParamsUrlPro(window.location.href).id_procedimento,
-                icon: $html.find('#selMarcador').find('option:selected').data('imagesrc'),
-                tag: $html.find('#selMarcador').find('option:selected').text(),
-                name: $html.find('#txaTexto').val()
-            }
-            // No SEI 4.1 e no 5, com marcador no processo, "Gerenciar Marcador" abre a LISTAGEM, sem #selMarcador nem
-            // #txaTexto: o painel mostrava "Nenhum marcador" e o cache da sessao ganhava uma entrada vazia a cada leitura.
-            // Ai vale o primeiro marcador da listagem (o mesmo que o painel mostra depois de remover um marcador), com nome e
-            // texto escapados para HTML como os do cache da tela inicial: o painel os insere direto no HTML.
-            var marcadoresListagem = ($html.find('#selMarcador').length == 0 && typeof getMarcadoresListagemPro === 'function' && typeof getMarcadorCacheListagemPro === 'function') ? getMarcadoresListagemPro($html) : [];
-            if (marcadoresListagem.length) {
-                marcador = getMarcadorCacheListagemPro(marcador.id_procedimento, marcadoresListagem[0]);
-            }
-            
-            var listMarcadores = sessionStorageRestorePro('dadosMarcadoresProcessoPro');
-                listMarcadores = (listMarcadores) ? listMarcadores : [];
-                // Uma entrada por processo: leituras que se cruzam na mesma carga da arvore repetiam o processo.
-                listMarcadores = $.grep(listMarcadores, function(v){ return !v || v.id_procedimento != marcador.id_procedimento; });
-                listMarcadores.push(marcador);
-            sessionStorageStorePro('dadosMarcadoresProcessoPro',listMarcadores);
-            setDadosProcessoArvore();
-            if (typeof replaceColorsIcons !== 'undefined' && checkConfigValue('coresmarcadores')) {
-                replaceColorsIcons($('a[href*="andamento_marcador_gerenciar"], .tagUserColorPro'));
-            }
-        });
-    }
-}
 function initAtividadesProcesso(TimeOut = 9000) {
     if (TimeOut <= 0 || (!parent.isSEI_5 && (typeof isJanelaAuxiliarPro === 'function' ? isJanelaAuxiliarPro(parent) : parent.window.name != '')) || (parent.isSEI_5 && parent.window.name == 'autopreenchersenha')) { return; }
     if (
@@ -2086,48 +1464,6 @@ function stylePanelArvore() {
             }
         });
 
-        var infoResponsaveis = '';
-        $('script').not('[src*="js"]').each(function(index, value){
-            if ($(this).text().indexOf('Nos[0].html = ') !== -1) {
-                $.each($(this).text().split('\n'), function(ind, val){
-                    if (val.indexOf('Nos[0].html = ') !== -1) {
-                        infoResponsaveis = val.split("'")[1];
-                    }
-                });
-            }
-        });
-        var htmlInfoResponsaveis = '';
-        if (infoResponsaveis != '') {
-            $.each(infoResponsaveis.split('<br />'), function(i, v){
-                var result = lerHtmlArvorePro('<div>' + v + '</div>').contents();
-                var result_text = result.text().trim();
-                if (result_text != '') {
-                    var naoAtribuido = ($('<div/>').append(result).find('a.ancoraSigla').length == 1) ? ' <span class="infoAlerta">(n\u00E3o atribu\u00EDdo)</span>' : '';
-                    var iconEdit = (result_text.indexOf(parent.siglaUnidadeAtual) !== -1) 
-                                    ? '<a class="newLink" data-mode="responsaveis" data-text="'+result_text+'" style="cursor:pointer;float: right;" data-spro-click="parent.editDadosArvorePro" data-spro-tip="Clique para editar"><i class="fas fa-edit"></i></a>' 
-                                    : ''
-                    htmlInfoResponsaveis += '<div>'+
-                                            '   <a class="newLink" style="cursor:pointer;max-width: calc(100% - 70px);" data-spro-click="parent.copyTextThis" data-spro-tip="Clique para copiar">'+
-                                            '   '+result_text+naoAtribuido+iconEdit+
-                                            '   </a>'+
-                                            '</div>';
-                }
-            });
-        }
-
-        var htmlResponsaveis =  '<div class="panelDadosArvore" data-type="responsaveis">'+
-                                '   <label class="newLink" style="margin-bottom: 10px; display: block;">'+
-                                '      <i class="fas fa-user-tie azulColor iconDadosProcesso"></i>'+
-                                '      Atribui\u00E7\u00E3o:'+
-                                '      <i class="fas fa-chevron-'+(getOptionsPro('panelDadosArvorePro_responsaveis') == 'hide' ? 'right' : 'down')+' azulColor" style="float: right; cursor:pointer; margin-right: 20px;" data-spro-click="togglePanelDadosArvore"></i>'+
-                                '   </label>'+
-                                '   <div class="infoDadosArvore" style="'+(getOptionsPro('panelDadosArvorePro_responsaveis') == 'hide' ? 'display:none' : '')+'">'+
-                                '       '+htmlInfoResponsaveis+
-                                '   </div>'+
-                                '</div>';
-            htmlResponsaveis = ($.inArray("Atribui\u00E7\u00E3o",jmespath.search(selectedItensPanelArvore,"[]")) !== -1) ? htmlResponsaveis : '';
-
-        var htmlAtividades = '<div class="panelDadosArvore panelDadosArvore_atividades" data-type="atividades"></div>';
         initAtividadesProcesso();
 
         var disableQuery = `<div id="divConsultaExtras" style="border-top: 1px solid rgb(218, 218, 218);width: 99%;padding: 1em 0.2em 1em 0.2em;margin-top: 1em;">
@@ -2135,31 +1471,19 @@ function stylePanelArvore() {
                             </div>`;
             disableQuery = checkHostLimit() ? disableQuery : '';
 
-        // Com o modulo processo/, a Atribuicao e o espaco das Atividades ([data-spro-slot="atividades"]) sao dele.
-        var moduloPaineisPro = document.documentElement.hasAttribute('data-seipro-processo-paineis');
-        htmlArvorePro($('#frmArvore'), (moduloPaineisPro ? '' : htmlAtividades+htmlResponsaveis)+disableQuery, 'append');
+        // Os paineis (Atribuicao, Atividades e demais) sao do modulo processo/; aqui fica so o aviso de consultas bloqueadas.
+        htmlArvorePro($('#frmArvore'), disableQuery, 'append');
 
-        initDadosProcessoArvore();
-        initDadosProcessoArvoreSession();
-
-        if (htmlAtividades != '') {
-            $('.kanban-item .checklist_progress').each(function(){
-                $(this).progressbar({
-                    value: $(this).data('valuenow'),
-                    max: $(this).data('max')
-                });
+        $('.kanban-item .checklist_progress').each(function(){
+            $(this).progressbar({
+                value: $(this).data('valuenow'),
+                max: $(this).data('max')
             });
-            if (typeof parent.getInsertIconAtividade === 'function') parent.getInsertIconAtividade();
-        }
+        });
+        if (typeof parent.getInsertIconAtividade === 'function') parent.getInsertIconAtividade();
         if (typeof $(parent.document).find("#divIframeArvore").resizable !== 'undefined') parent.forceOnLoadBodyPage();
 
-        if ($.inArray("Anota\u00E7\u00F5es",jmespath.search(selectedItensPanelArvore,"[]")) !== -1) getDadosAnotacao();
-
-        // console.log('getDadosAnotacao', $.inArray("Anota\u00E7\u00F5es",jmespath.search(selectedItensPanelArvore,"[]")) !== -1);
-
         if ($('#divRelacionados').text().trim() == '') $('#divRelacionados').hide();
-    } else {
-        if (!$('.stickDadosArvore').length && $.inArray("Anota\u00E7\u00F5es",jmespath.search(selectedItensPanelArvore,"[]")) !== -1) getDadosAnotacao();
     }
 }
 function initStylePanelArvore(TimeOut = 9000) {
