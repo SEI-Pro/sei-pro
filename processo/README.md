@@ -99,7 +99,7 @@ etapa poder ceder sem desligar as outras:
 
 | Atributo | Posto em | O que o legado deixa de fazer (`dist/js/…`) |
 | --- | --- | --- |
-| `data-seipro-processo-paineis` | quadro da árvore | `sei-pro-arvore.js`: `setDadosProcessoArvore` (só os efeitos de que a capa legada ainda dependia), `getDadosAnotacao`, `stylePanelArvore` (sem Atribuição nem o espaço das Atividades), `setAtividadesProcesso` preenche o espaço do módulo |
+| `data-seipro-processo-paineis` | quadro da árvore | `sei-pro-arvore.js`: `stylePanelArvore` (`setDadosProcessoArvore` e `getDadosAnotacao` saíram em 07/12/2026) (sem Atribuição nem o espaço das Atividades), `setAtividadesProcesso` preenche o espaço do módulo |
 | `data-seipro-processo-menu` | quadro da árvore | `sei-pro-arvore.js`: `initToolbarDocs`, `setToolbarDocs`, `getToolbarPro`, `addIconActionsArvore` (via `menuCedidoPro()`) |
 | `data-seipro-processo-gantt` | quadro da árvore | `sei-functions-pro.js`: `initGanttHistoryProc` dispara `spro-processo-gantt-abrir` e sai (sem frappe-gantt nem jmespath) |
 | `data-seipro-processo-capa` | janela de topo | `sei-functions-pro.js`: `setCapaProcesso` não desenha a capa antiga |
@@ -124,14 +124,14 @@ de Favoritos (`favorites`), do Editor (`editor`) e de Projetos (`projeto`). Cons
 | Consumidor | Onde lê `dadosProcessoPro` | Observação |
 | --- | --- | --- |
 | Editor | núcleo TS do editor (`editor/src/nucleo/campos-dinamicos.ts`, no lugar de `arrayDadosEditor`, `replaceDadosEditor`, `camposDinamicosProcesso` e `sumTagValue`, apagados em 06/12/2026) e os recursos `dados-processo`, `citacao`, `escrita-interativa`, `link-sei-lote`, `minuta-watermark` e `processo-publico` leem `window.dadosProcessoPro`; `sei-functions-pro.js`: `openCamposDinamicosForm`, `getInteressadosProcesso`, `getListaAtribuicaoProcesso`, título do editor (`updateTitlePage`, modo `editor`) | janela do editor, outro documento: o módulo não roda lá |
-| Edição legada de dados do processo | `editDadosArvorePro_`, `updateDadosArvore*` (Iframe, Mult), `updateDadosProcesso`, `formControlerAlterarProcesso`, `getSelectHipoteseLegal`, `getHipoteseLegal`, `addUrgenteProcessoPro`, `addTrancadoProcessoPro`, `getIsProcUrgente`, `getIsProcTrancado`, `confirmaDadosUrgencia` | chamada pelo menu legado, pelo Enviar Processo (remover marcador/atribuição) e pelas Ações em lote |
+| Edição legada de dados do processo | `editDadosArvorePro_`, `updateDadosArvore*` (Iframe, Mult), `updateDadosProcesso`, `formControlerAlterarProcesso`, `getSelectHipoteseLegal`, `getHipoteseLegal`, `addUrgenteProcessoPro`, `getIsProcUrgente`, `confirmaDadosUrgencia` | chamada pelo menu legado, pelo Enviar Processo (remover marcador/atribuição) e pelas Ações em lote |
 | URL amigável | `updateUrlPage` (opção `urlamigavel`; o título já não passa por ela) | lê o número do processo de `dadosProcessoPro.propProcesso` |
 | Lista de documentos e Ações em lote | `getListDocumentosArvore`, `checkDadosIframeDocumentosPro`, `arrayDadosIframeDocumentosPro`, `getBatchActionsPro`, `fillDocumentosActionsPro`, `refreshDocumentosActionsPro`, `getDocumentosActions`, `resetDocsActions`, `openDialogDoc`, `setAppendIconsDocumentosActions` | `initCheckNaoAssinados`/`boxCheckNaoAssinados` (o aviso antigo) só rodam agora sem o módulo |
-| Histórico legado | `mergeAllAndamentosProcesso`, `initMergeAllAndamentosProcesso`, `setHistoryProcessosPro` (opção `historicoproc`), `getDadosAndamentoPro`, `getBlocoProcessoHistorico`/`initBlocoProcessoHistorico`, `getDataRecebimentoPro` (esta alimenta o `configDataRecebimentoPro` que a capa nova lê) | o Gantt e os cards já usam o leitor do núcleo |
+| Histórico legado | `mergeAllAndamentosProcesso`, `setHistoryProcessosPro` (opção `historicoproc`), `getDadosAndamentoPro`, `getBlocoProcessoHistorico`/`initBlocoProcessoHistorico`, `getDataRecebimentoPro` (esta alimenta o `configDataRecebimentoPro` que a capa nova lê) | o Gantt e os cards já usam o leitor do núcleo |
 | Controle de processos e pesquisa | `getDadosProcedimentosControlar`, `initCheckDadosProcedimentos`, `newTabDadosProcedimentosControlar`, `breakDadosProcedimentosControlar`, `getDadosPesquisaPro` | |
 | Atividades, prescrição, projetos | `sei-pro-atividades.js` (`getServersPro`, `removeTokenAcessoRevogado`), `sei-pro-prescricoes.js` (`optionSelectDocsPrescricao`, `checkListTipoPrescricaoInProcesso`), `checkTipoPrescricaoProcesso`, `sei-pro-projetos.js` (`updateSelectConcluirProjetoEtapa`) | |
 | Upload pela árvore | `sei-pro.js`: `iniciarUploadArvoreProcessoPro`, `loadIframeProcessUpload`, `setUploadFilesInProcess` | |
-| Outros | `enableConsultasExtras`, `getLinksProcessoPro`, `getAjaxListaAtribuicao`, `setSessionProcessosPro`/`pullDadosProcessoSession`, `getToolbarPro`/`getLinksArvore`/`initPanelPrescricaoProcesso` (árvore) | |
+| Outros | `enableConsultasExtras`, `getLinksProcessoPro`, `getAjaxListaAtribuicao`, `setSessionProcessosPro`/`pullDadosProcessoSession`, `getLinksArvore`/`initPanelPrescricaoProcesso` (árvore) | |
 
 Saíram da lista nesta etapa: o título da aba (modo `processo` de `updateTitlePage`), o aviso de não assinados do Enviar Processo
 (`initCheckNaoAssinados`, que também coletava o histórico completo sozinho) e a pesquisa "processos do interessado"
@@ -139,8 +139,18 @@ Saíram da lista nesta etapa: o título da aba (modo `processo` de `updateTitleP
 o painel legado de Interessados (que a chamava) cede por `data-seipro-processo-paineis`.
 
 Também seguem do legado: o destaque de não assinados na árvore (`initDestacarNaoAssinadosPro`), a numeração e as duas linhas da
-árvore, `jquery.toolbar` (as Atividades usam), Processos Relacionados (elemento nativo estilizado) e as janelas "Copiar para outro
+árvore (**a numeração não aparece no SEI 4.1, nem antes da limpeza**: `getAnchorDocPro` procura `a.clipboard`, classe que só o menu legado
+punha, e o menu já foi cedido ao módulo; o porte da numeração, no plano 2 do `docs/superpowers/specs/2026-12-07-arvore-controle-iframe-design.md`, tem de corrigir),
+`jquery.toolbar` (as Atividades usam), Processos Relacionados (elemento nativo estilizado) e as janelas "Copiar para outro
 processo", "Enviar documento externo" e "Ações em lote" (a "Personalizar menu" virou tela do módulo em 26/10/2026; o modal antigo só abre sem o módulo).
+
+Limpeza do plano 1 (07/12/2026, `dist/js/sei-pro-arvore.js`, `sei-pro.js`, `sei-pro-all.js`, `sei-functions-pro.js`): saíram o menu rápido legado
+(`initToolbarDocs`, `setToolbarDocs`, `getToolbarPro`, `actionToolbarPro`, `actionToolbarDocs`, `updateLinksToolbar`, `callActionsArvore`,
+`addIconActionsArvore`, `getActionsArvore` e afins), os painéis legados (Interessados, Atribuição, `initDadosProcessoArvore*`), os efeitos
+(`setDadosProcessoArvore*`, `initAnchorImg`) e a anotação legada (`sticknote*`, `getDadosAnotacao`, `setDadosAnotacao`), mais funções sem chamador.
+Cortes de requisição: o POST `procedimento_paginar` extra por pasta aberta (`getLinksArvorePasta`: 2 para 1, só o do SEI) e o GET
+`andamento_marcador_gerenciar` do legado (`getDataMarcadorProcesso`: 2 para 1 no SEI 5 e no SEI 3 locais; o que sobra é do painel Marcador deste módulo).
+Sem mudança visível e sem erro no console, em todos os quadros, no SEI 4.1.5, no 5.0 e no 3.1 (validado ao vivo).
 
 ## Limites conhecidos
 
