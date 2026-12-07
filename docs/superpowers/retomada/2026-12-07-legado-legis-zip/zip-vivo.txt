@@ -103,3 +103,59 @@ Portoes: `cd modulo-sei && npx tsx tests/verificar-legados.ts` -> "verificar-leg
 -> "modulo-sei: todas as verificacoes passaram"; tools/check-dom-injection.mjs (copia apontada para a worktree) ->
 "check-dom-injection: 0 erro(s), 23 aviso(s)" (com `after: 1` em REDUCOES_ESPERADAS do sei-functions-pro.js);
 `cd visualizacao-zip && npm run verificar` -> 29 OK.
+
+------------------------------------------------------------------------------------------------
+Rodada final na master (07/12/2026, depois do merge 3cdf1481): correcao 857ea545 ao vivo
+------------------------------------------------------------------------------------------------
+Mesmo roteiro, com a fase nova "erro": o 1o pedido ao anexo falha por CDP Fetch (ConnectionFailed); espera-se a
+mensagem de erro com o botao "Ver arquivos do ZIP" de volta, e o 2o clique abre a lista. O arquivo extraido e baixado
+pelo Blob/URL da janela do documento (fase principal, item iii). SP agora tambem DEPOIS de apagar o legado.
+
+[sei3] (i) marca no quadro antes de o interno ser liberado: true | interno liberado: 0 | painel em 203 ms
+[sei3] painel {"divZip":1,"classe":"seipro-zip","legado":false,"botaoVer":true,"estado":"","itens":[],"depoisDe":"divInformacao","estilo":true}
+[sei3] requisicoes ao anexo antes do clique: 0 | jszip: 0
+[sei3] movericone: barra {"total":19,"ultimo":"excluirDocumento();"}
+[sei3] (ii) clique em Ver arquivos do ZIP por: dom (aba oculta)
+[sei3] (ii) depois do clique real: {"divZip":1,"classe":"seipro-zip","legado":false,"botaoVer":false,"estado":"","itens":["0|pacote/|","1|leia-me.txt|0.02 Kb","1|sub/|","2|dados.csv|0.02 Kb","0|raiz.txt|0 Kb"],"depoisDe":"divInformacao","estilo":true} | requisicoes ao anexo: 1 ["XHR"]
+[sei3] (ii) clique no arquivo por: dom (aba oculta) | visibilidade da aba: hidden | iniciador do pedido do anexo: ["Fetch script init_visualizacao_zip.js"]
+[sei3] (iii) clicado "leia-me.txt" | sugerido pelo navegador: ["leia-me.txt"] | na pasta: ["leia-me.txt 18B"]
+[sei3] erro: 1o clique por dom (aba oculta)
+[sei3] erro: depois da falha de rede: {"estado":"Não foi possível abrir este pacote. Baixe o arquivo inteiro pelo link acima.","botaoVer":true,"itens":0,"divZip":1} | pedidos ao anexo: 1
+[sei3] erro: 2o clique por dom (aba oculta)
+[sei3] erro: depois de tentar de novo: {"estado":"","botaoVer":false,"itens":["0|pacote/|","1|leia-me.txt|0.02 Kb","1|sub/|","2|dados.csv|0.02 Kb","0|raiz.txt|0 Kb"]} | pedidos ao anexo: 2
+[sei3] troca: clique por dom (aba oculta)
+[sei3] troca: estado no clique "Carregando…" | anexo pedido: 1
+[sei3] troca: #divZip em algum quadro depois de abrir o outro documento: [] | quadro agora: id_documento=9
+[sei3] console (erros/avisos): 0 | relevantes: []
+
+[sei5] (i) marca no quadro antes de o interno ser liberado: true | interno liberado: 1 | painel em 3225 ms
+[sei5] painel {"divZip":1,"classe":"seipro-zip","legado":false,"botaoVer":true,"estado":"","itens":[],"depoisDe":"divArvoreInformacao","estilo":true}
+[sei5] requisicoes ao anexo antes do clique: 0 | jszip: 0
+[sei5] (ii) clique em Ver arquivos do ZIP por: dom
+[sei5] (ii) depois do clique real: {"divZip":1,"classe":"seipro-zip","legado":false,"botaoVer":false,"estado":"","itens":["0|pacote/|","1|leia-me.txt|0.02 Kb","1|sub/|","2|dados.csv|0.02 Kb","0|raiz.txt|0 Kb"],"depoisDe":"divArvoreInformacao","estilo":true} | requisicoes ao anexo: 1 ["XHR"]
+[sei5] (ii) clique no arquivo por: dom | visibilidade da aba: visible | iniciador do pedido do anexo: ["Fetch script init_visualizacao_zip.js"]
+[sei5] (iii) clicado "leia-me.txt" | sugerido pelo navegador: ["leia-me.txt"] | na pasta: ["leia-me.txt 18B"]
+[sei5] erro: 1o clique por dom
+[sei5] erro: depois da falha de rede: {"estado":"Não foi possível abrir este pacote. Baixe o arquivo inteiro pelo link acima.","botaoVer":true,"itens":0,"divZip":1} | pedidos ao anexo: 1
+[sei5] erro: 2o clique por dom
+[sei5] erro: depois de tentar de novo: {"estado":"","botaoVer":false,"itens":["0|pacote/|","1|leia-me.txt|0.02 Kb","1|sub/|","2|dados.csv|0.02 Kb","0|raiz.txt|0 Kb"]} | pedidos ao anexo: 2
+[sei5] troca: clique por dom
+[sei5] troca: estado no clique "Carregando…" | anexo pedido: 1
+[sei5] troca: #divZip em algum quadro depois de abrir o outro documento: [] | quadro agora: id_documento=25
+[sei5] console (erros/avisos): 0 | relevantes: []
+
+[sp] (i) marca no quadro antes de o interno ser liberado: true | interno liberado: 1 | painel em 3433 ms
+[sp] painel {"divZip":1,"classe":"seipro-zip","legado":false,"botaoVer":true,"estado":"","itens":[],"depoisDe":"divArvoreInformacao","estilo":true}
+[sp] requisicoes ao anexo antes do clique: 0 | jszip: 0
+[sp] (ii) clique em Ver arquivos do ZIP por: dom (aba oculta)
+[sp] (ii) depois do clique real: {"divZip":1,"classe":"seipro-zip","legado":false,"botaoVer":false,"estado":"","itens":["0|relatorio-vistoria.txt|0.05 Kb","0|Anexos/|","1|custos.csv|0.06 Kb","1|foto-local.png|5.14 Kb"],"depoisDe":"divArvoreInformacao","estilo":true} | requisicoes ao anexo: 1 ["XHR"]
+[sp] (ii) clique no arquivo por: dom (aba oculta) | visibilidade da aba: hidden | iniciador do pedido do anexo: ["Fetch script init_visualizacao_zip.js"]
+[sp] (iii) clicado "relatorio-vistoria.txt" | sugerido pelo navegador: ["relatorio-vistoria.txt"] | na pasta: ["relatorio-vistoria.txt 50B"]
+[sp] erro: 1o clique por dom (aba oculta)
+[sp] erro: depois da falha de rede: {"estado":"Não foi possível abrir este pacote. Baixe o arquivo inteiro pelo link acima.","botaoVer":true,"itens":0,"divZip":1} | pedidos ao anexo: 1
+[sp] erro: 2o clique por dom (aba oculta)
+[sp] erro: depois de tentar de novo: {"estado":"","botaoVer":false,"itens":["0|relatorio-vistoria.txt|0.05 Kb","0|Anexos/|","1|custos.csv|0.06 Kb","1|foto-local.png|5.14 Kb"]} | pedidos ao anexo: 2
+[sp] troca: clique por dom (aba oculta)
+[sp] troca: estado no clique "Carregando…" | anexo pedido: 1
+[sp] troca: #divZip em algum quadro depois de abrir o outro documento: [] | quadro agora: id_documento=162750
+[sp] console (erros/avisos): 0 | relevantes: []

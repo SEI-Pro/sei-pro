@@ -430,3 +430,117 @@ $ env -u SPRO_FOCO SPRO_PORTA=9462 SPRO_VERBOSO=1 node vivo/suite.cjs nucleo loc
   ok console sem "[SEIPro] ... falhou" nem ReferenceError
 
 81 ok, 0 falha(s), 2 nao se aplica(m)
+
+------------------------------------------------------------------------------------------------
+Rodada final na master (07/12/2026, depois do merge 3cdf1481): correcoes c66e7a62 e f70e5f7e ao vivo
+------------------------------------------------------------------------------------------------
+Chrome for Testing 158 com a copia do dist da master (+localhost), portas 9461 (SP) e 9463 (sei3-local), sem
+bringToFront. Cada caso: corpo definido com o modo desligado, liga (1o passe), desliga e liga de novo (2o passe) e compara
+o HTML do corpo (sem os atributos contenteditable). Depois, o roteiro antigo (13 itens) de novo. Nada foi salvo.
+O CK5 (sei5-local) nao foi repetido: o recurso nao muda nele (botoes escondidos, conferido acima).
+
+== SP treinamento (SEI 4.1.5, CK4): casos novos
+  ok editor CK4 com o recurso legistica -- (lista de recursos com legistica e nucleo)
+
+  [numero digitado (9o, 5º, 7O;) e dispositivo acrescido (1º-A, 3º-B)]
+  ok numero digitado (9o, 5º, 7O;) e dispositivo acrescido (1º-A, 3º-B): modo ligado
+  ok Art. 9o -> Art. 1º (sem 9o duplicado); § 2o unico -> Paragrafo unico; 5º, -> 2º,; 7O; -> 3º; -- ["Art. 1º Fica criado.","Parágrafo único. Texto.","Art. 2º, caput.","Art. 3º; seguinte."]
+  ok Art. 1º-A e § 3º-B ficam como estao, sem rotulo -- ["Art. 1º-A Acrescido.","§ 3º-B Acrescido."]
+    1o passe: ["Art. 1º Fica criado.","Parágrafo único. Texto.","Art. 2º, caput.","Art. 3º; seguinte.","Art. 1º-A Acrescido.","§ 3º-B Acrescido."]
+  ok numero digitado (9o, 5º, 7O;) e dispositivo acrescido (1º-A, 3º-B): o 2o passe nao muda nada
+
+  [referencia no inicio: #anexoi]
+  ok referencia no inicio: #anexoi: modo ligado
+  ok #anexoi: 1o passe -- ["Art. 1º Um.","ANEXO I","Art. 1º Dois.","Anexo I contem a tabela.","ANEXO II","Art. 1º Tres."]
+    1o passe: ["Art. 1º Um.","ANEXO I","Art. 1º Dois.","Anexo I contem a tabela.","ANEXO II","Art. 1º Tres."]
+  ok referencia no inicio: #anexoi: o 2o passe nao muda nada
+
+  [referencia no inicio: #capituloii]
+  ok referencia no inicio: #capituloii: modo ligado
+  ok #capituloii: 1o passe -- ["CAPÍTULO I","Art. 1º Um.","CAPÍTULO II","Art. 2º Dois.","Capítulo II trata do resto.","CAPÍTULO","Art. 3º Tres."]
+    1o passe: ["CAPÍTULO I","Art. 1º Um.","CAPÍTULO II","Art. 2º Dois.","Capítulo II trata do resto.","CAPÍTULO","Art. 3º Tres."]
+  ok referencia no inicio: #capituloii: o 2o passe nao muda nada
+
+  [referencia no inicio: #art2]
+  ok referencia no inicio: #art2: modo ligado
+  ok #art2: 1o passe -- ["Art. 1º Um.","Art. 2º Dois.","art. 2º aplica-se.","Art. 3º Tres."]
+    1o passe: ["Art. 1º Um.","Art. 2º Dois.","art. 2º aplica-se.","Art. 3º Tres."]
+  ok referencia no inicio: #art2: o 2o passe nao muda nada
+
+  [@sigla com 1º-A e 9o (API de legislacao de verdade)]
+  ok @sigla com 1º-A e 9o (API de legislacao de verdade): modo ligado
+  ok 'Art. 1º-A' fica sem rotulo e 'Art. 9o' vira 'Art. 1º', com a norma resolvida -- ["Art. 1º-A Conforme Lei nº 8.666, de 21 de junho de 1993 (Lei de Licitações e Contratos).","Art. 1º Conforme Lei nº 8.666, de 1993."]
+    1o passe: ["Art. 1º-A Conforme Lei nº 8.666, de 21 de junho de 1993 (Lei de Licitações e Contratos).","Art. 1º Conforme Lei nº 8.666, de 1993."]
+  ok @sigla com 1º-A e 9o (API de legislacao de verdade): o 2o passe nao muda nada
+  ok console sem "[SEIPro] ... falhou", ReferenceError nem erro de initLegis
+
+18 ok, 0 falha(s)
+== SP treinamento (SEI 4.1.5, CK4): roteiro antigo
+  ok editor CK4 -- versao=4
+  ok data-seipro-editor-ts contem legistica -- legis,legistica
+  ok botao Enumerar norma ligado
+  ok art. Teste. -> Art. 1º e art. Outro. -> Art. 2º -- ["Art. 1º","Art. 2º"]
+  ok inc. teste; -> I - -- ["I -"]
+  ok #art2 -> art. 2º linkado -- ["#art2=art. 2º"]
+  ok @Lei8666 -> link da norma devolvido pela API (url e titulo) -- ["https://normas.leg.br/?urn=urn:lex:br:federal:lei:1993-06-21;8666=Lei nº 8.666, de 21 de junho de 1993 (Lei de Licitações e Contratos)"] | API: https://normas.leg.br/?urn=urn:lex:br:federal:lei:1993-06-21;8666
+  ok Enter no meio renumera: Art. 1º, Art. 2º (novo), Art. 3º -- ["Art. 1º","Art. 2º","Art. 3º"]
+  ok o artigo novo e o 2º e o texto digitado aparece uma vez -- Art. 2º Novo.
+  ok a referencia segue o dispositivo (#art2 -> #art3, art. 3º) -- ["#art3=art. 3º"]
+  ok o cursor fica no paragrafo vazio logo depois do artigo novo -- cursor no paragrafo 3
+  ok desligar: botao volta a cke_button_off
+  ok console sem "[SEIPro] ... falhou", ReferenceError nem erro de initLegis
+
+13 ok, 0 falha(s)
+
+== sei3-local (SEI 3.1.7, CK4.5): casos novos
+  ok editor CK4 com o recurso legistica -- (lista de recursos com legistica e nucleo)
+
+  [numero digitado (9o, 5º, 7O;) e dispositivo acrescido (1º-A, 3º-B)]
+  ok numero digitado (9o, 5º, 7O;) e dispositivo acrescido (1º-A, 3º-B): modo ligado
+  ok Art. 9o -> Art. 1º (sem 9o duplicado); § 2o unico -> Paragrafo unico; 5º, -> 2º,; 7O; -> 3º; -- ["Art. 1º Fica criado.","Parágrafo único. Texto.","Art. 2º, caput.","Art. 3º; seguinte."]
+  ok Art. 1º-A e § 3º-B ficam como estao, sem rotulo -- ["Art. 1º-A Acrescido.","§ 3º-B Acrescido."]
+    1o passe: ["Art. 1º Fica criado.","Parágrafo único. Texto.","Art. 2º, caput.","Art. 3º; seguinte.","Art. 1º-A Acrescido.","§ 3º-B Acrescido."]
+  ok numero digitado (9o, 5º, 7O;) e dispositivo acrescido (1º-A, 3º-B): o 2o passe nao muda nada
+
+  [referencia no inicio: #anexoi]
+  ok referencia no inicio: #anexoi: modo ligado
+  ok #anexoi: 1o passe -- ["Art. 1º Um.","ANEXO I","Art. 1º Dois.","Anexo I contem a tabela.","ANEXO II","Art. 1º Tres."]
+    1o passe: ["Art. 1º Um.","ANEXO I","Art. 1º Dois.","Anexo I contem a tabela.","ANEXO II","Art. 1º Tres."]
+  ok referencia no inicio: #anexoi: o 2o passe nao muda nada
+
+  [referencia no inicio: #capituloii]
+  ok referencia no inicio: #capituloii: modo ligado
+  ok #capituloii: 1o passe -- ["CAPÍTULO I","Art. 1º Um.","CAPÍTULO II","Art. 2º Dois.","Capítulo II trata do resto.","CAPÍTULO","Art. 3º Tres."]
+    1o passe: ["CAPÍTULO I","Art. 1º Um.","CAPÍTULO II","Art. 2º Dois.","Capítulo II trata do resto.","CAPÍTULO","Art. 3º Tres."]
+  ok referencia no inicio: #capituloii: o 2o passe nao muda nada
+
+  [referencia no inicio: #art2]
+  ok referencia no inicio: #art2: modo ligado
+  ok #art2: 1o passe -- ["Art. 1º Um.","Art. 2º Dois.","art. 2º aplica-se.","Art. 3º Tres."]
+    1o passe: ["Art. 1º Um.","Art. 2º Dois.","art. 2º aplica-se.","Art. 3º Tres."]
+  ok referencia no inicio: #art2: o 2o passe nao muda nada
+
+  [@sigla com 1º-A e 9o (API de legislacao de verdade)]
+  ok @sigla com 1º-A e 9o (API de legislacao de verdade): modo ligado
+  ok 'Art. 1º-A' fica sem rotulo e 'Art. 9o' vira 'Art. 1º', com a norma resolvida -- ["Art. 1º-A Conforme Lei nº 8.666, de 21 de junho de 1993 (Lei de Licitações e Contratos).","Art. 1º Conforme Lei nº 8.666, de 1993."]
+    1o passe: ["Art. 1º-A Conforme Lei nº 8.666, de 21 de junho de 1993 (Lei de Licitações e Contratos).","Art. 1º Conforme Lei nº 8.666, de 1993."]
+  ok @sigla com 1º-A e 9o (API de legislacao de verdade): o 2o passe nao muda nada
+  ok console sem "[SEIPro] ... falhou", ReferenceError nem erro de initLegis
+
+18 ok, 0 falha(s)
+== sei3-local (SEI 3.1.7, CK4.5): roteiro antigo
+  ok editor CK4 -- versao=4
+  ok data-seipro-editor-ts contem legistica -- legis,legistica
+  ok botao Enumerar norma ligado
+  ok art. Teste. -> Art. 1º e art. Outro. -> Art. 2º -- ["Art. 1º","Art. 2º"]
+  ok inc. teste; -> I - -- ["I -"]
+  ok #art2 -> art. 2º linkado -- ["#art2=art. 2º"]
+  ok @Lei8666 -> link da norma devolvido pela API (url e titulo) -- ["https://normas.leg.br/?urn=urn:lex:br:federal:lei:1993-06-21;8666=Lei nº 8.666, de 21 de junho de 1993 (Lei de Licitações e Contratos)"] | API: https://normas.leg.br/?urn=urn:lex:br:federal:lei:1993-06-21;8666
+  ok Enter no meio renumera: Art. 1º, Art. 2º (novo), Art. 3º -- ["Art. 1º","Art. 2º","Art. 3º"]
+  ok o artigo novo e o 2º e o texto digitado aparece uma vez -- Art. 2º Novo.
+  ok a referencia segue o dispositivo (#art2 -> #art3, art. 3º) -- ["#art3=art. 3º"]
+  ok o cursor fica no paragrafo vazio logo depois do artigo novo -- cursor no paragrafo 3
+  ok desligar: botao volta a cke_button_off
+  ok console sem "[SEIPro] ... falhou", ReferenceError nem erro de initLegis
+
+13 ok, 0 falha(s)
