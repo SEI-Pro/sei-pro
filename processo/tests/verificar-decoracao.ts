@@ -17,6 +17,7 @@ import { quebrarEmDuasLinhas } from "../src/pagina/decoracao/duasLinhas";
 import { ancorasDeDocumento, type Decorador, ligarDecoracao } from "../src/pagina/decoracao/ligar";
 import { decoradorDeNaoAssinados, destacarNaoAssinados } from "../src/pagina/decoracao/naoAssinados";
 import { decoradorDeNumeracao, numerarDocumentos, tamanhoDaPastaNaTela } from "../src/pagina/decoracao/numeracao";
+import { numeroDoDocumento, numeroDoRotulo } from "../src/pagina/decoracao/numeroDoDocumento";
 import { marcarLayoutNovo } from "../src/pagina/marca";
 import { montarArvoreFalsa } from "./arvore-sei-falsa";
 import { checar, disparar, instalarDom, secao, tique } from "./util";
@@ -372,6 +373,89 @@ export async function verificarDecoracao(): Promise<void> {
         !!tudo.getElementById(`anchor${p3[0]}`)?.nextElementSibling?.querySelector(".spro-dl-recuo"),
     );
     checar("ultimo documento da arvore: so o fim de ramo", imgsDe(p3[p3.length - 1] as string).join() === `${DIR}joinbottom.gif`);
+  }
+
+  secao("Decoracao: numero do documento (modelo do nucleo, depois o rotulo com ou sem parenteses)");
+  {
+    checar("rotulo sem parenteses", numeroDoRotulo("Despacho TESTE 0000002") === "0000002");
+    checar("rotulo com parenteses", numeroDoRotulo("Anexo (0000007)") === "0000007");
+    checar("rotulo do SP sem parenteses", numeroDoRotulo("Despacho normativo 0106148") === "0106148");
+    checar("numero do proprio documento nao e o SEI", numeroDoRotulo("Oficio 12/2024") === null && numeroDoRotulo("Nota") === null);
+    checar("numero colado no texto nao conta", numeroDoRotulo("Despacho X0000002") === null);
+
+    // SP/SEI 5/SEI 3: os internos mostram o número sem parênteses.
+    const html = readFileSync(join(FIXTURES, "sei41/arvore.html"), "utf8");
+    const docsDoNucleo = lerDocumentosDaPagina({ html });
+    const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const semParenteses = new Map(docsDoNucleo.map((d) => [d.id, esc(`${d.titulo} ${d.numero}`)]));
+    const doc = montarDom(simples, { rotulos: semParenteses, dirImagens: "/infra_js/arvore/24/" });
+    quebrarEmDuasLinhas(doc);
+    const numerosNasQuebras = (d: Document) =>
+      ancorasDeDocumento(d).map((a) => a.nextElementSibling?.querySelector(".spro-dl-num")?.textContent ?? "");
+    checar(
+      "duas linhas com rotulos sem parenteses: o numero aparece",
+      numerosNasQuebras(doc).join() === docsDoNucleo.map((d) => d.numero).join(),
+      numerosNasQuebras(doc),
+    );
+
+    // O modelo primeiro: rótulos sem número nenhum, os Nos[n] da página trazem o número (args[15]).
+    const semNumero = new Map(docsDoNucleo.map((d) => [d.id, "Documento sem numero no rotulo"]));
+    const comModelo = montarDom(simples, { rotulos: semNumero });
+    const script = comModelo.createElement("script");
+    script.textContent = [...html.matchAll(/Nos\[\d+\] = new infraArvoreNo\([^\n]*/g)].map((m) => m[0]).join("\n");
+    comModelo.head.append(script);
+    checar(
+      "o numero vem do modelo (Nos[n] da pagina) mesmo sem numero no rotulo",
+      docsDoNucleo.every((d) => numeroDoDocumento(comModelo, d.id) === d.numero),
+      docsDoNucleo.map((d) => numeroDoDocumento(comModelo, d.id)),
+    );
+    quebrarEmDuasLinhas(comModelo);
+    checar("duas linhas com o numero do modelo", numerosNasQuebras(comModelo).join() === docsDoNucleo.map((d) => d.numero).join());
+
+    // SEI 3: externos com ícones próprios (documento.gif, zip.gif) e rótulos com e sem parênteses.
+    const linha3 = (id: string, icone: string, rotulo: string, ultimo = false) =>
+      `<img src="/infra_js/arvore/${ultimo ? "joinbottom" : "join"}.gif"><a id="anchorImg${id}" href="#"><img id="icon${id}" src="${icone}"></a><a id="anchor${id}" class="infraArvoreNo" target="ifrVisualizacao" href="#"><span id="span${id}">${rotulo}</span></a><span><br></span>`;
+    const sei3 = instalarDom(
+      `<html><head></head><body><form id="frmArvore"><div id="divArvore" class="infraArvore"><a id="anchorImg900"><img id="icon900" src="imagens/procedimento.gif"></a><a id="anchor900" class="infraArvoreNo"><span id="span900">26.0.000000002-6</span></a><span><br></span><div id="div900" class="infraArvore">${
+        linha3("2", "imagens/documento_interno.gif", "Despacho TESTE 0000002") +
+        linha3("6", "imagens/documento.gif", "Externo TESTE 0000006") +
+        linha3("7", "/infra_css/imagens/zip.gif", "Anexo (0000007)", true)
+      }</div></div></form></body></html>`,
+    );
+    quebrarEmDuasLinhas(sei3);
+    checar(
+      "SEI 3: o numero aparece em todos (interno, documento.gif e zip.gif)",
+      numerosNasQuebras(sei3).join() === "0000002,0000006,0000007",
+      numerosNasQuebras(sei3),
+    );
+  }
+
+  secao("Decoracao: numero nas pastas abertas depois (modelo da resposta do #ifrPasta)");
+  {
+    const resposta = readFileSync(join(FIXTURES, "sei41/pasta_paginar.html"), "utf8");
+    const daPasta = lerDocumentosDaPagina({ html: resposta }).slice(0, 2);
+    const a = montarArvoreFalsa({
+      1: { docs: daPasta.map((d): [string, string] => [d.id, "Documento sem numero no rotulo"]) },
+      2: { docs: [["21", "Anexo 4 (0000021)"]], carregada: true },
+    });
+    const ifr = a.doc.getElementById("ifrPasta") as HTMLElement;
+    const docDaResposta = new DOMParser().parseFromString(
+      `<html><body>OK <!--${resposta.replace(/<!--|-->/g, "")}--></body></html>`,
+      "text/html",
+    );
+    const desligar = ligarDecoracao(a.doc, [quebrarEmDuasLinhas], { Observador: null });
+    a.clicar("PASTA1");
+    await tique(30);
+    Object.defineProperty(ifr, "contentDocument", { value: docDaResposta, configurable: true });
+    disparar(ifr, "load");
+    await tique(120);
+    const nums = daPasta.map((d) => a.doc.getElementById(`anchor${d.id}`)?.nextElementSibling?.querySelector(".spro-dl-num")?.textContent);
+    checar(
+      "a pasta que chegou: o numero vem do modelo da resposta da pasta",
+      nums.join() === daPasta.map((d) => d.numero).join() && daPasta.every((d) => !!d.numero),
+      nums,
+    );
+    desligar();
   }
 
   secao("Decoracao: duas linhas nas pastas abertas depois (#ifrPasta)");

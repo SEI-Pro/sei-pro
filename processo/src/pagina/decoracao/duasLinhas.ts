@@ -7,14 +7,14 @@
  * Diferenças do legado, de propósito:
  *  - as imagens vêm do diretório das imagens que a própria árvore usa, não de um caminho fixo por versão (o SEI 3 usa
  *    `/infra_js/arvore/`, o 4 e o 5 `/infra_js/arvore/24/`; o caminho errado dava imagem quebrada);
- *  - o número é o `DocumentoArvore.numero` (o que está entre parênteses no rótulo), não o último pedaço do texto, que no
- *    rótulo "Tipo Nome (0123456)" vinha com os parênteses.
+ *  - o número vem de `numeroDoDocumento` (o `DocumentoArvore.numero` do modelo e, sem ele, o número no fim do rótulo, com
+ *    ou sem parênteses), não do último pedaço do texto, que no rótulo "Tipo Nome (0123456)" vinha com os parênteses.
  * Idempotente: a quebra que já está certa fica como está (sem mudança, não toca no DOM); a que mudou é refeita no lugar;
  * a que ficou sem documento sai.
  */
-import { lerDocumentoDoDom } from "../filtro/dom";
 import { todasAsPastas } from "../pastas/fila";
 import { ancorasDeDocumento } from "./ligar";
+import { numeroDoDocumento } from "./numeroDoDocumento";
 
 export const CLASSE_QUEBRA = "breackline_doc";
 
@@ -105,7 +105,7 @@ export function quebrarEmDuasLinhas(doc: Document): void {
       fimDeRamo: ultimo || ultimoDoGrupo.get(nome.parentElement) === nome,
       ultimo,
     };
-    const nova = montarQuebra(doc, dir, posicao, lerDocumentoDoDom(doc, id)?.numero ?? "");
+    const nova = montarQuebra(doc, dir, posicao, numeroDoDocumento(doc, id) ?? "");
     const atual = quebraDaLinha(nome);
     if (atual?.isEqualNode(nova)) mantidas.add(atual);
     else {

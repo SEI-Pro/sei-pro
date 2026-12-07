@@ -42,6 +42,9 @@ export async function alternarDocumento(
   return true;
 }
 
+/** O que a estrela pula depois do nome: os ícones do SEI Pro e a quebra do "Dividir em duas linhas". */
+const PASSA_DE_LADO = ["action-doc", "breackline_doc"];
+
 function pintar(b: HTMLElement, ligado: boolean): void {
   const rotulo = ligado ? "Tirar dos documentos monitorados" : "Guardar este documento nos monitorados";
   b.setAttribute("aria-pressed", String(ligado));
@@ -64,9 +67,10 @@ export function instalarEstrelasDocumentos(
     for (const d of docs) {
       const ancora = doc.getElementById(`anchor${d.id}`);
       if (!ancora || jaTem.has(d.id)) continue;
-      // Depois dos ícones do legado, para ficar sempre no mesmo lugar da linha.
+      // Depois dos ícones do SEI Pro e da quebra do "Dividir em duas linhas" (`breackline_doc`), para ficar sempre no mesmo
+      // lugar da linha (na segunda, quando há quebra), chegue antes ou depois deles.
       let antes: Element = ancora;
-      while (antes.nextElementSibling?.classList.contains("action-doc")) antes = antes.nextElementSibling;
+      for (let n = antes.nextElementSibling; n && PASSA_DE_LADO.some((c) => n?.classList.contains(c)); n = n.nextElementSibling) antes = n;
       const b = h("button", { type: "button", class: "spro-fav-doc", "data-doc": d.id });
       pintar(b, o.marcado(d.id));
       antes.after(b);

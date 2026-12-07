@@ -13,6 +13,8 @@ export const CLASSE_ICONE = "spro-pm-icone";
 const ATR_ASSINATURA = "data-spro-pm-sig";
 
 const PASSAM_DE_LADO = ["breackline_doc"];
+/** A estrela dos documentos monitorados (`favoritos/`), que também fica depois do nome. */
+const ESTRELA_FAVORITOS = "spro-fav-doc";
 
 function textoDoNo(a: Element): string {
   return (a.textContent ?? "").replace(/\s+/g, " ").trim();
@@ -40,17 +42,25 @@ function criarIcone(it: ItemMenu & { modo: string }, id: string): HTMLElement {
 function colocarNoDocumento(nome: HTMLElement, id: string, itens: Array<ItemMenu & { modo: string }>): boolean {
   const sig = itens.map((i) => i.modo).join(",");
   let existente: HTMLElement[] = [];
+  // A quebra do "duas linhas" pode chegar antes ou depois dos ícones e da estrela dos favoritos: procura-a na linha toda
+  // (passando por ícones e estrela), e não só colada no nome.
+  let quebra: Element | null = null;
+  let antesDaQuebra = false;
   for (let n = nome.nextElementSibling; n; n = n.nextElementSibling) {
-    if (n.classList.contains(CLASSE_ICONE)) existente.push(n as HTMLElement);
-    else if (PASSAM_DE_LADO.some((c) => n.classList.contains(c)) || n.classList.contains("action-doc")) continue;
+    if (n.classList.contains(CLASSE_ICONE)) {
+      existente.push(n as HTMLElement);
+      if (!quebra && n.getAttribute("data-id") === id) antesDaQuebra = true;
+    } else if (PASSAM_DE_LADO.some((c) => n.classList.contains(c))) quebra = n;
+    else if (n.classList.contains("action-doc") || n.classList.contains(ESTRELA_FAVORITOS)) continue;
     else break;
   }
   existente = existente.filter((e) => e.getAttribute("data-id") === id);
-  if (existente.length && existente[0]?.getAttribute(ATR_ASSINATURA) === sig && existente.length === itens.length) return false;
+  const noLugar = !(quebra && antesDaQuebra);
+  if (existente.length && noLugar && existente[0]?.getAttribute(ATR_ASSINATURA) === sig && existente.length === itens.length) return false;
   for (const e of existente) e.remove();
   if (!itens.length) return true;
   // Depois do nome e das quebras de linha do "duas linhas", antes de tudo o mais (estrela dos favoritos, unidade geradora).
-  let ponto: Element = nome;
+  let ponto: Element = quebra ?? nome;
   while (ponto.nextElementSibling && PASSAM_DE_LADO.some((c) => ponto.nextElementSibling?.classList.contains(c)))
     ponto = ponto.nextElementSibling;
   for (const it of itens) {

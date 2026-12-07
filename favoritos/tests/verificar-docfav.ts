@@ -97,4 +97,45 @@ export async function verificarDocumentosFavoritos(): Promise<void> {
   });
   estrelasL.parar();
   (globalThis as { MutationObserver?: typeof MutationObserver }).MutationObserver = antes;
+
+  secao("documentos monitorados: convivencia com o 'Dividir em duas linhas' (span.breackline_doc)");
+  {
+    // A quebra do "duas linhas" (processo/) vai logo depois do nome; a estrela fica na segunda linha, depois dela e dos
+    // ícones fixos, chegue a quebra antes ou depois.
+    const quebra = '<span class="breackline_doc"><br><span class="spro-dl-num">0000007</span></span>';
+    const icones =
+      '<span class="action-doc action-copy spro-pm-icone" data-id="7"></span><span class="action-doc action-link spro-pm-icone" data-id="7"></span>';
+    const linha = (depoisDoNome: string) =>
+      instalarDom(
+        `<html><body><div id="divArvore"><a id="anchor7">Despacho 0000007</a>${depoisDoNome}<a id="anchorUG7">TESTE</a><span><br></span></div></body></html>`,
+      );
+    const ordem = (d: Document) => {
+      const l: string[] = [];
+      for (let n = d.getElementById("anchor7")?.nextElementSibling; n && n.id !== "anchorUG7"; n = n.nextElementSibling)
+        l.push(n.classList.contains("breackline_doc") ? "quebra" : n.classList.contains("spro-fav-doc") ? "estrela" : "icone");
+      return l.join(",");
+    };
+    const instalar = (d: Document) =>
+      instalarEstrelasDocumentos(d, [{ id: "7", numero: "0000007", titulo: "Despacho" }], {
+        marcado: () => false,
+        alternar: async () => undefined,
+      });
+    const soQuebra = linha(quebra);
+    instalar(soQuebra).parar();
+    checar("quebra ja na linha: a estrela vai depois dela", ordem(soQuebra) === "quebra,estrela", ordem(soQuebra));
+    const quebraEIcones = linha(quebra + icones);
+    instalar(quebraEIcones).parar();
+    checar("quebra e icones: a estrela vai depois dos dois", ordem(quebraEIcones) === "quebra,icone,icone,estrela", ordem(quebraEIcones));
+    const depois = linha("");
+    instalar(depois).parar();
+    const a7 = depois.getElementById("anchor7") as HTMLElement;
+    const q = depois.createElement("span");
+    q.className = "breackline_doc";
+    a7.after(q);
+    checar(
+      "quebra que chega depois: entra antes da estrela (a estrela fica na 2a linha)",
+      ordem(depois) === "quebra,estrela",
+      ordem(depois),
+    );
+  }
 }
