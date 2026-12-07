@@ -12,7 +12,7 @@ function initSeiProVisualizacao() {
     if (typeof parent.initDocVideoPro === 'function' || typeof parent.initDocVideoPro !== 'undefined' || typeof parent.initDocZipPro !== 'undefined') {
         parent.initDocVideoPro();
         parent.initDocImagemPro();
-        if (parent.checkConfigValue('visualizarzip')) parent.initDocZipPro();
+        if (parent.checkConfigValue('visualizarzip') && !document.documentElement.hasAttribute('data-seipro-visualizacao-zip')) parent.initDocZipPro();
     }
     if (typeof parent.insertIconNewDoc === 'function' && typeof parent.linksArvore !== 'undefined') {
         parent.insertIconNewDoc();
@@ -29,7 +29,7 @@ function initSeiProVisualizacao() {
     if (typeof parent.checkHostLimit !== 'undefined' && !parent.checkHostLimit() && typeof parent.insertIconBatchActions === 'function' && parent.checkConfigValue('acoesemlote')) {
         parent.insertIconBatchActions();
     }
-    if (typeof parent.initMoveIconDeleteToEnd === 'function' && parent.checkConfigValue('movericone')) {
+    if (typeof parent.initMoveIconDeleteToEnd === 'function' && parent.checkConfigValue('movericone') && !document.documentElement.hasAttribute('data-seipro-visualizacao-zip')) {
         parent.initMoveIconDeleteToEnd();
     }
     if (typeof parent.checkHostLimit !== 'undefined' && !parent.checkHostLimit() && typeof parent.insertIconBatchDocs === 'function' && parent.checkConfigValue('documentosemlote')) {

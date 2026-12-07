@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { extrair } from "../src/zip/extrair";
 import { ErroZip, lerDiretorio } from "../src/zip/leitor";
+import { verificarPagina } from "./verificar-pagina";
 import { montarZip } from "./zip-de-teste";
 
 let n = 0;
@@ -121,3 +122,5 @@ await teste("tamanho declarado acima do teto lança grande-demais", async () => 
 await teste("stored com comprimido diferente de tamanho lança corrompido", async () => {
   await rejeitaCom(montarZip([{ nome: "x.txt", conteudo: bytes("abcdef"), metodo: 0, utf8: true, tamanhoDeclarado: 3 }]), "corrompido");
 });
+
+await verificarPagina(teste);

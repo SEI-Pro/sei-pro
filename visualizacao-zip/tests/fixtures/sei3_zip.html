@@ -1,0 +1,146 @@
+<!-- quadro: http://localhost:8310/sei/controlador.php?acao=arvore_visualizar&acao_origem=procedimento_visualizar&id_procedimento=1&id_documento=10&infra_sistema=100000100&infra_unidade_atual=1&infra_hash=0 -->
+<!DOCTYPE html>
+<html lang="pt-br"><head>
+<link rel="shortcut icon" href="favicon.ico" type="image/x-icon">
+<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
+<meta name="robots" content="noindex">
+<title>SEI - Visualizar Árvore</title>
+<link href="/infra_css/infra-global-esquema.css?3.1.7-1.532.3-1766888278" rel="stylesheet" type="text/css" media="all">
+<link href="/infra_css/infra-global-esquema-2.css?3.1.7-1.532.3-1766888278" rel="stylesheet" type="text/css" media="all">
+<link href="/infra_css/esquemas/azul_celeste/infra-esquema.css?3.1.7-1.532.3-1766888278" rel="stylesheet" type="text/css" media="all">
+<link href="/infra_css/esquemas/azul_celeste/infra-esquema-2.css?3.1.7-1.532.3-1766888278" rel="stylesheet" type="text/css" media="all">
+<link href="/infra_css/infra-tooltip.css?3.1.7-1.532.3-1766888278" rel="stylesheet" type="text/css" media="all">
+<link href="/infra_css/infra-barra-progresso.css?3.1.7-1.532.3-1766888278" rel="stylesheet" type="text/css" media="all">
+<link href="css/infra-esquema-local.css?3.1.7-1.532.3-1766888278" rel="stylesheet" type="text/css" media="all">
+<link href="/infra_css/infra-impressao-global.css?3.1.7-1.532.3-1766888278" rel="stylesheet" type="text/css" media="print">
+<link href="/infra_css/infra-ajax.css?3.1.7-1.532.3-1766888278" rel="stylesheet" type="text/css" media="all">
+<link href="/infra_js/calendario/infra-calendario.css?3.1.7-1.532.3-1766888278" rel="stylesheet" type="text/css" media="all">
+<link href="/infra_js/arvore/infra-arvore.css?3.1.7-1.532.3-1766888278" rel="stylesheet" type="text/css" media="all">
+<link href="/infra_js/mapa/infra-mapa.css?3.1.7-1.532.3-1766888278" rel="stylesheet" type="text/css" media="all">
+<link href="/infra_js/jquery/jquery-ui-1.11.1/jquery-ui.min.css?1.11.1" rel="stylesheet" type="text/css" media="all">
+<link href="/infra_js/jquery/jquery-ui-1.11.1/jquery-ui.structure.min.css?1.11.1" rel="stylesheet" type="text/css" media="all">
+<link href="/infra_js/jquery/jquery-ui-1.11.1/jquery-ui.theme.min.css?1.11.1" rel="stylesheet" type="text/css" media="all">
+<link href="/infra_js/multiple-select/multiple-select.css?3.1.7-1.532.3-1766888278" rel="stylesheet" type="text/css" media="all">
+<link href="/infra_js/modal/jquery.modalLink-1.0.0.css?3.1.7-1.532.3-1766888278" rel="stylesheet" type="text/css" media="all">
+<style type="text/css">
+<!--/*--><![CDATA[/*><!--*/
+
+html, body {
+overflow:visible;
+/* border:1px solid yellow; */
+}
+
+body{
+text-align:left;
+margin:0;
+}
+
+button{
+padding:.1em;
+margin:.2em;
+overflow: visible;
+vertical-align:middle;
+}
+
+img{
+vertical-align:middle;
+}
+
+#divInfraBarraLocalizacao {display:none;}
+
+
+#divArvoreAcoes {margin:0;padding-bottom:.5em;text-align:right;}
+#divArvoreAcoes img{
+width:3.2em;
+height:3.2em;
+}
+
+
+#divArvoreAguarde {margin:0;display:block;text-align:center;display:none;}
+#imgArvoreAguarde {position:relative;top:50%;}
+#divArvoreHtml {margin:0;display:none;overflow:visible;}
+
+#frmVisualizar {display:none;}
+
+#ifrEditor {display:none;width:100%;}
+
+#divInfraAreaGlobal {width:100% !important;}
+
+/*
+#divArvoreAcoes{border:1px solid red;}
+#divArvoreAguarde{border:1px solid green;}
+#divArvoreHtml{border:1px solid blue;}
+#ifrEditor{border:1px solid cyan;}
+*/
+
+#divAssinatura {width:100%;background-color:yellow;}
+#btnVisualizarAssinaturas {background-color:#f8f0a9 !important; border-color:#c0c0c0 !important;padding:0 1em; height:2em;}
+
+#divInformacao{font-size:1.4em;}
+
+a.ancoraArvoreDownload{
+font-size:1em;
+color: #0066CC;
+text-decoration:none;
+}
+
+a.ancoraArvoreDownload:hover{
+text-decoration:underline;
+}
+
+/*]]>*/-->
+</style>
+
+
+
+
+
+<style id="css-ddslick" type="text/css">.dd-select{ border-radius:2px; border:solid 1px #ccc; position:relative; cursor:pointer;}.dd-desc { color:#aaa; display:block; overflow: hidden; font-weight:normal; line-height: 1.4em; }.dd-selected{ overflow:hidden; display:block; padding:10px; font-weight:bold;}.dd-pointer{ width:0; height:0; position:absolute; right:10px; top:50%; margin-top:-3px;}.dd-pointer-down{ border:solid 5px transparent; border-top:solid 5px #000; }.dd-pointer-up{border:solid 5px transparent !important; border-bottom:solid 5px #000 !important; margin-top:-8px;}.dd-options{ border:solid 1px #ccc; border-top:none; list-style:none; box-shadow:0px 1px 5px #ddd; display:none; position:absolute; z-index:2000; margin:0; padding:0;background:#fff; overflow:auto;}.dd-option{ padding:10px; display:block; border-bottom:solid 1px #ddd; overflow:hidden; text-decoration:none; color:#333; cursor:pointer;-webkit-transition: all 0.25s ease-in-out; -moz-transition: all 0.25s ease-in-out;-o-transition: all 0.25s ease-in-out;-ms-transition: all 0.25s ease-in-out; }.dd-options > li:last-child > .dd-option{ border-bottom:none;}.dd-option:hover{ background:#f3f3f3; color:#000;}.dd-selected-description-truncated { text-overflow: ellipsis; white-space:nowrap; }.dd-option-selected { background:#f6f6f6; }.dd-option-image, .dd-selected-image { vertical-align:middle; float:left; margin-right:5px; max-width:64px;}.dd-image-right { float:right; margin-right:15px; margin-left:5px;}.dd-container{ position:relative;}​ .dd-selected-text { font-weight:bold}​</style>
+
+
+
+
+
+			
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</head>
+<body onload="infraProcessarMouseDown();inicializar();">
+<div id="divInfraAreaGlobal" class="infraAreaGlobal" style="border:0px;">
+<div id="divInfraAreaTela" class="infraAreaTela">
+<div id="divInfraAreaTelaD" class="infraAreaTelaD" style="width:99%">
+<div id="divInfraBarraLocalizacao" class="infraBarraLocalizacao"></div>
+<div id="divArvoreAcoes" class="infraBarraComandos" style="text-align:left;"><a href="controlador.php?acao=documento_alterar_recebido&acao_origem=arvore_visualizar&acao_retorno=arvore_visualizar&id_procedimento=1&id_documento=10&arvore=1&infra_sistema=100000100&infra_unidade_atual=1&infra_hash=0" tabindex="452" class="botaoSEI"><img class="infraCorBarraSistema" src="imagens/sei_consultar_alterar_protocolo.gif" alt="Consultar/Alterar Documento Externo" title="Consultar/Alterar Documento Externo"></a><a href="controlador.php?acao=acompanhamento_cadastrar&acao_origem=arvore_visualizar&acao_retorno=arvore_visualizar&id_procedimento=1&arvore=1&infra_sistema=100000100&infra_unidade_atual=1&infra_hash=0" tabindex="452" class="botaoSEI"><img class="infraCorBarraSistema" src="imagens/sei_acompanhamento_especial.gif" alt="Acompanhamento Especial" title="Acompanhamento Especial"></a><a href="#" onclick="cienciaDocumento();" tabindex="452" class="botaoSEI"><img class="infraCorBarraSistema" src="imagens/sei_ciencia.gif" alt="Ciência" title="Ciência"></a><a href="controlador.php?acao=procedimento_enviar&acao_origem=arvore_visualizar&acao_retorno=arvore_visualizar&id_procedimento=1&arvore=1&infra_sistema=100000100&infra_unidade_atual=1&infra_hash=0" tabindex="452" class="botaoSEI"><img class="infraCorBarraSistema" src="imagens/sei_enviar_processo.gif" alt="Enviar Processo" title="Enviar Processo"></a><a href="controlador.php?acao=procedimento_atualizar_andamento&acao_origem=arvore_visualizar&acao_retorno=arvore_visualizar&id_procedimento=1&arvore=1&infra_sistema=100000100&infra_unidade_atual=1&infra_hash=0" tabindex="452" class="botaoSEI"><img class="infraCorBarraSistema" src="imagens/sei_atualizar_andamento.gif" alt="Atualizar Andamento" title="Atualizar Andamento"></a><a href="#" onclick="enviarEmailDocumento();" tabindex="452" class="botaoSEI"><img class="infraCorBarraSistema" src="imagens/sei_email.gif" alt="Enviar Documento por Correio Eletrônico" title="Enviar Documento por Correio Eletrônico"></a><a href="controlador.php?acao=documento_cancelar&acao_origem=arvore_visualizar&acao_retorno=arvore_visualizar&id_procedimento=1&id_documento=10&arvore=1&infra_sistema=100000100&infra_unidade_atual=1&infra_hash=0" tabindex="452" class="botaoSEI"><img class="infraCorBarraSistema" src="imagens/sei_cancelar_protocolo.gif" alt="Cancelar Documento" title="Cancelar Documento"></a><a href="#" onclick="excluirDocumento();" tabindex="452" class="botaoSEI"><img class="infraCorBarraSistema" src="imagens/sei_lixeira.png" alt="Excluir" title="Excluir"></a><a href="#" onclick="concluirProcesso();" tabindex="452" class="botaoSEI"><img class="infraCorBarraSistema" tabindex="452" src="imagens/sei_concluir_processo.gif" alt="Concluir Processo" title="Concluir Processo"></a></div>
+<div id="divArvoreAguarde" style="display: none; height: 650px;"><img id="imgArvoreAguarde" src="/infra_css/imagens/aguarde.gif"></div>
+<div id="divArvoreHtml" style="display: block; height: 650px;"><div id="divInformacao" style="float:left">Clique <a href="controlador.php?acao=documento_download_anexo&acao_origem=procedimento_visualizar&id_anexo=1&download=1&infra_sistema=100000100&infra_unidade_atual=1&infra_hash=0" target="_blank" class="ancoraArvoreDownload">aqui</a> para visualizar o conteúdo deste documento (0.81 Kb).</div><br><br></div>
+
+
+<iframe id="ifrEditor" frameborder="0" style="height: 650px;"> </iframe>
+
+
+<form id="frmVisualizar" method="post" action="">
+	<input type="text" id="txtBloco" name="txtBloco" value="">
+  <input type="hidden" id="hdnIdBloco" name="hdnIdBloco" value="">
+</form>
+</div></div>
+</div>
+<input type="hidden" id="hdnInfraPrefixoCookie" name="hdnInfraPrefixoCookie" value="ANTAQ_SEI_teste">
+<div id="infraDivImpressao" class="infraImpressao"></div>
+
+
+</body></html>
