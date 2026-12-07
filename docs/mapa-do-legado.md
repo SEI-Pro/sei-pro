@@ -131,7 +131,7 @@ Resta um resíduo:
 1. ~~Limpeza de baixo risco (Google Sheets e pontes dos lotes)~~: feita em 20/11/2026.
 2. ~~**Editor** (2.1)~~: feito. Recursos em TS (20/11 a 24/11/2026) e núcleo em TS, com o monólito e o adapter legado apagados (06/12/2026).
 3. **Pequenos e isolados:** Legística (2.6) e ZIP (2.8). O editor fechou em 06/12/2026; Prescrições (2.7) saiu da lista, porque será descontinuado (07/12/2026).
-4. **Fechar a cadeia do iframe oculto:** Árvore (2.4) e home/controle (2.5), que são os consumidores que sobram de `dadosProcessoPro` (o editor já não é consumidor direto do legado, mas continua lendo os dados que o iframe carrega).
+4. **Fechar a cadeia do iframe oculto:** Árvore (2.4) e home/controle (2.5), que são os consumidores que sobram de `dadosProcessoPro` (o editor já não é consumidor direto do legado, mas continua lendo os dados que o iframe carrega). Inventário, desenho e divisão em 9 planos aprovados em 07/12/2026: `docs/superpowers/specs/2026-12-07-arvore-controle-iframe-design.md`; a remoção do item 5 vem antes do plano 4 (corte da carga do iframe).
 5. **Descontinuar** Atividades (2.2), `sei-pro-projetos.js` legado, Prescrições (2.7) e o login Google (decisão do autor, 07/12/2026): remover, não portar. Leva junto as funções de `sei-functions-pro.js`, `sei-pro-arvore.js` e `init.js` que só servem a eles e a opção/base `configBasePro_atividades`.
 6. **`sei-functions-pro.js`** (2.3): vai diminuindo conforme os itens acima levam suas funções; no fim, o que sobrar vira `sei-comum`/`sei-nucleo` ou é descartado.
 
