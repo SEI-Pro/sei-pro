@@ -8,6 +8,14 @@
  */
 const { pagina, esperar } = require('./lib.cjs');
 
+/**
+ * Traz a aba para a frente so com SPRO_FOCO=1: o bringToFront tira o foco do sistema de quem trabalha em outra janela
+ * (o que se digita la cai no editor de teste). A suite emula o foco pelo CDP e nao precisa dele.
+ */
+async function trazerParaFrente(p) {
+  if (process.env.SPRO_FOCO === '1') await p.bringToFront();
+}
+
 /** Fecha o modal "Novidades" do SEI (bloqueia todos os cliques). */
 async function fecharModalSp(p) {
   await p.keyboard.press('Escape');
@@ -20,7 +28,7 @@ async function logarSp(browser) {
   const senha = process.env.SEI_SP_SENHA;
   const p = await pagina(browser, /treinamento\.sei\.sp\.gov\.br/);
   if (!p) throw new Error('Nenhuma aba do SP treinamento aberta no Chrome de teste.');
-  await p.bringToFront();
+  await trazerParaFrente(p);
   const semCampoDeLogin = !(await p.$('#txtUsuario'));
   const frameDeLogin = p.frames().some((f) => /login\.php/.test(f.url()));
   if (semCampoDeLogin && /\/sei\/controlador\.php/.test(p.url()) && !frameDeLogin) return p;
@@ -109,7 +117,7 @@ async function abrirEditorAntaq(browser) {
   if (ja) return ja;
   const p = await pagina(browser, /sei\.antaq\.gov\.br\/sei\//);
   if (!p) throw new Error('Nenhuma aba logada da ANTAQ (faca o login no Chrome de teste).');
-  await p.bringToFront();
+  await trazerParaFrente(p);
   const processo = process.env.SEI_ANTAQ_PROCESSO || '50300.018905/2018-67';
   const doc = process.env.SEI_ANTAQ_DOC || '3385255';
   if (!p.frames().some((f) => f.name() === 'ifrArvore')) {

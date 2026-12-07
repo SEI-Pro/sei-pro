@@ -130,7 +130,7 @@
       "getSearchLegis",
       "getDialogLegisSEI"
     ],
-    "necessarios": ["resolverNormasLegisPro", "getLegisSEI", "getDialogLegisSEI"]
+    "necessarios": ["getLegisSEI", "getDialogLegisSEI"]
   },
   "dados-processo": {
     "exportados": [

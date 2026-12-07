@@ -420,9 +420,8 @@ function loadScriptPro() {
                 loadConfigPro();
                 sproGetScript("js/lib/moment.min.js");
                 sproGetScript("js/lib/jquery-qrcode-0.18.0.min.js");
-                // A barra, os botoes e o resto do editor vem do pacote TS (js/editor/pagina.js), injetado pelo
-                // init_editor.js no mundo da pagina. Aqui ficam so as bibliotecas e o sei-legis.js.
-                sproGetScript("js/sei-legis.js");
+                // A barra, os botoes e o resto do editor (inclusive a legistica) vem do pacote TS (js/editor/pagina.js),
+                // injetado pelo init_editor.js no mundo da pagina. Aqui ficam so as bibliotecas.
                 console.log('loadScriptPro-Editor');
                 loadFilesUI();
         	});

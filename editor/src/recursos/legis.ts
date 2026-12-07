@@ -20,7 +20,6 @@ import type { Contexto, Recurso } from "./tipos";
  * Norma Infralegal (orgao + tipo + numero) e Lista de Normas. Inserir resolve a norma pela API do SEI Pro e poe a
  * ancora `.legisSeiPro` no cursor. Numero repetido (ha sete Decretos n. 1) lista as opcoes em vez de escolher uma;
  * com o ano a busca ja volta com uma so. Tudo que vem da API e escapado e so URL http(s) vira `href`.
- * `resolverNormasLegisPro` continua global: `js/sei-legis.js` ("@lei8666") a chama.
  */
 const SELECT_TIPO_FEDERAL: Array<[string, string]> = [
   ["", ""],
@@ -138,11 +137,6 @@ export const recurso: Recurso = {
     let buscaAtual = 0;
     /** A instancia do editor que abriu o dialogo: com o foco no dialogo o CK4 nao tem "instancia atual", entao as acoes dele usam esta. */
     let edDoDialogo: object | null = null;
-
-    /** `refs` -> mapa sigla -> norma, chamado SEMPRE (vazio se a API falhar). Global: `sei-legis.js` o usa. */
-    function resolverNormasLegisPro(refs: string[], callback: (achadas: Record<string, Norma>) => void): void {
-      void resolverSiglas(rede, URL_LEGIS_API, refs ?? []).then(callback);
-    }
 
     /** Insere a ancora da norma no cursor. Norma que ja esta no documento entra pelo titulo curto. */
     function inserirNorma(norma: Norma, editor?: object): void {
@@ -445,7 +439,6 @@ export const recurso: Recurso = {
     }
 
     return {
-      resolverNormasLegisPro,
       sendLegisSEI,
       insertLegisSEI,
       getLegisSEI(this_: Element | null): void {

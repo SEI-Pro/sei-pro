@@ -49,10 +49,12 @@ export function verificarContrato(): void {
     "table-styles (congelado): inclui o que o context-menu legado chama",
     ["getSyleSelectedTable", "openDialogSyleTable"].every((n) => congeladoReal["table-styles"]?.necessarios.includes(n)),
   );
-  checar(
-    "legis (congelado): sei-legis.js chama resolverNormasLegisPro",
-    congeladoReal.legis?.necessarios.includes("resolverNormasLegisPro") === true,
-  );
+  // o sei-legis.js (unico que chamava resolverNormasLegisPro) foi apagado: a legistica TS so precisa de initLegis
+  igual("legis (congelado): o nucleo chama getDialogLegisSEI e getLegisSEI", [...(congeladoReal.legis?.necessarios ?? [])].sort(), [
+    "getDialogLegisSEI",
+    "getLegisSEI",
+  ]);
+  igual("legistica (congelado): o nucleo chama initLegis", congeladoReal.legistica?.necessarios, ["initLegis"]);
 
   // O monolito e o adapter legado foram apagados (Task 11 do plano do monolito): quem chamava os globais dos recursos
   // agora e o nucleo TS, e o contrato dos modulos portados segue congelado em tests/contrato-legado.json.

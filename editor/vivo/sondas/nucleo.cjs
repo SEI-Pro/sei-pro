@@ -40,6 +40,7 @@ const HTML_TESTE =
  * `digitar: 'x'` = depois do clique, seleciona a palavra de novo e digita a letra de verdade (teclado do CDP);
  * `soCom: { fato: [estados] }` = estados exigidos so quando o FATO, medido na pagina, vale (CONDICOES); sem ele sai
  * um item N/A com o motivo. Nunca por ambiente: o fato e lido no editor aberto.
+ * `ts: 'id'` = o recurso TS que responde ao botao precisa estar no `data-seipro-editor-ts` (nao o legado).
  * `tabela: true` = o cursor vai para uma celula antes do clique; `noPainel` = o botao mora no dropdown de outro (aberto
  * antes); `classeA` = classe do 1o paragrafo de teste; `alternar` = liga/desliga (um 2o clique o devolve ao estado
  * inicial). Depois de cada botao o localStorage/sessionStorage volta a foto inicial.
@@ -91,8 +92,9 @@ const ESPERADO = {
     alternar: true,
   },
   getCtrReviewButton: { tipos: ['dialogo'] },
-  // modo legistica: liga o botao e enumera o paragrafo "art." do texto de teste (span.legis.art "Art. 1º")
-  getLegisButtom: { estado: ['botao:on'], soCom: { corpoEmIframe: ['dom:+.legis.art'] }, alternar: true },
+  // modo legistica (recurso TS `legistica`): liga o botao e enumera o paragrafo "art." do texto de teste
+  // (span.legis.art "Art. 1º"); o botao so existe no CK4
+  getLegisButtom: { estado: ['botao:on'], soCom: { corpoEmIframe: ['dom:+.legis.art'] }, ts: 'legistica', alternar: true },
   helpLegisButtom: { tipos: ['janela'] },
   // ditado: liga o botao e chama start() no reconhecimento de voz
   getDitadoButton: { estado: ['botao:on', 'fala:start'], alternar: true },
@@ -114,7 +116,7 @@ const MARCAS_NO_CORPO = {
 
 /** Fatos do editor aberto que condicionam estados (`soCom`): o motivo do N/A quando o fato nao vale. */
 const CONDICOES = {
-  corpoEmIframe: 'corpo fora de iframe (CK5): o sei-legis.js so percorre iframes, no legado tambem',
+  corpoEmIframe: 'corpo fora de iframe (CK5): a legistica so enumera as secoes do CK4 (no CK5 o botao nem aparece)',
   classeEmSpan:
     'este CK5 nao guarda classe nem data-* em <span> ($text sem htmlSpan no schema: o GHS nao registra span depois do init), entao a marca fica sem .reviewSeiPro',
 };
@@ -213,6 +215,7 @@ function foto(marcas) {
     ls,
     marcas: Object.fromEntries(Object.entries(marcas || {}).map(([k, sel]) => [k, corpo.querySelectorAll(sel).length])),
     corpoEmIframe: !!(docEd.defaultView && docEd.defaultView.frameElement),
+    ts: (document.documentElement.getAttribute('data-seipro-editor-ts') || '').split(',').filter(Boolean),
     // CK4 guarda qualquer classe; no CK5 so se o GHS tiver registrado <span> (atributo htmlSpan no texto)
     classeEmSpan: (() => {
       if (S.versao === 4) return true;
@@ -424,6 +427,10 @@ function conferirEfeito(esp, ef, fatos) {
   if (esp.tipos) {
     partes.push(esp.tipos.join('|') + (esp.painel ? `:${esp.painel}` : ''));
     ok = esp.tipos.some((t) => (t === 'painel' && esp.painel ? ef.paineis.some((x) => x.includes(esp.painel)) : ef.tipos.includes(t)));
+  }
+  if (esp.ts) {
+    partes.push(`ts:${esp.ts}`);
+    ok = ok && (fatos.ts || []).includes(esp.ts);
   }
   const condicionais = Object.entries(esp.soCom || {}).flatMap(([fato, estados]) => (fatos[fato] ? estados : []));
   const exigidos = [...(esp.estado || []), ...condicionais];

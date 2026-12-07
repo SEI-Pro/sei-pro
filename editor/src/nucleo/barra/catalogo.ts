@@ -62,6 +62,7 @@ export interface BotaoPro {
   inicial?: "cke_button_on" | "cke_button_off";
 }
 
+const so4 = (a: AmbienteBarra) => a.versao === 4;
 const so5 = (a: AmbienteBarra) => a.versao === 5;
 const comFrmEditor = (a: AmbienteBarra) => a.temFrmEditor;
 
@@ -413,6 +414,8 @@ export const CATALOGO: readonly BotaoPro[] = [
     iconeCk4: "icons/menu/seilegis.png",
     grupo: "novoBloco",
     acao: "initLegis",
+    // a legistica so enumera no CK4 (no CK5 nunca funcionou): os dois botoes ficam fora do CK5 ate o porte para o modelo
+    quando: so4,
   },
   {
     classe: "helpLegisButtom",
@@ -423,6 +426,7 @@ export const CATALOGO: readonly BotaoPro[] = [
     grupo: "novoBloco",
     acao: { abrir: "ajudaLegis" },
     estiloExtra: ";background-position: 0 -168px;",
+    quando: so4,
   },
   {
     classe: "getDitadoButton",

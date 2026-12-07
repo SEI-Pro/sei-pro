@@ -246,7 +246,6 @@ export async function verificarLegis(): Promise<void> {
       "getSearchLegis",
       "getSearchLegisMore",
       "insertLegisSEI",
-      "resolverNormasLegisPro",
       "sendLegisSEI",
     ]);
     const corpo = c.versao === 4 ? (c.ed as FalsoCk4).instancia("txaEditor_1").corpo : (c.ed as FalsoCk5).elemento("main");
@@ -476,23 +475,9 @@ export async function verificarLegis(): Promise<void> {
       c.doc.body.querySelector(".spro-aviso")?.remove();
     }
 
-    // resolverNormasLegisPro (global usado pelo sei-legis.js): callback SEMPRE, mesmo com a API caida
-    let achadas: Record<string, unknown> | null = null;
-    g.resolverNormasLegisPro(["Lei14133/2021"], (a: unknown) => {
-      achadas = a as Record<string, unknown>;
-    });
-    await tique();
-    checar(`legis ${v}: resolverNormasLegisPro devolve o mapa pelo callback`, achadas !== null);
-    const caida = redeFalsa(() => {
-      throw new TypeError("Failed to fetch");
-    });
-    const g4 = legis.globais(ctxDe(c, caida.rede)) as Record<string, Fn>;
-    let vazio: unknown = null;
-    g4.resolverNormasLegisPro(["x"], (a: unknown) => {
-      vazio = a;
-    });
-    await tique();
-    igual(`legis ${v}: com a API caida o callback recebe um mapa vazio`, vazio, {});
+    // resolverNormasLegisPro saiu dos globais: o unico consumidor (o sei-legis.js) foi apagado e a legistica TS usa
+    // resolverSiglas direto (o callback com a API caida esta coberto nos testes de resolverSiglas acima)
+    checar(`legis ${v}: resolverNormasLegisPro nao e mais global`, !("resolverNormasLegisPro" in g));
 
     // o texto selecionado preenche tipo, numero e ano
     corpo.replaceChildren(...htmlParaNos(corpo.ownerDocument, "<p>Lei Complementar nº 101/2000</p>"));

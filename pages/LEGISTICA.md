@@ -36,7 +36,7 @@ Atualmente são suportadas as seguintes referências dinâmicas:
 
 | Tipo de Dispositivo  |  Referências Dinâmicas  |  Enumeração Gerada  |
 | ------------------- | ------------------- | ------------------- |
-|  Anexos |  `ANEXO.` |  `ANEXO I` ou `ANEXO ÚNICO`, `ANEXO II`, `ANEXO III`, `ANEXO IV` ... |
+|  Anexos |  `ANEXO.` |  `ANEXO I`, `ANEXO II`, `ANEXO III`, `ANEXO IV` ... |
 |  Títulos |  `TIT.` |  `TÍTULO I`, `TÍTULO II`, `TÍTULO III`, `TÍTULO IV` ... |
 |  Capítulos |  `CAP.` |  `CAPÍTULO I`, `CAPÍTULO II`, `CAPÍTULO III`, `CAPÍTULO IV` ... |
 |  Seções |  `Sec.` |  `Seção I`, `Seção II`, `Seção III`, `Seção IV` ... |
@@ -182,6 +182,7 @@ Nas [Configurações do SEI Pro](../pages/DESATIVARFUNCOES.md), aba **Geral**, s
 
 ## Bom saber
 
+* Funciona no editor do SEI 3 e 4 (CKEditor 4); no editor do SEI 5 o botão ainda não aparece.
 * A Legística também usa `#` (referências cruzadas) e `@` (referências externas). Se a [Escrita interativa](../pages/ESCRITAINTERATIVA.md) estiver ligada, os dois menus podem aparecer.
 * Os links para a legislação federal apontam para o site do Planalto. Para inserir normas por pesquisa, veja também [Adicionar link de legislação](../pages/LINKLEGIS.md).
 * Para reiniciar a numeração em partes independentes do documento, veja [Quebra de seção](../pages/QUEBRASECAO.md).

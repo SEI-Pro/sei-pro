@@ -1,6 +1,6 @@
 # Mapa do legado do SEI Pro
 
-Data: 20/11/2026 (após o Comparador de Documentos em TS e a limpeza do legado, versão em preparação 3.9.5). Atualizado em 06/12/2026: seção 2.1 (editor: recursos e, depois, o núcleo em TS; monólito e adapter legado apagados) e ordem sugerida (seção 4). Atualizado em 07/12/2026: **decisão do autor — Atividades, Projetos antigo, Prescrições e login Google serão descontinuados** (seções 2.2, 2.7, 2.10, 3 e 4) e contagens de linhas revistas.
+Data: 20/11/2026 (após o Comparador de Documentos em TS e a limpeza do legado, versão em preparação 3.9.5). Atualizado em 06/12/2026: seção 2.1 (editor: recursos e, depois, o núcleo em TS; monólito e adapter legado apagados) e ordem sugerida (seção 4). Atualizado em 07/12/2026: **decisão do autor — Atividades, Projetos antigo, Prescrições e login Google serão descontinuados** (seções 2.2, 2.7, 2.10, 3 e 4) e contagens de linhas revistas. Atualizado em 07/12/2026: **Legística em TS** (recurso `legistica` do editor; `sei-legis.js` apagado — seções 1, 2.1, 2.6 e 4).
 
 Este documento diz **o que já foi refatorado para a stack TypeScript** e **o que ainda roda no código legado** (JavaScript com jQuery, em `dist/js/`), com o tamanho de cada pedaço, as dependências que impedem removê-lo e uma ordem sugerida para as próximas refatorações.
 
@@ -36,7 +36,8 @@ Cada pasta tem `src/`, `tests/` e build próprio; compartilham `sei-comum` (UI, 
 | `ferramentas-pdf` | Ferramentas de PDF |
 | `opcoes-pagina` | Página de opções |
 | `base-conhecimento` | Base de Conhecimento em pastas (árvore + coluna "Pasta") |
-| `editor` | Editor de documentos: os 39 recursos e o núcleo (barra, boot, imagens, teclas, campos dinâmicos, certidão), CK4 e CK5; ver 2.1 |
+| `editor` | Editor de documentos: os 40 recursos e o núcleo (barra, boot, imagens, teclas, campos dinâmicos, certidão), CK4 e CK5; ver 2.1 |
+| `editor` (recurso `legistica`) | Legística ("Enumerar norma", SEI Legis): enumeração, referências cruzadas `#` e externas `@`, só no CK4; ver 2.6 |
 | `tabela-colunas` | Tabela com colunas em % (só CK5) |
 
 ## 2. Ainda no legado
@@ -45,11 +46,12 @@ Tamanho = linhas do arquivo em `dist/js/`; "restantes" = funções que **não** 
 
 ### 2.1 Editor de documentos (maior bloco com uso visível)
 
-**Recursos: todos em TS.** O pacote `editor/` (mundo da página, bundle `js/editor/pagina.js`, adaptador CK4/CK5 próprio) tem os 39 recursos, e os módulos legados de `dist/js/modules/editor/` foram apagados (sobra lá só `tabela-colunas.js`, gerado pelo pacote TS `tabela-colunas/`):
+**Recursos: todos em TS.** O pacote `editor/` (mundo da página, bundle `js/editor/pagina.js`, adaptador CK4/CK5 próprio) tem os 40 recursos, e os módulos legados de `dist/js/modules/editor/` foram apagados (sobra lá só `tabela-colunas.js`, gerado pelo pacote TS `tabela-colunas/`):
 - plano 1 (20/11/2026): ghs-unlock, page-break, session-break, checkbox, cap-letter, align, font-size, style-editor, quick-table, folha-papel, tiny-url, latex;
 - plano 2 (22/11/2026): copy-style, link-pro, table-styles, sumario, ref-interna, nota-rodape, qr-code, legis;
 - grupos 2 a 4 (24/11/2026, `ab3ae637`): image-quality, image-base64, image-background, image-editor, dados-processo, escrita-interativa, citacao, processo-publico, link-sei-lote, minuta-watermark, sigilo, review, ditado, importar-doc, context-menu, auto-cleanup;
-- depois: styles-frequentes e mini-toolbar (PR #205), icones-pro, e o menu de contexto do CK5 com o mouse (`df98252c`).
+- depois: styles-frequentes e mini-toolbar (PR #205), icones-pro, e o menu de contexto do CK5 com o mouse (`df98252c`);
+- 07/12/2026: legistica (ver 2.6).
 
 **Núcleo: em TS desde 06/12/2026** (plano `docs/superpowers/plans/2026-12-06-editor-ts-monolito.md`). O núcleo (`editor/src/nucleo/`) monta a barra, faz o boot e o estado por instância, o CSS do conteúdo e o tema escuro, colar, soltar e redimensionar imagens, os atalhos de estilo e as teclas da escrita interativa no CK4, os campos dinâmicos, a certidão e o documento automático, a tarja de sigilo, os diálogos nativos de link do CK4 e os reparos do CK4. Foram **apagados**:
 - `sei-pro-editor.js` (o monólito, 2,5 mil linhas) e `sei-pro-editor-adapter.js` (1,1 mil linhas). A fachada mínima `window.SeiProEditorAdapter` do núcleo atende o `tabela-colunas`.
@@ -88,10 +90,12 @@ Tamanho = linhas do arquivo em `dist/js/`; "restantes" = funções que **não** 
 - Conteúdo: tabela ordenável (`ordernartabela`) e filtro, post-its e marcadores da home, acompanhamento especial, reabertura programada, nomes de usuários, contador de processos no ícone, marcar não lido, remover paginação, rolagem infinita da pesquisa, trocar unidade, ordenar menu, upload de arquivos no processo, URL amigável, cor de marcador do usuário.
 - A `grade-controle` TS cobre a grade; esses são os complementos.
 
-### 2.6 Legística (SEI Legis)
+### 2.6 Legística (SEI Legis) — feito (07/12/2026)
 
-- Arquivo: `sei-legis.js` — 707 linhas, 33 funções. Carregado pelo `init.js` no editor ("Aqui ficam so as bibliotecas e o sei-legis.js"); conferir a fronteira com o recurso TS `legis` do editor.
-- Conteúdo: link de legislação, estilo de legística (`estilolegistica`), tags de hash de normas.
+- **Em TS:** recurso `legistica` do pacote `editor/` (global `initLegis`, chamado pelo botão "Enumerar norma"; motor em `editor/src/util/legistica/`, por DOM, sem `innerHTML` com conteúdo do documento). O `sei-legis.js` (707 linhas, 33 funções) foi **apagado**: saiu do `init.js` e do `web_accessible_resources`. O `resolverNormasLegisPro` deixou de ser global do recurso `legis` (o único que o chamava era o `sei-legis.js`); a legística TS consulta a API de legislação do SEI Pro direto.
+- **O que o porte corrigiu** (cada um com teste; golden do legado em `editor/tests/legado-legistica.json`): o motor só reescreve o que muda, então o Enter no meio de um artigo já enumerado não come nem duplica o texto digitado e não move o cursor; `<strong>` não fechado em Seção e Subseção; "§ ." na referência cruzada a partir do § 10; textos dos alertas ("devem ser", "vírgula"); `console.log` no artigo; `&nbsp;` trocado por espaço só nos parágrafos que a legística altera; seção somente leitura (cabeçalho) não é mais enumerada; âncoras de alínea e item sob parágrafo (sem a letra, duplicadas) e alerta espúrio em `Inc.`/`Alin.`/`Item.` com maiúscula; um ouvinte de Enter por corpo (o legado religava a cada clique). A numeração digitada à mão é reconhecida de forma mais estrita que no legado: "Departamento 3" e "Parte 2" não viram dispositivo, e "Art. 1º-A" e "Art. 9o" ficam como texto.
+- **Pendente: CK5 (SEI 5).** Os botões "Enumerar norma" e "Ajuda" não aparecem no CK5 (no legado o modo nunca funcionou lá; no CK5 `initLegis` só alterna o botão). Suportar o CK5 pede escrever pelo modelo do CK5: plano próprio.
+- **Limitações conhecidas:** item sob alínea fica com âncora sem a letra da alínea (herdado do legado; as âncoras de item se repetem entre alíneas); `Item.` sem inciso antes gera âncora que pode colidir com a de outro artigo (ex.: `art11`); "ANEXO ÚNICO" nunca foi gerado (a ajuda prometia; saiu de `pages/LEGISTICA.md`).
 
 ### 2.7 Prescrições
 
@@ -130,7 +134,7 @@ Resta um resíduo:
 
 1. ~~Limpeza de baixo risco (Google Sheets e pontes dos lotes)~~: feita em 20/11/2026.
 2. ~~**Editor** (2.1)~~: feito. Recursos em TS (20/11 a 24/11/2026) e núcleo em TS, com o monólito e o adapter legado apagados (06/12/2026).
-3. **Pequenos e isolados:** Legística (2.6) e ZIP (2.8). O editor fechou em 06/12/2026; Prescrições (2.7) saiu da lista, porque será descontinuado (07/12/2026).
+3. **Pequenos e isolados:** ~~Legística (2.6)~~ (feita em 07/12/2026, menos o CK5) e ZIP (2.8). O editor fechou em 06/12/2026; Prescrições (2.7) saiu da lista, porque será descontinuado (07/12/2026).
 4. **Fechar a cadeia do iframe oculto:** Árvore (2.4) e home/controle (2.5), que são os consumidores que sobram de `dadosProcessoPro` (o editor já não é consumidor direto do legado, mas continua lendo os dados que o iframe carrega).
 5. **Descontinuar** Atividades (2.2), `sei-pro-projetos.js` legado, Prescrições (2.7) e o login Google (decisão do autor, 07/12/2026): remover, não portar. Leva junto as funções de `sei-functions-pro.js`, `sei-pro-arvore.js` e `init.js` que só servem a eles e a opção/base `configBasePro_atividades`.
 6. **`sei-functions-pro.js`** (2.3): vai diminuindo conforme os itens acima levam suas funções; no fim, o que sobrar vira `sei-comum`/`sei-nucleo` ou é descartado.
