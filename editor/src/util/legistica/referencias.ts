@@ -1,6 +1,6 @@
 import type { Norma } from "../legis-api";
 import { urlHttpValida } from "../url";
-import { assinatura, paragrafosDaSecao, textosLivres } from "./enumerar";
+import { assinatura, paragrafosDaSecao, substituirTrecho, textosLivres } from "./enumerar";
 
 /**
  * Referencias da legistica (porte de `getRefsTags`, `updateRefsTags`, `getNameRef`, `updateRefsLegis` e
@@ -90,17 +90,6 @@ export function nomeDaReferencia(ancora: Element, corpo: HTMLElement, origem: El
   return frag;
 }
 
-/** Troca o trecho [de, ate) do no de texto pelo elemento; devolve o no de texto que sobra depois (ou null). */
-function trocar(no: Text, de: number, ate: number, el: Element): Text | null {
-  const doc = no.ownerDocument;
-  const depois = no.data.slice(ate);
-  no.data = no.data.slice(0, de);
-  const resto = depois ? doc.createTextNode(depois) : null;
-  no.after(el, ...(resto ? [resto] : []));
-  if (!no.data) no.remove();
-  return resto;
-}
-
 /** Referencias internas: "#..." digitado vira link (ou erro) e toda `span.legis.ref` segue o seu dispositivo. */
 export function atualizarReferenciasInternas(corpo: HTMLElement): void {
   const doc = corpo.ownerDocument;
@@ -141,7 +130,7 @@ export function atualizarReferenciasInternas(corpo: HTMLElement): void {
           el.className = "legis ref error";
           el.textContent = `#${tag}`;
         }
-        no = trocar(no, de, de + 1 + tag.length, el);
+        no = substituirTrecho(no, de, de + 1 + tag.length, [el]);
         re = RE_HASH_MEIO;
       }
     }

@@ -319,6 +319,36 @@ export async function verificarLegistica(): Promise<void> {
     checar("robustez: #art10 depois de #art10§10", false, String(e));
   }
 
+  secao("legistica: removeEnum nao come texto (numeracao digitada a mao, so o nome exato do nivel + numeral)");
+  {
+    const intocados = [
+      "Departamento 3 da casa",
+      "Parte 2 do anexo",
+      "Anexo técnico disponível",
+      "Capítulo da história",
+      "Artigos 5 e 6 citados",
+    ];
+    const corpo = corpoCom([...intocados.map((t) => `<p>${t}</p>`), "<p>artigo 5º da Lei</p>", "<p>Art. 10. Décimo.</p>"].join(""));
+    enumerarNorma(corpo, { manterEstilo: false });
+    const ps = Array.from(corpo.querySelectorAll("p"));
+    igual(
+      "removeEnum nao come texto: 'Departamento 3', 'Parte 2', 'Anexo tecnico', 'Capitulo da', 'Artigos 5' ficam como estao",
+      ps.slice(0, intocados.length).map((p) => serializarNo(p)),
+      intocados.map((t) => `<p>${t}</p>`),
+    );
+    const artigo = ps[intocados.length] as Element;
+    checar(
+      "removeEnum nao come texto: 'artigo 5º da Lei' vira dispositivo e so 'artigo 5º' e trocado ('da Lei' fica)",
+      artigo.querySelector("span.legis.auto.art")?.textContent === "Art. 1º" && artigo.textContent === "Art. 1º da Lei",
+      serializarNo(artigo),
+    );
+    checar(
+      "removeEnum nao come texto: 'Art. 10.' (numero com ponto) vira o artigo seguinte",
+      (ps[intocados.length + 1] as Element).textContent === "Art. 2º Décimo.",
+      serializarNo(ps[intocados.length + 1] as Element),
+    );
+  }
+
   secao("legistica: siglasExternas");
   {
     const corpo = corpoCom("<p>Art. Aplica-se a @Lei8666, a @CF e a @Lei8666/art5.</p>");
@@ -369,8 +399,12 @@ export async function verificarLegistica(): Promise<void> {
       serializar(corpo.corpo),
     );
 
-    // Enter com o modo ligado: o CK4 ja criou o paragrafo novo (vazio, com o cursor); a legistica roda depois (setTimeout 0)
-    corpo.corpo.append(...htmlParaNos(corpo.corpo.ownerDocument, "<p>Art. Terceiro.</p><p></p>"));
+    // Enter com o modo ligado: o CK4 ja criou o paragrafo novo como o CK4 real o cria (a classe do de cima e um <br>,
+    // com o cursor nele); a legistica roda depois (setTimeout 0)
+    corpo.corpo.append(
+      ...htmlParaNos(corpo.corpo.ownerDocument, '<p>Art. Terceiro.</p><p class="Texto_Justificado_Recuo_Primeira_Linha"><br></p>'),
+    );
+    const brDoCursor = corpo.corpo.querySelectorAll("p")[3]?.firstChild;
     const travasAntes = travas(corpo);
     enter(corpo.corpo);
     checar(
@@ -384,7 +418,14 @@ export async function verificarLegistica(): Promise<void> {
       ps[2]?.querySelector("span.legis.art")?.textContent === "Art. 3º",
       serializar(corpo.corpo),
     );
-    checar("recurso: o paragrafo novo do cursor fica vazio e intocado", ps[3]?.childNodes.length === 0 && !ps[3]?.hasAttribute("class"));
+    checar(
+      "recurso: o paragrafo novo do cursor (<p class><br></p> do CK4) fica intocado: o mesmo <br>, a mesma classe",
+      ps[3]?.childNodes.length === 1 &&
+        ps[3]?.firstChild === brDoCursor &&
+        (brDoCursor as Element | undefined)?.localName === "br" &&
+        ps[3]?.getAttribute("class") === "Texto_Justificado_Recuo_Primeira_Linha",
+      ps[3] ? serializarNo(ps[3]) : "",
+    );
     igual("recurso: a enumeracao de um Enter e um withEdit (um passo de desfazer)", travas(corpo) - travasAntes, 1);
     igual("recurso: o Enter sem @ novo nao chama a rede de novo", rede.chamadas.length, 1);
 
@@ -514,6 +555,48 @@ export async function verificarLegistica(): Promise<void> {
     enter(novo);
     await tique();
     igual("recurso: contentDom repetido nao duplica o ouvinte (um withEdit por Enter)", travas(corpo) - t0, 1);
+  }
+
+  secao("legistica: foco (o withEdit do CK4 chama focus)");
+  {
+    const f = criarCk4({
+      secoes: [
+        { nome: "txaEditor_1", titulo: "Cabeçalho", html: "<p>cab</p>", somenteLeitura: true },
+        { nome: "txaEditor_2", titulo: "Processo", html: "<p>Art. Primeiro.</p>" },
+        { nome: "txaEditor_3", titulo: "Corpo do Texto", html: "<p>Art. Conforme a @Lei8666.</p>" },
+      ],
+    });
+    const focos: string[] = [];
+    for (const nome of ["txaEditor_1", "txaEditor_2", "txaEditor_3"]) {
+      const i = f.instancia(nome);
+      const original = i.focus.bind(i);
+      i.focus = () => {
+        focos.push(nome);
+        original();
+      };
+    }
+    let liberar: (r: Response) => void = () => {};
+    const rede = redeFalsa(() => new Promise<Response>((r) => (liberar = r)));
+    const ctx = ctxDe(f, rede.rede);
+    const g = legistica.globais(ctx) as Record<string, Fn>;
+    legistica.iniciar?.(ctx);
+    const botao = botaoLegis(f.doc);
+    f.focar("txaEditor_2");
+    g.initLegis(botao);
+    igual("foco: ligar com duas secoes editaveis devolve o foco a que o tinha (nao fica na ultima)", focos.at(-1), "txaEditor_2");
+    checar("foco: e as duas foram enumeradas", !!f.instancia("txaEditor_3").corpo.querySelector("span.legis.art"));
+    // durante a consulta o usuario vai para outra secao; a resposta tardia aplica a norma sem puxar o foco de volta
+    f.focar("txaEditor_1");
+    focos.length = 0;
+    liberar(resposta({ resultados: { lei8666: LEI_8666_API } }));
+    await tique();
+    checar("foco: a resposta tardia aplicou a norma", !!f.instancia("txaEditor_3").corpo.querySelector(".legis.refext.refok"));
+    igual("foco: a resposta tardia devolve o foco a secao em que o usuario esta", focos.at(-1), "txaEditor_1");
+    // desligar tambem passa por todas as secoes
+    f.focar("txaEditor_2");
+    focos.length = 0;
+    g.initLegis(botao);
+    igual("foco: desligar devolve o foco a que o tinha", focos.at(-1), "txaEditor_2");
   }
 
   secao("legistica: recurso nos dois editores (no CK5 so alterna o botao)");

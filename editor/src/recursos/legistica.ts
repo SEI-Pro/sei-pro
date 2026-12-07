@@ -54,12 +54,29 @@ function criar(c: Contexto) {
     }
   };
 
+  type Editar = (ed: Editor, fn: () => void) => void;
+
+  /**
+   * Roda `acao` com um `editar` que e o `withEdit` do adaptador e, no fim, devolve o foco a instancia que o tinha
+   * antes: o `withEdit` do CK4 chama `focus()` e, sem isso, ligar o modo (todas as secoes) deixaria o cursor na ultima
+   * secao, e a resposta tardia da API o puxaria para a secao da norma.
+   */
+  function mantendoFoco(acao: (editar: Editar) => void): void {
+    const foco = A.getInstance();
+    let ultimo = null as Editor | null;
+    acao((ed, fn) => {
+      A.withEdit(ed, fn);
+      ultimo = ed;
+    });
+    if (foco && ultimo && ultimo !== foco) A.focus(foco);
+  }
+
   /** Enumera a secao (um passo de desfazer) e, se houver "@sigla" nao resolvida, consulta a API e aplica (outro passo). */
-  function aplicar(ed: Editor): void {
+  function aplicar(ed: Editor, editar: Editar): void {
     if (A.somenteLeitura(ed)) return;
     const corpo = A.getBodyContainer(ed);
     if (!corpo) return;
-    A.withEdit(ed, () => {
+    editar(ed, () => {
       enumerarNorma(corpo, { manterEstilo: c.verifyOpcao("estilolegistica") });
       atualizarReferenciasInternas(corpo);
     });
@@ -68,7 +85,7 @@ function criar(c: Contexto) {
     void resolverSiglas(rede, URL_LEGIS_API, siglas).then((normas) => {
       // a resposta tardia nao escreve em corpo trocado nem em secao que virou somente leitura
       if (A.getBodyContainer(ed) !== corpo || A.somenteLeitura(ed)) return;
-      A.withEdit(ed, () => aplicarNormas(corpo, normas));
+      mantendoFoco((editarAgora) => editarAgora(ed, () => aplicarNormas(corpo, normas)));
     });
   }
 
@@ -106,7 +123,7 @@ function criar(c: Contexto) {
       if (tecla.key !== "Enter" && tecla.keyCode !== 13) return;
       if (!ligado() || !atual()) return;
       setTimeout(() => {
-        if (ligado() && atual()) aplicar(ed);
+        if (ligado() && atual()) mantendoFoco((editar) => aplicar(ed, editar));
       }, 0);
     });
     const alertaDo = (ev: Event): Element | null =>
@@ -150,17 +167,21 @@ function criar(c: Contexto) {
     if (A.versao !== 4) return;
     if (ligar) {
       ligarCorpos();
-      for (const ed of A.getAllInstances()) aplicar(ed);
+      mantendoFoco((editar) => {
+        for (const ed of A.getAllInstances()) aplicar(ed, editar);
+      });
       return;
     }
-    for (const ed of A.getAllInstances()) {
-      if (A.somenteLeitura(ed)) continue;
-      const travados = A.findInBody(ed, ".legis").filter((el) => el.getAttribute("contenteditable") !== "true");
-      if (!travados.length) continue;
-      A.withEdit(ed, () => {
-        for (const el of travados) el.setAttribute("contenteditable", "true");
-      });
-    }
+    mantendoFoco((editar) => {
+      for (const ed of A.getAllInstances()) {
+        if (A.somenteLeitura(ed)) continue;
+        const travados = A.findInBody(ed, ".legis").filter((el) => el.getAttribute("contenteditable") !== "true");
+        if (!travados.length) continue;
+        editar(ed, () => {
+          for (const el of travados) el.setAttribute("contenteditable", "true");
+        });
+      }
+    });
   }
 
   return { initLegis, ligarCorpos };

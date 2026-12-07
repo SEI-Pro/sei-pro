@@ -136,14 +136,18 @@ function localizar(ts: Trecho[], inicio: number, tamanho: number): Local | null 
   return null;
 }
 
-/** Troca o trecho [de, ate) do no de texto pelos nos dados (o texto em volta fica nos proprios nos de texto). */
-function substituirTrecho(no: Text, de: number, ate: number, nos: Node[]): void {
+/**
+ * Troca o trecho [de, ate) do no de texto pelos nos dados; o texto em volta fica em nos de texto. Devolve o no de
+ * texto com o que sobra depois do trecho (ou null).
+ */
+export function substituirTrecho(no: Text, de: number, ate: number, nos: Node[]): Text | null {
   const doc = no.ownerDocument;
   const depois = no.data.slice(ate);
   no.data = no.data.slice(0, de);
-  const resto = depois ? [doc.createTextNode(depois)] : [];
-  no.after(...nos, ...resto);
+  const resto = depois ? doc.createTextNode(depois) : null;
+  no.after(...nos, ...(resto ? [resto] : []));
   if (!no.data) no.remove();
+  return resto;
 }
 
 /** Assinatura de uma lista de nos para comparar "ja esta certo": textos vizinhos juntos, atributos em ordem, estilo sem espacos. */
@@ -341,32 +345,41 @@ function ancoraDeDispositivo(c: Contagem, sufixo: string, extra: Array<[string, 
 // Digitado a mao (o `removeEnum`): "CAPITULO II", "Art. 9o", "I -", "a)", "1.", "Paragrafo unico."
 // ---------------------------------------------------------------------------------------------------------------
 
-/** O tipo e o trecho do inicio do texto que o legado reconhecia como numeracao digitada a mao, ou null. */
+/** Numero de artigo ou paragrafo digitado: "9", "9\u00ba", "9\u00b0", "10." (o 2o token inteiro, nada mais). */
+const RE_NUMERO = /^\d+[\u00ba\u00b0.]?$/;
+/** "\u00a79\u00ba" num token so. */
+const RE_PAR_JUNTO = /^\u00a7\d+[\u00ba\u00b0.]?$/;
+/** Hifen, travessao ou meia-risca depois do romano do inciso. */
+const TRACOS = new Set(["-", "\u2014", "\u2013"]);
+const normal = (s: string) => semAcento(s).toLowerCase();
+const ehRomano = (s: string) => valorRomano(s) > 0;
+
+/**
+ * O tipo e o trecho do inicio do texto que e numeracao digitada a mao, ou null. Mais estrito que o `removeEnum` do
+ * legado, que comia texto do usuario ("Departamento 3", "Parte 2" viravam artigo; "Anexo tecnico" virava anexo): o
+ * 1o token tem de ser exatamente o nome do nivel (sem diferenciar maiusculas nem acento) e o 2o o numeral esperado.
+ * So o rotulo e o numero sao trocados; o resto do paragrafo fica.
+ */
 function detectarDigitado(texto: string): { tipo: TipoLegis; trecho: string } | null {
   const tokens = texto.trim().split(" ");
-  if (tokens.length <= 1) return null;
-  const a = tokens[0] as string;
-  const b = tokens[1] as string;
+  const a = tokens[0] ?? "";
+  const b = tokens[1];
+  const na = normal(a);
+  if (b === undefined) return na === "anexo" ? { tipo: "anexo", trecho: a } : null;
+  const nb = normal(b);
   const dois = `${a} ${b}`;
-  const n1 = semAcento(a)
-    .toLowerCase()
-    .replace(/[^a-z ]/g, "");
-  const n2 = semAcento(dois)
-    .toLowerCase()
-    .replace(/[^a-z ]/g, "");
-  const bRomano = valorRomano(b) > 0;
-  if (n1 === "anexo") return { tipo: "anexo", trecho: dois };
-  if (n1 === "titulo" && bRomano) return { tipo: "tit", trecho: dois };
-  if (n1 === "capitulo" && bRomano) return { tipo: "cap", trecho: dois };
-  if (n1 === "secao" && bRomano) return { tipo: "sec", trecho: dois };
-  if (n1 === "subsecao" && bRomano) return { tipo: "sub", trecho: dois };
-  if (a.toLowerCase().includes("art") && /\d/.test(b)) return { tipo: "art", trecho: dois };
-  if (a.includes("§") && /\d/.test(b)) return { tipo: "par", trecho: dois };
-  if (a.includes("§") && /\d/.test(a)) return { tipo: "par", trecho: a };
-  if (n2 === "paragrafo unico" || n2 === "par unico") return { tipo: "par", trecho: dois };
-  if (valorRomano(a) > 0 && (b === "-" || b === "\u2014")) return { tipo: "inc", trecho: dois };
-  if (a.slice(-1) === ")" && a.charAt(0) !== "(") return { tipo: "alin", trecho: a };
-  if (a.slice(-1) === "." && /^\d/.test(a)) return { tipo: "item", trecho: a };
+  if (na === "anexo" && (ehRomano(b) || nb === "unico")) return { tipo: "anexo", trecho: dois };
+  if (na === "titulo" && ehRomano(b)) return { tipo: "tit", trecho: dois };
+  if (na === "capitulo" && ehRomano(b)) return { tipo: "cap", trecho: dois };
+  if (na === "secao" && ehRomano(b)) return { tipo: "sec", trecho: dois };
+  if (na === "subsecao" && ehRomano(b)) return { tipo: "sub", trecho: dois };
+  if ((na === "art" || na === "art." || na === "artigo") && RE_NUMERO.test(b)) return { tipo: "art", trecho: dois };
+  if (a === "\u00a7" && RE_NUMERO.test(b)) return { tipo: "par", trecho: dois };
+  if (RE_PAR_JUNTO.test(a)) return { tipo: "par", trecho: a };
+  if ((na === "paragrafo" || na === "par" || na === "par.") && (nb === "unico" || nb === "unico.")) return { tipo: "par", trecho: dois };
+  if (ehRomano(a) && TRACOS.has(b)) return { tipo: "inc", trecho: dois };
+  if (/^[a-zA-Z]{1,3}\)$/.test(a)) return { tipo: "alin", trecho: a };
+  if (/^\d+\.$/.test(a)) return { tipo: "item", trecho: a };
   return null;
 }
 

@@ -11,8 +11,8 @@ const TEXTOS: Record<number, string> = {
   1: "Artigos e parágrafos devem ser iniciados com letra maiúscula. ",
   2: "Incisos ou Alíneas devem ser terminados com ponto final (.), dois pontos (:) ou ponto e vírgula (;), sem espaço antes da pontuação. ",
   3: "Incisos ou Alíneas devem ser iniciados com letra minúscula. ",
-  4: "Itens devem ser terminadas com ponto final (.), dois pontos (:) ou ponto e vírgula (;), sem espaço antes da pontuação. ",
-  5: "Itens devem ser iniciados com letra minúscula.  ",
+  4: "Itens devem ser terminados com ponto final (.), dois pontos (:) ou ponto e vírgula (;), sem espaço antes da pontuação. ",
+  5: "Itens devem ser iniciados com letra minúscula.",
 };
 
 const escaparRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
