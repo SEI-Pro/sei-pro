@@ -1,5 +1,5 @@
 /**
- * Numeracao dos dispositivos da legistica (porte de `romanizeNum` e `letteringNumAlin` de `sei-legis.js`).
+ * Numeracao dos dispositivos da legistica (porte de `romanizeNum` e `letteringNumAlin` de `sei-legis.js`, legado apagado em 07/12/2026).
  */
 
 const CENTENAS = ["", "C", "CC", "CCC", "CD", "D", "DC", "DCC", "DCCC", "CM"];

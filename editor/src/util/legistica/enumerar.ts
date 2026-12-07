@@ -5,8 +5,8 @@ import { letraDeAlinea, ordinal, romano } from "./numeracao";
 
 /**
  * Motor do modo "Enumerar norma" (porte de `removeEnum`, `cleanLegis`, `updateLegis` e `getParUnico` de
- * `sei-legis.js`). Funcoes puras sobre o DOM da secao: nada de texto HTML. O legado reescrevia cada `<p>` inteiro
- * (`html().replace(...)` + reparse), o que recriava todos os nos e fazia o cursor pular; aqui:
+ * `sei-legis.js`, legado apagado em 07/12/2026). Funcoes puras sobre o DOM da secao: nada de texto HTML. O legado
+ * reescrevia cada `<p>` inteiro (`html().replace(...)` + reparse), o que recriava todos os nos e fazia o cursor pular; aqui:
  *  - o "primeiro token" do paragrafo e achado nos nos de texto (o texto que o legado via, com o rotulo de cada
  *    `span.legis.<tipo>` ja enumerado de volta ao rotulo curto, como o `cleanLegis` fazia) e trocado por elementos
  *    criados; o `span.legis.<tipo>` que ja existe tem so os filhos trocados (ancora `a[name][data-*]` + texto);

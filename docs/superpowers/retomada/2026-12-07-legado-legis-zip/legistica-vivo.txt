@@ -334,3 +334,99 @@ $ conferencia direta no editor CK5 (SPRO_PORTA=9462)
   ok sem o botao Ajuda da legistica (.helpLegisButtom) -- 0
   ok data-seipro-editor-ts contem legis e legistica -- legis,legistica
   ok nenhum <script> do sei-legis.js na pagina -- false
+
+------------------------------------------------------------------------------------------------
+Rodada de correcao 1: harness sem bringToFront (07/12/2026)
+------------------------------------------------------------------------------------------------
+Todo bringToFront de editor/vivo/ passa por `trazerParaFrente` (lib.cjs, so com SPRO_FOCO=1); o `rodarEm` liga a
+emulacao de foco do CDP. Uma rodada da suite da barra no sei5-local, Chrome proprio na 9462, SEM SPRO_FOCO (inclui o
+clique no botao de IA, que abre o painel lateral do agente):
+$ env -u SPRO_FOCO SPRO_PORTA=9462 SPRO_VERBOSO=1 node vivo/suite.cjs nucleo local barra
+
+== nucleo/local ==
+  barra...
+  ok claro: barra: os 38 botoes do CATALOGO esperados neste ambiente estao na barra -- CK5 ia=true revisao=true ditado=true seiNovo=true frm=true grupos=padrao,tabelas,antesDaLista,depoisDaImagem,depoisDasLetras,linkSeiLote,novoBloco
+  ok claro: barra: nenhum botao fora da lista do ambiente -- 38 presentes
+  ok claro: barra: clique em getCapLetterButtom (conteudo) -- efeitos=conteudo estados=- 
+  ok claro: barra: clique em getFontSizeUpButtom (conteudo) -- efeitos=conteudo estados=- 
+  ok claro: barra: clique em getFontSizeDownButtom (conteudo) -- efeitos=conteudo estados=- 
+  ok claro: barra: clique em getAlignLeftButtom (conteudo) -- efeitos=painel,conteudo estados=- DIV.ck.ck-balloon-panel
+  ok claro: barra: clique em getAlignCenterButtom (conteudo) -- efeitos=painel,conteudo estados=- DIV.ck.ck-balloon-panel
+  ok claro: barra: clique em getAlignRightButtom (conteudo) -- efeitos=painel,conteudo estados=- DIV.ck.ck-balloon-panel
+  ok claro: barra: clique em getAlignJustifyButtom (conteudo) -- efeitos=painel,conteudo estados=- DIV.ck.ck-balloon-panel
+  ok claro: barra: clique em getAlignButtom (painel:divAlignText) -- ajuste=1 clique(s); efeitos=painel,estado estados=botao:on DIV.divAlignText
+  ok claro: barra: clique em getQuickTableButtom (painel:divQuickTable) -- efeitos=painel,estado estados=botao:on DIV.divQuickTable
+  ok claro: barra: clique em getTablestylesButtom (dialogo) -- efeitos=dialogo estados=- DIALOG.spro-dialogo:Inserir estilo à tabela
+  ok claro: barra: clique em getTabelaColunasButtom (dialogo) -- efeitos=dialogo estados=- DIALOG.spro-dialogo:Tabela com colunas em %: nova tabela
+  ok claro: barra: clique em getLinkSeiLoteButtom (dialogo|aviso) -- efeitos=aviso estados=- DIV.spro-aviso
+  ok claro: barra: clique em getPlataformAIButtom (agente) -- efeitos=agente estados=- 
+  ok claro: barra: clique em importDocButtom (dialogo|arquivo) -- efeitos=dialogo estados=- DIALOG.spro-dialogo:Inserir conteúdo externo
+  ok claro: barra: clique em getLinkLegisButtom (dialogo) -- efeitos=dialogo estados=- DIALOG.spro-dialogo:Adicionar link de legislação
+  ok claro: barra: clique em getCitacaoDocumentoButtom (dialogo) -- efeitos=dialogo estados=- DIALOG.spro-dialogo:Inserir referência de documento do proce
+  ok claro: barra: clique em getNotaRodapeButtom (dialogo) -- efeitos=dialogo estados=- DIALOG.spro-dialogo:Inserir nota de rodapé
+  ok claro: barra: clique em getRefInternaButtom (dialogo|aviso) -- efeitos=aviso estados=- DIV.spro-aviso
+  ok claro: barra: clique em getSumarioButtom (dialogo) -- efeitos=dialogo estados=- DIALOG.spro-dialogo:Inserir sumário
+  ok claro: barra: clique em getDadosProcessoButtom (dialogo) -- efeitos=dialogo estados=- DIALOG.spro-dialogo:Dados do processo
+  ok claro: barra: clique em getTinyUrlButtom (dialogo) -- efeitos=dialogo estados=- DIALOG.spro-dialogo:Gerar link curto do TinyURL
+  ok claro: barra: clique em getQrCodeButtom (dialogo) -- efeitos=dialogo estados=- DIALOG.spro-dialogo:Gerar Código QR
+  ok claro: barra: clique em getPageBreakButtom (conteudo) -- efeitos=conteudo estados=- 
+  ok claro: barra: clique em getSessionBreakButtom (conteudo) -- efeitos=conteudo estados=- 
+  ok claro: barra: clique em getLatexButtom (dialogo) -- efeitos=dialogo estados=- DIALOG.spro-dialogo:Inserir Equação
+  ok claro: barra: clique em getProcessoPublicoButton (dialogo) -- efeitos=dialogo,estado estados=- DIALOG.spro-dialogo:Adicionar link de documento público
+  ok claro: barra: clique em getMinutaWatermarkButton (conteudo) -- efeitos=conteudo,estado estados=classe:+ck-column-resize_disabled 
+  ok claro: barra: clique em pageImageBackgroundButtom (dialogo) -- efeitos=dialogo estados=- DIALOG.spro-dialogo:Adicionar Imagem de Fundo e Configuraçõe
+  ok claro: barra: clique em getBatchImgQualityButtom (dialogo) -- efeitos=dialogo estados=- DIALOG.spro-dialogo:Reduzir qualidade das imagens
+  ok claro: barra: clique em getInsertCheckboxButtom (conteudo) -- efeitos=conteudo estados=- 
+  ok claro: barra: clique em getMarkSigiloButton (conteudo) -- efeitos=conteudo estados=- 
+  ok claro: barra: clique em getBoxSigiloButton (dialogo) -- efeitos=dialogo estados=- DIALOG.spro-dialogo:Gerenciar marcas de sigilo do documento
+  N/A claro: barra: clique em getReviewButton (dom:+.reviewSeiPro) -- este CK5 nao guarda classe nem data-* em <span> ($text sem htmlSpan no schema: o GHS nao registra span depois do init), entao a marca fica sem .reviewSeiPro
+  ok claro: barra: clique em getReviewButton (botao:on+dom:+revisao:apagado+dom:+revisao:inserido) -- ajuste=2 clique(s); efeitos=estado,conteudo estados=botao:on,dom:+revisao:apagado,dom:+revisao:inserido 
+  ok claro: barra: clique em getCtrReviewButton (dialogo) -- efeitos=dialogo estados=- DIALOG.spro-dialogo:Gerenciar Revisões
+  ok claro: barra: clique em getDitadoButton (botao:on+fala:start) -- ajuste=1 clique(s); efeitos=estado estados=botao:on,fala:start 
+  ok claro: barra: clique em getCtrDitadoButton (dialogo) -- efeitos=dialogo estados=- DIALOG.spro-dialogo:Configurações do Ditado
+  ok claro: barra: clique em getPaperViewButtom (botao:on+ls:+spro_editor_folha) -- efeitos=estado estados=botao:on,ls:+spro_editor_folha 
+  ok claro: barra: clique em getNewStyleButton (ls:+seiSlim_editor+classe:+seiSlim) -- efeitos=estado estados=botao:on,classe:+seiSlim,classe:+seiSlim_parent,classe:+seiSlim_view,ls:+seiSlim_editor 
+  ok escuro: barra: os 38 botoes do CATALOGO esperados neste ambiente estao na barra -- CK5 ia=true revisao=true ditado=true seiNovo=true frm=true grupos=padrao,tabelas,antesDaLista,depoisDaImagem,depoisDasLetras,linkSeiLote,novoBloco
+  ok escuro: barra: nenhum botao fora da lista do ambiente -- 38 presentes
+  ok escuro: barra: clique em getCapLetterButtom (conteudo) -- efeitos=conteudo estados=- 
+  ok escuro: barra: clique em getFontSizeUpButtom (conteudo) -- efeitos=conteudo estados=- 
+  ok escuro: barra: clique em getFontSizeDownButtom (conteudo) -- efeitos=conteudo estados=- 
+  ok escuro: barra: clique em getAlignLeftButtom (conteudo) -- efeitos=painel,conteudo estados=- DIV.ck.ck-balloon-panel
+  ok escuro: barra: clique em getAlignCenterButtom (conteudo) -- efeitos=painel,conteudo estados=- DIV.ck.ck-balloon-panel
+  ok escuro: barra: clique em getAlignRightButtom (conteudo) -- efeitos=painel,conteudo estados=- DIV.ck.ck-balloon-panel
+  ok escuro: barra: clique em getAlignJustifyButtom (conteudo) -- efeitos=painel,conteudo estados=- DIV.ck.ck-balloon-panel
+  ok escuro: barra: clique em getAlignButtom (painel:divAlignText) -- ajuste=1 clique(s); efeitos=painel,estado estados=botao:on DIV.divAlignText
+  ok escuro: barra: clique em getQuickTableButtom (painel:divQuickTable) -- ajuste=1 clique(s); efeitos=painel,estado estados=botao:on DIV.divQuickTable
+  ok escuro: barra: clique em getTablestylesButtom (dialogo) -- efeitos=dialogo estados=- DIALOG.spro-dialogo:Inserir estilo à tabela
+  ok escuro: barra: clique em getTabelaColunasButtom (dialogo) -- efeitos=dialogo estados=- DIALOG.spro-dialogo:Tabela com colunas em %: nova tabela
+  ok escuro: barra: clique em getLinkSeiLoteButtom (dialogo|aviso) -- efeitos=aviso estados=- DIV.spro-aviso
+  ok escuro: barra: clique em getPlataformAIButtom (agente) -- efeitos=agente estados=- 
+  ok escuro: barra: clique em importDocButtom (dialogo|arquivo) -- efeitos=dialogo estados=- DIALOG.spro-dialogo:Inserir conteúdo externo
+  ok escuro: barra: clique em getLinkLegisButtom (dialogo) -- efeitos=dialogo estados=- DIALOG.spro-dialogo:Adicionar link de legislação
+  ok escuro: barra: clique em getCitacaoDocumentoButtom (dialogo) -- efeitos=dialogo estados=- DIALOG.spro-dialogo:Inserir referência de documento do proce
+  ok escuro: barra: clique em getNotaRodapeButtom (dialogo) -- efeitos=dialogo estados=- DIALOG.spro-dialogo:Inserir nota de rodapé
+  ok escuro: barra: clique em getRefInternaButtom (dialogo|aviso) -- efeitos=aviso estados=- DIV.spro-aviso
+  ok escuro: barra: clique em getSumarioButtom (dialogo) -- efeitos=dialogo estados=- DIALOG.spro-dialogo:Inserir sumário
+  ok escuro: barra: clique em getDadosProcessoButtom (dialogo) -- efeitos=dialogo estados=- DIALOG.spro-dialogo:Dados do processo
+  ok escuro: barra: clique em getTinyUrlButtom (dialogo) -- efeitos=dialogo estados=- DIALOG.spro-dialogo:Gerar link curto do TinyURL
+  ok escuro: barra: clique em getQrCodeButtom (dialogo) -- efeitos=dialogo estados=- DIALOG.spro-dialogo:Gerar Código QR
+  ok escuro: barra: clique em getPageBreakButtom (conteudo) -- efeitos=conteudo estados=- 
+  ok escuro: barra: clique em getSessionBreakButtom (conteudo) -- efeitos=conteudo estados=- 
+  ok escuro: barra: clique em getLatexButtom (dialogo) -- efeitos=dialogo estados=- DIALOG.spro-dialogo:Inserir Equação
+  ok escuro: barra: clique em getProcessoPublicoButton (dialogo) -- efeitos=dialogo,estado estados=- DIALOG.spro-dialogo:Adicionar link de documento público
+  ok escuro: barra: clique em getMinutaWatermarkButton (conteudo) -- efeitos=conteudo,estado estados=classe:+ck-column-resize_disabled 
+  ok escuro: barra: clique em pageImageBackgroundButtom (dialogo) -- efeitos=dialogo estados=- DIALOG.spro-dialogo:Adicionar Imagem de Fundo e Configuraçõe
+  ok escuro: barra: clique em getBatchImgQualityButtom (dialogo) -- efeitos=dialogo estados=- DIALOG.spro-dialogo:Reduzir qualidade das imagens
+  ok escuro: barra: clique em getInsertCheckboxButtom (conteudo) -- efeitos=conteudo estados=- 
+  ok escuro: barra: clique em getMarkSigiloButton (conteudo) -- efeitos=conteudo estados=- 
+  ok escuro: barra: clique em getBoxSigiloButton (dialogo) -- efeitos=dialogo estados=- DIALOG.spro-dialogo:Gerenciar marcas de sigilo do documento
+  N/A escuro: barra: clique em getReviewButton (dom:+.reviewSeiPro) -- este CK5 nao guarda classe nem data-* em <span> ($text sem htmlSpan no schema: o GHS nao registra span depois do init), entao a marca fica sem .reviewSeiPro
+  ok escuro: barra: clique em getReviewButton (botao:on+dom:+revisao:apagado+dom:+revisao:inserido) -- efeitos=estado,conteudo estados=botao:on,dom:+revisao:apagado,dom:+revisao:inserido 
+  ok escuro: barra: clique em getCtrReviewButton (dialogo) -- efeitos=dialogo estados=- DIALOG.spro-dialogo:Gerenciar Revisões
+  ok escuro: barra: clique em getDitadoButton (botao:on+fala:start) -- efeitos=estado estados=botao:on,fala:start 
+  ok escuro: barra: clique em getCtrDitadoButton (dialogo) -- efeitos=dialogo estados=- DIALOG.spro-dialogo:Configurações do Ditado
+  ok escuro: barra: clique em getPaperViewButtom (botao:on+ls:+spro_editor_folha) -- efeitos=estado estados=botao:on,ls:+spro_editor_folha 
+  ok escuro: barra: clique em getNewStyleButton (ls:+seiSlim_editor+classe:+seiSlim) -- efeitos=estado estados=botao:on,classe:+seiSlim,classe:+seiSlim_parent,classe:+seiSlim_view,classe:+dark-mode,ls:+seiSlim_editor 
+  ok console sem "[SEIPro] ... falhou" nem ReferenceError
+
+81 ok, 0 falha(s), 2 nao se aplica(m)

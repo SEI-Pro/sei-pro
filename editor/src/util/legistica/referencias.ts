@@ -4,7 +4,7 @@ import { assinatura, paragrafosDaSecao, substituirTrecho, textosLivres } from ".
 
 /**
  * Referencias da legistica (porte de `getRefsTags`, `updateRefsTags`, `getNameRef`, `updateRefsLegis` e
- * `getDeclaraLegis` de `sei-legis.js`), so com DOM:
+ * `getDeclaraLegis` de `sei-legis.js`, legado apagado em 07/12/2026), so com DOM:
  *  - interna: "#art8IIa" digitado vira `<a href="#art8iia"><span class="legis ref" data-anchor>art. 8º, inciso II,
  *    alinea "a"</span></a>` (ou `span.legis.ref.error` se o dispositivo nao existe); toda referencia ja feita e
  *    renomeada pelo dispositivo que ela segue (`data-anchor` = `data-ref` do span do dispositivo);

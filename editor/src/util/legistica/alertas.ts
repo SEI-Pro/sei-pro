@@ -1,7 +1,8 @@
 /**
- * Alertas de redacao dos dispositivos (porte de `checkText`, `alertText` e `getCodTip` de `sei-legis.js`), com as
- * correcoes deliberadas: "dever ser" -> "devem ser", "ponto e u00EDrgula" -> "ponto e virgula" e o rotulo digitado
- * (`Art.`, `Inc.`, `Alin.`, `Item.`) tirado do inicio sem diferenciar maiusculas (antes `Inc.` gerava alerta espurio).
+ * Alertas de redacao dos dispositivos (porte de `checkText`, `alertText` e `getCodTip` de `sei-legis.js`, legado
+ * apagado em 07/12/2026), com as correcoes deliberadas: "dever ser" -> "devem ser", "ponto e u00EDrgula" -> "ponto e
+ * virgula" e o rotulo digitado (`Art.`, `Inc.`, `Alin.`, `Item.`) tirado do inicio sem diferenciar maiusculas (antes
+ * `Inc.` gerava alerta espurio).
  */
 
 export type TipoDispositivo = "art" | "par" | "inc" | "alin" | "item";

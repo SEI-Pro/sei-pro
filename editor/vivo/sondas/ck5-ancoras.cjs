@@ -3,7 +3,7 @@
  *   node vivo/sondas/ck5-ancoras.cjs
  * Roda no editor da ANTAQ (so edicao em memoria; recarregar a pagina descarta). Imprime um JSON com as respostas.
  */
-const { conectar } = require('../lib.cjs');
+const { conectar, trazerParaFrente } = require('../lib.cjs');
 const { editorAntaq } = require('../ambientes.cjs');
 const { rodarEm } = require('../cenario.cjs');
 
@@ -14,7 +14,7 @@ const { rodarEm } = require('../cenario.cjs');
     console.error('Sem editor da ANTAQ aberto (rode ambientes.abrirEditorAntaq).');
     process.exit(1);
   }
-  await p.bringToFront();
+  await trazerParaFrente(p);
   const r = await rodarEm(p, async () => {
     const S = window.__spro;
     const ed = S.ed;

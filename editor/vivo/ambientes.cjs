@@ -6,15 +6,7 @@
  *  - ANTAQ (SEI 5, CK5): o login Microsoft e do AUTOR; o editor `editor_montar` do documento de teste (Despacho-MINUTA
  *    3385255, processo 50300.018905/2018-67) ja deve estar aberto numa aba.
  */
-const { pagina, esperar } = require('./lib.cjs');
-
-/**
- * Traz a aba para a frente so com SPRO_FOCO=1: o bringToFront tira o foco do sistema de quem trabalha em outra janela
- * (o que se digita la cai no editor de teste). A suite emula o foco pelo CDP e nao precisa dele.
- */
-async function trazerParaFrente(p) {
-  if (process.env.SPRO_FOCO === '1') await p.bringToFront();
-}
+const { pagina, esperar, trazerParaFrente } = require('./lib.cjs');
 
 /** Fecha o modal "Novidades" do SEI (bloqueia todos os cliques). */
 async function fecharModalSp(p) {

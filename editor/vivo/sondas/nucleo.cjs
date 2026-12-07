@@ -6,6 +6,7 @@
  */
 const path = require('node:path');
 const { rodarEm } = require('../cenario.cjs');
+const { trazerParaFrente } = require('../lib.cjs');
 
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -447,9 +448,9 @@ function conferirEfeito(esp, ef, fatos) {
  */
 async function botoesDaBarra(p, { descobrir = false, so = null } = {}) {
   const r = [];
-  await rodarEm(p, instalarObservadores); // define window.__spro e traz a aba para frente uma vez
-  // daqui em diante `p.evaluate` (e nao `rodarEm`): o bringToFront de cada chamada tira o foco do corpo e o blur
-  // fecha paineis e o pincel antes da foto
+  await rodarEm(p, instalarObservadores); // define window.__spro (e liga a emulacao de foco)
+  // daqui em diante `p.evaluate` (e nao `rodarEm`): com SPRO_FOCO=1 o bringToFront de cada chamada tira o foco do corpo
+  // e o blur fecha paineis e o pincel antes da foto
   const naPagina = (fn, ...a) => p.evaluate(fn, ...a);
   const guardado = await naPagina(armazenamento);
   if (!descobrir && !so) r.push(...(await barraCompleta(p)));
@@ -468,8 +469,8 @@ async function botoesDaBarra(p, { descobrir = false, so = null } = {}) {
       continue;
     }
     const alvoSel = esp && esp.tabela ? '#sproTd' : '#sproA';
-    // o painel lateral do agente (botao de IA) leva o foco da janela; sem isto o CDP da aba pode parar de responder
-    await p.bringToFront();
+    // o painel lateral do agente (botao de IA) leva o foco da janela; com SPRO_FOCO=1 a aba volta para a frente
+    await trazerParaFrente(p);
     const html = esp && esp.classeA ? HTML_TESTE.replace('<p id="sproA">', `<p class="${esp.classeA}" id="sproA">`) : HTML_TESTE;
     const ponto = await naPagina(prepararCorpo, html, alvoSel);
     if (!ponto) {
@@ -990,7 +991,7 @@ async function menuIA(p, browser) {
         ev.aberturas ? JSON.stringify(ev.aberturas) : 'o worker reiniciou e perdeu o remendo',
       ]);
     } else r.push(['menu IA: service worker da extensao encontrado', false]);
-    await p.bringToFront();
+    await trazerParaFrente(p);
   }
   await p.keyboard.press('Escape').catch(() => {});
   return r;

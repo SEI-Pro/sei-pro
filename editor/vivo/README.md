@@ -19,8 +19,10 @@ CKEditor 4.5, http://localhost:8310/sei), ambos com `teste`/`teste`. Nada aqui r
    `localhost`), cada um com `SPRO_PORTA` próprio. Os dois montam o **módulo** SEI Pro, e com ele a extensão cede:
    `editorLocal()` de `ambientes.cjs` tira o módulo do HTML do editor (CDP Fetch, só naquela aba de teste).
 
-`logarSp` e `abrirEditorAntaq` só chamam `bringToFront` com `SPRO_FOCO=1`: trazer o Chrome de teste para a frente tira o
-foco do sistema de quem trabalha em outra janela (e o que essa pessoa digita cai no editor de teste).
+Nenhum script daqui traz o Chrome de teste para a frente: isso tira o foco do sistema de quem trabalha em outra janela (e
+o que essa pessoa digita cai no editor de teste). Todos usam `trazerParaFrente` de `lib.cjs`, que só chama `bringToFront`
+com `SPRO_FOCO=1` (o comportamento antigo), e o `rodarEm` liga a emulação de foco do CDP (`emularFoco`), que basta para o
+`CKEDITOR.currentInstance` do CK4.
 
 ## Suíte do núcleo
 

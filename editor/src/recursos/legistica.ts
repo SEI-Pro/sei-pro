@@ -6,10 +6,11 @@ import { aplicarNormas, atualizarReferenciasInternas, siglasExternas } from "../
 import type { Contexto, Recurso } from "./tipos";
 
 /**
- * Modo "Enumerar norma" (porte de `js/sei-legis.js`): com o botao ligado, cada secao editavel do CK4 e enumerada
- * (Anexo, Titulo, Capitulo, Secao, Subsecao, Art., §, incisos, alineas e itens), as referencias "#art2" viram links
- * para o dispositivo e as "@Lei8666" sao resolvidas pela API de legislacao do SEI Pro. Cada Enter reenumera a secao
- * (depois do CK4 criar o paragrafo novo). O motor (`util/legistica/`) so mexe no que muda, por DOM.
+ * Modo "Enumerar norma" (porte de `sei-legis.js`, legado apagado em 07/12/2026): com o botao ligado, cada secao
+ * editavel do CK4 e enumerada (Anexo, Titulo, Capitulo, Secao, Subsecao, Art., §, incisos, alineas e itens), as
+ * referencias "#art2" viram links para o dispositivo e as "@Lei8666" sao resolvidas pela API de legislacao do SEI Pro.
+ * Cada Enter reenumera a secao (depois do CK4 criar o paragrafo novo). O motor (`util/legistica/`) so mexe no que muda,
+ * por DOM.
  *
  * Estado ligado/desligado: as classes `cke_button_on`/`cke_button_off` dos `.getLegisButtom` da pagina, como no
  * legado (ligado = algum com `cke_button_on`: o botao do CK5 nasce sem classe nenhuma). Desligar poe
