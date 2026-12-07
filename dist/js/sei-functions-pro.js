@@ -10446,7 +10446,10 @@ function getDocCertidao(this_) {
     // Sem ele o jmespath devolvia um array e o $.ajax pedia "url1,url2": o infra_hash corrompido gerava
     // "Link sem assinatura" e o SEI encerrava a sessao do usuario.
     var href = jmespath.search(arrayLinksArvore, "[?name=='Incluir Documento'] | [0].url");
-    var nameDoc = (checkConfigValue('certidaosigilo_nomedoc')) ? getConfigValue('certidaosigilo_nomedoc') : 'Certid\u00E3o';
+    // getConfigValue devolve false quando as opcoes nunca foram salvas (instalacao nova); sem o padrao, o
+    // nameDoc.replace do laco dos tipos lancava TypeError e a certidao falhava sem aviso.
+    var nameDoc = (checkConfigValue('certidaosigilo_nomedoc')) ? getConfigValue('certidaosigilo_nomedoc') : false;
+        nameDoc = (typeof nameDoc === 'string' && nameDoc.trim() !== '') ? nameDoc : 'Certid\u00E3o';
 
     if (href !== null) {
         alertaBoxPro('Sucess', 'sync fa-spin', 'Aguarde... Gerando Certid\u00E3o de Documento Oficial com Sigilo');
@@ -10540,6 +10543,7 @@ function getDocCertidao(this_) {
                                                     var $htmlResult = lerHtmlPro(htmlResult);
                                                     var urlEditor = [];
                                                     var idUser = false;
+                                                    var urlReload = false; // o SEI 4.1/5 nem sempre devolve atualizarArvore(): sem declarar, a leitura lancava ReferenceError
                                                     $.each($htmlResult.text().split('\n'), function(i, v){
                                                         if (v.indexOf("atualizarArvore('") !== -1) {
                                                             urlReload = v.split("'")[1];
@@ -13616,6 +13620,7 @@ function setNewDoc(id_procedimento, id_tipo_documento, insertHtml = false, openP
                                                 var $htmlResult = lerHtmlPro(htmlResult);
                                                 var urlEditor = [];
                                                 var idUser = false;
+                                                var urlReload = false; // o SEI 4.1/5 nem sempre devolve atualizarArvore(): sem declarar, a leitura lancava ReferenceError
                                                 $.each($htmlResult.text().split('\n'), function(i, v){
                                                     if (v.indexOf("atualizarArvore('") !== -1) {
                                                         urlReload = v.split("'")[1];

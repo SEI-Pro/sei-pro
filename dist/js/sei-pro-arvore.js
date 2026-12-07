@@ -1079,6 +1079,7 @@ function saveDuplicateArvore(htmlDoc, nr_sei, paramDoc, openEditor, callback, ca
             var $htmlResult = lerHtmlArvorePro(htmlResult);
             var urlEditor = [];
             var idUser = false;
+            var urlReload = false; // sem declarar, a leitura lancava ReferenceError quando a resposta nao trazia o link
             $.each($htmlResult.text().split('\n'), function(i, v){
                 if (v.indexOf("var linkMontarArvoreProcessoDocumento") !== -1) {
                     urlReload = v.split("'")[1];
