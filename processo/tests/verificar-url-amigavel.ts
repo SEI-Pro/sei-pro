@@ -75,13 +75,32 @@ function montarArvore(): Document {
 interface TopoFalso {
   janela: Window;
   chamadas: Array<[string, string]>;
-  /** O usuário vai para outro ponto do histórico (Voltar/Avançar): troca o hash e avisa com `popstate`. */
+  /** Hash editado à mão na barra (ou Voltar entre entradas do próprio topo): troca o hash e avisa com `popstate`. */
   voltarPara(hash: string): void;
+  /**
+   * Um quadro do visualizador carrega `url` (clique, Voltar/Avançar do quadro): `externo` é o `ifrConteudoVisualizacao`
+   * do topo, `interno` o `ifrVisualizacao` dentro dele (SEI 4.1+).
+   */
+  carregar(quadro: "externo" | "interno", url: string): void;
   ouvintes(): number;
 }
 
-function topoFalso(caminho = "/sei/controlador.php", busca = "?acao=procedimento_trabalhar&id_procedimento=148265"): TopoFalso {
-  const location = { pathname: caminho, search: busca, hash: "" };
+const novoDoc = (html: string) => new DOMParser().parseFromString(html, "text/html") as unknown as Document;
+
+/** Um `<iframe>` do linkedom com o `contentWindow.location` e o `contentDocument` que a página real teria. */
+function comConteudo(quadro: HTMLIFrameElement, doc: Document | null): { location: { href: string } } {
+  const janela = { location: { href: "about:blank" } };
+  Object.defineProperty(quadro, "contentWindow", { value: janela, configurable: true });
+  Object.defineProperty(quadro, "contentDocument", { value: doc, configurable: true });
+  return janela;
+}
+
+function topoFalso(
+  caminho = "/sei/controlador.php",
+  busca = "?acao=procedimento_trabalhar&id_procedimento=148265",
+  hashInicial = "",
+): TopoFalso {
+  const location = { pathname: caminho, search: busca, hash: hashInicial };
   const chamadas: Array<[string, string]> = [];
   const ouvintes = new Set<(e: unknown) => void>();
   const ir = (url: string) => {
@@ -100,9 +119,17 @@ function topoFalso(caminho = "/sei/controlador.php", busca = "?acao=procedimento
       ir(url);
     },
   };
+  // SEI 4.1+: #ifrConteudoVisualizacao no topo, #ifrVisualizacao dentro dele.
+  const docTopo = novoDoc('<html><body><iframe id="ifrArvore"></iframe><iframe id="ifrConteudoVisualizacao"></iframe></body></html>');
+  const docExterno = novoDoc('<html><body><div id="divArvoreAcoes"></div><iframe id="ifrVisualizacao"></iframe></body></html>');
+  const externo = docTopo.getElementById("ifrConteudoVisualizacao") as HTMLIFrameElement;
+  const interno = docExterno.getElementById("ifrVisualizacao") as HTMLIFrameElement;
+  const janelaExterna = comConteudo(externo, docExterno);
+  const janelaInterna = comConteudo(interno, novoDoc("<html><body></body></html>"));
   const janela = {
     location,
     history,
+    document: docTopo,
     addEventListener: (tipo: string, fn: (e: unknown) => void) => {
       if (tipo === "popstate") ouvintes.add(fn);
     },
@@ -116,6 +143,11 @@ function topoFalso(caminho = "/sei/controlador.php", busca = "?acao=procedimento
     voltarPara(hash) {
       location.hash = hash;
       for (const fn of [...ouvintes]) fn({ type: "popstate" });
+    },
+    carregar(qual, url) {
+      const [q, j] = qual === "externo" ? [externo, janelaExterna] : [interno, janelaInterna];
+      j.location.href = url;
+      disparar(q, "load");
     },
     ouvintes: () => ouvintes.size,
   };
@@ -155,11 +187,13 @@ export async function verificarUrlAmigavel(): Promise<void> {
     checar("no 4.1 o processo abre em ifrVisualizacao", raiz?.getAttribute("target") === "ifrVisualizacao");
   }
 
-  secao("URL amigável: ligar");
+  secao("URL amigável: ligar (o histórico é o dos quadros; o endereço só é trocado)");
   {
     const arvore = montarArvore();
     const topo = topoFalso();
     const protocolo = "99906.713-630.000032/2025-82";
+    const URL_DOC = (id: string) =>
+      `https://sei.exemplo.gov.br/sei/controlador.php?acao=arvore_visualizar&acao_origem=procedimento_visualizar&id_procedimento=148265&id_documento=${id}`;
     const desligar = ligarUrlAmigavel(topo.janela, arvore, protocolo);
     checar(
       "ao ligar, troca o endereço pelo do processo (replaceState)",
@@ -167,43 +201,61 @@ export async function verificarUrlAmigavel(): Promise<void> {
       topo.chamadas,
     );
 
-    disparar(arvore.getElementById("span160224") as Element, "click");
+    disparar(arvore.getElementById("span160223") as Element, "click");
+    disparar(arvore.getElementById("icon160224") as Element, "click");
+    checar("clique em A, clique em B: nenhum pushState", !topo.chamadas.some(([t]) => t === "push"), topo.chamadas);
     checar(
-      "clique em documento: pushState com o número SEI dele",
-      JSON.stringify(topo.chamadas.at(-1)) === JSON.stringify(["push", `/sei/#${protocolo}@0103989`]),
-      topo.chamadas,
-    );
-    disparar(arvore.getElementById("icon160225") as Element, "click");
-    checar(
-      "clique no ícone do documento também conta",
-      JSON.stringify(topo.chamadas.at(-1)) === JSON.stringify(["push", `/sei/#${protocolo}@0103990`]),
+      "o clique troca o endereço pelo do documento clicado",
+      JSON.stringify(topo.chamadas.at(-1)) === JSON.stringify(["replace", `/sei/#${protocolo}@0103989`]),
       topo.chamadas,
     );
     const antes = topo.chamadas.length;
-    disparar(arvore.getElementById("span160225") as Element, "click");
-    checar("clicar de novo no mesmo documento não empilha outro endereço igual", topo.chamadas.length === antes, topo.chamadas);
+    disparar(arvore.getElementById("span160224") as Element, "click");
+    checar("clicar de novo no mesmo documento não troca nada", topo.chamadas.length === antes, topo.chamadas);
     disparar(arvore.getElementById("anchorPASTA1") as Element, "click");
     checar("clique em pasta não mexe no endereço", topo.chamadas.length === antes, topo.chamadas);
-    disparar(arvore.getElementById("span148265") as Element, "click");
+
+    // O SEI abre B no quadro: a seleção vai para B e o quadro externo (SEI 4.1+) carrega o documento.
+    arvore.querySelector(".infraArvoreNoSelecionado")?.classList.remove("infraArvoreNoSelecionado");
+    arvore.getElementById("span160224")?.classList.add("infraArvoreNoSelecionado");
+    topo.carregar("externo", URL_DOC("160224"));
     checar(
-      "clique no processo: pushState com o endereço do processo",
-      JSON.stringify(topo.chamadas.at(-1)) === JSON.stringify(["push", `/sei/#${protocolo}`]),
+      "carga do quadro com B: o endereço fica em @B (sem empilhar)",
+      topo.janela.location.hash === `#${protocolo}@0103989` && !topo.chamadas.some(([t]) => t === "push"),
       topo.chamadas,
     );
 
-    // Voltar/Avançar: o documento selecionado é o processo; o endereço aponta para outro documento.
+    // Voltar do navegador: o quadro volta sozinho para A (a seleção da árvore não muda) e o endereço acompanha a carga.
+    topo.carregar("externo", URL_DOC("160223"));
+    checar(
+      "Voltar (o quadro carrega A de novo): replaceState @A",
+      JSON.stringify(topo.chamadas.at(-1)) === JSON.stringify(["replace", `/sei/#${protocolo}@0103984`]),
+      topo.chamadas,
+    );
+    // O processo abre no quadro interno (ifrVisualizacao), sem id_documento.
+    topo.carregar("interno", "https://sei.exemplo.gov.br/sei/controlador.php?acao=arvore_visualizar&id_procedimento=148265");
+    checar(
+      "carga do processo no quadro interno: o endereço volta a ser o do processo",
+      JSON.stringify(topo.chamadas.at(-1)) === JSON.stringify(["replace", `/sei/#${protocolo}`]),
+      topo.chamadas,
+    );
+    const nAcao = topo.chamadas.length;
+    topo.carregar("interno", "https://sei.exemplo.gov.br/sei/controlador.php?acao=procedimento_enviar&id_procedimento=148265");
+    checar("formulário de ação no quadro (sem documento): o endereço fica como está", topo.chamadas.length === nAcao, topo.chamadas);
+
+    // Hash editado à mão para outro número: clica a âncora daquele documento.
     const cliques = contarCliques(arvore);
     const total = topo.chamadas.length;
-    topo.voltarPara(`#${protocolo}@0103989`);
-    checar("popstate para outro número clica a âncora daquele documento", cliques.get("anchor160224") === 1, [...cliques]);
-    checar("o clique vindo do histórico não empilha endereço", topo.chamadas.length === total, topo.chamadas);
+    topo.voltarPara(`#${protocolo}@0103984`);
+    checar("hash editado à mão para A: clica a âncora de A", cliques.get("anchor160223") === 1, [...cliques]);
+    checar("o clique vindo do hash não empilha endereço", !topo.chamadas.slice(total).some(([t]) => t === "push"), topo.chamadas);
 
-    // Agora o documento selecionado é o 0103989 (o SEI troca a seleção no clique).
-    arvore.querySelector(".infraArvoreNoSelecionado")?.classList.remove("infraArvoreNoSelecionado");
-    arvore.getElementById("span160224")?.classList.add("infraArvoreNoSelecionado");
     cliques.clear();
+    topo.voltarPara(`#${protocolo}@0103984`);
+    checar("hash igual ao que o endereço já mostra: nada é clicado", cliques.size === 0, [...cliques]);
+
     topo.voltarPara(`#${protocolo}@0103989`);
-    checar("popstate para o documento já selecionado não clica nada", cliques.size === 0, [...cliques]);
+    checar("hash para o documento já selecionado na árvore: nada é clicado", cliques.size === 0, [...cliques]);
 
     topo.voltarPara(`#${protocolo}@0000001`);
     checar("número fora da tela (pasta fechada ou outro processo): nada é clicado", cliques.size === 0, [...cliques]);
@@ -213,15 +265,46 @@ export async function verificarUrlAmigavel(): Promise<void> {
     checar("hash que não é o endereço amigável deste processo: nada é clicado", cliques.size === 0, [...cliques]);
 
     topo.voltarPara(`#${protocolo}`);
-    checar("popstate para o endereço do processo com um documento aberto clica o processo", cliques.get("anchor148265") === 1, [
-      ...cliques,
-    ]);
+    checar("hash editado para o processo com um documento aberto: clica o processo", cliques.get("anchor148265") === 1, [...cliques]);
 
     desligar();
     checar("o desligador tira o ouvinte de popstate da janela de topo", topo.ouvintes() === 0);
     const depois = topo.chamadas.length;
-    disparar(arvore.getElementById("span160223") as Element, "click");
-    checar("desligado, o clique não mexe no endereço", topo.chamadas.length === depois);
+    disparar(arvore.getElementById("span160225") as Element, "click");
+    topo.carregar("externo", URL_DOC("160225"));
+    checar("desligado, nem o clique nem a carga do quadro mexem no endereço", topo.chamadas.length === depois, topo.chamadas);
+  }
+
+  secao("URL amigável: hash de outro uso no topo (#&acao_pro=duplicar_documento)");
+  {
+    const arvore = montarArvore();
+    const topo = topoFalso(undefined, undefined, "#&acao_pro=duplicar_documento");
+    ligarUrlAmigavel(topo.janela, arvore, "123/2025");
+    checar(
+      "ao ligar, o hash que o legado ainda vai ler fica",
+      topo.chamadas.length === 0 && topo.janela.location.hash === "#&acao_pro=duplicar_documento",
+      topo.chamadas,
+    );
+    disparar(arvore.getElementById("span160224") as Element, "click");
+    checar("nem o clique o apaga", topo.janela.location.hash === "#&acao_pro=duplicar_documento", topo.chamadas);
+    // O legado limpa o hash depois de duplicar (replaceState sem hash): dali em diante o endereço amigável volta.
+    topo.janela.location.hash = "";
+    disparar(arvore.getElementById("span160224") as Element, "click");
+    checar(
+      "com o hash limpo pelo legado, o próximo clique aplica o endereço amigável",
+      JSON.stringify(topo.chamadas.at(-1)) === JSON.stringify(["replace", "/sei/#123/2025@0103989"]),
+      topo.chamadas,
+    );
+  }
+
+  secao("URL amigável: hash com codificação do navegador");
+  {
+    const arvore = montarArvore();
+    const topo = topoFalso(undefined, undefined, "#123%2F2025@0103989");
+    arvore.querySelector(".infraArvoreNoSelecionado")?.classList.remove("infraArvoreNoSelecionado");
+    arvore.getElementById("span160224")?.classList.add("infraArvoreNoSelecionado");
+    ligarUrlAmigavel(topo.janela, arvore, "123/2025");
+    checar("o mesmo endereço codificado (%2F) não é reescrito", topo.chamadas.length === 0, topo.chamadas);
   }
 
   secao("URL amigável: documento já selecionado ao ligar");

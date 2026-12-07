@@ -1,17 +1,24 @@
 /**
  * URL amigável (opção `urlamigavel`, desligada de fábrica): a barra de endereços da janela de topo do processo mostra
- * `<diretório da instalação>#<protocolo>`, e `@<número SEI>` quando um documento está aberto. Clicar num documento da
- * árvore empilha o endereço dele; Voltar/Avançar do navegador clicam o documento do endereço, se ele está na tela.
- * Quem abre um endereço desses é a pesquisa rápida (`pesquisa-rapida/src/amigavel.ts`), com a opção ligada ou não.
+ * `<diretório da instalação>#<protocolo>`, e `@<número SEI>` quando um documento está aberto. Quem abre um endereço
+ * desses é a pesquisa rápida (`pesquisa-rapida/src/amigavel.ts`), com a opção ligada ou não.
+ *
+ * Histórico: quem navega é o próprio navegador. Abrir um documento já cria uma entrada no histórico da aba (a navegação
+ * do quadro do visualizador), então aqui o endereço só é TROCADO (`replaceState`), nunca empilhado: no clique e a cada
+ * carga dos quadros do visualizador (`ifrVisualizacao` e, no SEI 4.1+, `ifrConteudoVisualizacao`, que o contém), lendo o
+ * `id_documento` do endereço do quadro. Voltar/Avançar movem o quadro e o endereço acompanha a carga. Um hash editado à
+ * mão (outro número) clica o documento na árvore, se ele está à vista.
  *
  * Porte de `setClickUrlAmigavel`/`updateUrlPage` (sei-functions-pro.js) e `setObserveUrlChange` (sei-pro.js). Diferenças
  * do legado, de propósito:
  *  - o diretório vem do caminho atual (o legado fixava `/sei/`, errado em instalações montadas noutro caminho);
- *  - o clique vale para os documentos (no SEI 4.1+ eles abrem em `ifrConteudoVisualizacao`; o legado só ouvia
- *    `ifrVisualizacao`, que ali é só o processo) e para o processo;
+ *  - vale para os documentos (no SEI 4.1+ eles abrem em `ifrConteudoVisualizacao`; o legado só ouvia `ifrVisualizacao`,
+ *    que ali é só o processo) e para o processo;
+ *  - sem `pushState` (o legado empilhava uma segunda entrada por clique e o Voltar precisava de dois toques);
  *  - o número é o `DocumentoArvore.numero` (o que está entre parênteses no rótulo), lido como na decoração;
  *  - o protocolo vem da árvore (`lerArvore`), não do iframe oculto (`dadosProcessoPro`);
- *  - documento numa pasta fechada não é aberto: abrir pasta é requisição, e é com o usuário.
+ *  - documento numa pasta fechada não é aberto: abrir pasta é requisição, e é com o usuário;
+ *  - hash de outro uso no topo (o `#&acao_pro=duplicar_documento` que o legado lê depois) não é apagado.
  * Não é link do SEI (sem `acao=` nem `infra_hash`): é só o que a barra mostra.
  */
 import { ancorasDeDocumento } from "./decoracao/ligar";
@@ -81,39 +88,93 @@ function ancoraDoNumero(arvore: Document, numero: string): HTMLAnchorElement | n
   return null;
 }
 
+/** Os quadros do visualizador, de fora para dentro (`ifrConteudoVisualizacao` > `ifrVisualizacao` no SEI 4.1+). */
+const QUADROS_DO_VISUALIZADOR = ["ifrConteudoVisualizacao", "ifrVisualizacao"];
+
 /**
  * Liga a URL amigável entre a janela de topo e o quadro da árvore (mesma origem). Ao ligar, troca o endereço pelo do
- * processo (com o documento já selecionado, se houver: a árvore recarregada depois de uma ação continua no documento).
- * Devolve o desligador. Quem chama só liga com `opcaoLegadaMarcada(dataValues, "urlamigavel")`.
+ * processo (com o documento já selecionado, se houver: a árvore recarregada depois de uma ação continua no documento),
+ * salvo se o topo tem um hash de outro uso. Devolve o desligador. Quem chama só liga com
+ * `opcaoLegadaMarcada(dataValues, "urlamigavel")`.
  */
 export function ligarUrlAmigavel(top: Window, arvore: Document, protocolo: string): () => void {
   const idProcesso = idDoProcesso(arvore);
-  const endereco = (numero: string) => enderecoAmigavel(top.location.pathname, protocolo, numero);
-  const atual = () => `${top.location.pathname}${top.location.hash}`;
+  /** O número que o endereço mostra agora (o último que este código escreveu). */
+  let mostrado: string | null = pedidoDoHash(top.location.hash, protocolo);
 
-  top.history.replaceState({ seiPro: "urlamigavel" }, "", endereco(numeroSelecionado(arvore)));
+  /** Troca o endereço (nunca empilha). Não mexe num hash de outro uso (`#&acao_pro=...`, que o legado ainda vai ler). */
+  const escrever = (numero: string): void => {
+    const hash = top.location.hash;
+    const atual = pedidoDoHash(hash, protocolo);
+    if (hash && hash !== "#" && atual === null) return;
+    mostrado = numero;
+    if (atual === numero) return;
+    top.history.replaceState({ seiPro: "urlamigavel" }, "", enderecoAmigavel(top.location.pathname, protocolo, numero));
+  };
+
+  /** O número de um nó da árvore pelo id: "" para o processo, null para o que não é documento conhecido. */
+  const numeroDoNo = (id: string): string | null => (id === idProcesso ? "" : lerDocumentoDoDom(arvore, id)?.numero || null);
+
+  escrever(numeroSelecionado(arvore));
 
   const aoClicar = (e: Event) => {
     const m = e as MouseEvent;
     if (m.button > 0 || m.ctrlKey || m.metaKey || m.shiftKey || m.altKey) return;
     const a = (e.target as Element | null)?.closest?.("a");
     const id = a ? idDaAncora(a) : null;
-    if (!id) return;
-    let numero: string;
-    if (id === idProcesso) numero = "";
-    else {
-      const lido = lerDocumentoDoDom(arvore, id)?.numero;
-      if (!lido) return;
-      numero = lido;
-    }
-    const novo = endereco(numero);
-    // O mesmo documento de novo (ou o clique que o próprio Voltar/Avançar disparou) não empilha endereço repetido.
-    if (novo !== atual()) top.history.pushState({ seiPro: "urlamigavel" }, "", novo);
+    const numero = id ? numeroDoNo(id) : null;
+    if (numero !== null) escrever(numero);
   };
 
+  /** Um quadro do visualizador carregou (clique, Voltar/Avançar ou ação): o endereço segue o que ele mostra. */
+  const aoCarregar = (quadro: HTMLIFrameElement): void => {
+    let href = "";
+    try {
+      href = quadro.contentWindow?.location.href ?? "";
+    } catch {
+      return;
+    }
+    let p: URLSearchParams;
+    try {
+      p = new URL(href).searchParams;
+    } catch {
+      return;
+    }
+    const idDoc = p.get("id_documento");
+    const numero = idDoc ? numeroDoNo(idDoc) : p.get("acao") === "arvore_visualizar" && p.get("id_procedimento") === idProcesso ? "" : null;
+    if (numero !== null) escrever(numero);
+    vigiar(quadro.contentDocument);
+  };
+
+  const ouvintes: Array<[HTMLIFrameElement, () => void]> = [];
+  /** Ouve a carga dos quadros do visualizador de `doc` (e dos que eles contêm), uma vez por elemento. */
+  const vigiar = (doc: Document | null | undefined): void => {
+    if (!doc) return;
+    for (const id of QUADROS_DO_VISUALIZADOR) {
+      let quadro: HTMLIFrameElement | null = null;
+      try {
+        quadro = doc.getElementById(id) as HTMLIFrameElement | null;
+      } catch {
+        continue;
+      }
+      if (!quadro || ouvintes.some(([q]) => q === quadro)) continue;
+      const fn = () => aoCarregar(quadro);
+      quadro.addEventListener("load", fn);
+      ouvintes.push([quadro, fn]);
+      try {
+        vigiar(quadro.contentDocument);
+      } catch {
+        // quadro de outra origem
+      }
+    }
+  };
+  vigiar(top.document);
+
+  /** Só o hash editado à mão (`replaceState` não dispara `popstate`): outro número abre aquele documento, se à vista. */
   const aoVoltar = () => {
     const pedido = pedidoDoHash(top.location.hash, protocolo);
-    if (pedido === null || pedido === numeroSelecionado(arvore)) return;
+    if (pedido === null || pedido === mostrado || pedido === numeroSelecionado(arvore)) return;
+    mostrado = pedido;
     const alvo = pedido ? ancoraDoNumero(arvore, pedido) : idProcesso ? arvore.getElementById(`anchor${idProcesso}`) : null;
     alvo?.click();
   };
@@ -123,5 +184,7 @@ export function ligarUrlAmigavel(top: Window, arvore: Document, protocolo: strin
   return () => {
     arvore.removeEventListener("click", aoClicar);
     top.removeEventListener("popstate", aoVoltar);
+    for (const [q, fn] of ouvintes) q.removeEventListener("load", fn);
+    ouvintes.length = 0;
   };
 }
