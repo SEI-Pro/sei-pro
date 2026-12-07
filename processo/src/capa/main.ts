@@ -38,7 +38,8 @@ async function principal(): Promise<void> {
   garantirEstilo(document);
   const u = lerUsuarioEUnidade(topo);
   const area = areaChrome(chrome.storage.local, "local");
-  // O endereço do PRÓPRIO quadro (`.../sei/controlador.php`): o da janela de topo vira `/sei/#processo?...` (URL amigável).
+  // O endereço do PRÓPRIO quadro (`.../sei/controlador.php`): o da janela de topo vira `/sei/#<protocolo>@<número>` com a
+  // URL amigável (`pagina/urlAmigavel.ts`), sem `controlador.php` nem `id_procedimento`.
   const base_ = `${location.origin}${location.pathname}`;
   capa = await montarCapa({
     doc: document,

@@ -67,6 +67,8 @@ export const GLIFOS_MENU = {
     "M10 13.6h4V19h-4z",
   ],
   bandeira: ["M4.5 2.5h2V22h-2z", "M6.5 4C9.5 2.4 12 5.4 15.5 4.4c1.6-.5 2.7-1 4-1.6v10c-1.3.7-2.4 1.2-4 1.7-3.5 1-6-2-9-.5z"],
+  // folder: a pasta fechada (o desenho da `pastaSeta` sem a seta), para os processos relacionados fechados.
+  pasta: ["M2.5 5.5a2 2 0 0 1 2-2h4.6l2 2.4h8.4a2 2 0 0 1 2 2v10.2a2 2 0 0 1-2 2H4.5a2 2 0 0 1-2-2z"],
   pastaAberta: [
     "M2.5 5.5a2 2 0 0 1 2-2h4.6l2 2.4h7.4a2 2 0 0 1 2 2V10H7.2a2 2 0 0 0-1.9 1.4L2.5 19.6z",
     "M5.9 11.9a1 1 0 0 1 .95-.7H22a.8.8 0 0 1 .76 1.05l-2.3 7.2a1.8 1.8 0 0 1-1.7 1.25H3.6z",

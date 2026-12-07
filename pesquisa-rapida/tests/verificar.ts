@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { parseHTML } from 'linkedom';
 import { iniciar } from '../src/controle';
 import { contextoDaPagina } from '../src/leitura';
+import { abrirEnderecoAmigavel } from '../src/amigavel';
 import { readFileSync } from 'node:fs';
 import { definirAnalisador } from '../../sei-nucleo/src/sessao/dom';
 definirAnalisador((html) => parseHTML(html).document as unknown as Document);
@@ -338,4 +339,77 @@ await teste('com a grade nova ativa o termo vai para o <html> e a tabela nativa 
   } finally {
     c.fechar();
   }
+});
+
+/** Tela do SEI com a pesquisa rápida nativa; conta os envios e o que o endereço virou. */
+function telaComPesquisa(hash: string, comRequestSubmit = true) {
+  const d = criar(`<form id="frmProtocoloPesquisaRapida" action="controlador.php?acao=protocolo_pesquisa_rapida"><input id="txtPesquisaRapida" name="txtPesquisaRapida"></form>`);
+  const envios: string[] = [];
+  const enderecos: string[] = [];
+  const form = d.getElementById('frmProtocoloPesquisaRapida') as HTMLFormElement & Record<string, unknown>;
+  const input = d.getElementById('txtPesquisaRapida') as HTMLInputElement;
+  const enviar = () => envios.push(input.value);
+  if (comRequestSubmit) form.requestSubmit = enviar;
+  form.submit = enviar;
+  const location = { pathname: '/sei/controlador.php', search: '?acao=procedimento_controlar', hash };
+  Object.defineProperty(d.defaultView!, 'location', { value: location, configurable: true });
+  Object.defineProperty(d.defaultView!, 'history', {
+    value: {
+      state: null,
+      replaceState: (_s: unknown, _t: string, url: string) => {
+        enderecos.push(url);
+        location.hash = '';
+      },
+    },
+    configurable: true,
+  });
+  return { d, envios, enderecos, location };
+}
+await teste('endereço amigável com @ pesquisa o número do documento, uma vez, e limpa o hash antes', () => {
+  const t = telaComPesquisa('#99906.713630/2025-82@0094793');
+  assert.equal(abrirEnderecoAmigavel(t.d, t.location.hash), true);
+  assert.deepEqual(t.envios, ['0094793']);
+  assert.deepEqual(t.enderecos, ['/sei/controlador.php?acao=procedimento_controlar']);
+  assert.equal(t.location.hash, '');
+});
+await teste('endereço amigável sem @ pesquisa o protocolo do processo', () => {
+  const t = telaComPesquisa('#99906.713630/2025-82');
+  assert.equal(abrirEnderecoAmigavel(t.d, t.location.hash), true);
+  assert.deepEqual(t.envios, ['99906.713630/2025-82']);
+});
+await teste('@ sem número cai no protocolo; sem requestSubmit usa o submit nativo', () => {
+  const t = telaComPesquisa('#99906.713630/2025-82@', false);
+  assert.equal(abrirEnderecoAmigavel(t.d, t.location.hash), true);
+  assert.deepEqual(t.envios, ['99906.713630/2025-82']);
+});
+await teste('hash sem / nem @ (âncora comum) é ignorado', () => {
+  const t = telaComPesquisa('#topo');
+  assert.equal(abrirEnderecoAmigavel(t.d, t.location.hash), false);
+  assert.deepEqual(t.envios, []);
+  assert.deepEqual(t.enderecos, []);
+  assert.equal(t.location.hash, '#topo');
+});
+await teste('hash de pedido do SEI Pro (#&acao_pro=...) não é endereço amigável', () => {
+  const t = telaComPesquisa('#&acao_pro=set_database&mode=remove&url=https://x/y');
+  assert.equal(abrirEnderecoAmigavel(t.d, t.location.hash), false);
+  assert.deepEqual(t.envios, []);
+  assert.equal(t.location.hash, '#&acao_pro=set_database&mode=remove&url=https://x/y');
+});
+await teste('sem o formulário da pesquisa rápida não faz nada', () => {
+  const d = criar('<p>sem pesquisa</p>');
+  assert.equal(abrirEnderecoAmigavel(d, '#99906.713630/2025-82'), false);
+});
+await teste('hash vazio ou só # é ignorado', () => {
+  const t = telaComPesquisa('');
+  assert.equal(abrirEnderecoAmigavel(t.d, ''), false);
+  assert.equal(abrirEnderecoAmigavel(t.d, '#'), false);
+  assert.deepEqual(t.envios, []);
+});
+await teste('na tela do processo (com #ifrArvore) o hash é o que a URL amigável pôs: não pesquisa de novo', () => {
+  const t = telaComPesquisa('#99906.713630/2025-82@0094793');
+  t.d.body.append(t.d.createElement('iframe'));
+  t.d.querySelector('iframe')!.id = 'ifrArvore';
+  assert.equal(abrirEnderecoAmigavel(t.d, t.location.hash), false);
+  assert.deepEqual(t.envios, []);
+  assert.equal(t.location.hash, '#99906.713630/2025-82@0094793');
 });

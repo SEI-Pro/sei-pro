@@ -13,9 +13,11 @@ import { definirAnalisador } from "@nucleo/sessao/dom";
 import type { Http } from "@nucleo/sessao/http";
 import { paginaDe } from "@nucleo/sessao/pagina";
 import { DOMParser } from "linkedom";
+import { instalarEstrelasDocumentos } from "../../favoritos/src/pagina/documentosArvore";
 import { LojaProcesso } from "../src/modelo/loja";
 import { paineisHabilitados } from "../src/modelo/paineis";
 import { criarContexto } from "../src/pagina/contexto";
+import { quebrarEmDuasLinhas } from "../src/pagina/decoracao/duasLinhas";
 import { ehQuadroDaArvore, marcarMenu } from "../src/pagina/marca";
 import {
   type AlvoDocumento,
@@ -38,6 +40,7 @@ import {
   soNumeros,
 } from "../src/pagina/menuDoc/copiar";
 import { DocumentosDaTela, idDoNo, textoDosComentarios } from "../src/pagina/menuDoc/documentos";
+import { colocarIcones } from "../src/pagina/menuDoc/icones";
 import { ligarMenuDaArvore } from "../src/pagina/menuDoc/ligar";
 import { checar, disparar, instalarDom, secao, tique } from "./util";
 
@@ -779,16 +782,110 @@ export async function verificarMenu(): Promise<void> {
     c.doc.getElementById("div148265")!.append(c.doc.createElement("span"));
     await tique(220);
     checar("a arvore mudou: os icones nao duplicam", c.doc.querySelectorAll(".action-doc").length === antes);
-    // Duas linhas: o legado poe um breackline logo depois do nome
-    const quebra = c.doc.createElement("span");
-    quebra.className = "breackline_doc";
-    nome.after(quebra);
+    // Duas linhas: a quebra (span.breackline_doc) vai logo depois do nome, antes dos icones que ja estavam
+    quebrarEmDuasLinhas(c.doc);
     await tique(220);
     checar(
       "com 'duas linhas' os icones seguem existindo uma vez so",
       c.doc.querySelectorAll(`.action-doc[data-id="${interno.id}"]`).length === 3,
     );
+    const depoisDaQuebra = () => {
+      const q = nome.nextElementSibling;
+      const l: string[] = [];
+      for (let n = q?.nextElementSibling; n?.classList.contains("action-doc"); n = n.nextElementSibling)
+        l.push(n.getAttribute("data-action") ?? "");
+      return q?.classList.contains("breackline_doc") ? l.join() : "";
+    };
+    checar("duas linhas: nome, quebra e depois os icones", depoisDaQuebra() === "copy,link,clone", depoisDaQuebra());
+    // Os icones refeitos (a arvore mudou) voltam depois da quebra, nao entre o nome e ela.
+    for (const e of c.doc.querySelectorAll(`.action-doc[data-id="${interno.id}"]`)) e.remove();
+    await tique(220);
+    checar("icones recolocados com duas linhas: depois da quebra", depoisDaQuebra() === "copy,link,clone", depoisDaQuebra());
     c.menu.parar();
+  }
+
+  secao("menu: duas linhas, icones fixos e estrela dos favoritos em qualquer ordem de chegada");
+  {
+    // Os três chegam por observadores independentes (decoração, menu e favoritos), em qualquer ordem. O fim é sempre:
+    // nome > quebra (2ª linha) > ícones fixos > estrela. Os três são o código real de cada pacote.
+    const reg = servicosFalsos();
+    const o = opcoes(reg, arv);
+    const montar = () =>
+      instalarDom(
+        `<html><head></head><body><form id="frmArvore"><div id="divArvore"><a id="anchorImg148265"><img id="icon148265" src="svg/processo.svg"></a><a id="anchor148265" class="infraArvoreNo"><span>${arv.protocolo}</span></a><span><br></span><div id="div148265" class="infraArvore"><img src="/infra_js/arvore/24/joinbottom.gif"><a id="anchorImg${interno.id}" href="#"><img id="icon${interno.id}" src="svg/documento_interno.svg"></a><a id="anchor${interno.id}" class="infraArvoreNo" target="ifrConteudoVisualizacao" href="#"><span id="span${interno.id}">${interno.titulo} ${interno.numero}</span></a><a id="anchorUG${interno.id}" class="infraArvoreAcao">TESTE</a><span><br></span></div></div></form></body></html>`,
+      );
+    const ordem = (doc: Document) => {
+      const l: string[] = [];
+      for (
+        let n = doc.getElementById(`anchor${interno.id}`)?.nextElementSibling;
+        n && !n.id.startsWith("anchorUG");
+        n = n.nextElementSibling
+      )
+        l.push(
+          n.classList.contains("breackline_doc")
+            ? "quebra"
+            : n.classList.contains("spro-fav-doc")
+              ? "estrela"
+              : (n.getAttribute("data-action") ?? n.tagName),
+        );
+      return l.join(",");
+    };
+    const ESPERADA = "quebra,copy,link,clone,estrela";
+    const chegadas: Record<string, (doc: Document, paradas: Array<() => void>) => void> = {
+      quebra: (doc) => quebrarEmDuasLinhas(doc),
+      icones: (doc) =>
+        void colocarIcones(
+          doc,
+          arv.idProcedimento,
+          (id, r) => alvoDe(arv, id, r),
+          () => o,
+          () => null,
+        ),
+      estrela: (doc, paradas) =>
+        paradas.push(
+          instalarEstrelasDocumentos(doc, [{ id: interno.id, numero: interno.numero, titulo: interno.titulo }], {
+            marcado: () => false,
+            alternar: async () => undefined,
+          }).parar,
+        ),
+    };
+    const permutacoes = (xs: string[]): string[][] =>
+      xs.length <= 1 ? [xs] : xs.flatMap((x, i) => permutacoes([...xs.slice(0, i), ...xs.slice(i + 1)]).map((r) => [x, ...r]));
+    for (const p of permutacoes(["quebra", "icones", "estrela"])) {
+      const doc = montar();
+      const paradas: Array<() => void> = [];
+      for (const k of p) chegadas[k]?.(doc, paradas);
+      const primeira = ordem(doc);
+      // Os observadores rodam de novo (a árvore mudou): nada se mexe.
+      chegadas.quebra?.(doc, paradas);
+      chegadas.icones?.(doc, paradas);
+      for (const parar of paradas) parar();
+      checar(
+        `ordem de chegada ${p.join(" > ")}: nome > quebra > icones > estrela, estavel`,
+        primeira === ESPERADA && ordem(doc) === ESPERADA,
+        {
+          primeira,
+          depois: ordem(doc),
+        },
+      );
+    }
+    {
+      // Estado que a estrela antiga (que não pulava a quebra) deixava: ícones e estrela antes da quebra. Os ícones voltam
+      // para depois dela.
+      const doc = montar();
+      chegadas.icones?.(doc, []);
+      const nome = doc.getElementById(`anchor${interno.id}`) as HTMLElement;
+      const estrela = doc.createElement("button");
+      estrela.className = "spro-fav-doc";
+      estrela.setAttribute("data-doc", interno.id);
+      nome.parentElement?.insertBefore(estrela, doc.getElementById(`anchorUG${interno.id}`));
+      quebrarEmDuasLinhas(doc);
+      const q = nome.nextElementSibling as HTMLElement;
+      estrela.after(q);
+      checar("montagem: icones e estrela antes da quebra", ordem(doc) === "copy,link,clone,estrela,quebra", ordem(doc));
+      chegadas.icones?.(doc, []);
+      checar("icones antes da quebra voltam para depois dela, sem duplicar", ordem(doc) === "estrela,quebra,copy,link,clone", ordem(doc));
+    }
   }
 
   secao("menu: pastas abertas sob demanda (#ifrPasta)");

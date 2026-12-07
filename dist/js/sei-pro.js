@@ -1929,54 +1929,6 @@ function initReplaceNewIcons(TimeOut = 9000) {
         }, 500);
     }
 }
-function initObserveUrlChange(TimeOut = 9000) {
-    if (TimeOut <= 0 || (typeof isJanelaAuxiliarPro === 'function' ? isJanelaAuxiliarPro(parent) : parent.window.name != '')) { return; }
-    if (typeof parent.verifyConfigValue === 'function') {
-        setObserveUrlChange();
-    } else {
-        setTimeout(function(){ 
-            initObserveUrlChange(TimeOut - 100); 
-            if(typeof verifyConfigValue !== 'undefined' && verifyConfigValue('debugpage'))console.log('Reload initObserveUrlChange => '+TimeOut); 
-        }, 500);
-    }
-}
-function setObserveUrlChange() {
-    if (parent.verifyConfigValue('urlamigavel')) {
-        $(window).bind('hashchange', function() {
-            var ifrArvore = $('#ifrArvore').contents();
-            var sourceLink = ifrArvore.find('.infraArvoreNoSelecionado').eq(0).closest(`a[target="${targetIframeVisualizacao_}"]`);
-            var nrSEI = (typeof sourceLink !== 'undefined' && sourceLink !== null) ? getNrSei(sourceLink.text().trim()) : false;
-                nrSEI = (nrSEI == '') ? false : nrSEI;
-            var nrSEI_URL = (window.location.hash.indexOf('@') !== -1) ? window.location.hash.replace('#','').split('@')[1] : false;
-                nrSEI_URL = (nrSEI_URL == '') ? false : nrSEI_URL;
-
-            var idSource = (iHistoryArray.length > 0) ? jmespath.search(iHistoryArray, "[?sei=='@"+nrSEI+"'] | [0].id") : null;
-                idSource = (idSource === null) ? false : idSource;
-            var idTarget = (iHistoryArray.length > 0) ? jmespath.search(iHistoryArray, "[?sei=='@"+nrSEI_URL+"'] | [0].id") : null;
-                idTarget = (idTarget === null) ? false : idTarget;
-            // console.log(nrSEI, nrSEI_URL, window.location.hash, window.history.length, iHistory, iHistoryArray, idSource, idTarget);
-
-            if (nrSEI_URL && nrSEI_URL && nrSEI != nrSEI_URL && !delayCrash) {
-                delayCrash = true;
-                setTimeout(function(){ delayCrash = false }, 300);
-                sourceLink.closest('.infraArvore').find('.infraArvoreNoSelecionado').removeClass('infraArvoreNoSelecionado');
-                var targetLink = ifrArvore.find('a[target="ifrVisualizacao"]:contains("'+nrSEI_URL+'")');
-                var pastaArvore = targetLink.closest('.infraArvore');
-                    targetLink.unbind('click').trigger('click');
-                    if (idSource && idTarget && idSource > idTarget) {
-                        window.history.back(-1);
-                    } else {
-                        window.history.go(1);
-                    }
-                    setClickUrlAmigavel();
-                if (!pastaArvore.is(':visible')) {
-                    var pastaID = pastaArvore.attr('id').replace('div','');
-                    ifrArvore.find('#ancjoin'+pastaID).trigger('click');
-                }
-            }
-        });
-    }
-}
 function selectPanelKanbanHome() {
     var type = storeGroupTablePro();
         type = (!type || type == 'all' || type == '') ? false : true;
@@ -3357,7 +3309,6 @@ function initSeiPro() {
         // Aqui ele dava falso quando este arquivo chegava primeiro, e os dados do processo (iframe
         // oculto frmCheckerProcessoPro) nao eram carregados naquela abertura.
         initDadosProcesso();
-        initObserveUrlChange();
 	}
     initReloadModalLink();
     if (typeof isNewSEI !== 'undefined' && isNewSEI) {

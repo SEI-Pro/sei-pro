@@ -4572,19 +4572,6 @@ strong.title-reviewtip {
     margin: 10px 0 15px 0;
     white-space: normal;
 }
-.newSEI span.numericDocsPro {
-    vertical-align: super;
-}
-#frmArvore span.numericDocsPro:before {
-    content: attr(data-count);
-    display: inline-block;
-    margin: 0 10px 0 5px;
-    vertical-align: initial;
-    opacity: 0.6;
-}
-.seiSlim_arvore #frmArvore span.numericDocsPro:before {
-    vertical-align: super !important;
-}
 .seiSlim #uploadListPro a[id*="anchorImg"][data-img]::before {
     top: 0;
 }

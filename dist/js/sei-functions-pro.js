@@ -67,9 +67,6 @@ var alertBoxPro = false;
 var iframeBoxPro = false;
 var editorBoxPro = false;
 var interessadosSendPro = false;
-var iHistory = 0;
-var iHistoryCurrent = 0;
-var iHistoryArray = [];
 var linksArvore = [];
 var configClassicEditor = [];
 var arrayListTypesSEI = {};
@@ -1878,10 +1875,6 @@ function escapeHtml(string) {
       return entityMap[s];
     });
   }
-function forceOnLoadBodyPage() {
-    var onload = new Function($('body').attr('onload'));
-    if (typeof $().resizable !== 'undefined' && !$('.sparkling-modal-frame').length) onload();
-}
 function downloadTableCSV(element, nameFile) {
   var titles = [];
   var data = [];
@@ -5199,11 +5192,6 @@ function execArvorePro(func) {
     });
   });
 }
-function setClickUrlAmigavel() {
-    $("#ifrArvore").contents().find('a[target="ifrVisualizacao"]').unbind().on('click',function(){
-        updateUrlPage(false);
-    });
-}
 function arrayIDProcedimentos() {
     return localStorageRestorePro('arrayIDProcedimentos');
 }
@@ -7237,8 +7225,8 @@ function initNameConst(type = 'get') {
         setNameConst();
     } else if (typeof window.__ === 'undefined') {
         // getName e do sei-pro-atividades.js, que nao vai no pacote do Firefox. Os nomes (__) so sao lidos pelo
-        // botao de Nova Demanda, que exige o Atividades configurado; mas o painel da arvore espera __ existir
-        // (initStylePanelArvore) e, sem ele, nunca montava.
+        // botao de Nova Demanda, que exige o Atividades configurado; mas as Atividades da arvore chamam
+        // initNameConst quando __ falta (initSeiProArvore) e, sem ele, o laco estourava.
         window.__ = {};
     }
 }
@@ -8589,7 +8577,6 @@ function ajaxDadosProcessoPro(href, mode, arrayAcompEsp) {
         processo.selAssuntos = $html.find("#selAssuntos option").map(function () { return $(this).text(); }).get();
         processo.rdoNivelAcesso = $html.find('input[name=rdoNivelAcesso]:checked').val();
         processo.urlHipoteseLegal = getUrlHipoteseLegal(html);
-        registrarHipotesesParaOpcoesPro(processo.urlHipoteseLegal);
 
         /*
         var arrayObs = [{unidade: unidade, observacao: $html.find('#txaObservacoes').val()}];
@@ -8695,43 +8682,6 @@ function getHipoteseLegal(urlHipoteseLegal = dadosProcessoPro.propProcesso.urlHi
                 callback(html_result);
             }
         }
-    });
-}
-// A pagina de opcoes roda isolada do SEI e nao tem como pedir a lista de hipoteses legais do orgao. Ao abrir um processo, a lista
-// e lida aqui (mesmo endpoint do combo do SEI) e entregue ao init_db.js, que a guarda em chrome.storage.local para as opcoes.
-// Nivel 1 = Restrito, 2 = Sigiloso. No maximo uma leitura a cada 12h por endereco do SEI (localStorage e por origem).
-function registrarHipotesesParaOpcoesPro(urlHipoteseLegal) {
-    if (!urlHipoteseLegal) return;
-    var chave = 'hipotesesOpcoesPro_ts';
-    try {
-        var ultima = parseInt(localStorage.getItem(chave), 10);
-        if (ultima && Date.now() - ultima < 12 * 60 * 60 * 1000) return;
-        localStorage.setItem(chave, String(Date.now()));
-    } catch (e) { return; }
-    var lista = [];
-    var pendentes = [1, 2];
-    var concluir = function () {
-        pendentes.shift();
-        if (pendentes.length) return;
-        if (!lista.length) { try { localStorage.removeItem(chave); } catch (e) {} return; }
-        window.postMessage({ seiProListas: { hipoteses: lista } }, window.location.origin);
-    };
-    $.each([1, 2], function (i, nivel) {
-        $.ajax({
-            type: "POST",
-            url: urlHipoteseLegal,
-            dataType: 'text',
-            data: { primeiroItemValor: null, primeiroItemDescricao: '', valorItemSelecionado: '', staNivelAcesso: nivel }
-        }).done(function (result) {
-            try {
-                var opcoes = $('<div>').append(lerHtmlPro(result.replace('<?xml version="1.0" encoding="iso-8859-1"?>', '')));
-                opcoes.find('option').each(function () {
-                    var id = String($(this).val() || '').trim();
-                    var nome = $(this).text().trim();
-                    if (id !== '' && nome !== '') lista.push({ id: id, nome: nome, nivel: nivel });
-                });
-            } catch (e) {}
-        }).always(concluir);
     });
 }
 function checkDadosIframeDocumentosPro(mode) {
@@ -10776,35 +10726,12 @@ function updateTitlePage(mode, dadosProcesso = false) {
             if (!document.documentElement.hasAttribute('data-seipro-processo-titulo')) {
                 $('head title').text(processo.txtDescricao+' | SEI - Processo '+protocolo);
             }
-            if (parent.verifyConfigValue('urlamigavel')) {
-                updateUrlPage(true, dadosProcesso);
-            }
         } else if (mode == 'editor') {
             var title = $('head title').text();
             var partesTitulo = getPartesTituloEditorPro(title);
                 title = (partesTitulo) ? partesTitulo.nome_documento+' '+partesTitulo.nr_sei : title;
             $('head title').text('Editor: '+title+' - '+processo.txtDescricao+' | SEI - Processo '+protocolo);
         }
-    }
-}
-function updateUrlPage(update = true, dadosProcesso = false) {
-    var processo = (dadosProcesso) ? dadosProcesso.propProcesso : dadosProcessoPro.propProcesso;
-    var protocolo = (typeof processo !== 'undefined' && typeof processo.txtProtocoloExibir === 'undefined') 
-            ? processo.hdnProtocoloFormatado 
-            : (typeof processo !== 'undefined') ? processo.txtProtocoloExibir : null;
-    if (typeof protocolo !== 'undefined' && protocolo !== null && $('#ifrArvore').length > 0) {
-        var ifrArvore = $('#ifrArvore').contents();
-        var nrSEI = ifrArvore.find('.infraArvoreNoSelecionado').eq(0);
-            nrSEI = (typeof nrSEI !== 'undefined' && nrSEI !== null) ? getNrSei(nrSEI.text().trim()) : '';
-            nrSEI = (nrSEI != '') ? '@'+nrSEI : '';
-            
-        if (update) {
-            window.history.replaceState({sei: nrSEI}, document.title, "/sei/#"+protocolo+nrSEI);
-        } else {
-            window.history.pushState({sei: nrSEI}, document.title, "/sei/#"+protocolo+nrSEI);
-            iHistoryArray.push({id: iHistory, sei: nrSEI});
-        }
-        iHistory++;
     }
 }
 function getNrSei(nameDoc) {
@@ -12756,18 +12683,6 @@ function insertActionHipoteseLegal() {
         });
         target.find('#fldNivelAcesso').css('height','110%');
         target.find('#divInfraBarraComandosInferior').css('margin-top','20px');
-}
-function enableConsultasExtras() {
-    var urlConfig = url_host.replace('controlador.php','')+'?#&acao_pro=set_option&option_key=disablequery&option_value=false';
-    if ( $('#frmCheckerProcessoPro').length == 0 ) { getCheckerProcessoPro(); }
-    $('#frmCheckerProcessoPro').attr('src', urlConfig).unbind().on('load', function(){
-        setTimeout(function(){ 
-            parent.alertaBoxPro('Sucess', 'check-circle', 'Consultas adicionais ativadas com sucesso!', function(){
-                window.location.reload();
-            });
-            $('#frmCheckerProcessoPro').remove();
-        }, 500);
-    });
 }
 function openStyleBoxSlimPro() {
     checkLoadJqueryUI(openStyleBoxSlimPro_);

@@ -4,7 +4,7 @@
  * painéis abaixo da árvore. Os dados vêm da loja do processo: cada painel carrega e falha sozinho.
  */
 import { areaChrome } from "@comum/armazenamento/area";
-import { opcaoLegadaLigada, opcaoLegadaMarcada } from "@comum/opcoes/legadas";
+import { definirOpcaoLegada, opcaoLegadaLigada, opcaoLegadaMarcada } from "@comum/opcoes/legadas";
 import { aguardarDecisaoModulo } from "@comum/pagina/moduloSei";
 import base from "@comum/ui/base.css";
 import { criarHttp } from "@nucleo/sessao/http";
@@ -17,9 +17,17 @@ import { LojaProcesso } from "../modelo/loja";
 import { paineisHabilitados } from "../modelo/paineis";
 import { aguardarArvore } from "./arvore";
 import { ehEnviarProcesso, ligarAviso } from "./aviso/ligar";
-import { type ContextoProcesso, criarContexto, escopoDoUsuario, lerUsuarioEUnidade } from "./contexto";
-import { definirCss } from "./estilo";
+import { type ContextoProcesso, criarContexto, escopoDoUsuario, lerUsuarioEUnidade, SeiDaPagina } from "./contexto";
+import { colorirMarcadores } from "./decoracao/coresMarcadores";
+import { ligarDicaAssinatura } from "./decoracao/dicaAssinatura";
+import { quebrarEmDuasLinhas } from "./decoracao/duasLinhas";
+import { type Decorador, ligarDecoracao } from "./decoracao/ligar";
+import { decoradorDeNaoAssinados, destacarNaoAssinados } from "./decoracao/naoAssinados";
+import { decoradorDeNumeracao } from "./decoracao/numeracao";
+import { ligarEdicaoDaCapa } from "./edicaoDaCapa";
+import { aoMudarTema, definirCss } from "./estilo";
 import { ligarFiltro } from "./filtro/barra";
+import { ganchoDeHipoteses } from "./hipoteses";
 import { criarLeituras } from "./leituras";
 import {
   dentroDoVerificadorOculto,
@@ -28,16 +36,19 @@ import {
   marcarAtivo,
   marcarCapa,
   marcarGantt,
+  marcarLayoutNovo,
   marcarMenu,
   marcarTituloEAviso,
+  topoEhDoProcesso,
 } from "./marca";
 import { ligarMenuDaArvore } from "./menuDoc/ligar";
+import { aplicarNativos, criarAtivarConsultas } from "./nativos";
 import { lerSelecao, painelLigado } from "./opcoes";
 import { ligarPaineisVivos } from "./paineisVivos";
 import { criarAbertura, ligarPersonalizar } from "./personalizar/ligar";
-import { ligarEdicaoDaCapa } from "./edicaoDaCapa";
 import { ligarPonteDaCapa } from "./ponteCapa";
 import { ligarTitulo } from "./titulo";
+import { ligarUrlAmigavel } from "./urlAmigavel";
 
 let contextoDaPagina: Promise<ContextoProcesso | null> | null = null;
 
@@ -74,9 +85,24 @@ function iniciarQuadro(): void {
     ligarPonteDaCapa(document, obterContexto);
     // O lápis dos campos da capa pede o modal de edição (o mesmo dos painéis) por evento.
     ligarEdicaoDaCapa(document, obterContexto);
-    const iniciar = () => void principal().catch((e) => console.warn("[SEI Pro] painéis do processo:", e));
+    const iniciar = () => {
+      // A classe do layout novo vale sempre (o CSS do pacote e o legado dependem dela), com ou sem opção ligada.
+      marcarLayoutNovo(document, documentoTopo());
+      void principal().catch((e) => console.warn("[SEI Pro] painéis do processo:", e));
+    };
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar, { once: true });
     else iniciar();
+  }
+
+  // A URL amigável mora na janela de topo do processo e se prende ao quadro da árvore. Começa com a página carregada (o
+  // `load` espera os quadros e os scripts do legado, que guardam o endereço do topo ao carregar: trocá-lo antes os
+  // deixaria com o endereço amigável).
+  const topoGlobal = window as unknown as { __seiProProcessoUrlAmigavel?: boolean };
+  if (!topoGlobal.__seiProProcessoUrlAmigavel && ehTopoDoProcesso(window)) {
+    topoGlobal.__seiProProcessoUrlAmigavel = true;
+    const iniciarUrl = () => void ligarUrlAmigavelNoTopo().catch((e) => console.warn("[SEI Pro] URL amigável:", e));
+    if (document.readyState === "complete") iniciarUrl();
+    else window.addEventListener("load", iniciarUrl, { once: true });
   }
 
   // A lista de blocos internos que o usuário abre ensina os nomes ao painel, sem requisição.
@@ -97,6 +123,36 @@ function iniciarQuadro(): void {
 void aguardarDecisaoModulo(document, window).then((ceder) => {
   if (!ceder) iniciarQuadro();
 });
+
+/**
+ * Na janela de topo, com `urlamigavel` ligada: liga a URL amigável ao quadro da árvore e religa a cada recarga dele (o SEI
+ * troca o conteúdo do `#ifrArvore` depois de várias ações). O protocolo vem da árvore.
+ */
+async function ligarUrlAmigavelNoTopo(): Promise<void> {
+  const { dataValues } = (await chrome.storage.sync.get("dataValues")) as { dataValues?: unknown };
+  if (!opcaoLegadaMarcada(dataValues, "urlamigavel")) return;
+  const quadro = document.getElementById("ifrArvore") as HTMLIFrameElement | null;
+  if (!quadro) return;
+  let desligar: () => void = () => undefined;
+  let vez = 0;
+  const ligar = async () => {
+    const minha = ++vez;
+    desligar();
+    desligar = () => undefined;
+    let doc: Document | null = null;
+    try {
+      doc = quadro.contentDocument;
+    } catch {
+      // quadro de outra origem: não há árvore para ler
+    }
+    if (!doc) return;
+    const arv = await aguardarArvore(doc);
+    if (!arv?.protocolo || minha !== vez || quadro.contentDocument !== doc) return;
+    desligar = ligarUrlAmigavel(window, doc, arv.protocolo);
+  };
+  quadro.addEventListener("load", () => void ligar());
+  void ligar();
+}
 
 /** Só para quem ligou o painel Bloco Interno: a descrição dos blocos pode ter dado sensível. */
 async function capturarNomes(): Promise<void> {
@@ -132,7 +188,18 @@ async function montarContexto(): Promise<ContextoProcesso | null> {
   });
   const http = criarHttp(location.href);
   const consultasDesativadas = opcaoLegadaMarcada(dataValues, "disablequery");
-  const leituras = criarLeituras({ http, arv, loja, unidadeSigla: u.unidade.sigla, consultasDesativadas });
+  // As hipóteses legais da página de opções saem do formulário que a leitura do processo já baixa (2 POST a cada 12 h).
+  const aoLerFormulario = ganchoDeHipoteses({
+    sei: new SeiDaPagina(
+      location.href,
+      () => arv,
+      () => paginaDe(topo),
+    ),
+    host: location.host,
+    dataValues,
+    namespace: chrome.runtime.getManifest().short_name ?? "",
+  });
+  const leituras = criarLeituras({ http, arv, loja, unidadeSigla: u.unidade.sigla, consultasDesativadas, aoLerFormulario });
   return criarContexto({
     doc: document,
     topo,
@@ -152,16 +219,65 @@ async function montarContexto(): Promise<ContextoProcesso | null> {
   });
 }
 
+/** O clique no aviso "Bloqueada consultas adicionais": grava a opção desligada e recarrega a árvore (o legado também recarregava). */
+const ativarConsultas = criarAtivarConsultas(definirOpcaoLegada, () => location.reload());
+
+let siglaLida = "";
+/** A sigla da unidade atual, do cabeçalho da janela de topo (o quadro da árvore não a tem). Lida até aparecer. */
+function siglaDaUnidade(): string {
+  if (siglaLida) return siglaLida;
+  try {
+    siglaLida = lerUsuarioEUnidade(documentoTopo()).unidade.sigla.trim();
+  } catch {
+    // topo inacessível ou ainda sem cabeçalho: tenta de novo na próxima passada
+  }
+  return siglaLida;
+}
+
 async function principal(): Promise<void> {
   if (!document.querySelector("#topmenu") && !document.querySelector("#divArvore") && !document.getElementById("frmArvore")) return;
   const { dataValues } = (await chrome.storage.sync.get("dataValues")) as { dataValues?: unknown };
+  // As decorações da árvore valem por si (sem painéis, menu nem filtro), cada uma com a sua opção: as do `verifyConfigValue`
+  // do legado vêm desligadas de fábrica, as cores dos marcadores e a dica de assinatura (`checkConfigValue`), ligadas.
+  const decoradores: Decorador[] = [];
+  if (opcaoLegadaLigada(dataValues, "coresmarcadores")) decoradores.push(colorirMarcadores);
+  if (opcaoLegadaMarcada(dataValues, "numerar_documentos")) decoradores.push(decoradorDeNumeracao(localStorage, location.host));
+  if (opcaoLegadaMarcada(dataValues, "duaslinhas")) decoradores.push(quebrarEmDuasLinhas);
+  const comNaoAssinados = opcaoLegadaMarcada(dataValues, "destacarnaoassinados");
+  if (comNaoAssinados) decoradores.push(decoradorDeNaoAssinados(siglaDaUnidade));
+  if (decoradores.length) {
+    void aguardarArvore(document).then((arv) => {
+      if (!arv) return;
+      ligarDecoracao(document, decoradores);
+      // O tema não muda a árvore (o observador da decoração não o vê): o destaque refaz o `data-tema` por conta própria.
+      if (comNaoAssinados) aoMudarTema(document, () => destacarNaoAssinados(document, siglaDaUnidade()));
+    });
+  }
   const comInfoArvore = opcaoLegadaLigada(dataValues, "infoarvore");
+  // Os elementos nativos abaixo da árvore (Consultar Andamento, Relacionados) e o aviso de consultas bloqueadas não dependem
+  // de pastas nem do contexto: uma vez, com a árvore pronta, nas condições do legado (infoarvore e a chave "Painel" da
+  // personalização). O CSS vem no do pacote, mesmo sem decoração nem painel ligados.
+  if (comInfoArvore) {
+    void aguardarArvore(document).then((arv) => {
+      if (!arv) return;
+      aplicarNativos(document, {
+        dataValues,
+        armazenamento: localStorage,
+        host: location.host,
+        namespace: chrome.runtime.getManifest().short_name ?? "",
+        aoAtivar: ativarConsultas,
+      });
+    });
+  }
   const comMenu = opcaoLegadaLigada(dataValues, "menurapido");
+  // A dica dos ícones de assinatura é do menu rápido no legado (`getTooltipOnSign`): mesma opção, sem precisar do contexto.
+  if (comMenu) void aguardarArvore(document).then((arv) => arv && ligarDicaAssinatura(document));
   // O filtro vale por si (não depende dos painéis nem do menu) e vem ligado: só esconde nós quando o usuário pede.
   const comFiltro = opcaoLegadaLigada(dataValues, OPCAO_FILTRO_ARVORE);
   // O título da aba vem da especificação (um GET do formulário do processo, ou o cache): vale sem painéis e sem menu.
   // Só na janela de topo do processo (não em janela auxiliar) e sem `disablequery`, como o legado.
-  const comTitulo = !opcaoLegadaMarcada(dataValues, "disablequery") && ehTopoDoProcesso(window.top as Window);
+  // `topoEhDoProcesso`, e não o endereço do topo: com a URL amigável ele já não tem o `acao=` quando a árvore recarrega.
+  const comTitulo = !opcaoLegadaMarcada(dataValues, "disablequery") && topoEhDoProcesso(window.top as Window);
   // Os painéis dependem da opção geral E da chave da aba Painel da personalização, que muda ao vivo: com a opção ligada o
   // contexto existe mesmo com a chave desligada (ligá-la na tela nova monta os painéis sem recarregar).
   if (!comInfoArvore && !comMenu && !comFiltro && !comTitulo) return;

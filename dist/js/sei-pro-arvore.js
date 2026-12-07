@@ -10,6 +10,7 @@ var delayAjax = false;
 var selectedItensPanelArvore = false;
 var stickNoteDivSelected = 0;
 var initSeiProArvoreAplicado = false;
+var atividadesPainelArvorePro = false;
 // === INICIO RESOLVEDOR ARVORE ===
 // O init_arvore.js pede o sei-functions-pro.js e este arquivo EM PARALELO (linhas 92-93, $.getScript
 // assincrono), e initSeiProArvore roda no ready: pode chegar antes de o bloco existir neste frame. Um
@@ -76,23 +77,7 @@ function aguardarBlocoArvorePro(fn, TimeOut) {
 function getPathArvorePro() {
     return parent.isNewSEI ? '/infra_js/arvore/24/' : '/infra_js/arvore/';
 }
-function getAnchorDocPro() {
-    return parent.isSEI_5 ? 'a[id*="anchorImg"][data-serialtip]' : 'a.clipboard[id*="anchorImg"]';
-}
 
-function initCSSArvore() {
-    if ( $('head').find('style[data-style="seipro"]').length == 0 ) {
-        estiloArvorePro('seipro', " "
-            +"   #divMsgClipboard.msgGeral.msgSucesso { "
-            +"      margin-top: -50px !important;"
-            +"      padding: .4em;"
-            +"      border: .2em solid #d9d9d9;"
-            +"      background: #ffffaa;"
-            +"      box-shadow: 0 0 5px #a0a0a0;"
-            +"    } "
-            , 'prepend');
-    }
-}
 function dropzoneCancelInfo(e) {
     if (typeof e !== 'undefined'){
         e.stopImmediatePropagation();
@@ -100,9 +85,8 @@ function dropzoneCancelInfo(e) {
     $(containerUpload).removeClass('dz-drag-hover');
     return false;
 }
-// A selecao dos paineis da arvore (Painel de Informacoes) nao depende do menu rapido: o initStylePanelArvore
-// espera por ela. Antes ela so era lida junto com a barra do menu rapido, entao com o menu rapido desligado (ou cedido ao
-// modulo processo/) o painel legado nunca era estilizado.
+// A selecao dos paineis da arvore (Painel de Informacoes), lida com o menu rapido; a capa legada a consulta
+// (selectedItensPanelArvore, Bloco Interno).
 function loadSelectedItensPanelArvorePro() {
     selectedItensPanelArvore = ( typeof localStorageRestorePro('configViewFlashPanelArvorePro') !== 'undefined' && !$.isEmptyObject(localStorageRestorePro('configViewFlashPanelArvorePro')) ) ? localStorageRestorePro('configViewFlashPanelArvorePro') : [["Anota\u00E7\u00F5es"],["Marcador"],["Acompanhamento Especial"],["Tipo de Procedimento"],["Assuntos"],["Interessados"],["Atribui\u00E7\u00E3o"],["N\u00EDvel de Acesso"],["Observa\u00E7\u00F5es"]];
     return selectedItensPanelArvore;
@@ -123,12 +107,6 @@ if (!window.__seiProMenuPonteArvore) {
         } else if (partes[0] == 'personalizar') {
             parent.configFlashMenuPro(arrayLinksArvore);
         }
-    });
-}
-function getTooltipOnSign() {
-    $('img[id*="iconA"], img[id*="iconCD"], img[id*="iconNA"]').each(function(){ 
-        var title = (typeof $(this).attr('title') !== 'undefined') ? $(this).attr('title').replace(/(\r\n|\n|\r)/gm, "<br>") : false;
-        if (title) $(this).attr('onmouseover', 'return infraTooltipMostrar(\''+title+'\')').attr('onmouseout', 'return infraTooltipOcultar()').removeAttr('title');
     });
 }
 function getLinksPage() {
@@ -1398,180 +1376,6 @@ function getAtividadesProcessoArvore() {
     }
     return htmlAtividades;
 }
-function stylePanelArvore() { 
-    if ($('.iconDadosProcesso').length == 0) {
-        htmlArvorePro($('#divConsultarAndamento').css({'border-top': '1px solid #dadada'}).find('a').addClass('newLink'), '<i class="fas fa-search azulColor iconDadosProcesso"></i>', 'prepend').find('img').remove();
-        htmlArvorePro($('#divRelacionados').addClass('panelDadosArvore').find('label').addClass('newLink'), '<i class="fas fa-retweet azulColor iconDadosProcesso"></i>', 'prepend');
-        $('#divRelacionadosParciais').css('margin-bottom','10px').find('a').addClass('newLink');
-
-        $('.divRelacionadosParcial .iconStatusProcesso').remove();
-        $('.divRelacionadosParcial a').each(function(){
-            if ($(this).hasClass('protocoloFechado')) {
-                htmlArvorePro($(this), '<i class="fas fa-folder cinzaColor iconStatusProcesso"></i>', 'prepend');
-            } else {
-                htmlArvorePro($(this), '<i class="fas fa-folder-open cinzaColor iconStatusProcesso"></i>', 'prepend');
-            }
-            var tooltip = (typeof $(this).attr('onmouseover') !== 'undefined') ? parent.extractTooltip($(this).attr('onmouseover')) : false;
-            if (tooltip) {
-                htmlArvorePro($(this), ' ('+tooltip+')', 'append');
-            }
-        });
-
-        initAtividadesProcesso();
-
-        var disableQuery = `<div id="divConsultaExtras" style="border-top: 1px solid rgb(218, 218, 218);width: 99%;padding: 1em 0.2em 1em 0.2em;margin-top: 1em;">
-                                <a href="#" style="cursor:pointer;text-decoration: none;" data-spro-click="enableConsultasExtras" data-spro-args="${argsArvorePro()}" class="newLink" data-spro-tip="Clique para desativar"><i class="fas fa-lock azulColor iconDadosProcesso"></i>&nbsp;Bloqueada consultas adicionais</a>
-                            </div>`;
-            disableQuery = checkHostLimit() ? disableQuery : '';
-
-        // Os paineis (Atribuicao, Atividades e demais) sao do modulo processo/; aqui fica so o aviso de consultas bloqueadas.
-        htmlArvorePro($('#frmArvore'), disableQuery, 'append');
-
-        $('.kanban-item .checklist_progress').each(function(){
-            $(this).progressbar({
-                value: $(this).data('valuenow'),
-                max: $(this).data('max')
-            });
-        });
-        if (typeof parent.getInsertIconAtividade === 'function') parent.getInsertIconAtividade();
-        if (typeof $(parent.document).find("#divIframeArvore").resizable !== 'undefined') parent.forceOnLoadBodyPage();
-
-        if ($('#divRelacionados').text().trim() == '') $('#divRelacionados').hide();
-    }
-}
-function initStylePanelArvore(TimeOut = 9000) {
-
-    if (TimeOut <= 0 || (!parent.isSEI_5 && (typeof isJanelaAuxiliarPro === 'function' ? isJanelaAuxiliarPro(parent) : parent.window.name != '')) || (parent.isSEI_5 && parent.window.name == 'autopreenchersenha')) { return; }
-    if (!selectedItensPanelArvore && typeof localStorageRestorePro === 'function' && typeof $ === 'function') loadSelectedItensPanelArvorePro();
-    if (
-        typeof getOptionsPro !== 'undefined' && selectedItensPanelArvore && 
-        selectedItensPanelArvore.length && 
-        // (!parent.userHashAtiv || (parent.userHashAtiv && typeof parent.arrayAtividadesPro !== 'undefined' && parent.arrayAtividadesPro.length)) &&
-        typeof parent.__ !== 'undefined'
-    ) {
-        if (!getOptionsPro('optionsFlashMenu_panelinfo') || getOptionsPro('optionsFlashMenu_panelinfo') == 'enabled') { 
-            stylePanelArvore();
-        }
-    } else {
-        setTimeout(function(){ 
-            if (typeof parent.initNameConst === 'function') {
-                parent.initNameConst();
-            }
-            initStylePanelArvore(TimeOut - 100); 
-            if(typeof verifyConfigValue !== 'undefined' && verifyConfigValue('debugpage'))console.log('Reload initStylePanelArvore => '+TimeOut); 
-        }, 500);
-    }
-}
-function breakDocTwoLines() {
-    if ($('.breackline_doc').length > 0) { $('.breackline_doc').remove(); }
-    $('#divArvore').find(`a[target="${parent.ifrVisualizacao_}"]`).each(function(index){
-        var checkLast = (index == $('#divArvore').find(`a[target="${parent.ifrVisualizacao_}"]`).length-1) ? true : false;
-        var checkFolder = ($('#divArvore').find('a[id*="anchorImgPASTA"]').length > 0) ? true : false;
-        var checkLastFolder = (parseInt($(this).closest('.infraArvore').attr('id').replace('divPASTA','')) == $('#divArvore').find('a[id*="anchorImgPASTA"]').length) ? true : false;
-        var checkLastItemFolder = ($(this).attr('id') == $(this).closest('.infraArvore').find(`a[target="${parent.ifrVisualizacao_}"]`).last().attr('id')) ? true : false;
-        var nrSEI = $(this).text().trim();
-            nrSEI = (nrSEI.indexOf(' ') !== -1) ? nrSEI.split(' ') : '';
-            nrSEI = (nrSEI != '') ? '<span style="font-size:9pt">'+nrSEI[nrSEI.length-1]+'</span>' : '';
-        var imgDivPasta = (checkFolder && !checkLast && !checkLastFolder ) ? '<img src="'+getPathArvorePro()+'line.gif" align="absbottom">' : '';
-        var paddingLastFolder = (checkFolder && checkLastFolder) ? '<span style="margin-left: 18px;"></span>' : '';
-        var imgDiv = (checkLast || checkLastItemFolder) ? '<img src="'+getPathArvorePro()+'joinbottom.gif" align="absbottom" style="margin-left: 18px;">' : '<img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACQAAAASCAYAAAAzI3woAAAAGXRFWHRTb2Z0d2FyZQBBZG9iZSBJbWFnZVJlYWR5ccllPAAAAyVpVFh0WE1MOmNvbS5hZG9iZS54bXAAAAAAADw/eHBhY2tldCBiZWdpbj0i77u/IiBpZD0iVzVNME1wQ2VoaUh6cmVTek5UY3prYzlkIj8+IDx4OnhtcG1ldGEgeG1sbnM6eD0iYWRvYmU6bnM6bWV0YS8iIHg6eG1wdGs9IkFkb2JlIFhNUCBDb3JlIDUuNi1jMTQ4IDc5LjE2NDAzNiwgMjAxOS8wOC8xMy0wMTowNjo1NyAgICAgICAgIj4gPHJkZjpSREYgeG1sbnM6cmRmPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5LzAyLzIyLXJkZi1zeW50YXgtbnMjIj4gPHJkZjpEZXNjcmlwdGlvbiByZGY6YWJvdXQ9IiIgeG1sbnM6eG1wPSJodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvIiB4bWxuczp4bXBNTT0iaHR0cDovL25zLmFkb2JlLmNvbS94YXAvMS4wL21tLyIgeG1sbnM6c3RSZWY9Imh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC9zVHlwZS9SZXNvdXJjZVJlZiMiIHhtcDpDcmVhdG9yVG9vbD0iQWRvYmUgUGhvdG9zaG9wIDIxLjAgKE1hY2ludG9zaCkiIHhtcE1NOkluc3RhbmNlSUQ9InhtcC5paWQ6MkIxNDk0NTBFQzFCMTFFQkFERjBGQzQ1Qjk0MkFCNUEiIHhtcE1NOkRvY3VtZW50SUQ9InhtcC5kaWQ6MkIxNDk0NTFFQzFCMTFFQkFERjBGQzQ1Qjk0MkFCNUEiPiA8eG1wTU06RGVyaXZlZEZyb20gc3RSZWY6aW5zdGFuY2VJRD0ieG1wLmlpZDoxRkIyMEY3NUVDMUExMUVCQURGMEZDNDVCOTQyQUI1QSIgc3RSZWY6ZG9jdW1lbnRJRD0ieG1wLmRpZDoxRkIyMEY3NkVDMUExMUVCQURGMEZDNDVCOTQyQUI1QSIvPiA8L3JkZjpEZXNjcmlwdGlvbj4gPC9yZGY6UkRGPiA8L3g6eG1wbWV0YT4gPD94cGFja2V0IGVuZD0iciI/PpIKuNMAAABISURBVHjaYvj//z8DLtzQ0PAfnzwxmFQzGEHEYAJM+CQbGxspdi2pZoyG0GgIjYbQaAiNhtBAhRCx9MgLIVLBaAgNuRACCDAA4Zq1PU3G1rcAAAAASUVORK5CYII=" />';
-            
-        htmlArvorePro($(this), '<span class="breackline_doc"><br>'+paddingLastFolder+imgDivPasta+imgDiv+nrSEI+'</span>', 'after');
-    });
-}
-function initBreakDocTwoLines(TimeOut = 9000) {
-    if (TimeOut <= 0 || (!parent.isSEI_5 && (typeof isJanelaAuxiliarPro === 'function' ? isJanelaAuxiliarPro(parent) : parent.window.name != '')) || (parent.isSEI_5 && parent.window.name == 'autopreenchersenha')) { return; }
-    if (typeof resizeArvoreMaxWidth !== 'undefined') {
-        breakDocTwoLines();
-    } else {
-        setTimeout(function(){ 
-            initBreakDocTwoLines(TimeOut - 100); 
-            if(typeof verifyConfigValue !== 'undefined' && verifyConfigValue('debugpage'))console.log('Reload initBreakDocTwoLines => '+TimeOut); 
-        }, 500);
-    }
-}
-function initNumericDocsPro(loop = true) {
-    var sumP = getSumDocsPasta(loop);
-    $('.numericDocsPro').remove();
-    var folderDiv = $('.infraArvore[id*="divPASTA"]');
-    if (folderDiv.length) {
-        folderDiv.each(function(){
-            var _this = $(this);
-            var folder = _this.attr('id');
-                folder = (typeof folder !== 'undefined') ? folder.replace('divPASTA', '') : false;
-                folder = (folder) ? parseInt(folder) : false;
-            var initCount = (folder * sumP) - sumP;
-            _this.find(getAnchorDocPro()).each(function(i){
-                var count = initCount+i+1;
-                htmlArvorePro($(this), '<span class="numericDocsPro" data-count="'+count+'"></span>', 'before');
-            });
-        });
-    } else {
-        $(`#container ${getAnchorDocPro()}`).each(function(i){
-            htmlArvorePro($(this), '<span class="numericDocsPro" data-count="'+(i+1)+'"></span>', 'before');
-        });
-    }
-}
-// Destaca na arvore os documentos gerados na unidade atual que ainda nao foram assinados. O SEI ja pinta
-// de #cc9e80 o documento nao assinado de OUTRA unidade (no desabilitado); o da propria unidade fica igual
-// aos assinados. A unidade geradora vem da acao UNIDADE_GERADORA (#anchorUG<id>, SEI 4.0+; no 3.x nao
-// existe e a funcao nao marca nada) e a assinatura, da acao ASSINATURA (#anchorA<id>). So entram os
-// documentos do editor (interno e circular): externo e formulario nao se assinam por aqui, e o cancelado
-// troca de icone. Refaz do zero a cada chamada: a arvore recarrega depois de assinar e ao abrir pasta.
-function initDestacarNaoAssinadosPro() {
-    if ($('head').find('style[data-style="seipro-naoassinados"]').length == 0) {
-        estiloArvorePro('seipro-naoassinados', " "
-            +"   #divArvore a.naoAssinadoPro > span[id^='span'] { "
-            +"      box-shadow: inset 2px 0 0 rgba(214, 150, 20, .75);"
-            +"      border-radius: 3px;"
-            +"      padding: 1px 6px 1px 7px;"
-            +"      transition: background .2s ease;"
-            +"    } "
-            // Selecionado: o SEI pinta o texto de branco sobre o fundo dele; o fundo ambar cobriria esse fundo
-            // e o nome sumiria. O selecionado fica so com o filete.
-            +"   #divArvore a.naoAssinadoPro > span[id^='span']:not(.infraArvoreNoSelecionado) { background: rgba(234, 170, 40, .5); } "
-            +"   #divArvore a.naoAssinadoPro:hover > span[id^='span']:not(.infraArvoreNoSelecionado) { background: rgba(234, 170, 40, .6); } "
-            +"   body.dark-mode #divArvore a.naoAssinadoPro > span[id^='span'] { box-shadow: inset 2px 0 0 rgba(240, 190, 80, .8); } "
-            +"   body.dark-mode #divArvore a.naoAssinadoPro > span[id^='span']:not(.infraArvoreNoSelecionado) { background: rgba(240, 190, 80, .16); } "
-            , 'append');
-    }
-    var sigla = (typeof parent.siglaUnidadeAtual !== 'undefined' && parent.siglaUnidadeAtual) ? parent.siglaUnidadeAtual.trim().toUpperCase() : '';
-    $('#divArvore a.naoAssinadoPro').removeClass('naoAssinadoPro').each(function(){
-        if ($(this).data('naoAssinadoTitlePro') !== undefined) $(this).attr('title', $(this).data('naoAssinadoTitlePro'));
-    });
-    if (!sigla) return;
-    $('#divArvore a[id^="anchorUG"]').each(function(){
-        if ($(this).text().trim().toUpperCase() !== sigla) return;
-        var id = this.id.replace('anchorUG', '');
-        if (document.getElementById('anchorA'+id)) return;
-        var icone = $('#icon'+id).attr('src') || '';
-        if (!/documento_(interno|circular)/.test(icone)) return;
-        var doc = $('#anchor'+id);
-        if (!doc.length) return;
-        var title = doc.attr('title') || '';
-        doc.data('naoAssinadoTitlePro', title).addClass('naoAssinadoPro')
-           .attr('title', (title ? title+' \u2014 ' : '')+'Pendente de assinatura na unidade '+parent.siglaUnidadeAtual.trim());
-    });
-}
-function getSumDocsPasta(loop) {
-    if (parent.getOptionsPro('sumDocsPasta')) {
-        return parent.getOptionsPro('sumDocsPasta');
-    } else {
-        var defaultSumPasta = 20;
-        var sumDocsPasta = ($('#anchorImgPASTA2').length) 
-            ? $('.infraArvore[id*="divPASTA"]:not(:last-child)').map(function(){ if( $(this).find(getAnchorDocPro()).length) { return $(this).find(getAnchorDocPro()).length } }).get()
-            : defaultSumPasta;
-        var sumDocsPasta = $.isArray(sumDocsPasta) && !$.isEmptyObject(sumDocsPasta) ? arrayMax(sumDocsPasta) : sumDocsPasta;
-        if (sumDocsPasta > defaultSumPasta && loop) {
-            parent.setOptionsPro('sumDocsPasta',sumDocsPasta);
-            initNumericDocsPro(false);
-        } else {
-            sumDocsPasta = defaultSumPasta;
-        }
-        
-        return sumDocsPasta;
-    }
-}
 function checkProcessoSigiloso() {
     if ($('a[id*="anchorNA"] img[src*="_sigiloso"]').length > 0) {
         var id_protocolo = getParamsUrlPro(window.location.href).id_procedimento;
@@ -1725,29 +1529,29 @@ function initSeiProArvore(loop = true) {
     arrayLinksPage = getLinksPage();
     parent.linksArvore = getLinksPage(); 
 
-    if (typeof localStorageRestorePro === "function" && typeof parent.checkConfigValue !== 'undefined' && parent.checkConfigValue('infoarvore') ) { 
-        initStylePanelArvore();
-    } else if (typeof localStorageRestorePro === "function" && typeof parent.checkConfigValue !== 'undefined'  && !parent.checkConfigValue('infoarvore')) {
-        if (typeof $(parent.document).find("#divIframeArvore").resizable !== 'undefined') parent.forceOnLoadBodyPage(); 
-        console.log('forceOnLoadBodyPage');
+    // O estilo do Consultar Andamento e dos Processos Relacionados e o aviso de consultas bloqueadas sao do modulo processo/
+    // (nativos.ts). Aqui ficam so as Atividades, nas condicoes de antes (infoarvore, o painel da personalizacao e fora de janela
+    // auxiliar), uma vez por carga.
+    var janelaSemPainelPro = (!parent.isSEI_5 && (typeof isJanelaAuxiliarPro === 'function' ? isJanelaAuxiliarPro(parent) : parent.window.name != '')) || (parent.isSEI_5 && parent.window.name == 'autopreenchersenha');
+    if (!atividadesPainelArvorePro && !janelaSemPainelPro && typeof localStorageRestorePro === "function" && typeof getOptionsPro === 'function' && typeof parent.checkConfigValue !== 'undefined' && parent.checkConfigValue('infoarvore') && (!getOptionsPro('optionsFlashMenu_panelinfo') || getOptionsPro('optionsFlashMenu_panelinfo') == 'enabled')) {
+        atividadesPainelArvorePro = true;
+        if (typeof parent.__ === 'undefined' && typeof parent.initNameConst === 'function') parent.initNameConst();
+        initAtividadesProcesso();
+        $('.kanban-item .checklist_progress').each(function(){
+            $(this).progressbar({
+                value: $(this).data('valuenow'),
+                max: $(this).data('max')
+            });
+        });
+        if (typeof parent.getInsertIconAtividade === 'function') parent.getInsertIconAtividade();
     }
     
-    if (typeof localStorageRestorePro === "function" && typeof parent.checkConfigValue !== 'undefined'  && parent.checkConfigValue('menurapido') ) { 
+    // Com infoarvore a selecao tambem era lida (pelo initStylePanelArvore, que saiu): a capa legada a consulta.
+    if (typeof localStorageRestorePro === "function" && typeof parent.checkConfigValue !== 'undefined'  && (parent.checkConfigValue('menurapido') || parent.checkConfigValue('infoarvore')) ) { 
         loadSelectedItensPanelArvorePro();
-        getTooltipOnSign();
-        initCSSArvore();
-    }
-    if (typeof localStorageRestorePro === "function" && typeof parent.verifyConfigValue !== 'undefined'  && parent.verifyConfigValue('duaslinhas') ) { 
-        initBreakDocTwoLines();
     }
     if (typeof resizeArvoreMaxWidth === "function" && typeof parent.verifyConfigValue !== 'undefined'  && parent.verifyConfigValue('resizearvore') ) { 
         parent.resizeArvoreMaxWidth();
-    }
-    if (typeof parent.verifyConfigValue !== 'undefined'  && parent.verifyConfigValue('numerar_documentos') ) { 
-        initNumericDocsPro();
-    }
-    if (typeof parent.verifyConfigValue !== 'undefined'  && parent.verifyConfigValue('destacarnaoassinados') ) {
-        initDestacarNaoAssinadosPro();
     }
     if (
         (typeof parent.initAtividadesProcesso === 'function' || typeof parent.initAtividadesProcesso !== 'undefined') && 
@@ -1762,14 +1566,8 @@ function initSeiProArvore(loop = true) {
     if (typeof localStorageRestorePro === "function" && typeof parent.checkConfigValue !== 'undefined' && parent.checkConfigValue('uploaddocsexternos')) {
         initUploadArvore();
     }
-    if (typeof parent.setClickUrlAmigavel !== 'undefined'  && parent.verifyConfigValue('urlamigavel')) {
-        parent.setClickUrlAmigavel();
-    }
     if (typeof parent.getOptionsPro !== 'undefined' && parent.getOptionsPro('iframeSizeSlimPro') && typeof parent.setSizeIframePro !== 'undefined') {
         parent.setSizeIframePro(parent.getOptionsPro('iframeSizeSlimPro'));
-    }
-    if (typeof replaceColorsIcons !== 'undefined' && checkConfigValue('coresmarcadores')) {
-        replaceColorsIcons($('a[href*="andamento_marcador_gerenciar"], .tagUserColorPro'));
     }
     
     $('a[id*="anchor"][target="'+parent.ifrVisualizacao_+'"]').data('arvore-pro', true);

@@ -4,9 +4,9 @@
  * A URL DO TOPO NÃO BASTA. Dois caminhos comuns a deixam sem o processo, e os
  * dois foram vistos no SEI 4.1.5:
  *
- * 1. Com a opção "URL amigável" do SEI Pro, `updateUrlPage` troca o endereço
- *    da aba por "/sei/#protocolo@nrSEI" (history.replaceState) poucos segundos
- *    depois de o processo abrir. Some o `id_procedimento`, e o caminho deixa de
+ * 1. Com a opção "URL amigável" do SEI Pro, `processo/src/pagina/urlAmigavel.ts`
+ *    troca o endereço da aba por "/sei/#protocolo@nrSEI" (history.replaceState)
+ *    assim que o processo carrega. Some o `id_procedimento`, e o caminho deixa de
  *    ser o do controlador: "/sei/?acao=..." cai no index.php, não no
  *    controlador.php.
  * 2. Aberto pela pesquisa rápida, o processo chega como

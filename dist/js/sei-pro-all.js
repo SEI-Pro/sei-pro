@@ -680,46 +680,6 @@ function downloadAllDocsSearch(this_) {
         }, index*2000);
     });
 }
-function initObserveUrlPage(TimeOut = 9000) {
-    if (TimeOut <= 0 || (typeof isJanelaAuxiliarPro === 'function' ? isJanelaAuxiliarPro(parent) : parent.window.name != '')) { return; }
-    if (typeof getParamsUrlPro !== 'undefined') {
-        observeUrlPage();
-    } else {
-        setTimeout(function(){ 
-            initObserveUrlPage(TimeOut - 100); 
-            if(typeof verifyConfigValue !== 'undefined' && verifyConfigValue('debugpage'))console.log('Reload initObserveUrlPage => '+TimeOut); 
-        }, 500);
-    }
-}
-function observeUrlPage() {
-    var hash = window.location.hash;
-    if (hash != '' && hash.indexOf('#') !== -1 && (hash.indexOf('/') !== -1 || hash.indexOf('@') !== -1) ) {
-        var protocolo = hash.replace('#','');
-            protocolo = (protocolo.indexOf('@') !== -1) ? protocolo.split('@')[1] : protocolo;
-            protocolo = (protocolo == '') 
-                        ? (hash.indexOf('@') !== -1) ? hash.replace('#','').split('@')[0] : protocolo
-                        : protocolo;
-        console.log('observeUrlPage',protocolo);
-        if (typeof protocolo !== 'undefined' && protocolo !== null && protocolo != '') {
-            var xhr = new XMLHttpRequest();
-            var href = $('#frmProtocoloPesquisaRapida').attr('action');
-            $.ajax({ 
-                method: 'POST',
-                data: { txtPesquisaRapida: protocolo },
-                url: href,
-                xhr: function() {
-                    return xhr;
-                },
-                success: function(data) { 
-                    var _return = getParamsUrlPro(xhr.responseURL);
-                    if ( _return.id_protocolo != 0 && typeof _return.id_protocolo !== 'undefined' ) {
-                        window.location.replace(xhr.responseURL);
-                    }
-                }
-            });
-        }
-    }
-}
 function initSlimPro() {
     // Com o Estilo Avancado no pacote (marca posta pelo init_estilo.js), o interruptor e a paleta controlam o novo
     // e o estilo antigo fica desativado. O content script ouve os eventos abaixo e mantem o interruptor em dia.
@@ -909,7 +869,6 @@ function initSeiProAll() {
     initTablePesquisaDownload();
     initReplaceSelectAll();
     initQuickViewSearch();
-    initObserveUrlPage();
     initSlimPro();
     initCheckLoadJqueryUI();
     initQRCodeLib();

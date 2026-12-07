@@ -38,6 +38,20 @@ export function ehTopoDoProcesso(janela: Pick<Window, "location" | "top">): bool
 }
 
 /**
+ * A janela de topo é a tela do processo? Com a URL amigável (`urlAmigavel.ts`) o endereço dela vira `/sei/#protocolo` e
+ * perde o `acao=`: aí vale a marca que `marcarTituloEAviso` pôs no `document_start`, quando o endereço ainda era o original.
+ * Para quem olha o topo de dentro de um quadro (a árvore, que recarrega depois da troca do endereço).
+ */
+export function topoEhDoProcesso(topo: Window): boolean {
+  if (ehTopoDoProcesso(topo)) return true;
+  try {
+    return topo.document?.documentElement?.hasAttribute(ATRIBUTO_TITULO) ?? false;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Sinal para o legado: com este atributo, `setCapaProcesso` (a capa antiga, desenhada pela janela de topo no quadro do
  * visualizador) não desenha mais; quem desenha é `capa/`. Vai no <html> da JANELA DE TOPO, onde o legado roda, e é posto
  * em `document_start` para existir antes da primeira chamada dele. A capa nova também o reafirma ao montar.
@@ -67,4 +81,19 @@ export function dentroDoVerificadorOculto(janela: Window): boolean {
     // quadro de outra origem: não é o verificador
   }
   return false;
+}
+
+/**
+ * A classe `newSEI` no corpo do quadro da árvore, de que o CSS depende (o do pacote e o legado): o layout novo do SEI
+ * (4.0+) é o que tem o menu lateral `ul#infraMenu` em `#divInfraSidebarMenu` na janela de topo (o mesmo critério do
+ * `isNewSEI` do legado e de `menu-suspenso/src/layout.ts`). Era posta pelo `init_arvore.js`. Se o topo ainda está
+ * carregando sem o menu, olha de novo quando ele terminar.
+ */
+export function marcarLayoutNovo(doc: Document, topo: Document): void {
+  const aplicar = (): boolean => {
+    if (!topo.querySelector("#divInfraSidebarMenu ul#infraMenu")) return false;
+    if (doc.body && !doc.body.classList.contains("newSEI")) doc.body.classList.add("newSEI");
+    return true;
+  };
+  if (!aplicar() && topo !== doc && topo.readyState === "loading") topo.addEventListener("DOMContentLoaded", aplicar, { once: true });
 }

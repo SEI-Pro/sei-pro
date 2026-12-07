@@ -1,5 +1,5 @@
 /**
- * Listas que so o SEI do orgao conhece, gravadas pelo init_db.js em chrome.storage.local (chave `listasSei`, por endereco do SEI)
+ * Listas que so o SEI do orgao conhece, gravadas pelo pacote processo/ (processo/src/pagina/hipoteses.ts) em chrome.storage.local (chave `listasSei`, por endereco do SEI)
  * quando o usuario abre um processo. A pagina de opcoes roda isolada do SEI: ela so le o que ja foi guardado.
  */
 import type { EscolhaDinamica } from "./config";
