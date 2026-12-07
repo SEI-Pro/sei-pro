@@ -156,6 +156,12 @@ export async function verificarLegistica(): Promise<void> {
     textoDosAlertas([0, 1]),
   );
   checar("alertas: 'ponto e vírgula' no texto dos itens", textoDosAlertas([4]).includes("ponto e vírgula (;)"), textoDosAlertas([4]));
+  igual("alertas: item terminado em ':' alerta (a regra nao aceita dois pontos)", codigosDeAlerta("item. lista:", "item", "item"), [4]);
+  checar(
+    "alertas: o texto dos itens so promete o que a regra aceita (ponto final ou ponto e virgula, sem dois pontos)",
+    textoDosAlertas([4]).includes("ponto final (.) ou ponto e vírgula (;)") && !textoDosAlertas([4]).includes(":"),
+    textoDosAlertas([4]),
+  );
 
   secao("legistica: golden do legado (sei-legis.js com as correcoes deliberadas)");
   for (const caso of GOLDEN) {
@@ -346,6 +352,44 @@ export async function verificarLegistica(): Promise<void> {
       "removeEnum nao come texto: 'Art. 10.' (numero com ponto) vira o artigo seguinte",
       (ps[intocados.length + 1] as Element).textContent === "Art. 2º Décimo.",
       serializarNo(ps[intocados.length + 1] as Element),
+    );
+  }
+
+  secao("legistica: numero digitado com 'o' de ordinal, virgula ou sufixo de dispositivo acrescido");
+  {
+    // "9o" (letra o no lugar do ordinal) e "5º," (pontuacao colada) sao numeros digitados: trocados pelo enumerado,
+    // sem duplicar. A virgula e o ponto e virgula ficam no texto, depois do numero (o ponto do "10." some, como hoje).
+    const corpo = corpoCom(
+      [
+        "<p>Art. 9o Fica criado.</p>",
+        "<p>§ 2o Texto.</p>",
+        "<p>Art. 5º, caput.</p>",
+        "<p>Art. 7O; seguinte.</p>",
+        "<p>Art. 1º-A Acrescido.</p>",
+        "<p>§ 3º-B Acrescido.</p>",
+        "<p>§4º-A Acrescido.</p>",
+      ].join(""),
+    );
+    enumerarNorma(corpo, { manterEstilo: false });
+    const ps = Array.from(corpo.querySelectorAll("p"));
+    const texto = (i: number) => (ps[i] as Element).textContent;
+    igual("digitado: 'Art. 9o Fica criado.' vira 'Art. 1º Fica criado.' (sem o 9o duplicado)", texto(0), "Art. 1º Fica criado.");
+    igual("digitado: '§ 2o Texto.' (unico do artigo) vira 'Parágrafo único. Texto.'", texto(1), "Parágrafo único. Texto.");
+    igual("digitado: 'Art. 5º, caput.' vira 'Art. 2º, caput.' (a virgula fica depois do numero)", texto(2), "Art. 2º, caput.");
+    igual("digitado: 'Art. 7O; seguinte.' (O maiusculo) vira 'Art. 3º; seguinte.'", texto(3), "Art. 3º; seguinte.");
+    igual(
+      "digitado: dispositivo acrescido ('Art. 1º-A', '§ 3º-B', '§4º-A') fica como esta, sem rotulo prefixado",
+      ps.slice(4).map((p) => serializarNo(p)),
+      ["<p>Art. 1º-A Acrescido.</p>", "<p>§ 3º-B Acrescido.</p>", "<p>§4º-A Acrescido.</p>"],
+    );
+    // com "@sigla" o 1o passe cria o span.legis.refext; o 2o passe nao pode tomar o paragrafo por dispositivo
+    const comArroba = corpoCom("<p>Art. 1º-A Conforme @Lei8666.</p>");
+    enumerarNorma(comArroba, { manterEstilo: false });
+    enumerarNorma(comArroba, { manterEstilo: false });
+    checar(
+      "digitado: 'Art. 1º-A' com @sigla continua sem rotulo no 2o passe",
+      !comArroba.querySelector("span.legis.art") && comArroba.textContent === "Art. 1º-A Conforme @Lei8666.",
+      serializar(comArroba),
     );
   }
 

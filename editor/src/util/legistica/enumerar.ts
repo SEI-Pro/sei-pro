@@ -345,10 +345,14 @@ function ancoraDeDispositivo(c: Contagem, sufixo: string, extra: Array<[string, 
 // Digitado a mao (o `removeEnum`): "CAPITULO II", "Art. 9o", "I -", "a)", "1.", "Paragrafo unico."
 // ---------------------------------------------------------------------------------------------------------------
 
-/** Numero de artigo ou paragrafo digitado: "9", "9\u00ba", "9\u00b0", "10." (o 2o token inteiro, nada mais). */
-const RE_NUMERO = /^\d+[\u00ba\u00b0.]?$/;
-/** "\u00a79\u00ba" num token so. */
-const RE_PAR_JUNTO = /^\u00a7\d+[\u00ba\u00b0.]?$/;
+/**
+ * Numero de artigo ou paragrafo digitado (o 2o token inteiro, nada mais): "9", "9\u00ba", "9\u00b0", "9o", "9\u00aa",
+ * "10." e, com pontuacao colada, "5\u00ba," e "5\u00ba;". O grupo 1 e o que sai (com o ponto, que o numero enumerado
+ * repoe); a virgula ou o ponto e virgula (grupo 2) fica no texto, depois do numero novo ("Art. 1\u00ba, caput.").
+ */
+const RE_NUMERO = /^(\d+[\u00ba\u00b0o\u00aa]?\.?)([,;]?)$/i;
+/** "\u00a79\u00ba" num token so (mesmas regras do `RE_NUMERO`). */
+const RE_PAR_JUNTO = /^(\u00a7\d+[\u00ba\u00b0o\u00aa]?\.?)([,;]?)$/i;
 /** Hifen, travessao ou meia-risca depois do romano do inciso. */
 const TRACOS = new Set(["-", "\u2014", "\u2013"]);
 const normal = (s: string) => semAcento(s).toLowerCase();
@@ -358,9 +362,11 @@ const ehRomano = (s: string) => valorRomano(s) > 0;
  * O tipo e o trecho do inicio do texto que e numeracao digitada a mao, ou null. Mais estrito que o `removeEnum` do
  * legado, que comia texto do usuario ("Departamento 3", "Parte 2" viravam artigo; "Anexo tecnico" virava anexo): o
  * 1o token tem de ser exatamente o nome do nivel (sem diferenciar maiusculas nem acento) e o 2o o numeral esperado.
- * So o rotulo e o numero sao trocados; o resto do paragrafo fica.
+ * So o rotulo e o numero sao trocados; o resto do paragrafo fica. "recusado": artigo ou paragrafo com numero que o
+ * motor nao entende ("Art. 1\u00ba-A", o dispositivo acrescido, ou "\u00a7 3:"): o paragrafo fica como esta, sem
+ * rotulo prefixado (o 1o token o faria virar dispositivo com o numero digitado sobrando no texto).
  */
-function detectarDigitado(texto: string): { tipo: TipoLegis; trecho: string } | null {
+function detectarDigitado(texto: string): { tipo: TipoLegis; trecho: string } | "recusado" | null {
   const tokens = texto.trim().split(" ");
   const a = tokens[0] ?? "";
   const b = tokens[1];
@@ -373,9 +379,15 @@ function detectarDigitado(texto: string): { tipo: TipoLegis; trecho: string } | 
   if (na === "capitulo" && ehRomano(b)) return { tipo: "cap", trecho: dois };
   if (na === "secao" && ehRomano(b)) return { tipo: "sec", trecho: dois };
   if (na === "subsecao" && ehRomano(b)) return { tipo: "sub", trecho: dois };
-  if ((na === "art" || na === "art." || na === "artigo") && RE_NUMERO.test(b)) return { tipo: "art", trecho: dois };
-  if (a === "\u00a7" && RE_NUMERO.test(b)) return { tipo: "par", trecho: dois };
-  if (RE_PAR_JUNTO.test(a)) return { tipo: "par", trecho: a };
+  const ehArtigo = na === "art" || na === "art." || na === "artigo";
+  if (ehArtigo || a === "\u00a7") {
+    const m = RE_NUMERO.exec(b);
+    if (m) return { tipo: ehArtigo ? "art" : "par", trecho: `${a} ${m[1]}` };
+    if (/^\d/.test(b)) return "recusado";
+  }
+  const junto = RE_PAR_JUNTO.exec(a);
+  if (junto) return { tipo: "par", trecho: junto[1] as string };
+  if (/^\u00a7\d/.test(a)) return "recusado";
   if ((na === "paragrafo" || na === "par" || na === "par.") && (nb === "unico" || nb === "unico.")) return { tipo: "par", trecho: dois };
   if (ehRomano(a) && TRACOS.has(b)) return { tipo: "inc", trecho: dois };
   if (/^[a-zA-Z]{1,3}\)$/.test(a)) return { tipo: "alin", trecho: a };
@@ -461,12 +473,15 @@ export function enumerarNorma(corpo: HTMLElement, op: OpcoesEnumerar): void {
   for (const p of paragrafosDaSecao(corpo)) {
     let mudou = false;
     let criado: Element | null = null;
-    // 1. numeracao digitada a mao, so em paragrafo sem nenhum .legis (o `removeEnum`)
-    if (!p.querySelector(".legis")) {
+    let recusado = false;
+    // 1. numeracao digitada a mao, so em paragrafo sem span de dispositivo (o `removeEnum`; o legado exigia nenhum
+    //    `.legis`, e o "Art. 1\u00ba-A @Lei" recusado ganhava a refext no 1o passe e virava dispositivo no 2o)
+    if (!Array.from(p.querySelectorAll(".legis")).some((s) => tipoDoSpan(s))) {
       const ts = trechos(p);
       const texto = textoDe(ts);
       const digitado = detectarDigitado(texto);
-      if (digitado) {
+      if (digitado === "recusado") recusado = true;
+      else if (digitado) {
         const inicio = texto.length - texto.trimStart().length;
         const local = localizar(ts, inicio, digitado.trecho.length);
         if (local && "no" in local) {
@@ -490,7 +505,7 @@ export function enumerarNorma(corpo: HTMLElement, op: OpcoesEnumerar): void {
     const aparado = texto.trim();
     const token = aparado.split(" ")[0] ?? "";
     const minusculo = token.toLowerCase();
-    const tipo = token ? (TIPOS.find((t) => minusculo.includes(ROTULO_CURTO[t])) ?? null) : null;
+    const tipo = token && !recusado ? (TIPOS.find((t) => minusculo.includes(ROTULO_CURTO[t])) ?? null) : null;
     const plano: Plano = {
       p,
       mudou,

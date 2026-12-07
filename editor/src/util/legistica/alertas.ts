@@ -1,8 +1,9 @@
 /**
  * Alertas de redacao dos dispositivos (porte de `checkText`, `alertText` e `getCodTip` de `sei-legis.js`, legado
  * apagado em 07/12/2026), com as correcoes deliberadas: "dever ser" -> "devem ser", "ponto e u00EDrgula" -> "ponto e
- * virgula" e o rotulo digitado (`Art.`, `Inc.`, `Alin.`, `Item.`) tirado do inicio sem diferenciar maiusculas (antes
- * `Inc.` gerava alerta espurio).
+ * virgula", o texto dos itens sem "dois pontos (:)" (a regra deles, como a do legado, nunca o aceitou) e o rotulo
+ * digitado (`Art.`, `Inc.`, `Alin.`, `Item.`) tirado do inicio sem diferenciar maiusculas (antes `Inc.` gerava alerta
+ * espurio).
  */
 
 export type TipoDispositivo = "art" | "par" | "inc" | "alin" | "item";
@@ -12,7 +13,7 @@ const TEXTOS: Record<number, string> = {
   1: "Artigos e parágrafos devem ser iniciados com letra maiúscula. ",
   2: "Incisos ou Alíneas devem ser terminados com ponto final (.), dois pontos (:) ou ponto e vírgula (;), sem espaço antes da pontuação. ",
   3: "Incisos ou Alíneas devem ser iniciados com letra minúscula. ",
-  4: "Itens devem ser terminados com ponto final (.), dois pontos (:) ou ponto e vírgula (;), sem espaço antes da pontuação. ",
+  4: "Itens devem ser terminados com ponto final (.) ou ponto e vírgula (;), sem espaço antes da pontuação. ",
   5: "Itens devem ser iniciados com letra minúscula.",
 };
 
