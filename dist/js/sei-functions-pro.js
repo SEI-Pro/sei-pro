@@ -5199,7 +5199,6 @@ function execArvorePro(func) {
       Obj.find("#ancjoin" + idPasta).on('click', function () {
         waitLoadPro(Obj, "#div" + idPasta, `a[target="${targetIframeVisualizacao_}"]`, func);
         // console.log(idPasta + " -> evento click adicionado2."); 
-        $('#ifrArvore')[0].contentWindow.getLinksArvorePasta(idPasta);
         $(this).off("click");
       });
     });
@@ -7459,9 +7458,6 @@ function getIframeAcaoVisualizacaoPro(url) {
     var botao = ifrConteudo.contents().find('#divArvoreAcoes a[href*="acao='+acao[1]+'&"]').filter(function(){ return $(this).attr('target') === nomeInterno; });
     return botao.length ? ifrInterno : ifrConteudo;
 }
-function execIncluirEmBlocoPro() { 
-    $($ifrVisualizacao)[0].contentWindow.incluirEmBloco();
-}
 function execConcluirReabrirProcessoPro(url) { 
     var ifrVisualizacao = $($ifrVisualizacao).contents();
     var janelaBarra = $($ifrVisualizacao).length ? $($ifrVisualizacao)[0].contentWindow : {};
@@ -9012,14 +9008,7 @@ function getHistoryProcessosPro() {
 }
 function getAllLinksFolder() {
     var _ifrArvore = $('#ifrArvore');
-    var ifrArvore = _ifrArvore.contents();
-        ifrArvore.find('a[id*="ancjoin"]').each(function(){
-            if ($(this).find('img').attr('src').indexOf('plus.gif') !== -1) {
-                var idPasta = $(this).attr('id').replace('ancjoin','');
-                _ifrArvore[0].contentWindow.getLinksArvorePasta(idPasta); 
-            } 
-        });
-        _ifrArvore[0].contentWindow.getLinksArvore();
+    _ifrArvore[0].contentWindow.getLinksArvore();
 }
 function initMergeAllAndamentosProcesso(callback, TimeOut = 9000) {
     if (TimeOut <= 0 || (typeof isJanelaAuxiliarPro === 'function' ? isJanelaAuxiliarPro(parent) : parent.window.name != '')) { return; }
