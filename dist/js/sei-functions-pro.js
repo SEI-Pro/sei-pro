@@ -4690,106 +4690,6 @@ function zoomImagemPro(this_) {
 function getProtocoloSelecionadoArvorePro() {
     return getParamsUrlPro($('#ifrArvore').contents().find('.infraArvoreNoSelecionado').closest('a').attr('href')).id_documento;
 }
-function initDocZipPro() {
-    var ifrVisualizacao = getContentsVisualizacaoPro();
-    var ifrArvore = $('#ifrArvore').contents();
-
-    var docSelected = ifrArvore.find('.infraArvoreNoSelecionado');
-    var protocoloSelected = getParamsUrlPro(docSelected.closest('a').attr('href')).id_documento;
-    if (typeof protocoloSelected !== 'undefined') {
-        var iconSelected = ifrArvore.find('#anchorImg'+protocoloSelected).find('img').attr('src');
-        var linkFile = ifrVisualizacao.find(divInformacao+' '+ancoraArvoreDownload).attr('href');
-        if (iconSelected.indexOf('zip') !== -1) {
-            checkDocZipPro(false, 9000, protocoloSelected);
-        }
-    }
-}
-// Sem um alvo fixo (false), o conteudo e resolvido de novo a cada tentativa: a partir do SEI 4.1
-// o anexo abre no iframe interno, que ainda pode estar carregando quando a barra fica pronta.
-// A espera para se outro documento for selecionado na arvore, para nao injetar no documento errado.
-function checkDocZipPro(ifrVisualizacao, TimeOut = 9000, protocolo = false) {
-    if (!ifrVisualizacao && protocolo && getProtocoloSelecionadoArvorePro() !== protocolo) { return; }
-    var ifrAlvo = ifrVisualizacao || getContentsVisualizacaoPro();
-    var linkFile = ifrAlvo.find(divInformacao+' '+ancoraArvoreDownload).attr('href');
-    if (TimeOut <= 0) { return; }
-    if (typeof linkFile !== 'undefined') { 
-            loadDocZipPro(linkFile, ifrAlvo);
-    } else {
-        setTimeout(function(){ 
-            checkDocZipPro(ifrVisualizacao, TimeOut - 100, protocolo); 
-            if(typeof verifyConfigValue !== 'undefined' && verifyConfigValue('debugpage'))console.log('Reload checkDocZipPro'); 
-        }, 500);
-    }
-}
-function loadDocZipPro(linkFile, ifrVisualizacao) {
-    var divVideo =  '<div id="divZip">'+
-                    '   <div class="explorer">'+
-                    '      <div class="directories">'+
-                    '          <div id="tree" class="tree"></div>'+
-                    '      </div>'+
-                    '      <div id="separator" draggable="false"></div>'+
-                    '      <div class="files">'+
-                    '          <ul id="listing" class="listing"><div class="loading"><i class="fas fa-spin fa-spinner"></i></div></ul>'+
-                    '      </div>'+
-                    '   </div>'+
-                    '</div>';
-    ifrVisualizacao.find('#divZip').remove();
-    htmlPro(ifrVisualizacao.find(divInformacao), divVideo, 'after');
-
-    if (typeof JSZipUtils !== 'undefined') {
-        openDocZipPro(ifrVisualizacao);
-    } else {
-        $.getScript(URL_SPRO+'js/lib/jszip.min.js', function(){
-            $.getScript(URL_SPRO+'js/lib/jszip-utils.min.js', function(){
-                openDocZipPro(ifrVisualizacao);
-            });
-        }); 
-    }
-}
-// Arquivo da lista do zip, no visualizador: abre pela janela do processo, como o parent.getJanelaProcessoPro() de antes.
-function abrirArquivoZipPro(i) {
-    getJanelaProcessoPro().openFileZip(i);
-}
-function openDocZipPro(ifrVisualizacao) {
-    var urlZip = ifrVisualizacao.find(ancoraArvoreDownload).attr('href');
-        JSZipUtils.getBinaryContent(urlZip, function(err, data) {
-            if(err) {
-                throw err; // or handle err
-            }
-            JSZip.loadAsync(data).then(function (zip) {
-                let i = 0;
-                window.zip = [];
-                ifrVisualizacao.find('#divZip .files #listing .loading').remove();
-                zip.forEach(function (relativePath, zipEntry) {  // 2) print entries
-                    var name = zipEntry.name;
-                    var path = !zipEntry.dir && name.indexOf('/') !== -1 ? name.split('/') : false;
-                        name = path ? '<span class="tab"></span>'.repeat(path.length)+path[path.length-1] : name;
-                    var date = moment(zipEntry.date).format('DD/MM/YYYY HH:mm:ss');
-                    var size = infraFormatarTamanhoBytes(zipEntry._data.uncompressedSize);
-                        size = !zipEntry.dir ? size : '';
-                    var click = zipEntry.dir ? '' : `data-spro-click="abrirArquivoZipPro" data-spro-args="${argsPro(i)}"`;
-                    htmlPro(ifrVisualizacao.find('#divZip .files #listing'), `<li ${click}><a>${name}</a><span class="date">${date}</span><span class="size">${size}</span></li>`, 'append');
-                    // console.log(relativePath, name, zipEntry);
-                    window.zip[i] = zipEntry;
-                    i++;
-                });
-            });
-        });
-}
-function openFileZip(i) {
-    if (typeof window.zip !== 'undefined') {
-        window.zip[i].async('blob').then(function(blob){ 
-            var nameFile = window.zip[i].name;
-            var downloadLink = document.createElement("a");
-            var url = URL.createObjectURL(blob);
-                downloadLink.href = url;
-                downloadLink.download = nameFile;
-                document.body.appendChild(downloadLink);
-                downloadLink.click();
-                document.body.removeChild(downloadLink);
-        });
-    }
-}
 function getScriptIframe(iframe, src, callback = false) {
     var script = iframe.contentWindow.document.createElement('script');
         script.type = 'text/javascript';
@@ -5181,7 +5081,7 @@ function formControlerAlterarProcesso(ifrVisualizacao) {
         }
     });
 }
-// Mesmo criterio do checkDocZipPro: sem alvo fixo, resolve o iframe do anexo a cada tentativa e
+// Sem alvo fixo, resolve o iframe do anexo a cada tentativa (a partir do SEI 4.1 o anexo abre no iframe interno) e
 // desiste se outro documento for selecionado na arvore.
 function checkDocVideoPro(ifrVisualizacao, TimeOut = 9000, protocolo = false) {
     if (!ifrVisualizacao && protocolo && getProtocoloSelecionadoArvorePro() !== protocolo) { return; }
@@ -12828,18 +12728,6 @@ function appendIconNewDoc(loop = true) {
         htmlPro(ifrVisualizacao.find('#divArvoreAcoes'), htmlIconNewDoc, 'prepend');
     }
     if (loop) { reagendarIconeBarraPro('appendIconNewDoc', appendIconNewDoc); }
-}
-function initMoveIconDeleteToEnd() {
-    if (!isNewSEI) waitLoadPro($($ifrVisualizacao).contents(), '#divArvoreAcoes', "a.botaoSEI", moveIconDeleteToEnd);
-}
-function moveIconDeleteToEnd(loop = true) {
-    var ifrVisualizacao = $($ifrVisualizacao).contents();
-    ifrVisualizacao.find('a[onclick*="excluirDocumento("]').appendTo(ifrVisualizacao.find('#divArvoreAcoes'));
-    if (loop) {
-        setTimeout(function () {
-            moveIconDeleteToEnd(false);
-        },1500);
-    }
 }
 function insertIconDynamicField() {
     // waitLoadPro($($ifrVisualizacao).contents(), '#divArvoreAcoes', 'a[onclick*="alterarFormulario"]', appendIconDynamicField);

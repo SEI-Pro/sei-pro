@@ -17,12 +17,12 @@ separar quem só ganhou um cabeçalho de quem teve o código alterado.
 
 | Situação | Quantos | O que fazer |
 |---|---|---|
-| Idêntico ao oficial | 32 | declarar origem e versão (10 deles trocados pelo oficial em 04/12/2026: 8 tinham cabeçalho acrescentado, o jQuery UI tinha 1 caractere trocado e o moment era o 2.24.0 com cabeçalho de 2.29.4; mais o jKanban, trocado pelo build oficial do commit, o Tags Input, que já era a `v2.1` do GitHub, e o jQuery 3.4.1 alterado, trocado pelo 3.7.1 oficial; e, num segundo passo, o Chosen do fork, o chosenImage separado, o Filerobot, o Leaflet Geocoder 3.3.1 e o Moment Duration Format 1.3.0) |
+| Idêntico ao oficial | 30 | declarar origem e versão (o JSZip e o jszip-utils saíram em 07/12/2026; 10 deles trocados pelo oficial em 04/12/2026: 8 tinham cabeçalho acrescentado, o jQuery UI tinha 1 caractere trocado e o moment era o 2.24.0 com cabeçalho de 2.29.4; mais o jKanban, trocado pelo build oficial do commit, o Tags Input, que já era a `v2.1` do GitHub, e o jQuery 3.4.1 alterado, trocado pelo 3.7.1 oficial; e, num segundo passo, o Chosen do fork, o chosenImage separado, o Filerobot, o Leaflet Geocoder 3.3.1 e o Moment Duration Format 1.3.0) |
 | Código alterado pelo SEI Pro | 2 | Frappe Gantt e SimpleTableCellEditor (ficam no Chrome, saem do Firefox; ver abaixo) |
 | Montagem própria (não existe como arquivo oficial) | 2 | entregar fonte e receita, ou separar nos originais |
 | Código do próprio SEI Pro | 2 | entra no pacote de código-fonte, não é de terceiros |
 
-São 38 arquivos JavaScript (o `tableselection`, o `modalLink` e o `_chosen.jquery.min.js` saíram e o `chosenImage.jquery.js` entrou em 04/12/2026).
+São 36 arquivos JavaScript (o `tableselection`, o `modalLink` e o `_chosen.jquery.min.js` saíram e o `chosenImage.jquery.js` entrou em 04/12/2026; o `jszip.min.js` e o `jszip-utils.min.js` saíram em 07/12/2026). O `html-to-docx.browser.js` e o `mammoth.browser.min.js` trazem um JSZip próprio dentro do pacote deles e não dependiam dos dois arquivos.
 
 ## Tabela completa (`dist/js/lib/`)
 
@@ -36,7 +36,7 @@ SHA-256 abreviado (16 caracteres) do arquivo como está no pacote.
 | `html2canvas.min.js` | html2canvas 1.4.1 | MIT | idêntico | `e87e550794322e57` | declarar |
 | `jquery-qrcode-0.18.0.min.js` | jquery-qrcode 0.18.0 (lrsjng, GitHub `v0.18.0`) | MIT | idêntico | `7b83cf329a9f3c87` | declarar |
 | `jschardet.min.js` | jschardet 3.0.0 | LGPL-2.1+ | idêntico (só fim de linha) | `5afe567c5f839817` | declarar; manter o aviso da LGPL |
-| `jszip.min.js` | JSZip 3.10.0 | MIT ou GPL-3.0+ | idêntico | `449129fe5458a0ff` | declarar |
+| ~~`jszip.min.js`~~ | JSZip 3.10.0 | MIT ou GPL-3.0+ | **removido em 07/12/2026**: o pré-visualizador de ZIP passou para TS (`visualizacao-zip/`, leitor próprio) | — | — |
 | `leaflet.js` | Leaflet 1.7.1 | BSD-2-Clause | idêntico | `c837347a297c1a35` | declarar |
 | `mammoth.browser.min.js` | mammoth 1.9.1 | BSD-2-Clause | idêntico | `78afc1f7bd087923` | declarar |
 | `moment-weekday-calc.js` | moment-weekday-calc 1.1.5 (`src/`) | MIT | idêntico (só espaços) | `f7a9cd4c9974caea` | declarar |
@@ -51,7 +51,7 @@ SHA-256 abreviado (16 caracteres) do arquivo como está no pacote.
 | `jquery-visible.min.js` | jquery-visible 1.2.0 | MIT | idêntico (trocado em 04/12/2026; antes tinha cabeçalho acrescentado) | `5735dc0f41e6575b` | declarar |
 | `jquery.maskedinput.min.js` | jQuery Masked Input 1.4.1 (GitHub `digitalBush/jquery.maskedinput`, tag `1.4.1`, `dist/`) | MIT | idêntico (trocado em 04/12/2026; antes tinha cabeçalho acrescentado) | `fb82877818fa23c8` | declarar |
 | `jquery.toolbar.min.js` | Toolbar.js 1.1.0 (GitHub `paulkinzett/toolbar`, commit `fbfde3e13bab7af899e7040ad530d467d594d361`, último do repositório, de 2016) | MIT | idêntico (trocado em 04/12/2026; antes tinha cabeçalho acrescentado) | `fe36ef8d4bb4cfb5` | declarar |
-| `jszip-utils.min.js` | jszip-utils 0.1.0 | MIT ou GPL-3.0 | idêntico (trocado em 04/12/2026; antes tinha o cabeçalho do JSZip, outra biblioteca) | `e4686a0e93c1d5ba` | declarar |
+| ~~`jszip-utils.min.js`~~ | jszip-utils 0.1.0 | MIT ou GPL-3.0 | **removido em 07/12/2026**, junto com o JSZip (só o ZIP legado o usava) | — | — |
 | `jquery-ui.min.js` | jQuery UI 1.12.1, **build completo** (`jquery-ui-dist`; não é build customizado, como se supunha) | MIT | idêntico (trocado em 04/12/2026; antes tinha 1 caractere trocado numa expressão regular) | `28ce75d953678c49` | declarar |
 | `moment.min.js` | moment 2.29.4 (`min/moment.min.js`) | MIT | idêntico (trocado em 04/12/2026; antes era o 2.24.0 com cabeçalho dizendo 2.29.4, na faixa da CVE-2022-31129) | `f343aa319a17a3fc` | declarar |
 | `jquery-3.7.1.min.js` | jQuery 3.7.1 (`jquery@3.7.1/dist/jquery.min.js`, igual ao de `code.jquery.com`) | MIT | idêntico (trocado em 04/12/2026; antes era o `jquery-3.4.1.min.js`, alterado — sem o ouvinte de `unload` — e com as CVE-2020-11022/11023) | `fc9a93dd241f6b04` | declarar |
@@ -97,6 +97,8 @@ como manter o efeito sem mexer na biblioteca:
 - **jKanban e Tags Input** — não eram alterações do SEI Pro (ver a tabela): o jKanban voltou ao build oficial do commit
   do autor e o Tags Input já era a `v2.1` do GitHub.
 - **tableselection** — removido: nenhum código o carregava.
+- **JSZip e jszip-utils** — removidos em 07/12/2026. Só o pré-visualizador de ZIP legado (`sei-functions-pro.js`) os carregava;
+  ele passou para TS (`visualizacao-zip/`), com um leitor de ZIP próprio (`DecompressionStream`).
 - **Frappe Gantt** — alterado de verdade. Usos: o Gantt antigo do histórico de tramitação (plano B: o módulo TS do
   processo, `processo/src/gantt`, desenha o próprio Gantt em SVG) e o Atividades/Projetos (em descontinuação). Decisão de
   04/12/2026: no Chrome fica, declarado como código derivado da 0.6.0 (MIT); no pacote do Firefox sai com

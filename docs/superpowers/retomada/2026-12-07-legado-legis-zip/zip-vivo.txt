@@ -1,0 +1,105 @@
+ZIP e mover icone em TS (visualizacao-zip, legado e jszip apagados) -- validacao ao vivo, 07/12/2026
+================================================================================================
+
+Build: `cd visualizacao-zip && npm run build` (dist desta worktree). Chrome for Testing 158, um por ambiente, perfil
+proprio, portas 9461 (SP), 9462 (sei5-local) e 9463 (sei3-local), com a EXTENSAO CARREGADA (installExtension de uma copia
+do dist com os equivalentes `*://localhost/...` dos padroes `*://*.br/...`, receita de editor/vivo/README.md). Lancador
+proprio (igual ao vivo/daemon.cjs) que aceita os alert() nativos: o "Link sem assinatura." do SIP travava o CDP.
+Sem bringToFront. Modulo SEI Pro tirado do HTML dos quadros por CDP Fetch (so na aba de teste) nos tres ambientes.
+Opcoes gravadas em chrome.storage.sync pela pagina de opcoes da copia carregada e restauradas no fim ({} nos tres).
+
+Documentos: SP treinamento (SEI 4.1.5) = ZIP "Abaixo-Assinado" do processo de teste (id 160172; outro documento: o PDF
+id 162750). sei5-local (SEI 5.0.0) = "Anexo (0000018)" (id 26; outro: Certidao id 25). sei3-local (SEI 3.1.7) =
+"Anexo (0000008)" (id 10; outro: "Anexo (0000007)", id 9). Nada foi incluido nem alterado no SP.
+
+Como cada item foi medido:
+- (i) o quadro interno (`arvore_processar_html`, SEI 4.1+) foi ATRASADO 3 s por CDP Fetch; a marca
+  `data-seipro-visualizacao-zip` no <html> do quadro `arvore_visualizar` (documento novo, URL com o id do ZIP) aparece
+  antes de o interno ser liberado => o content script rodou antes de o interno carregar, e o painel aparece depois.
+- (ii) clique real (mouse do CDP) quando a aba esta visivel; com a janela coberta (aba "hidden") o mouse do CDP nao
+  chega, e o clique e de DOM (`el.click()` no mundo da pagina): o evento chega aos ouvintes que o content script
+  registrou no mundo isolado sobre o documento do quadro interno.
+- (iii) Browser.setDownloadBehavior numa pasta do perfil de teste; nome sugerido pelo navegador + arquivo na pasta.
+- Rede: CDP Fetch/Network em `documento_download_anexo` (com a pilha do iniciador) e em `*jszip*`.
+
+------------------------------------------------------------------------------------------------
+ANTES de apagar o legado (legado presente; o TS marca o quadro e o legado cede)
+------------------------------------------------------------------------------------------------
+[sei3] (i) marca no quadro: sim | painel em 203 ms (SEI 3 nao tem quadro interno)
+[sei3] painel {"divZip":1,"classe":"seipro-zip","legado":false,"botaoVer":true,"depoisDe":"divInformacao","estilo":true}
+[sei3] requisicoes ao anexo antes do clique: 0 | jszip: 0
+[sei3] movericone: barra {"total":19,"ultimo":"excluirDocumento();"}
+[sei3] (ii) clique em "Ver arquivos do ZIP" (DOM) -> lista ["pacote/","  leia-me.txt 0.02 Kb","  sub/","    dados.csv 0.02 Kb","raiz.txt 0 Kb"] | requisicoes ao anexo: 1
+[sei3] (iii) clicado "leia-me.txt" | sugerido pelo navegador: ["leia-me.txt"] | na pasta: ["leia-me.txt 18B"]
+[sei3] troca durante o carregamento (download atrasado 5 s): "Carregando..." e abre o id 9 -> #divZip em algum quadro: []
+[sei3] visualizarzip desligado: marca 1 | #divZip: [] | anexo pedido: 0 | jszip: 0
+[sei3] console: 0 erros/avisos
+
+[sei5] (i) marca no quadro antes de o interno ser liberado: true | interno liberado: 1 | painel em 3236 ms
+[sei5] painel {"divZip":1,"classe":"seipro-zip","legado":false,"botaoVer":true,"depoisDe":"divArvoreInformacao","estilo":true}
+[sei5] requisicoes ao anexo antes do clique: 0 | jszip: 0
+[sei5] (ii) clique em "Ver arquivos do ZIP" por: MOUSE (aba visivel) -> lista com 5 entradas | requisicoes ao anexo: 1
+[sei5] (ii) clique no arquivo por: MOUSE | iniciador do pedido do anexo: "Fetch script init_visualizacao_zip.js"
+[sei5] (iii) clicado "leia-me.txt" | sugerido pelo navegador: ["leia-me.txt"] | na pasta: ["leia-me.txt 18B"]
+[sei5] (iv) testarMudancaHrefIframeInterno() so troca uma classe do #ifrVisualizacaoInterno (nao recarrega nada)
+[sei5] (iv) painel 10 s depois, sem mexer: presente, com a lista
+[sei5] (iv) location.reload() / src reatribuido do interno: o documento novo vem SEM as informacoes do SEI (995
+       caracteres, sem #divArvoreInformacao nem o link): o painel some junto com o conteudo do proprio SEI
+[sei5] (iv) interno recarregado COM o conteudo do anexo (mesmo HTML, blob da mesma origem): painel de volta
+       (bundle com a correcao deste ciclo; sem ela o painel nao voltava)
+[sei5] troca durante o carregamento: "Carregando..." e abre o id 25 -> #divZip em algum quadro: []
+[sei5] tema padrao: nome 15.4:1, marcador rgb(0,0,0), fonte do li 10px, cursor pointer (regras #divZip do sei-slim.css)
+[sei5] Estilo Avancado escuro: nome 13.9:1, MARCADOR 1.2:1 (preto sobre rgb(26,29,33): `#divZip li::marker {color:#000 !important}` do sei-slim.css)
+[sei5] visualizarzip desligado: marca 1 | #divZip: [] | anexo pedido: 0 | jszip: 0
+[sei5] console: 0 erros/avisos
+
+[sp] (i) marca no quadro antes de o interno ser liberado: true | interno liberado: 1 | painel em 3438 ms
+[sp] painel {"divZip":1,"classe":"seipro-zip","legado":false,"botaoVer":true,"depoisDe":"divArvoreInformacao","estilo":true}
+[sp] requisicoes ao anexo antes do clique: 0 | jszip: 0
+[sp] (ii) clique (DOM, aba oculta) -> lista ["relatorio-vistoria.txt 0.05 Kb","Anexos/","  custos.csv 0.06 Kb","  foto-local.png 5.14 Kb"] | requisicoes ao anexo: 1
+[sp] (ii) iniciador do pedido do anexo: init_visualizacao_zip.js
+[sp] (iii) clicado "relatorio-vistoria.txt" | sugerido pelo navegador: ["relatorio-vistoria.txt"] | na pasta: ["relatorio-vistoria.txt 50B"]
+[sp] (iv) onload do #ifrVisualizacao: testarMudancaHrefIframeInterno();ocultarAguarde();testarDocumento('');
+       testarMudancaHrefIframeInterno() so troca uma classe; painel 10 s depois, sem mexer: presente, com a lista
+[sp] (iv) reload / src reatribuido do interno: o SEI perde o proprio conteudo (idem sei5)
+[sp] troca durante o carregamento: "Carregando..." e abre o PDF id 162750 -> #divZip em algum quadro: []
+[sp] Estilo Avancado escuro: nome 13.9:1, MARCADOR 1.2:1 (mesmo sei-slim.css)
+[sp] visualizarzip desligado: anexo pedido ao abrir o ZIP: 0 (o 1 pedido anterior e do PDF, que o SEI exibe) | #divZip: [] | jszip: 0
+[sp] console: 0 erros/avisos
+
+[sei3] Estilo Avancado escuro (antes da correcao do CSS): texto do painel rgb(0,0,0) sobre rgb(20,22,25) = 1.2:1.
+       Causa: `* { color: rgb(0,0,0) }` no infra-global-esquema.css do SEI 3 (o texto do proprio SEI, "Clique aqui para
+       visualizar...", fica igual). Correcao em visualizacao-zip/src/pagina/estilo.css (ver abaixo).
+
+------------------------------------------------------------------------------------------------
+DEPOIS de apagar (sei-functions-pro.js sem o ZIP e o mover icone, sei-pro-visualizacao.js sem as linhas, #divZip fora
+do sei-slim.css, jszip*.js fora de dist/js/lib e do WAR). Extensao recarregada (Chrome novo com a copia nova).
+------------------------------------------------------------------------------------------------
+[sei5] (i) marca no quadro antes de o interno ser liberado: true | interno liberado: 1 | painel em 3238 ms
+[sei5] requisicoes ao anexo antes do clique: 0 | jszip: 0
+[sei5] (ii) clique em "Ver arquivos do ZIP" por: MOUSE -> lista com 5 entradas | requisicoes ao anexo: 1
+[sei5] (ii) clique no arquivo por: MOUSE | iniciador: "Fetch script init_visualizacao_zip.js"
+[sei5] (iii) clicado "leia-me.txt" | sugerido pelo navegador: ["leia-me.txt"] | na pasta: ["leia-me.txt 18B"]
+[sei5] (iv) painel 10 s depois: presente | interno recarregado com o conteudo do anexo: painel de volta
+[sei5] troca durante o carregamento: #divZip em algum quadro depois de abrir o id 25: []
+[sei5] tema padrao: nome/data/marcador 15.4:1, marcador rgb(33,37,41), fonte do li 12px, cursor auto
+[sei5] Estilo Avancado escuro: nome/data/marcador 16.9:1 (rgb(255,255,255) sobre rgb(26,29,33))
+[sei5] visualizarzip desligado: marca 1 | #divZip: [] | anexo pedido: 0 | jszip: 0
+[sei5] console: 0 erros da extensao (1 ReferenceError "inicializar is not defined" vem do blob montado pelo proprio
+       roteiro no teste (iv): HTML clonado sem os scripts do SEI, com o onload do <body>)
+
+[sei3] (i) marca no quadro: sim | painel em 203 ms | requisicoes ao anexo antes do clique: 0 | jszip: 0
+[sei3] movericone: barra {"total":19,"ultimo":"excluirDocumento();"}   (Excluir no fim, so com o TS)
+[sei3] (ii) clique (DOM) -> lista com 5 entradas | requisicoes ao anexo: 1 | iniciador: init_visualizacao_zip.js
+[sei3] (iii) clicado "leia-me.txt" | sugerido pelo navegador: ["leia-me.txt"] | na pasta: ["leia-me.txt 18B"]
+[sei3] troca durante o carregamento: #divZip em algum quadro depois de abrir o id 9: []
+[sei3] tema padrao: 21:1, fonte do li 12px
+[sei3] Estilo Avancado escuro: nome/data/marcador 18.1:1 (rgb(255,255,255) sobre rgb(20,22,25)); o texto do proprio
+       SEI ao lado continua rgb(0,0,0) (Estilo Avancado no SEI 3, fora deste plano)
+[sei3] visualizarzip desligado: marca 1 | #divZip: [] | anexo pedido: 0 | jszip: 0
+[sei3] console: 0 erros/avisos
+
+Portoes: `cd modulo-sei && npx tsx tests/verificar-legados.ts` -> "verificar-legados: ok"; `npx tsx tests/verificar.ts`
+-> "modulo-sei: todas as verificacoes passaram"; tools/check-dom-injection.mjs (copia apontada para a worktree) ->
+"check-dom-injection: 0 erro(s), 23 aviso(s)" (com `after: 1` em REDUCOES_ESPERADAS do sei-functions-pro.js);
+`cd visualizacao-zip && npm run verificar` -> 29 OK.

@@ -2,10 +2,9 @@
  * Lógica do content script do quadro `arvore_visualizar` (ver main.ts): pré-visualizador de ZIP
  * sob demanda (opção `visualizarzip`) e mover o ícone de excluir para o fim (opção `movericone`, só SEI 3).
  *
- * Ordem com o legado: a marca `data-seipro-visualizacao-zip` vai no `<html>` de forma síncrona, antes de qualquer
- * `await`; o `sei-pro-visualizacao.js`, que o `init_visualizacao.js` busca por `getScript` (assíncrono), confere a
- * marca e não chama mais o `initDocZipPro` nem o `initMoveIconDeleteToEnd`. Com o Módulo SEI Pro, esta cópia cede
- * e não marca: a cópia do módulo (mundo da página) marca no lugar dela.
+ * A marca `data-seipro-visualizacao-zip` vai no `<html>` de forma síncrona, antes de qualquer `await`, e impede
+ * uma segunda execução no mesmo documento (o ZIP e o mover ícone do legado foram apagados em 07/12/2026). Com o
+ * Módulo SEI Pro, esta cópia cede e não marca: a cópia do módulo (mundo da página) marca no lugar dela.
  */
 import { opcaoLegadaLigada } from "@comum/opcoes/legadas";
 import { extensaoDeveCeder } from "@comum/pagina/moduloSei";
