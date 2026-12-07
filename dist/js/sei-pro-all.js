@@ -477,37 +477,6 @@ function setOnClickExcluirProcBloco() {
         });
     }
 }
-function loadScriptEntidade() {
-    // $.getScript(URL_SPRO+"js/sei-pro-icons.js");
-    /*
-    if (window.location.host.indexOf('.antaq.gov.br') !== -1 && !urlServerAtiv && !userHashAtiv) {
-        initEmptyAtividades();
-        $('.panelHome').find('.iconAtividade_update i').removeClass('fa-spin');
-        $('#tabelaAtivPanel').attr('class','').css('text-align','center').html('<a class="newLink" onclick="getResendKey()" style="transform: scale(1.4);margin: 10px 0;"><i class="fas fa-key laranjaColor"></i> Solicitar chave de acesso</a>');
-    }
-    console.log('loadScriptEntidade');
-    */
-}
-function appendIconEntidade() {
-    if ($('.infraTituloLogoSistema').length > 0 && $('#iconEntidade').length == 0) {
-        initGetConfigHost();
-    }
-}
-function initGetConfigHost(TimeOut = 9000) {
-    if (TimeOut <= 0 || (typeof isJanelaAuxiliarPro === 'function' ? isJanelaAuxiliarPro(parent) : parent.window.name != '')) { return; }
-    if (typeof getConfigHost === 'function' && typeof urlServerAtiv !== 'undefined') {
-        if (sessionStorage.getItem('configHost_Pro') !== null) {
-            setConfigHost(JSON.parse(sessionStorage.getItem('configHost_Pro')), loadScriptEntidade);
-        } else {
-            getConfigHost(loadScriptEntidade);
-        }
-    } else {
-        setTimeout(function(){ 
-            initGetConfigHost(TimeOut - 100); 
-            if(typeof verifyConfigValue !== 'undefined' && verifyConfigValue('debugpage'))console.log('Reload initIconEntidade => '+TimeOut); 
-        }, 500);
-    }
-}
 function initReplaceSelectAll(TimeOut = 12000) {
     if (TimeOut <= 0 || (typeof isJanelaAuxiliarPro === 'function' ? isJanelaAuxiliarPro(parent) : parent.window.name != '')) { return; }
     // typeof jmespath: ver initPagesInfiniteSearch
@@ -844,17 +813,6 @@ function changeMarcadorUserColor(this_) {
     var newText = (oldColor !== null && oldColor != '') ? txtNome.val().replace(oldColor[0], _this.val()) : txtNome.val()+' '+_this.val();
         txtNome.val(newText);
 }
-function checkBlankPageSEI() {
-    var title = $('#divInfraBarraLocalizacao').text();
-    var content = $('#divInfraAreaDados').text();
-    var urlHome = $(isNewSEI ? '#infraMenu' : '#main-menu').find('a[href*="controlador.php?acao=procedimento_controlar"]').attr('href');
-    setTimeout(function(){ 
-        if (window.location.hash == '' && typeof title !== 'undefined' && typeof content !== 'undefined' && title.trim() == '' && content.trim() == '' && typeof urlHome !== 'undefined' && window.location.href.indexOf('controlador.php') === -1) {
-            console.log('redirect checkBlankPageSEI'); 
-            window.location.href = urlHome;
-        }
-    }, 3000);
-}
 function initCheckLoadJqueryUI() {
     setTimeout(function(){ 
         if (typeof checkLoadJqueryUI !== 'undefined') checkLoadJqueryUI();
@@ -963,7 +921,6 @@ function initSeiProAll() {
     }, 1000);
     // initReplaceNewIconsBar();
     // observeIfrArvore();
-    //checkBlankPageSEI();
     // O SEI 5 ja traz o proprio $.modalLink (infra_js/modal/jquery.modalLink-1.0.0.js), usado pelo infraAbrirJanelaModal
     // (assinatura, aviso de novidades, etc.). A copia que o SEI Pro carregava aqui repunha o $.modalLink que a injecao do
     // nosso jQuery por cima do da pagina apagava; desde a 1.6.23 o jQuery so e injetado quando a pagina tem um anterior a
