@@ -3,6 +3,15 @@
   margin: 12px 0;
   font-size: 0.875rem;
 }
+/* Estilo Avançado escuro: no SEI 3 o pai do painel fica com texto preto sobre o fundo escurecido. CanvasText segue o
+   color-scheme: dark que o tema põe no <html>. */
+html[data-spro-tema="escuro"] #divZip.seipro-zip {
+  color: CanvasText;
+}
+/* O SEI 3 pinta tudo de preto (`* { color: #000 }` no infra-global-esquema.css): dentro do painel a cor vem do painel. */
+#divZip.seipro-zip * {
+  color: inherit;
+}
 #divZip.seipro-zip .seipro-zip-ver {
   cursor: pointer;
   padding: 4px 12px;

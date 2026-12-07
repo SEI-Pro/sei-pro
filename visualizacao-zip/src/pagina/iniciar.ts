@@ -94,7 +94,19 @@ export async function iniciar(doc: Document, win: Window, deps: Dependencias): P
 
   if (opcaoLegadaLigada(dataValues, "movericone") && ehSei3(win)) moverExcluirParaOFim(doc, win);
   if (opcaoLegadaLigada(dataValues, "visualizarzip") && ehZip(doc, win)) {
+    acompanharRecargas(doc, deps);
     const anexo = await esperarAnexo(doc, win);
     if (anexo) inserirPainel(anexo, deps);
   }
+}
+
+/**
+ * SEI 4.1+: se o `#ifrVisualizacao` interno recarregar (`location.reload`, `src` reatribuído), o documento novo vem
+ * sem o painel. O ouvinte fica no elemento do quadro, que não muda, e põe o painel de volta quando o anexo reaparece.
+ */
+function acompanharRecargas(doc: Document, deps: Dependencias): void {
+  doc.getElementById("ifrVisualizacao")?.addEventListener("load", () => {
+    const anexo = acharAnexo(doc);
+    if (anexo) inserirPainel(anexo, deps);
+  });
 }

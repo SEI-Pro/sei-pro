@@ -9,8 +9,12 @@ import { type EntradaZip, lerDiretorio } from "../zip/leitor";
 export const MENSAGEM_ERRO = "Não foi possível abrir este pacote. Baixe o arquivo inteiro pelo link acima.";
 const CARREGANDO = "Carregando…";
 
+/**
+ * Caracteres de controle e de formatação (`\p{Cf}`: bidi como U+202E, larguras zero, U+00AD, U+FEFF). Os bidi
+ * invertem a leitura: "fatura" + U+202E + "txt.exe" apareceria como "faturaexe.txt" e baixaria como .exe.
+ */
 // biome-ignore lint/suspicious/noControlCharactersInRegex: tirar caracteres de controle do nome é o objetivo.
-const CONTROLE = /[\u0000-\u001f\u007f-\u009f]/g;
+const INVISIVEIS = /[\u0000-\u001f\u007f-\u009f\p{Cf}]/gu;
 
 const dois = (n: number) => String(n).padStart(2, "0");
 
@@ -28,17 +32,17 @@ export function tamanhoLegivel(n: number): string {
   return `${arred(n / 1024)} Kb`;
 }
 
-/** Nome para baixar: o último segmento do caminho (separado por `/` ou `\`), sem caracteres de controle. */
+/** Nome para baixar: o último segmento do caminho (separado por `/` ou `\`), sem caracteres de controle nem de formatação. */
 export function nomeParaBaixar(caminho: string): string {
   const partes = caminho.split(/[/\\]/);
-  const nome = (partes[partes.length - 1] ?? "").replace(CONTROLE, "").trim();
+  const nome = (partes[partes.length - 1] ?? "").replace(INVISIVEIS, "").trim();
   return nome || "arquivo";
 }
 
 function linhaDaEntrada(doc: Document, e: EntradaZip): { li: HTMLLIElement; botao: HTMLButtonElement | null } {
   const segmentos = e.nome.replace(/\/+$/, "").split("/");
   const nivel = Math.max(0, segmentos.length - 1);
-  const rotulo = (segmentos[segmentos.length - 1] ?? "").replace(CONTROLE, "") + (e.pasta ? "/" : "");
+  const rotulo = (segmentos[segmentos.length - 1] ?? "").replace(INVISIVEIS, "") + (e.pasta ? "/" : "");
 
   const li = doc.createElement("li");
   li.className = e.pasta ? "seipro-zip-item pasta" : "seipro-zip-item";

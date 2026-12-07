@@ -252,6 +252,29 @@ export async function verificarPagina(teste: Teste): Promise<void> {
     assert.equal(nunca.quadro.doc.getElementById("divZip"), null, "desiste depois de 9 s");
   });
 
+  await teste("SEI 4.1 e 5: o painel volta quando o quadro interno recarrega", async () => {
+    for (const v of ["sei41", "sei5"] as const) {
+      const a = ambiente(v);
+      await iniciar(a.quadro.doc, a.win, deps(ZIP_TESTE));
+      assert.ok(painel(a), `${v}: painel inicial`);
+      const ifr = a.quadro.doc.getElementById("ifrVisualizacao")!;
+      const Evento = (a.quadro.doc.defaultView as unknown as typeof globalThis).Event;
+      // O SEI pode recarregar o interno (location.reload, src reatribuído): o documento novo vem sem o painel.
+      const novo = carregar(`${v}_zip_interno`).doc;
+      definirConteudo(ifr, novo);
+      ifr.dispatchEvent(new Evento("load"));
+      assert.equal(novo.querySelectorAll("#divZip").length, 1, `${v}: painel de novo no documento recarregado`);
+      assert.ok(novo.getElementById("seipro-visualizacao-zip-estilo"), `${v}: estilo no documento recarregado`);
+      ifr.dispatchEvent(new Evento("load"));
+      assert.equal(novo.querySelectorAll("#divZip").length, 1, `${v}: um painel só`);
+      const vazio = (parseHTML("<html><head></head><body><p>outro conteudo</p></body></html>") as unknown as { document: Document })
+        .document;
+      definirConteudo(ifr, vazio);
+      ifr.dispatchEvent(new Evento("load"));
+      assert.equal(vazio.getElementById("divZip"), null, `${v}: interno sem anexo fica como está`);
+    }
+  });
+
   await teste("lista com pasta indentada, data e tamanho", async () => {
     const a = ambiente("sei5");
     const link = linkDoAnexo(a.interno!.doc)!;
@@ -326,6 +349,54 @@ export async function verificarPagina(teste: Teste): Promise<void> {
     } finally {
       espiao.restaurar();
     }
+  });
+
+  await teste("caracteres bidi e de formatação saem do rótulo e do nome baixado", async () => {
+    const a = ambiente("sei41");
+    const doc = a.interno!.doc;
+    // U+202E inverte a leitura: "fatura\u202etxt.exe" apareceria como "fatura" + "exe.txt" e baixaria como .exe.
+    const zip = montarZip([
+      { nome: "fatura\u202etxt.exe", conteudo: bytes("rlo"), utf8: true },
+      { nome: "pasta\u2067\u200f/", metodo: 0, utf8: true },
+      { nome: "pasta\u2067\u200f/no\u200bta\u00ad\ufeff.pdf\u2069", conteudo: bytes("zw"), utf8: true },
+      { nome: "\u202e\u2066", conteudo: bytes("so formato"), utf8: true },
+    ]);
+    const espiao = espiarDownloads(doc);
+    try {
+      const p = montarPainelZip(doc, linkDoAnexo(doc)!, deps(zip).baixar);
+      doc.body.append(p);
+      p.querySelector<HTMLButtonElement>("button.seipro-zip-ver")!.click();
+      await ate(() => itens(p).length === 4, "lista");
+      const rotulos = itens(p).map((li) => li.querySelector(".seipro-zip-nome")?.textContent);
+      assert.deepEqual(rotulos, ["faturatxt.exe", "pasta/", "nota.pdf", ""]);
+      const esperado = [
+        [0, "faturatxt.exe"],
+        [2, "nota.pdf"],
+        [3, "arquivo"],
+      ] as const;
+      for (const [i, nome] of esperado) {
+        const antes = espiao.feitos.length;
+        itens(p)[i].querySelector<HTMLButtonElement>("button.seipro-zip-nome")!.click();
+        await ate(() => espiao.feitos.length === antes + 1, `download ${i}`);
+        assert.equal(espiao.feitos[antes].nome, nome);
+      }
+    } finally {
+      espiao.restaurar();
+    }
+  });
+
+  await teste("estilo: no tema escuro o painel usa a cor de texto do esquema escuro", () => {
+    // Ao vivo (SEI 3 + Estilo Avançado escuro) o pai do painel fica com texto preto sobre o fundo escurecido; o
+    // Estilo Avançado marca o <html> do quadro com data-spro-tema="escuro" e color-scheme: dark.
+    const css = readFileSync(new URL("../src/pagina/estilo.css", import.meta.url), "utf8");
+    const regra = /html\[data-spro-tema="escuro"\]\s+#divZip\.seipro-zip\s*\{([^}]*)\}/.exec(css);
+    assert.ok(regra, "regra do tema escuro");
+    assert.match(regra[1], /(^|;|\s)color:\s*CanvasText\s*;/);
+    // O SEI 3 pinta tudo de preto (`* { color: rgb(0, 0, 0) }` no infra-global-esquema.css): dentro do painel a cor
+    // tem de vir do próprio painel, senão a regra acima só vale para o <div>.
+    const filhos = /#divZip\.seipro-zip\s+\*\s*\{([^}]*)\}/.exec(css);
+    assert.ok(filhos, "regra para os descendentes do painel");
+    assert.match(filhos[1], /(^|;|\s)color:\s*inherit\s*;/);
   });
 
   await teste("só uma extração por vez", async () => {
