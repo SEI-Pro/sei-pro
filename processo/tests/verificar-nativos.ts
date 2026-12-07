@@ -9,7 +9,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { definirAnalisador } from "@nucleo/sessao/dom";
 import { DOMParser } from "linkedom";
-import { aplicarNativos, consultasBloqueadas, estilizarNativos, mostrarAvisoConsultas } from "../src/pagina/nativos";
+import { aplicarNativos, consultasBloqueadas, criarAtivarConsultas, estilizarNativos, mostrarAvisoConsultas } from "../src/pagina/nativos";
 import { checar, disparar, instalarDom, secao, tique } from "./util";
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
@@ -154,6 +154,37 @@ export async function verificarNativos(): Promise<void> {
     if (link) disparar(link, "click");
     await tique();
     checar("o clique chama aoAtivar", ativou === 1, ativou);
+
+    // Sem perfil de opções gravado (definir devolve false): não recarrega, o aviso fica e a dica manda abrir as opções.
+    const { doc: doc2 } = arvoreComRelacionados();
+    const chamadas: Array<[string, boolean]> = [];
+    let recarregou = 0;
+    let gravado = false;
+    const ativar = criarAtivarConsultas(
+      async (n, v) => {
+        chamadas.push([n, v]);
+        return gravado;
+      },
+      () => {
+        recarregou += 1;
+      },
+    );
+    mostrarAvisoConsultas(doc2, ativar);
+    const link2 = doc2.querySelector("#divConsultaExtras a") as Element;
+    disparar(link2, "click");
+    await tique();
+    checar(
+      "sem perfil: tenta gravar e nao recarrega",
+      recarregou === 0 && chamadas[0]?.[0] === "disablequery" && chamadas[0]?.[1] === false,
+      [recarregou, chamadas],
+    );
+    checar("sem perfil: o aviso fica", !!doc2.getElementById("divConsultaExtras"));
+    checar("sem perfil: a dica manda abrir as opcoes", /Abra as op/.test(link2.getAttribute("title") ?? ""), link2.getAttribute("title"));
+    checar("sem perfil: sem aria-busy (pode tentar de novo)", !link2.hasAttribute("aria-busy"));
+    gravado = true;
+    disparar(link2, "click");
+    await tique();
+    checar("com perfil: grava e recarrega uma vez", recarregou === 1 && chamadas.length === 2, [recarregou, chamadas.length]);
 
     const semForm = instalarDom("<html><body><div id='divArvore'></div></body></html>");
     mostrarAvisoConsultas(semForm, aoAtivar);

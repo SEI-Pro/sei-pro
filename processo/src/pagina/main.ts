@@ -42,7 +42,7 @@ import {
   topoEhDoProcesso,
 } from "./marca";
 import { ligarMenuDaArvore } from "./menuDoc/ligar";
-import { aplicarNativos } from "./nativos";
+import { aplicarNativos, criarAtivarConsultas } from "./nativos";
 import { lerSelecao, painelLigado } from "./opcoes";
 import { ligarPaineisVivos } from "./paineisVivos";
 import { criarAbertura, ligarPersonalizar } from "./personalizar/ligar";
@@ -220,10 +220,7 @@ async function montarContexto(): Promise<ContextoProcesso | null> {
 }
 
 /** O clique no aviso "Bloqueada consultas adicionais": grava a opção desligada e recarrega a árvore (o legado também recarregava). */
-async function ativarConsultas(): Promise<void> {
-  await definirOpcaoLegada("disablequery", false);
-  location.reload();
-}
+const ativarConsultas = criarAtivarConsultas(definirOpcaoLegada, () => location.reload());
 
 let siglaLida = "";
 /** A sigla da unidade atual, do cabeçalho da janela de topo (o quadro da árvore não a tem). Lida até aparecer. */

@@ -100,11 +100,28 @@ export function estilizarNativos(doc: Document): void {
   if (relacionados && !(relacionados.textContent ?? "").trim()) relacionados.style.display = "none";
 }
 
+const DICA_SEM_PERFIL = "Abra as opções do SEI Pro para ativar as consultas adicionais";
+
+/**
+ * O clique do aviso: grava `disablequery` desligada e só então recarrega. `definir` devolve false quando não há perfil de
+ * opções gravado (nada mudou): aí não recarrega (não adiantaria) e devolve false, para o aviso orientar o usuário.
+ */
+export function criarAtivarConsultas(
+  definir: (nome: string, valor: boolean) => Promise<boolean>,
+  recarregar: () => void,
+): () => Promise<boolean> {
+  return async () => {
+    if (!(await definir("disablequery", false))) return false;
+    recarregar();
+    return true;
+  };
+}
+
 /**
  * O aviso "Bloqueada consultas adicionais" no fim do `#frmArvore`, uma vez só. O clique chama `aoAtivar` (que grava a
  * opção e recarrega); um segundo clique enquanto ele corre não faz nada.
  */
-export function mostrarAvisoConsultas(doc: Document, aoAtivar: () => Promise<void>): void {
+export function mostrarAvisoConsultas(doc: Document, aoAtivar: () => Promise<boolean | void>): void {
   const form = doc.getElementById("frmArvore");
   if (!form || doc.getElementById("divConsultaExtras")) return;
   const link = doc.createElement("a");
@@ -118,11 +135,21 @@ export function mostrarAvisoConsultas(doc: Document, aoAtivar: () => Promise<voi
     if (ativando) return;
     ativando = true;
     link.setAttribute("aria-busy", "true");
-    aoAtivar().catch((erro) => {
+    const desfazer = () => {
       ativando = false;
       link.removeAttribute("aria-busy");
-      console.warn("[SEI Pro] ativar as consultas adicionais:", erro);
-    });
+    };
+    aoAtivar()
+      .then((ok) => {
+        if (ok !== false) return;
+        // Sem perfil de opções gravado não há o que ativar: o aviso fica e manda o usuário às opções.
+        desfazer();
+        link.setAttribute("title", DICA_SEM_PERFIL);
+      })
+      .catch((erro) => {
+        desfazer();
+        console.warn("[SEI Pro] ativar as consultas adicionais:", erro);
+      });
   });
   const aviso = doc.createElement("div");
   aviso.id = "divConsultaExtras";
@@ -140,7 +167,7 @@ export interface OpcoesNativos {
   host: string;
   /** `chrome.runtime.getManifest().short_name`. */
   namespace: string;
-  aoAtivar: () => Promise<void>;
+  aoAtivar: () => Promise<boolean | void>;
 }
 
 /**

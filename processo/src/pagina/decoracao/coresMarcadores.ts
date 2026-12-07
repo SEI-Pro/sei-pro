@@ -10,6 +10,8 @@
  * Idempotente: a cor aplicada fica em `data-spro-cor`; sem mudança, não toca no DOM.
  */
 
+import { chamadas } from "@nucleo/sessao/literais";
+
 /** Na ordem do legado: a última que casa com o nome do arquivo vence. */
 const CORES: ReadonlyArray<readonly [string, string]> = [
   ["preto", "#000000"],
@@ -24,8 +26,8 @@ const CORES: ReadonlyArray<readonly [string, string]> = [
   ["ciano", "#09ffff"],
 ];
 const COM_SOMBRA = ["branco", "amarelo"];
-/** O mesmo padrão de `extractHexColor` do legado. */
-const HEX = /#[0-9a-f]{6}|#[0-9a-f]{3}/i;
+/** O padrão de `extractHexColor` do legado (6 ou 3 dígitos), com fronteira depois: `#12345` e `#abcdefg` não são cor. */
+const HEX = /#(?:[0-9a-f]{6}|[0-9a-f]{3})(?![0-9a-z])/i;
 const ATR_COR = "data-spro-cor";
 
 /** O nome do arquivo do ícone, sem caminho nem parâmetros (`svg/marcador_azul.svg?18` -> `marcador_azul.svg`). */
@@ -34,9 +36,18 @@ function arquivoDo(src: string): string {
   return semQuery.slice(semQuery.lastIndexOf("/") + 1).toLowerCase();
 }
 
-/** O texto do marcador: o `title` da imagem (como a `InfraArvore.js` monta a ação), do link ou o tooltip antigo. */
+/**
+ * O texto de onde a cor pode vir, como no legado (`replaceColorsIcons`): com tooltip no link, só o 2º argumento da
+ * chamada `infraTooltipMostrar('texto','título')` (o 1º e o resto do atributo não contam); sem ele, o `title` da imagem
+ * (como a `InfraArvore.js` monta a ação) ou do link.
+ */
 function textoDo(a: Element, img: Element): string {
-  return img.getAttribute("title") ?? a.getAttribute("title") ?? a.getAttribute("onmouseover") ?? "";
+  const tooltip = a.getAttribute("onmouseover");
+  if (tooltip) {
+    const segundo = chamadas(tooltip, "infraTooltipMostrar")[0]?.[1];
+    return typeof segundo === "string" ? segundo : "";
+  }
+  return img.getAttribute("title") ?? a.getAttribute("title") ?? "";
 }
 
 function corDo(a: Element): { cor: string; sombra: boolean } | null {

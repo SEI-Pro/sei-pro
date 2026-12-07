@@ -602,6 +602,9 @@ export async function verificarDecoracao(): Promise<void> {
         marcador("3", "marcador_branco", "Marcador Branco") +
         marcador("4", "marcador_amarelo", "Marcador Amarelo") +
         marcador("5", "marcador_azul_marinho", "Marcador Marinho") +
+        `<a id="anchorMC6" class="infraArvoreNoAcao" href="${GERENCIAR}" onmouseover="return infraTooltipMostrar('ver item #123 e #abcdef','Marcador Cor #00ff00')"><img src="svg/marcador_vermelho.svg?18"></a>` +
+        `<a id="anchorMC7" class="infraArvoreNoAcao" href="${GERENCIAR}" onmouseover="return infraTooltipMostrar('ver item #123','Marcador sem cor')"><img src="svg/marcador_vermelho.svg?18"></a>` +
+        `<a id="anchorMC8" class="infraArvoreNoAcao" href="${GERENCIAR}"><img src="svg/marcador_azul.svg?18" title="ver item #12345 e #123"></a>` +
         `<span><br></span></div></form></body></html>`,
     );
     const a = (id: string) => doc.getElementById(`anchorMC${id}`) as HTMLElement;
@@ -613,6 +616,9 @@ export async function verificarDecoracao(): Promise<void> {
     checar("branco: ganha data-shadow", a("3").getAttribute("data-shadow") === "true" && cor(a("3")) === "#fbfbfe");
     checar("amarelo: ganha data-shadow", a("4").getAttribute("data-shadow") === "true" && cor(a("4")) === "#fff201");
     checar("azul_marinho: o azul do mapa (o nome contem 'azul', como no legado)", cor(a("5")) === "#4285f4", cor(a("5")));
+    checar("tooltip: so o 2o argumento conta (#abcdef/#123 no 1o ficam de fora)", cor(a("6")) === "#00ff00", cor(a("6")));
+    checar("tooltip: #123 so no 1o argumento nao pinta (fica o vermelho do icone)", cor(a("7")) === "#ed1c24", cor(a("7")));
+    checar("title: #12345 nao e cor (fronteira), mas #123 depois dele e (legado)", cor(a("8")) === "#123", cor(a("8")));
     const gerenciar = doc.querySelector("#topmenu a") as Element;
     checar("icone sem cor (marcador_gerenciar): intacto", !gerenciar.hasAttribute("data-color") && !gerenciar.hasAttribute("style"));
     const antes = doc.body.outerHTML;
@@ -696,8 +702,27 @@ export async function verificarDecoracao(): Promise<void> {
     disparar(icone, "mouseenter");
     checar("trocar de icone: so um balao, o do novo", balao().length === 1 && balao()[0]?.textContent === titulo);
     disparar(icone, "mouseleave");
-    desligar();
+    // Rolagem, pagehide e ícone removido fecham o balão aberto.
     disparar(icone, "mouseenter");
+    disparar(doc.body, "scroll");
+    checar("scroll (captura): o balao sai", balao().length === 0);
+    disparar(icone, "mouseenter");
+    const janela = doc.defaultView as unknown as EventTarget & { Event: typeof Event };
+    janela.dispatchEvent(new janela.Event("pagehide"));
+    checar("pagehide: o balao sai", balao().length === 0);
+    const efemero = doc.createElement("img");
+    efemero.id = "iconA103";
+    efemero.setAttribute("title", "Assinado por:\nBeltrano");
+    doc.getElementById("divArvore")?.append(efemero);
+    disparar(efemero, "mouseenter");
+    efemero.remove();
+    disparar(doc.body, "mousemove");
+    checar("icone removido do DOM: o balao sai no proximo movimento", balao().length === 0);
+    disparar(icone, "mouseenter");
+    desligar();
+    checar("desligar: o balao aberto sai", balao().length === 0);
+    disparar(icone, "mouseenter");
+    disparar(doc.body, "scroll");
     checar("desligado: sem balao", balao().length === 0);
 
     const css = readFileSync(join(AQUI, "../estatico/processo.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");

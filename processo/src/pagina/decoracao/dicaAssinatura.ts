@@ -57,9 +57,15 @@ export function ligarDicaAssinatura(doc: Document): () => void {
   garantirEstilo(doc);
   converterDicas(doc);
   let balao: HTMLElement | null = null;
+  let origem: Element | null = null;
   const fechar = () => {
     balao?.remove();
     balao = null;
+    origem = null;
+  };
+  /** Fecha o balão se o ícone dele saiu do DOM (a pasta recolheu ou a árvore foi refeita), sem observador. */
+  const fecharSeOrfao = () => {
+    if (origem && !origem.isConnected) fechar();
   };
   const entrar = (e: Event) => {
     const alvo = iconeDo(e);
@@ -75,16 +81,27 @@ export function ligarDicaAssinatura(doc: Document): () => void {
     (doc.body ?? doc.documentElement).append(div);
     posicionar(div, alvo);
     balao = div;
+    origem = alvo;
   };
   const sair = (e: Event) => {
     if (iconeDo(e)) fechar();
+    else fecharSeOrfao();
   };
+  const janela = doc.defaultView;
   // mouseenter/mouseleave não sobem: no documento, só a fase de captura os vê (e vê os de todo ícone, mesmo o que chegou depois).
   doc.addEventListener("mouseenter", entrar, true);
   doc.addEventListener("mouseleave", sair, true);
+  // O balão é fixo: rolar a árvore o deixaria solto, e sair da página não dispara mouseleave.
+  doc.addEventListener("scroll", fechar, true);
+  janela?.addEventListener("pagehide", fechar);
+  // Ícone removido com o balão aberto não manda mouseleave: qualquer movimento do mouse o fecha.
+  doc.addEventListener("mousemove", fecharSeOrfao, true);
   return () => {
     doc.removeEventListener("mouseenter", entrar, true);
     doc.removeEventListener("mouseleave", sair, true);
+    doc.removeEventListener("scroll", fechar, true);
+    janela?.removeEventListener("pagehide", fechar);
+    doc.removeEventListener("mousemove", fecharSeOrfao, true);
     fechar();
   };
 }
