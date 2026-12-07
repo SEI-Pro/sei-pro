@@ -32,24 +32,14 @@ function htmlArvorePro(alvo, html, modo) {
     var f = blocoArvorePro('htmlPro');
     return f ? f($alvo, html, modo) : $alvo;
 }
-function htmlCruArvorePro(alvo, html, modo, motivo) {
-    var $alvo = (alvo && alvo.jquery) ? alvo : $(alvo);
-    if (!$alvo.length) return $alvo;
-    var f = blocoArvorePro('htmlCruPro');
-    return f ? f($alvo, html, modo, motivo) : $alvo;
-}
 function lerHtmlArvorePro(html) {
     var f = blocoArvorePro('lerHtmlPro');
     return f ? f(html) : $([]);
 }
-// Chamados NA MONTAGEM das strings (o codemod gera argsArvorePro/literalArvorePro aqui).
+// Chamados NA MONTAGEM das strings (o codemod gera argsArvorePro aqui).
 function argsArvorePro() {
     var f = blocoArvorePro('argsPro');
     return f ? f.apply(null, arguments) : '[]';
-}
-function literalArvorePro(v) {
-    var f = blocoArvorePro('literalInlinePro');
-    return f ? f(v) : v;
 }
 // Estilo constante por DOM API, sem depender do bloco (como o init.js): um <style> que comeca o
 // fragmento nunca sobrevive ao portao.
@@ -108,23 +98,6 @@ function dropzoneCancelInfo(e) {
     }
     $(containerUpload).removeClass('dz-drag-hover');
     return false;
-}
-function encodeUrlUploadArvore(response, params) {
-    var id = response[0];
-    var nome = response[1];
-    var dthora = response[4];
-    var tamanho = response[3];
-    var tamanho_formatado = infraFormatarTamanhoBytes(parseInt(tamanho));
-    var plus = '\u00B1';
-    var hdnAnexos = id+plus+nome+plus+dthora+plus+tamanho+plus+tamanho_formatado+plus+params.userUnidade.user+plus+params.userUnidade.unidade;
-        hdnAnexos = (hdnAnexos.indexOf(' ') !== -1) ? hdnAnexos.replace(/ /g,'+') : hdnAnexos;
-        hdnAnexos = encodeURIComponent(hdnAnexos);
-        hdnAnexos = (hdnAnexos.indexOf('%C2') !== -1) ? hdnAnexos.replace(/%C2/g,'') : hdnAnexos;
-        hdnAnexos = (hdnAnexos.indexOf('%2B') !== -1) ? hdnAnexos.replace(/%2B/g,'+') : hdnAnexos;
-
-        console.log(hdnAnexos);
-
-    return hdnAnexos;
 }
 // A selecao dos paineis da arvore (Painel de Informacoes) nao depende do menu rapido: o initStylePanelArvore
 // espera por ela. Antes ela so era lida junto com a barra do menu rapido, entao com o menu rapido desligado (ou cedido ao
@@ -264,21 +237,6 @@ function getLinksArvore() {
         linksArvore.push(parent.iconsFlashMenu[5]); 
     }
     return linksArvore;
-}
-function initChangeUrl() {
-    $(`a[target="${parent.ifrVisualizacao_}"]`).unbind('click').click(function (e) {
-        //e.preventDefault();
-        var params_url = getParamsUrlPro($(this).attr('href'));
-        var id_procedimento = params_url.id_procedimento;
-        var id_documento = params_url.id_documento;
-        var linkDoc = url_host+'?acao=procedimento_trabalhar&id_procedimento='+id_procedimento;
-            linkDoc = ( typeof id_documento !== 'undefined' ) ? linkDoc+'&id_documento='+id_documento : linkDoc;
-        if (typeof id_procedimento !== 'undefined') { 
-            parent.window.history.pushState({id_procedimento: id_procedimento, id_documento: id_documento}, '', linkDoc); 
-            parent.iHistoryArray.push({id: iHistory, link: linkDoc});
-            iHistory++;
-        }
-    });
 }
 function getDadosDoc(doc, newproc = false, openEditor = true, callback = false, callback_error = false, removeMinuta = false) {    
     var paraUrl = getParamsUrlPro(doc.attr('href'));
@@ -1326,16 +1284,6 @@ function togglePanelDadosArvore(this_) {
         setOptionsPro('panelDadosArvorePro_'+type, state);
       });
 }
-// Prazo do controle nativo do SEI (4.1.5+), lido da acao CONTROLEPRAZO que o SEI declara no script da arvore
-// (NosAcoes e variavel local da pagina, nao e global): sem requisicao. O titulo vem como
-// "Controle de Prazo:\nSIGLA dd/mm/aaaa (10 dias | atrasado N dias | ate hoje | concluido em dd/mm/aaaa)".
-// Efeitos de setDadosProcessoArvore que nao sao painel: o cache de marcador que a capa legada le (getHtmlMarcador),
-// a capa, as cores dos marcadores e o dado corporativo. Sai quando a capa nova (Etapa 4 do modulo processo/) existir.
-// Painel "Acompanhamento Especial": so valem os itens da unidade atual (getListaAcompanhamentoEspUnidadePro), mas a lista
-// guardada pode ser de outra unidade (lida por ultimo em outra, ou com itens de outra) - a releitura por unidade da tela
-// inicial so roda no SEI 4.1/5 e so la. Sem ela, processo acompanhado nesta unidade aparecia sem acompanhamento e a caixa
-// de edicao vinha sem a observacao real. Rele a lista desta unidade uma vez por carga da arvore e refaz o painel.
-var releituraAcompEspUnidadeArvorePro = false;
 function initAtividadesProcesso(TimeOut = 9000) {
     if (TimeOut <= 0 || (!parent.isSEI_5 && (typeof isJanelaAuxiliarPro === 'function' ? isJanelaAuxiliarPro(parent) : parent.window.name != '')) || (parent.isSEI_5 && parent.window.name == 'autopreenchersenha')) { return; }
     if (
@@ -1537,24 +1485,6 @@ function initBreakDocTwoLines(TimeOut = 9000) {
         }, 500);
     }
 }
-function loadStyleDesign(loop = 3) {
-    if (localStorage.getItem('seiSlim')) {
-        var body = document.body;
-        body.classList.add("seiSlim");
-        body.classList.add("seiSlim_arvore");
-        if (localStorage.getItem('darkModePro')) {
-            body.classList.add("dark-mode");
-        }
-        if (loop > 0) {
-            setTimeout(function(){ 
-                loadStyleDesign(loop-1);
-                initAnchorImg();
-                // initOnClickPasta();
-                if(typeof verifyConfigValue !== 'undefined' && verifyConfigValue('debugpage'))console.log('Reload loadStyleDesign', loop);
-            }, 1500);
-        }
-    }
-}
 function initNumericDocsPro(loop = true) {
     var sumP = getSumDocsPasta(loop);
     $('.numericDocsPro').remove();
@@ -1699,18 +1629,6 @@ function initPanelPrescricaoProcesso() {
         })
     }
 }
-function initAnchorImg() {
-    $('a[id*="anchorImg"], a[id*="anchorA"], a[id*="ancjoinPASTA"]').each(function(){
-        var img = $(this).find('img').attr('src');
-        if (img !== null) $(this).attr('data-img', img);
-    });
-    $('img[src*="/join"], img[src*="/line"]').wrap(function(){
-        return ($(this).closest('.anchorJoinPro').length == 0) ? '<span class="anchorJoinPro" data-img="'+$(this).attr('src')+'"></span>' : false;
-    });
-    $('img[src*="/espaco"], img[src*="/empty"]').wrap(function(){
-        return ($(this).closest('.anchorSpacePro').length == 0) ? '<span class="anchorSpacePro" data-img="'+$(this).attr('src')+'"></span>' : false;
-    });
-}
 /* function initOnClickPasta() {
     $('a[id*="ancjoinPASTA"]').on('click', function(){
         initAnchorImg();
@@ -1780,8 +1698,6 @@ function initLoadPastaArvorePro() {
 }
 function initSeiProArvore(loop = true) {
     if (checkArvoreProntaPro()) initSeiProArvoreAplicado = true;
-    initAnchorImg();
-    loadStyleDesign();
     checkProcessoSigiloso();
     if (typeof parent.checkCapacidade !== 'undefined' && parent.checkCapacidade('view_prescricoes') && parent.checkConfigValue('gerenciarprescricoes')) initPanelPrescricaoProcesso();
     arrayLinksArvore = getLinksArvore();
