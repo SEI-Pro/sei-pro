@@ -1,0 +1,109 @@
+<!-- quadro: http://localhost:8800/sei/controlador.php?acao=arvore_processar_html&infra_sistema=100000100&infra_unidade_atual=1&infra_hash=0 -->
+<!DOCTYPE html>
+<html lang="pt-br"><head>
+<link rel="shortcut icon" sizes="any" href="favicon/favicon.ico">         
+<link rel="icon" type="image/svg+xml" href="favicon/favicon.svg">         
+<link rel="apple-touch-icon" href="favicon/apple-touch-icon.png">
+<link rel="manifest" href="favicon/site.webmanifest">
+<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"> 
+<title>SEI</title>
+<link href="/infra_css/infra-tooltip.css?5.0.0-2.30.0-1248631660" rel="stylesheet" type="text/css" media="all">
+<link href="/infra_css/infra-barra-progresso.css?5.0.0-2.30.0-1248631660" rel="stylesheet" type="text/css" media="all">
+<link href="/infra_css/infra-impressao-global.css?5.0.0-2.30.0-1248631660" rel="stylesheet" type="text/css" media="print">
+<link href="/infra_css/infra-ajax.css?5.0.0-2.30.0-1248631660" rel="stylesheet" type="text/css" media="all">
+<link href="/infra_js/calendario/v2/infra-calendario.css?5.0.0-2.30.0-1248631660" rel="stylesheet" type="text/css" media="all">
+<link href="/infra_js/arvore/infra-arvore.css?5.0.0-2.30.0-1248631660" rel="stylesheet" type="text/css" media="all">
+<link href="/infra_js/mapa/infra-mapa.css?5.0.0-2.30.0-1248631660" rel="stylesheet" type="text/css" media="all">
+<link href="/infra_js/jquery/jquery-ui-1.13.2/jquery-ui.min.css?1.13.2" rel="stylesheet" type="text/css" media="all">
+<link href="/infra_js/jquery/jquery-ui-1.13.2/jquery-ui.structure.min.css?1.13.2" rel="stylesheet" type="text/css" media="all">
+<link href="/infra_js/jquery/jquery-ui-1.13.2/jquery-ui.theme.min.css?1.13.2" rel="stylesheet" type="text/css" media="all">
+<link href="/infra_js/multiple-select/multiple-select.min.css?5.0.0-2.30.0-1248631660" rel="stylesheet" type="text/css" media="all">
+<link href="/infra_js/modal/jquery.modalLink-1.0.0.css?5.0.0-2.30.0-1248631660" rel="stylesheet" type="text/css" media="all">
+<link href="/infra_css/bootstrap/bootstrap-5.3.1.min.css?5.0.0-2.30.0-1248631660" rel="stylesheet" type="text/css" media="all">
+<link href="/infra_css/bootstrap/menu-bootstrap.css?5.0.0-2.30.0-1248631660" rel="stylesheet" type="text/css" media="all">
+<link href="/infra_css/infra-global-esquema-3.css?5.0.0-2.30.0-1248631660" rel="stylesheet" type="text/css" media="all">
+<link href="/infra_css/esquemas/azul_celeste/infra-esquema-3.css?5.0.0-2.30.0-1248631660" rel="stylesheet" type="text/css" media="all">      
+<link href="css/infra-local-esquema-3.css?5.0.0-2.30.0-1248631660" rel="stylesheet" type="text/css" media="all">
+<link href="/infra_css/bootstrap/bootstrap-migracao-4-5.css?5.0.0-2.30.0-1248631660" rel="stylesheet" type="text/css" media="all">
+<style></style><style type="text/css">
+<!--/*--><![CDATA[/*><!--*/
+
+  body{
+    text-align:left;
+    margin:0;
+  }
+
+  #divArvoreAguarde {margin:0;display:block;text-align:center;display:none;}
+  #imgArvoreAguarde {position:relative;top:50%;}
+
+  #divArvoreConteudo {
+  }
+
+
+  #divInfraAreaGlobal {width:100% !important;}
+
+  #divInfraAreaTelaD{
+    display: flex!important;
+    flex-direction: column!important;
+    flex-grow: 1!important;
+    padding:0px !important;
+  }
+
+  #divArvoreInformacao {
+  }
+
+  #divArvoreInformacao, #divArvoreInformacao a {
+    font-size:.875rem;
+  }
+
+
+/*]]>*/-->
+</style>
+
+
+
+
+<style id="css-ddslick" type="text/css">.dd-select{ border-radius:2px; border:solid 1px #ccc; position:relative; cursor:pointer;}.dd-desc { color:#aaa; display:block; overflow: hidden; font-weight:normal; line-height: 1.4em; }.dd-selected{ overflow:hidden; display:block; padding:10px; font-weight:bold;}.dd-pointer{ width:0; height:0; position:absolute; right:10px; top:50%; margin-top:-3px;}.dd-pointer-down{ border:solid 5px transparent; border-top:solid 5px #000; }.dd-pointer-up{border:solid 5px transparent !important; border-bottom:solid 5px #000 !important; margin-top:-8px;}.dd-options{ border:solid 1px #ccc; border-top:none; list-style:none; box-shadow:0px 1px 5px #ddd; display:none; position:absolute; z-index:2000; margin:0; padding:0;background:#fff; overflow:auto;}.dd-option{ padding:10px; display:block; border-bottom:solid 1px #ddd; overflow:hidden; text-decoration:none; color:#333; cursor:pointer;-webkit-transition: all 0.25s ease-in-out; -moz-transition: all 0.25s ease-in-out;-o-transition: all 0.25s ease-in-out;-ms-transition: all 0.25s ease-in-out; }.dd-options > li:last-child > .dd-option{ border-bottom:none;}.dd-option:hover{ background:#f3f3f3; color:#000;}.dd-selected-description-truncated { text-overflow: ellipsis; white-space:nowrap; }.dd-option-selected { background:#f6f6f6; }.dd-option-image, .dd-selected-image { vertical-align:middle; float:left; margin-right:5px; max-width:64px;}.dd-image-right { float:right; margin-right:15px; margin-left:5px;}.dd-container{ position:relative;}​ .dd-selected-text { font-weight:bold}​</style>
+
+
+    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</head>
+<body onload="inicializar();">
+<button onclick="infraMoverParaTopo()" id="btnInfraTopo" class="infraButton infraCorBarraSistema"><img src="/infra_css/svg/topo.svg?2.30.0" title="Voltar ao Topo" alt="Voltar ao Topo" tabindex="32767"></button>
+<div id="divInfraAreaGlobal" class="vh-100 vw-100 d-flex flex-column m-0 border-0">
+<div id="divInfraAreaTela" style="min-height:0;" class="w-100 flex-grow-1 d-flex flex-row divInfraAreaTelaSimples">
+<div id="divInfraAreaTelaD" class="flex-grow-1 px-3">
+  <div id="divArvoreConteudo" class="d-flex flex-row flex-grow-1"> <div id="divArvoreHtml" class="w-100 d-flex"><div class="h-100 w-100 d-flex flex-column"><div id="divArvoreInformacao">Clique <a href="controlador.php?acao=documento_download_anexo&acao_origem=procedimento_visualizar&id_anexo=8&download=1&infra_sistema=100000100&infra_unidade_atual=1&infra_hash=0" target="_blank" class="ancoraVisualizacaoArvore">aqui</a> para visualizar o conteúdo deste documento (0.81 Kb).</div></div></div></div>
+</div>
+</div>
+</div>
+<input type="hidden" id="hdnInfraPrefixoCookie" name="hdnInfraPrefixoCookie" value="ANTAQ_SEI_teste">
+<div id="infraDivImpressao" class="infraImpressao"></div>
+<div id="infraBs-xs" class="d-none d-xs-block"></div>
+<div id="infraBs-sm" class="d-none d-sm-block"></div>
+<div id="infraBs-md" class="d-none d-md-block"></div>
+<div id="infraBs-lg" class="d-none d-lg-block"></div>
+
+
+</body></html>

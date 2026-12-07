@@ -294,6 +294,10 @@ function verificarCk5(): void {
   const fim = [...botoesDoGrupo("padrao", a), ...botoesDoGrupo("novoBloco", a)].map((b) => b.classe);
   igual("padrao e bloco novo no fim, depois do ultimo item do CK5", classes(irmaosDepois(q("#ultimo"), 99)), fim);
   checar("sem 'Copiar formatacao' no CK5 (o legado nunca o pos)", !q(".getCopyStyleButtom"));
+  checar(
+    "sem os botoes da legistica no CK5 (Enumerar norma e Ajuda: la a legistica nunca funcionou)",
+    !q(".getLegisButtom") && !q(".helpLegisButtom"),
+  );
   const sumario = q(".getSumarioButtom");
   checar(
     "botao CK5: button.ck.ck-button.cke_iconPro.cke_buttonPro.<classe>",
@@ -527,6 +531,11 @@ function verificarCondicoes(): void {
   htmlEm(f5.doc, f5.doc.body, '<div class="infra-editor__editor-completo"></div>');
   const a5 = ambienteBarra(ctxDe(f5.doc, f5.win));
   igual("ambiente CK5: versao 5 e frmEditor pelo .infra-editor__editor-completo", [a5.versao, a5.temFrmEditor], [5, true]);
+  // legistica (decisao 3): Enumerar norma e a Ajuda so no CK4, em qualquer ambiente; no CK5 nunca
+  for (const k of ["getLegisButtom", "helpLegisButtom"]) {
+    const tem = (a: AmbienteBarra) => botoesDoGrupo("novoBloco", a).some((b) => b.classe === k);
+    checar(`${k}: so com versao 4`, tem(TUDO) && tem(NADA) && !tem({ ...TUDO, versao: 5 }) && !tem({ ...NADA, versao: 5 }));
+  }
 }
 
 async function verificarCliques(): Promise<void> {

@@ -19,6 +19,11 @@ CKEditor 4.5, http://localhost:8310/sei), ambos com `teste`/`teste`. Nada aqui r
    `localhost`), cada um com `SPRO_PORTA` próprio. Os dois montam o **módulo** SEI Pro, e com ele a extensão cede:
    `editorLocal()` de `ambientes.cjs` tira o módulo do HTML do editor (CDP Fetch, só naquela aba de teste).
 
+Nenhum script daqui traz o Chrome de teste para a frente: isso tira o foco do sistema de quem trabalha em outra janela (e
+o que essa pessoa digita cai no editor de teste). Todos usam `trazerParaFrente` de `lib.cjs`, que só chama `bringToFront`
+com `SPRO_FOCO=1` (o comportamento antigo), e o `rodarEm` liga a emulação de foco do CDP (`emularFoco`), que basta para o
+`CKEDITOR.currentInstance` do CK4.
+
 ## Suíte do núcleo
 
     SPRO_PORTA=<porta> node vivo/suite.cjs nucleo <sp|antaq|local> [boot,barra,colar,atalho,caixa,campos,escrita,menuia,escuro]
@@ -32,7 +37,8 @@ A barra é conferida contra o `CATALOGO` de verdade (`src/nucleo/barra/catalogo.
 com as condições `quando` avaliadas com o ambiente lido na página e as regras de grupo/âncora de `montar.ts`): botão
 esperado e ausente é falha, botão fora da lista também. Botão liga/desliga não passa com "qualquer mudança": exige os
 estados nomeados em `ESPERADO` (`botao:on`, `classe:+X`, `ls:+chave`, `dom:+marca`, `fala:start`), e botão de painel
-exige o painel certo. A legística precisa enumerar o parágrafo "art." do texto de teste (`span.legis.art`); a revisão
+exige o painel certo. A legística precisa enumerar o parágrafo "art." do texto de teste (`span.legis.art`), com o recurso
+TS `legistica` no `data-seipro-editor-ts` (o botão só existe no CK4); a revisão
 digita uma letra de verdade sobre a palavra selecionada e precisa das marcas de apagado e inserido (e da classe
 `.reviewSeiPro` onde o editor guarda classe em `<span>`); o ditado precisa chamar `start()` do reconhecimento de voz
 (espião no protótipo, só no Chrome de teste, sem microfone). Estado que depende de um fato do editor (`soCom`: corpo

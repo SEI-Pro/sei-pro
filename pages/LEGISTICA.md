@@ -36,7 +36,7 @@ Atualmente são suportadas as seguintes referências dinâmicas:
 
 | Tipo de Dispositivo  |  Referências Dinâmicas  |  Enumeração Gerada  |
 | ------------------- | ------------------- | ------------------- |
-|  Anexos |  `ANEXO.` |  `ANEXO I` ou `ANEXO ÚNICO`, `ANEXO II`, `ANEXO III`, `ANEXO IV` ... |
+|  Anexos |  `ANEXO.` |  `ANEXO I`, `ANEXO II`, `ANEXO III`, `ANEXO IV` ... |
 |  Títulos |  `TIT.` |  `TÍTULO I`, `TÍTULO II`, `TÍTULO III`, `TÍTULO IV` ... |
 |  Capítulos |  `CAP.` |  `CAPÍTULO I`, `CAPÍTULO II`, `CAPÍTULO III`, `CAPÍTULO IV` ... |
 |  Seções |  `Sec.` |  `Seção I`, `Seção II`, `Seção III`, `Seção IV` ... |
@@ -108,15 +108,15 @@ Em qualquer parte do texto digite o número da norma precedida de `@`
 
 | Referência externa  |  Exemplo  |
 | ------------------- | ------------------- |
-|  `@CF` |  [Constituição Federal](http://www.planalto.gov.br/ccivil_03/constituicao/constituicao.htm) |
-|  `@LC123` |  [Lei Complementar nº 123, de 14 de dezembro de 2006](http://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp123.htm) |
-|  `@Dec4552` |  [Decreto nº 4.552, de 27 de dezembro de 2002](http://www.planalto.gov.br/ccivil_03/decreto/2002/D4552.htm) |
-|  `@Lei13455` |  [Lei nº 13.445, de 24 de maio de 2017](http://www.planalto.gov.br/ccivil_03/_ato2015-2018/2017/lei/L13445.htm) |
-|  `@CC` |  [Lei nº 10.406, de 10 de janeiro de 2002 (Código Civil)](http://www.planalto.gov.br/ccivil_03/leis/2002/L10406.htm) | 
-|  `@MP881` |  [Medida Provisória nº 881, de 30 de abril de 2019](http://www.planalto.gov.br/ccivil_03/_Ato2019-2022/2019/Mpv/mpv881.htm) |
-|  `@ECA` |  [Lei nº 8.069, de 13 de julho de 1990 (Estatuto da Criança e do Adolescente)](http://www.planalto.gov.br/ccivil_03/Leis/L8069.htm) |
+|  `@CF` |  Constituição Federal |
+|  `@LC123` |  Lei Complementar nº 123, de 14 de dezembro de 2006 |
+|  `@Dec4552` |  Decreto nº 4.552, de 27 de dezembro de 2002 |
+|  `@Lei13455` |  Lei nº 13.445, de 24 de maio de 2017 |
+|  `@CC` |  Lei nº 10.406, de 10 de janeiro de 2002 (Código Civil) | 
+|  `@MP881` |  Medida Provisória nº 881, de 30 de abril de 2019 |
+|  `@ECA` |  Lei nº 8.069, de 13 de julho de 1990 (Estatuto da Criança e do Adolescente) |
 
-As citações acompanham o hiperlink para a norma publicada no site do Planalto.
+As citações acompanham o hiperlink para a norma publicada no site oficial.
 
 Atualmente estão disponíveis as seguintes legislações: 
 
@@ -141,40 +141,40 @@ Estão disponíveis as seguintes referências nominais:
 
 | Referência nominal  |  Exemplo  |
 | ------------------- | ------------------- |
-|  `@CF` |  [Constituição Federal](http://www.planalto.gov.br/ccivil_03/constituicao/constituicao.htm) |
-|  `@CC` |  [Código Civil](http://www.planalto.gov.br/ccivil_03/leis/2002/L10406.htm) |
-|  `@CCm` |  [Código Comercial](http://www.planalto.gov.br/ccivil_03/Leis/LIM/LIM556.htm) |
-|  `@CodigoAguas` |  [Código de Águas](http://www.planalto.gov.br/ccivil_03/decreto/D24643.htm) |
-|  `@CP` |  [Código Penal](http://www.planalto.gov.br/CCIVIL_03/Decreto-Lei/Del2848.htm) |
-|  `@CPP` |  [Código de Processo Penal](http://www.planalto.gov.br/ccivil_03/Decreto-Lei/Del3689.htm) |
-|  `@CLT` |  [Consolidação das Leis do Trabalho](http://www.planalto.gov.br/ccivil_03/Decreto-Lei/Del5452.htm) |
-|  `@CBT` |  [Código Brasileiro de Telecomunicações](http://www.planalto.gov.br/ccivil_03/Leis/L4117.htm) |
-|  `@EstatutoTerra` |  [Estatuto da Terra](http://www.planalto.gov.br/ccivil_03/Leis/L4504.htm) |
-|  `@CodigoEleitoral` |  [Código Eleitoral](http://www.planalto.gov.br/ccivil_03/Leis/L4737.htm) |
-|  `@CTN` |  [Código Tributário Nacional](http://www.planalto.gov.br/ccivil_03/Leis/L5172.htm) |
-|  `@CodigoMinas` |  [Código de Minas](http://www.planalto.gov.br/ccivil_03/Decreto-Lei/Del0227.htm) |
-|  `@CPPM` |  [Código de Processo Penal Militar](http://www.planalto.gov.br/ccivil_03/Decreto-Lei/Del1002.htm) |
-|  `@CPM` |  [Código Penal Militar](http://www.planalto.gov.br/ccivil_03/Decreto-Lei/Del1001.htm) |
-|  `@CPC` |  [Código de Processo Civil](http://www.planalto.gov.br/ccivil_03/Leis/L5869.htm) |
-|  `@EstatutoIndio` |  [Estatuto do Índio](http://www.planalto.gov.br/ccivil_03/Leis/L6001.htm) |
-|  `@EstatutoMilitares` |  [Estatuto dos Militares](http://www.planalto.gov.br/ccivil_03/Leis/L6880.htm) |
-|  `@CBA` |  [Código Brasileiro de Aeronáutica](http://www.planalto.gov.br/ccivil_03/Leis/L7565.htm) |
-|  `@ECA` |  [Estatuto da Criança e do Adolescente](http://www.planalto.gov.br/ccivil_03/Leis/L8069.htm) |
-|  `@CDC` |  [Código de Defesa do Consumidor](http://www.planalto.gov.br/ccivil_03/Leis/L8078.htm) |
-|  `@EstatutoOAB` |  [Estatuto da Advocacia e da Ordem dos Advogados do Brasil (OAB)](http://www.planalto.gov.br/ccivil_03/Leis/L8906.htm) |
-|  `@EstatutoRefugiados` |  [Estatuto dos Refugiados](http://www.planalto.gov.br/ccivil_03/Leis/L9474.htm) |
-|  `@CTB` |  [Código de Trânsito Brasileiro](http://www.planalto.gov.br/ccivil_03/Leis/L9503.htm) |
-|  `@EstatutoCidade` |  [Estatuto da Cidade](http://www.planalto.gov.br/ccivil_03/Leis/LEIS_2001/L10257.htm) |
-|  `@EstatutoTorcedor` |  [Estatuto de Defesa do Torcedor](http://www.planalto.gov.br/ccivil_03/Leis/2003/L10.671.htm) |
-|  `@EstatutoIdoso` |  [Estatuto do Idoso](http://www.planalto.gov.br/ccivil_03/Leis/2003/L10.741.htm) |
-|  `@EstatutoDesarmamento` |  [Estatuto do Desarmamento](http://www.planalto.gov.br/ccivil_03/Leis/2003/L10.826.htm) |
-|  `@EstatutoMicroempresas` |  [Estatuto Nacional da Microempresa e da Empresa de Pequeno Porte](http://www.planalto.gov.br/ccivil_03/Leis/LCP/Lcp123.htm) |
-|  `@EstatutoMuseus` |  [Estatuto dos Museus](http://www.planalto.gov.br/ccivil_03/_Ato2007-2010/2009/Lei/L11904.htm) |
-|  `@EstatutoIgualdadeRacial` |  [Estatuto da Igualdade Racial](http://www.planalto.gov.br/ccivil_03/_Ato2007-2010/2010/Lei/L12288.htm) |
-|  `@CFlorestal` |  [Código Florestal](http://www.planalto.gov.br/ccivil_03/_Ato2011-2014/2012/Lei/L12651.htm) |
-|  `@EstatutoJuventude` |  [Estatuto da Juventude](http://www.planalto.gov.br/CCIVIL_03/_Ato2011-2014/2013/Lei/L12852.htm) |
-|  `@CPC` |  [Código de Processo Civil](http://www.planalto.gov.br/ccivil_03/_ato2015-2018/2015/lei/L13105.htm) |
-|  `@EstatutoPCD` |  [Estatuto da Pessoa com Deficiência](http://www.planalto.gov.br/CCIVIL_03/_Ato2015-2018/2015/Lei/L13146.htm) |
+|  `@CF` |  Constituição Federal |
+|  `@CC` |  Código Civil |
+|  `@CCm` |  Código Comercial |
+|  `@CodigoAguas` |  Código de Águas |
+|  `@CP` |  Código Penal |
+|  `@CPP` |  Código de Processo Penal |
+|  `@CLT` |  Consolidação das Leis do Trabalho |
+|  `@CBT` |  Código Brasileiro de Telecomunicações |
+|  `@EstatutoTerra` |  Estatuto da Terra |
+|  `@CodigoEleitoral` |  Código Eleitoral |
+|  `@CTN` |  Código Tributário Nacional |
+|  `@CodigoMinas` |  Código de Minas |
+|  `@CPPM` |  Código de Processo Penal Militar |
+|  `@CPM` |  Código Penal Militar |
+|  `@CPC` |  Código de Processo Civil |
+|  `@EstatutoIndio` |  Estatuto do Índio |
+|  `@EstatutoMilitares` |  Estatuto dos Militares |
+|  `@CBA` |  Código Brasileiro de Aeronáutica |
+|  `@ECA` |  Estatuto da Criança e do Adolescente |
+|  `@CDC` |  Código de Defesa do Consumidor |
+|  `@EstatutoOAB` |  Estatuto da Advocacia e da Ordem dos Advogados do Brasil (OAB) |
+|  `@EstatutoRefugiados` |  Estatuto dos Refugiados |
+|  `@CTB` |  Código de Trânsito Brasileiro |
+|  `@EstatutoCidade` |  Estatuto da Cidade |
+|  `@EstatutoTorcedor` |  Estatuto de Defesa do Torcedor |
+|  `@EstatutoIdoso` |  Estatuto do Idoso |
+|  `@EstatutoDesarmamento` |  Estatuto do Desarmamento |
+|  `@EstatutoMicroempresas` |  Estatuto Nacional da Microempresa e da Empresa de Pequeno Porte |
+|  `@EstatutoMuseus` |  Estatuto dos Museus |
+|  `@EstatutoIgualdadeRacial` |  Estatuto da Igualdade Racial |
+|  `@CFlorestal` |  Código Florestal |
+|  `@EstatutoJuventude` |  Estatuto da Juventude |
+|  `@CPC` |  Código de Processo Civil |
+|  `@EstatutoPCD` |  Estatuto da Pessoa com Deficiência |
 
 ## Configuração
 
@@ -182,8 +182,9 @@ Nas [Configurações do SEI Pro](../pages/DESATIVARFUNCOES.md), aba **Geral**, s
 
 ## Bom saber
 
+* Funciona no editor do SEI 3 e 4 (CKEditor 4); no editor do SEI 5 o botão ainda não aparece.
 * A Legística também usa `#` (referências cruzadas) e `@` (referências externas). Se a [Escrita interativa](../pages/ESCRITAINTERATIVA.md) estiver ligada, os dois menus podem aparecer.
-* Os links para a legislação federal apontam para o site do Planalto. Para inserir normas por pesquisa, veja também [Adicionar link de legislação](../pages/LINKLEGIS.md).
+* Os links para a legislação federal apontam para a norma publicada no site oficial. Para inserir normas por pesquisa, veja também [Adicionar link de legislação](../pages/LINKLEGIS.md).
 * Para reiniciar a numeração em partes independentes do documento, veja [Quebra de seção](../pages/QUEBRASECAO.md).
 
 ## Próximo item

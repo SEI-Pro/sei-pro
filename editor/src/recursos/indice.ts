@@ -19,6 +19,7 @@ import { recurso as imageQuality } from "./image-quality";
 import { recurso as importarDoc } from "./importar-doc";
 import { recurso as latex } from "./latex";
 import { recurso as legis } from "./legis";
+import { recurso as legistica } from "./legistica";
 import { recurso as linkPro } from "./link-pro";
 import { recurso as linkSeiLote } from "./link-sei-lote";
 import { recurso as miniToolbar } from "./mini-toolbar";
@@ -80,4 +81,5 @@ export const RECURSOS: readonly Recurso[] = [
   stylesFrequentes,
   miniToolbar,
   iconesPro,
+  legistica,
 ];

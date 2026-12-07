@@ -4617,49 +4617,6 @@ strong.title-reviewtip {
     font-family: "Font Awesome 5 Pro" !important;
 }
 
-#divZip .explorer {
-    width: 90%;
-    display: block;
-    clear: both;
-    background: #f9f9f9;
-    height: inherit;
-    float: left;
-    margin: 20px;
-    border-radius: 10px;
-}
-#divZip li::marker {
-    color: #000 !important;
-}
-#divZip li:hover,
-#divZip li:hover span,
-#divZip li:hover a {
-    background: #4385f4;
-    color: #fff !important;
-}
-#divZip li {
-    list-style: decimal-leading-zero;
-    padding: 5px;
-    font-family: monospace;
-    font-size: 10px;
-    border-radius: 5px;
-    cursor: pointer;
-}
-#divZip .size,
-#divZip .date {
-    float: right;
-    margin: 0 10px;
-    font-family: monospace;
-}
-#divZip div.loading {
-    text-align: center;
-    font-size: 18pt;
-}
-#divZip span.tab {
-    margin: 0 5px;
-}
-#divZip span.tab:last-child:before {
-    content: "↳";
-}
 .newSEI .botaoSEI_iconBox {
     padding-top: 6px;
     color: #4285f4;

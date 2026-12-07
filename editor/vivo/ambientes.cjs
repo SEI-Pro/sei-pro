@@ -6,7 +6,7 @@
  *  - ANTAQ (SEI 5, CK5): o login Microsoft e do AUTOR; o editor `editor_montar` do documento de teste (Despacho-MINUTA
  *    3385255, processo 50300.018905/2018-67) ja deve estar aberto numa aba.
  */
-const { pagina, esperar } = require('./lib.cjs');
+const { pagina, esperar, trazerParaFrente } = require('./lib.cjs');
 
 /** Fecha o modal "Novidades" do SEI (bloqueia todos os cliques). */
 async function fecharModalSp(p) {
@@ -20,7 +20,7 @@ async function logarSp(browser) {
   const senha = process.env.SEI_SP_SENHA;
   const p = await pagina(browser, /treinamento\.sei\.sp\.gov\.br/);
   if (!p) throw new Error('Nenhuma aba do SP treinamento aberta no Chrome de teste.');
-  await p.bringToFront();
+  await trazerParaFrente(p);
   const semCampoDeLogin = !(await p.$('#txtUsuario'));
   const frameDeLogin = p.frames().some((f) => /login\.php/.test(f.url()));
   if (semCampoDeLogin && /\/sei\/controlador\.php/.test(p.url()) && !frameDeLogin) return p;
@@ -109,7 +109,7 @@ async function abrirEditorAntaq(browser) {
   if (ja) return ja;
   const p = await pagina(browser, /sei\.antaq\.gov\.br\/sei\//);
   if (!p) throw new Error('Nenhuma aba logada da ANTAQ (faca o login no Chrome de teste).');
-  await p.bringToFront();
+  await trazerParaFrente(p);
   const processo = process.env.SEI_ANTAQ_PROCESSO || '50300.018905/2018-67';
   const doc = process.env.SEI_ANTAQ_DOC || '3385255';
   if (!p.frames().some((f) => f.name() === 'ifrArvore')) {

@@ -1,0 +1,73 @@
+#divZip.seipro-zip {
+  clear: both;
+  margin: 12px 0;
+  font-size: 0.875rem;
+}
+/* Estilo Avançado escuro: no SEI 3 o pai do painel fica com texto preto sobre o fundo escurecido. CanvasText segue o
+   color-scheme: dark que o tema põe no <html>. */
+html[data-spro-tema="escuro"] #divZip.seipro-zip {
+  color: CanvasText;
+}
+/* O SEI 3 pinta tudo de preto (`* { color: #000 }` no infra-global-esquema.css): dentro do painel a cor vem do painel. */
+#divZip.seipro-zip * {
+  color: inherit;
+}
+#divZip.seipro-zip .seipro-zip-ver {
+  cursor: pointer;
+  padding: 4px 12px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+#divZip.seipro-zip .seipro-zip-estado {
+  margin: 8px 0;
+}
+#divZip.seipro-zip .seipro-zip-estado:empty {
+  display: none;
+}
+#divZip.seipro-zip .seipro-zip-lista {
+  margin: 8px 0;
+  padding: 8px 8px 8px 40px;
+  border-radius: 8px;
+  background: rgba(127, 127, 127, 0.08);
+  font-family: monospace;
+  font-size: 0.75rem;
+}
+#divZip.seipro-zip .seipro-zip-lista:empty {
+  display: none;
+}
+#divZip.seipro-zip li {
+  list-style: decimal-leading-zero;
+  padding: 4px;
+  border-radius: 4px;
+}
+#divZip.seipro-zip li:hover {
+  background: rgba(67, 133, 244, 0.15);
+}
+#divZip.seipro-zip li.pasta {
+  font-weight: bold;
+}
+#divZip.seipro-zip button.seipro-zip-nome {
+  cursor: pointer;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+}
+#divZip.seipro-zip .date,
+#divZip.seipro-zip .size {
+  float: right;
+  margin: 0 10px;
+}
+#divZip.seipro-zip span.tab {
+  display: inline-block;
+  width: 1.5em;
+}
+#divZip.seipro-zip span.tab.ultima::before {
+  content: "\21B3";
+}

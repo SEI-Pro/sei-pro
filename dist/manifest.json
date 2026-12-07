@@ -347,6 +347,22 @@
     },
     {
       "js": [
+        "js/init_visualizacao_zip.js"
+      ],
+      "all_frames": true,
+      "run_at": "document_idle",
+      "matches": [
+        "*://*.br/*controlador.php?acao=arvore_visualizar*",
+        "*://*.org/*controlador.php?acao=arvore_visualizar*",
+        "*://*.rio/*controlador.php?acao=arvore_visualizar*",
+        "*://sip-sei.ans.gov.br/controlador.php?acao=arvore_visualizar*"
+      ],
+      "exclude_matches": [
+        "*://sei.antaq1.gov.br/*"
+      ]
+    },
+    {
+      "js": [
         "js/lib/jquery-3.7.1.min.js",
         "js/init_visualizacao_html.js"
       ],
@@ -1377,11 +1393,9 @@
         "js/lib/leaflet.js",
         "js/lib/leaflet-geocoder.js",
         "js/lib/filerobot-image-editor.min.js",
-        "js/lib/jszip.min.js",
         "js/lib/html-to-docx.browser.js",
         "js/lib/sei-pro-exportar-doc.js",
         "js/lib/buffer.min.js",
-        "js/lib/jszip-utils.min.js",
         "js/lib/jquery-visible.min.js",
         "js/lib/html2canvas.min.js",
         "js/lib/favico-0.3.10.min.js",
@@ -1398,7 +1412,6 @@
         "js/sei-pro-arvore.js",
         "js/sei-pro-visualizacao.js",
         "js/sei-pro-icons.js",
-        "js/sei-legis.js",
         "js/sei-pro-visualizacao-chosen.js",
         "icons/lab/icon-32.png",
         "css/sei-pro.css",

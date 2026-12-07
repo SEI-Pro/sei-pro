@@ -15,6 +15,8 @@
  * Licoes embutidas: no CK5 o cursor do model fica na raiz FOCADA (a editavel do corpo precisa de `focus()` antes da selecao
  * nativa); no CK4 a selecao e feita pelo CKEDITOR.
  */
+const { trazerParaFrente, emularFoco } = require('./lib.cjs');
+
 function definir() {
   const espera = (ms) => new Promise((r) => setTimeout(r, ms));
   const S = { espera };
@@ -107,7 +109,10 @@ function definir() {
 
 /** Injeta o cenario e roda `fn(...args)` na pagina; `fn` usa `window.__spro` (e so pode referenciar o que recebe em `args`). */
 async function rodarEm(pagina, fn, ...args) {
-  await pagina.bringToFront(); // o foco do CK4 (CKEDITOR.currentInstance) depende de a aba/janela estar em primeiro plano
+  // o foco do CK4 (CKEDITOR.currentInstance) depende de a pagina estar focada: a emulacao de foco do CDP basta, sem
+  // trazer a janela para a frente (so com SPRO_FOCO=1)
+  await trazerParaFrente(pagina);
+  await emularFoco(pagina);
   await pagina.evaluate(definir);
   return pagina.evaluate(fn, ...args);
 }

@@ -1,6 +1,6 @@
 # Mapa do legado do SEI Pro
 
-Data: 20/11/2026 (após o Comparador de Documentos em TS e a limpeza do legado, versão em preparação 3.9.5). Atualizado em 06/12/2026: seção 2.1 (editor: recursos e, depois, o núcleo em TS; monólito e adapter legado apagados) e ordem sugerida (seção 4). Atualizado em 07/12/2026: **decisão do autor — Atividades, Projetos antigo, Prescrições e login Google serão descontinuados** (seções 2.2, 2.7, 2.10, 3 e 4) e contagens de linhas revistas.
+Data: 20/11/2026 (após o Comparador de Documentos em TS e a limpeza do legado, versão em preparação 3.9.5). Atualizado em 06/12/2026: seção 2.1 (editor: recursos e, depois, o núcleo em TS; monólito e adapter legado apagados) e ordem sugerida (seção 4). Atualizado em 07/12/2026: **decisão do autor — Atividades, Projetos antigo, Prescrições e login Google serão descontinuados** (seções 2.2, 2.7, 2.10, 3 e 4) e contagens de linhas revistas. Atualizado em 07/12/2026: **Legística e Visualização de ZIP em TS** (recurso `legistica` do editor, com `sei-legis.js` apagado; pacote `visualizacao-zip/`, com as funções do ZIP e o JSZip apagados — seções 1, 2.1, 2.3, 2.6, 2.8 e 4).
 
 Este documento diz **o que já foi refatorado para a stack TypeScript** e **o que ainda roda no código legado** (JavaScript com jQuery, em `dist/js/`), com o tamanho de cada pedaço, as dependências que impedem removê-lo e uma ordem sugerida para as próximas refatorações.
 
@@ -36,8 +36,10 @@ Cada pasta tem `src/`, `tests/` e build próprio; compartilham `sei-comum` (UI, 
 | `ferramentas-pdf` | Ferramentas de PDF |
 | `opcoes-pagina` | Página de opções |
 | `base-conhecimento` | Base de Conhecimento em pastas (árvore + coluna "Pasta") |
-| `editor` | Editor de documentos: os 39 recursos e o núcleo (barra, boot, imagens, teclas, campos dinâmicos, certidão), CK4 e CK5; ver 2.1 |
+| `editor` | Editor de documentos: os 40 recursos e o núcleo (barra, boot, imagens, teclas, campos dinâmicos, certidão), CK4 e CK5; ver 2.1 |
+| `editor` (recurso `legistica`) | Legística ("Enumerar norma", SEI Legis): enumeração, referências cruzadas `#` e externas `@`, só no CK4; ver 2.6 |
 | `tabela-colunas` | Tabela com colunas em % (só CK5) |
+| `visualizacao-zip` | Pré-visualizador de ZIP sob demanda ("Ver arquivos do ZIP", leitor de ZIP próprio, sem biblioteca) e mover o ícone de excluir para o fim (SEI 3); ver 2.8 |
 
 ## 2. Ainda no legado
 
@@ -45,11 +47,12 @@ Tamanho = linhas do arquivo em `dist/js/`; "restantes" = funções que **não** 
 
 ### 2.1 Editor de documentos (maior bloco com uso visível)
 
-**Recursos: todos em TS.** O pacote `editor/` (mundo da página, bundle `js/editor/pagina.js`, adaptador CK4/CK5 próprio) tem os 39 recursos, e os módulos legados de `dist/js/modules/editor/` foram apagados (sobra lá só `tabela-colunas.js`, gerado pelo pacote TS `tabela-colunas/`):
+**Recursos: todos em TS.** O pacote `editor/` (mundo da página, bundle `js/editor/pagina.js`, adaptador CK4/CK5 próprio) tem os 40 recursos, e os módulos legados de `dist/js/modules/editor/` foram apagados (sobra lá só `tabela-colunas.js`, gerado pelo pacote TS `tabela-colunas/`):
 - plano 1 (20/11/2026): ghs-unlock, page-break, session-break, checkbox, cap-letter, align, font-size, style-editor, quick-table, folha-papel, tiny-url, latex;
 - plano 2 (22/11/2026): copy-style, link-pro, table-styles, sumario, ref-interna, nota-rodape, qr-code, legis;
 - grupos 2 a 4 (24/11/2026, `ab3ae637`): image-quality, image-base64, image-background, image-editor, dados-processo, escrita-interativa, citacao, processo-publico, link-sei-lote, minuta-watermark, sigilo, review, ditado, importar-doc, context-menu, auto-cleanup;
-- depois: styles-frequentes e mini-toolbar (PR #205), icones-pro, e o menu de contexto do CK5 com o mouse (`df98252c`).
+- depois: styles-frequentes e mini-toolbar (PR #205), icones-pro, e o menu de contexto do CK5 com o mouse (`df98252c`);
+- 07/12/2026: legistica (ver 2.6).
 
 **Núcleo: em TS desde 06/12/2026** (plano `docs/superpowers/plans/2026-12-06-editor-ts-monolito.md`). O núcleo (`editor/src/nucleo/`) monta a barra, faz o boot e o estado por instância, o CSS do conteúdo e o tema escuro, colar, soltar e redimensionar imagens, os atalhos de estilo e as teclas da escrita interativa no CK4, os campos dinâmicos, a certidão e o documento automático, a tarja de sigilo, os diálogos nativos de link do CK4 e os reparos do CK4. Foram **apagados**:
 - `sei-pro-editor.js` (o monólito, 2,5 mil linhas) e `sei-pro-editor-adapter.js` (1,1 mil linhas). A fachada mínima `window.SeiProEditorAdapter` do núcleo atende o `tabela-colunas`.
@@ -71,8 +74,8 @@ Tamanho = linhas do arquivo em `dist/js/`; "restantes" = funções que **não** 
 
 ### 2.3 `sei-functions-pro.js` (depósito de utilidades)
 
-- 14,1 mil linhas (07/12/2026), 652 funções, 66 com substituto TS; **~585 restantes** (contagem de 20/11, antes de o editor levar as suas).
-- Grupos por nome: utilitários gerais (~254), árvore e processo (~77), menu/UI (~57), controle (~50), configuração (~29), histórico do legado (~29, em grande parte substituído por `historico`/`processo`), editor (~19; as de D6, `getHtmlListDocumentos` e o redimensionar antigo saíram em 06/12/2026, e o arquivo caiu para ~14,1 mil linhas), links/QR/hash (~18), arquivos/CSV (~17), marcadores e cores (~15).
+- 13,9 mil linhas (07/12/2026, depois de o ZIP sair; 13.948), 652 funções, 66 com substituto TS; **~585 restantes** (contagem de 20/11, antes de o editor levar as suas).
+- Grupos por nome: utilitários gerais (~254), árvore e processo (~77), menu/UI (~57), controle (~50), configuração (~29), histórico do legado (~29, em grande parte substituído por `historico`/`processo`), editor (~19; as de D6, `getHtmlListDocumentos` e o redimensionar antigo saíram em 06/12/2026, e o arquivo caiu para ~14,1 mil linhas; as oito do ZIP saíram em 07/12/2026, ver 2.8), links/QR/hash (~18), arquivos/CSV (~17), marcadores e cores (~15).
 - Funcionalidades: Urgente/trancado, Sigilo do documento, Certidão de sigilo, Hashcode, QR Code, Copiar e duplicar documento, Baixar documento, Documento público, Barra de ações, Marca de minuta **(confirmar)**, Inserir documento e planilha **(confirmar)**, Play de vídeo **(confirmar)**.
 - É o arquivo mais difícil de fatiar: não tem fronteira de funcionalidade, e muita coisa dele é chamada por todos os outros.
 
@@ -88,10 +91,13 @@ Tamanho = linhas do arquivo em `dist/js/`; "restantes" = funções que **não** 
 - Conteúdo: tabela ordenável (`ordernartabela`) e filtro, post-its e marcadores da home, acompanhamento especial, reabertura programada, nomes de usuários, contador de processos no ícone, marcar não lido, remover paginação, rolagem infinita da pesquisa, trocar unidade, ordenar menu, upload de arquivos no processo, URL amigável, cor de marcador do usuário.
 - A `grade-controle` TS cobre a grade; esses são os complementos.
 
-### 2.6 Legística (SEI Legis)
+### 2.6 Legística (SEI Legis) — feito (07/12/2026)
 
-- Arquivo: `sei-legis.js` — 707 linhas, 33 funções. Carregado pelo `init.js` no editor ("Aqui ficam so as bibliotecas e o sei-legis.js"); conferir a fronteira com o recurso TS `legis` do editor.
-- Conteúdo: link de legislação, estilo de legística (`estilolegistica`), tags de hash de normas.
+- **Em TS:** recurso `legistica` do pacote `editor/` (global `initLegis`, chamado pelo botão "Enumerar norma"; motor em `editor/src/util/legistica/`, por DOM, sem `innerHTML` com conteúdo do documento). O `sei-legis.js` (707 linhas, 33 funções) foi **apagado**: saiu do `init.js` e do `web_accessible_resources`. O `resolverNormasLegisPro` deixou de ser global do recurso `legis` (o único que o chamava era o `sei-legis.js`); a legística TS consulta a API de legislação do SEI Pro direto.
+- **O que o porte corrigiu** (cada um com teste; golden do legado em `editor/tests/legado-legistica.json`): o motor só reescreve o que muda, então o Enter no meio de um artigo já enumerado não come nem duplica o texto digitado e não move o cursor; `<strong>` não fechado em Seção e Subseção; "§ ." na referência cruzada a partir do § 10; textos dos alertas ("devem ser", "vírgula"); `console.log` no artigo; `&nbsp;` trocado por espaço só nos parágrafos que a legística altera; seção somente leitura (cabeçalho) não é mais enumerada; âncoras de alínea e item sob parágrafo (sem a letra, duplicadas) e alerta espúrio em `Inc.`/`Alin.`/`Item.` com maiúscula; um ouvinte de Enter por corpo (o legado religava a cada clique). A numeração digitada à mão é reconhecida de forma mais estrita que no legado: "Departamento 3" e "Parte 2" não viram dispositivo. O número digitado depois de `Art.`/`§` é trocado pelo enumerado, com `º`, `°`, `o` ou `ª` de ordinal e pontuação colada ("Art. 9o Fica" vira "Art. 1º Fica"; "Art. 5º, caput" vira "Art. 1º, caput", com a vírgula e o ponto e vírgula mantidos no texto e o ponto de "10." absorvido). O dispositivo acrescido ("Art. 1º-A", "§ 3º-B") e qualquer outro número que o motor não entende ficam como estão, sem rótulo prefixado e fora da contagem.
+- **Em cada máquina:** `tools/check-dom-injection.mjs` é ignorado pelo git; tire dele a entrada `'dist/js/sei-legis.js'` de `ARQUIVOS_CONVERTIDOS` (sem isso, depois do merge, o portão falha porque o arquivo não existe mais). No M5 já foi tirada em 07/12/2026.
+- **Pendente: CK5 (SEI 5).** Os botões "Enumerar norma" e "Ajuda" não aparecem no CK5 (no legado o modo nunca funcionou lá; no CK5 `initLegis` só alterna o botão). Suportar o CK5 pede escrever pelo modelo do CK5: plano próprio.
+- **Limitações conhecidas:** item sob alínea fica com âncora sem a letra da alínea (herdado do legado; as âncoras de item se repetem entre alíneas); `Item.` sem inciso antes gera âncora que pode colidir com a de outro artigo (ex.: `art11`); "ANEXO ÚNICO" nunca foi gerado (a ajuda prometia; saiu de `pages/LEGISTICA.md`).
 
 ### 2.7 Prescrições
 
@@ -100,9 +106,13 @@ Tamanho = linhas do arquivo em `dist/js/`; "restantes" = funções que **não** 
 - Conteúdo: painel e cálculo de prescrição por processo (`gerenciarprescricoes`).
 - Não confundir com o módulo `prazos` TS.
 
-### 2.8 Visualização de ZIP
+### 2.8 Visualização de ZIP — feito (07/12/2026)
 
-- Arquivos: `sei-pro-visualizacao.js` (71 linhas) e `sei-pro-visualizacao-chosen.js` (111 linhas), carregados pelos content scripts legados `init_visualizacao.js` (141) e `init_visualizacao_html.js` (126): pré-visualizar e baixar arquivos de dentro de um ZIP (`visualizarzip`), mover ícone (`movericone`).
+- **O que o ZIP era de fato:** seis funções do `sei-functions-pro.js` (`initDocZipPro`, `checkDocZipPro`, `loadDocZipPro`, `abrirArquivoZipPro`, `openDocZipPro`, `openFileZip`), chamadas pelo `sei-pro-visualizacao.js`; baixavam o anexo inteiro do SEI sozinhas (`JSZipUtils.getBinaryContent`) toda vez que um documento ZIP era aberto na árvore, e liam o pacote com o JSZip. O "mover ícone" era o `initMoveIconDeleteToEnd`/`moveIconDeleteToEnd` (só SEI 3).
+- **Em TS:** pacote `visualizacao-zip/`, content script `js/init_visualizacao_zip.js` (quadro `arvore_visualizar`, `all_frames`, `document_idle`; cede ao Módulo SEI Pro). O painel mostra o botão **"Ver arquivos do ZIP"** abaixo das informações do documento e só baixa o pacote no clique (nenhuma requisição antes); o leitor de ZIP é próprio (`DecompressionStream`, CP437, sem ZIP64 nem criptografia, teto de 200 MiB por entrada); nomes vêm do ZIP e entram como texto, sem caracteres de controle nem de formatação (bidi); a lista some se outro documento for aberto durante o download; se o quadro interno do SEI 4.1+ recarregar com o anexo, o painel volta. O mover ícone usa `MutationObserver` por 10 s. Marca `data-seipro-visualizacao-zip` no `<html>` do quadro.
+- **Apagado:** as oito funções acima do `sei-functions-pro.js`, as linhas do ZIP e do mover ícone do `sei-pro-visualizacao.js`, o bloco `#divZip` do `sei-slim.css` (que também pintava o painel novo: marcador preto no tema escuro, fonte de 10 px) e as bibliotecas `js/lib/jszip.min.js` e `js/lib/jszip-utils.min.js` (arquivos e `web_accessible_resources`). `getScriptIframe` e `getProtocoloSelecionadoArvorePro` ficam (têm outros chamadores).
+- **Os quatro arquivos `*visualizacao*` continuam:** `sei-pro-visualizacao.js` (67 linhas) e `sei-pro-visualizacao-chosen.js` (111), carregados por `init_visualizacao.js` (141) e `init_visualizacao_html.js` (126), ainda montam a barra de ações da visualização (ícones de integridade, campos dinâmicos, novo documento, certidão, lotes, comparar, PDF, IA, vídeo e imagem), o Substituir seleção (`chosen`) e o estilo do documento. Vão junto com a Árvore (2.4).
+- **Em cada máquina:** `tools/check-dom-injection.mjs` é ignorado pelo git; a contagem de modo de inserção do `sei-functions-pro.js` cai um `'after'` (o `htmlPro` do `#divZip` no `loadDocZipPro`): em `REDUCOES_ESPERADAS`, `'dist/js/sei-functions-pro.js'` passa a `{ append: 5, prepend: 1, before: 1, after: 1 }`. As listas de `tools/conferir-bibliotecas/` (`conferir.mjs`, `sem-cabecalho.mjs`) perdem as entradas do `jszip`. Em `tools/pacote-fontes-amo/gerar.sh` e `build.sh` (também ignorados), acrescente `visualizacao-zip` à lista de pacotes TS, senão o pacote de fontes da AMO sai sem ele. No M5 já foi feito em 07/12/2026; no M1, falta.
 
 ### 2.9 Infraestrutura
 
@@ -130,7 +140,7 @@ Resta um resíduo:
 
 1. ~~Limpeza de baixo risco (Google Sheets e pontes dos lotes)~~: feita em 20/11/2026.
 2. ~~**Editor** (2.1)~~: feito. Recursos em TS (20/11 a 24/11/2026) e núcleo em TS, com o monólito e o adapter legado apagados (06/12/2026).
-3. **Pequenos e isolados:** Legística (2.6) e ZIP (2.8). O editor fechou em 06/12/2026; Prescrições (2.7) saiu da lista, porque será descontinuado (07/12/2026).
+3. ~~**Pequenos e isolados:** Legística (2.6) e ZIP (2.8)~~: feitos em 07/12/2026 (a legística menos o CK5). O editor fechou em 06/12/2026; Prescrições (2.7) saiu da lista, porque será descontinuado (07/12/2026).
 4. **Fechar a cadeia do iframe oculto:** Árvore (2.4) e home/controle (2.5), que são os consumidores que sobram de `dadosProcessoPro` (o editor já não é consumidor direto do legado, mas continua lendo os dados que o iframe carrega). Inventário, desenho e divisão em 9 planos aprovados em 07/12/2026: `docs/superpowers/specs/2026-12-07-arvore-controle-iframe-design.md`; a remoção do item 5 vem antes do plano 4 (corte da carga do iframe).
 5. **Descontinuar** Atividades (2.2), `sei-pro-projetos.js` legado, Prescrições (2.7) e o login Google (decisão do autor, 07/12/2026): remover, não portar. Leva junto as funções de `sei-functions-pro.js`, `sei-pro-arvore.js` e `init.js` que só servem a eles e a opção/base `configBasePro_atividades`.
 6. **`sei-functions-pro.js`** (2.3): vai diminuindo conforme os itens acima levam suas funções; no fim, o que sobrar vira `sei-comum`/`sei-nucleo` ou é descartado.
@@ -140,6 +150,8 @@ Resta um resíduo:
 Sem os arquivos legados, **nenhum pacote pode sair sem os três content scripts TS** `js/init_favoritos.js`, `js/init_processos_lote.js` e `js/init_documentos_lote.js`: sem eles, o botão Documentos em lote e o item Processos em lote só mostram "Recarregue a página (F5)", e o Favoritos desaparece. O último zip oficial do Chrome em `release/` (3.4) e os manifests de marca locais (`dist/manifest_*.json`) **não** têm esses scripts: regenere-os a partir de `dist/manifest.json` e ajuste a receita do Chrome oficial (que tratava o Processos em lote como "só do Lab") antes de qualquer build que não seja o Lab.
 
 **Editor em TS (20/11/2026):** além dos três content scripts acima, todo pacote precisa do bloco de content script `js/init_editor.js` (mesmos `matches` e `exclude_matches` do bloco do editor legado, `run_at: document_end`) e de `js/editor/pagina.js` em `web_accessible_resources`. Sem eles o editor fica sem nenhuma ferramenta do SEI Pro (o monólito e o adapter legado foram apagados em 06/12/2026, não há mais legado para cair). `js/sei-pro-editor.js` e `js/sei-pro-editor-adapter.js` saíram do `web_accessible_resources`; `js/modules/editor/*.js` fica (o núcleo injeta o `tabela-colunas.js`). `dist/manifest_*.json` e a receita de empacotamento (`tools/gerar-pacote-firefox.mjs` só copia blocos que já têm `exclude_matches`) não foram atualizados: conferir no próximo release que não esperam mais os dois arquivos apagados.
+
+**ZIP em TS (07/12/2026):** todo pacote leva o content script `js/init_visualizacao_zip.js` (mesmos `matches`/`exclude_matches` do bloco do `init_visualizacao.js`, o quadro `acao=arvore_visualizar`; `all_frames: true`, `run_at: document_idle`, sem jQuery). Sem ele não há pré-visualizador de ZIP nem o mover ícone: o legado e o `jszip` foram apagados. `js/lib/jszip.min.js` e `js/lib/jszip-utils.min.js` saíram do `web_accessible_resources`; conferir no próximo release que `dist/manifest_*.json` e a receita de empacotamento não esperam mais esses dois arquivos.
 
 **Base de Conhecimento (24/11/2026; incorporada em 01/12/2026): MÓDULO SÓ DO LAB.** A opção `baseconhecimento` tem `visivelEm: "lab"` e vem desligada. O pacote Lab (Chrome e o Lab do Firefox) leva o bloco de content script `js/init_base_conhecimento.js` (carregador de ~2 KB; mesmos `matches`/`exclude_matches` canônicos, `all_frames: true`, `run_at: document_start`) e o pacote da página `js/base-conhecimento/pagina.js`, que precisa estar em `web_accessible_resources`. **Na receita do pacote oficial (Chrome e Firefox)**, tirar o content script `js/init_base_conhecimento.js`, a entrada `js/base-conhecimento/` do WAR e a pasta `js/base-conhecimento/` do zip: em `tools/gerar-pacote-firefox.mjs` (privado), `SO_LAB = { scripts: ['js/init_base_conhecimento.js'], war: ['js/base-conhecimento/'], arquivos: ['js/init_base_conhecimento.js', 'js/base-conhecimento'] }`; idem na receita do Chrome oficial. Sem isso, o oficial carrega só o carregador, que lê a opção (escondida e desligada) e para ali.
 

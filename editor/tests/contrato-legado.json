@@ -130,7 +130,7 @@
       "getSearchLegis",
       "getDialogLegisSEI"
     ],
-    "necessarios": ["resolverNormasLegisPro", "getLegisSEI", "getDialogLegisSEI"]
+    "necessarios": ["getLegisSEI", "getDialogLegisSEI"]
   },
   "dados-processo": {
     "exportados": [
@@ -275,5 +275,41 @@
   "icones-pro": {
     "exportados": [],
     "necessarios": []
+  },
+  "legistica": {
+    "exportados": [
+      "checkText",
+      "cleanLegis",
+      "disableAllLegis",
+      "getATTags",
+      "getAnexoUnico",
+      "getCodTip",
+      "getDadosNormas",
+      "getDeclaraLegis",
+      "getHashTags",
+      "getLegis",
+      "getNameRef",
+      "getNotComment",
+      "getParUnico",
+      "getRefsLegis",
+      "getRefsTags",
+      "hideTooltips",
+      "iframeLegis",
+      "ignoreTooltips",
+      "initLegis",
+      "letteringNumAlin",
+      "observeKey",
+      "randomString",
+      "removeAllLegis",
+      "removeEnum",
+      "romanizeNum",
+      "showTooltips",
+      "undoRemoveEnum",
+      "uniq",
+      "updateLegis",
+      "updateRefsLegis",
+      "updateRefsTags"
+    ],
+    "necessarios": ["initLegis"]
   }
 }

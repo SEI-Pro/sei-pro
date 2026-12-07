@@ -6,7 +6,7 @@
  *   espera o adapter e imprime `data-seipro-editor-ts`.
  * - Com ids, sai com codigo 1 se algum nao estiver no atributo (ou seja, o recurso TS nao esta ativo).
  */
-const { conectar, pagina, esperar, DIST, AMBIENTES } = require('./lib.cjs');
+const { conectar, pagina, esperar, DIST, AMBIENTES, trazerParaFrente } = require('./lib.cjs');
 
 /** Recarrega `p` duas vezes e espera o adapter. Devolve o atributo de cedencia. */
 async function recarregar(p) {
@@ -36,7 +36,7 @@ if (require.main === module) {
         console.log(`${rotulo}: sem aba do editor`);
         continue;
       }
-      await p.bringToFront();
+      await trazerParaFrente(p);
       const attr = await recarregar(p);
       const faltando = ids.filter((id) => !(attr || '').split(',').includes(id));
       console.log(`${rotulo}: ts=${attr}${faltando.length ? ` | FALTANDO: ${faltando.join(',')}` : ' | ok'}`);

@@ -21,8 +21,8 @@ interface No {
 }
 
 export function verificarCedencia(): void {
-  // O monolito e o adapter legado foram apagados (Task 11): o init.js so carrega as bibliotecas e o sei-legis.js no
-  // editor; a barra e o resto vem do bundle TS que o init_editor.js injeta.
+  // O monolito e o adapter legado foram apagados (Task 11), e o sei-legis.js tambem (legistica em TS, 07/12/2026): o
+  // init.js so carrega as bibliotecas no editor; a barra e o resto vem do bundle TS que o init_editor.js injeta.
   secao("cedencia: loadScriptPro do init.js sem o legado do editor");
   const fonteInit = readFileSync(INIT, "utf8");
   const astInit = acorn.parse(fonteInit, { ecmaVersion: "latest" }) as unknown as No;
@@ -45,8 +45,8 @@ export function verificarCedencia(): void {
   );
   checar("nao depende mais do atributo do bundle", !loadScript.includes(ATRIBUTO_CEDENCIA));
   checar(
-    "moment, qrcode, sei-legis e loadFilesUI continuam no ramo do editor",
-    ["moment.min.js", "jquery-qrcode", "sei-legis.js", "loadFilesUI()"].every((t) => loadScript.includes(t)),
+    "moment, qrcode e loadFilesUI continuam no ramo do editor, e o sei-legis.js nao",
+    ["moment.min.js", "jquery-qrcode", "loadFilesUI()"].every((t) => loadScript.includes(t)) && !loadScript.includes("sei-legis.js"),
   );
   checar(
     "os dois arquivos sairam do dist/js",
@@ -120,6 +120,11 @@ export function verificarManifest(): void {
   checar(
     "o monolito e o adapter legado sairam dos recursos acessiveis",
     !m.web_accessible_resources.some((r) => r.resources.some((x) => /sei-pro-editor(-adapter)?\.js$/.test(x))),
+  );
+  checar(
+    "dist/js/sei-legis.js nao existe e nao esta nos recursos acessiveis (legistica em TS)",
+    !existsSync(fileURLToPath(new URL("../../dist/js/sei-legis.js", import.meta.url))) &&
+      !m.web_accessible_resources.some((r) => r.resources.includes("js/sei-legis.js")),
   );
   checar(
     "js/modules/editor/*.js continua acessivel (o nucleo injeta o tabela-colunas.js)",
