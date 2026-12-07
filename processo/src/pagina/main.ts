@@ -17,7 +17,7 @@ import { LojaProcesso } from "../modelo/loja";
 import { paineisHabilitados } from "../modelo/paineis";
 import { aguardarArvore } from "./arvore";
 import { ehEnviarProcesso, ligarAviso } from "./aviso/ligar";
-import { type ContextoProcesso, criarContexto, escopoDoUsuario, lerUsuarioEUnidade } from "./contexto";
+import { type ContextoProcesso, criarContexto, escopoDoUsuario, lerUsuarioEUnidade, SeiDaPagina } from "./contexto";
 import { colorirMarcadores } from "./decoracao/coresMarcadores";
 import { ligarDicaAssinatura } from "./decoracao/dicaAssinatura";
 import { quebrarEmDuasLinhas } from "./decoracao/duasLinhas";
@@ -27,6 +27,7 @@ import { decoradorDeNumeracao } from "./decoracao/numeracao";
 import { ligarEdicaoDaCapa } from "./edicaoDaCapa";
 import { aoMudarTema, definirCss } from "./estilo";
 import { ligarFiltro } from "./filtro/barra";
+import { ganchoDeHipoteses } from "./hipoteses";
 import { criarLeituras } from "./leituras";
 import {
   dentroDoVerificadorOculto,
@@ -187,7 +188,18 @@ async function montarContexto(): Promise<ContextoProcesso | null> {
   });
   const http = criarHttp(location.href);
   const consultasDesativadas = opcaoLegadaMarcada(dataValues, "disablequery");
-  const leituras = criarLeituras({ http, arv, loja, unidadeSigla: u.unidade.sigla, consultasDesativadas });
+  // As hipóteses legais da página de opções saem do formulário que a leitura do processo já baixa (2 POST a cada 12 h).
+  const aoLerFormulario = ganchoDeHipoteses({
+    sei: new SeiDaPagina(
+      location.href,
+      () => arv,
+      () => paginaDe(topo),
+    ),
+    host: location.host,
+    dataValues,
+    namespace: chrome.runtime.getManifest().short_name ?? "",
+  });
+  const leituras = criarLeituras({ http, arv, loja, unidadeSigla: u.unidade.sigla, consultasDesativadas, aoLerFormulario });
   return criarContexto({
     doc: document,
     topo,

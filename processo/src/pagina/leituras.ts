@@ -12,6 +12,7 @@ import {
   type MarcadorDoPainel,
 } from "@nucleo/dominio/painelProcesso";
 import { consultarDaArvore } from "@nucleo/dominio/processo";
+import type { Formulario } from "@nucleo/formulario/formulario";
 import type { Http } from "@nucleo/sessao/http";
 import type { DadoAcompanhamento, DadoAnotacao, DadoAtribuicao, DadoBlocoInterno, DadoMarcador, DadoProcesso } from "../modelo/dados";
 import type { LojaProcesso } from "../modelo/loja";
@@ -24,6 +25,11 @@ export interface DepsLeituras {
   loja: LojaProcesso;
   unidadeSigla: string;
   consultasDesativadas: boolean;
+  /**
+   * Recebe o formulário "Consultar/Alterar Processo" que a leitura de `dadosProcesso` já baixou (as hipóteses legais da
+   * página de opções, `hipoteses.ts`). Sem requisição nova; dispara e esquece.
+   */
+  aoLerFormulario?: (form: Formulario) => void;
 }
 
 export type Leituras = Partial<Record<NomeFatia, () => Promise<unknown>>>;
@@ -60,7 +66,7 @@ function criarLeiturasBrutas(d: DepsLeituras): Leituras {
     dadosProcesso: async (): Promise<DadoProcesso> => {
       if (d.consultasDesativadas) return semConsulta;
       if (!acoes.consultar) return semAcao;
-      return { disponivel: true, valor: await consultarDaArvore(d.http, d.arv) };
+      return { disponivel: true, valor: await consultarDaArvore(d.http, d.arv, undefined, d.aoLerFormulario) };
     },
     anotacao: async (): Promise<DadoAnotacao> => {
       if (d.consultasDesativadas) return semConsulta;

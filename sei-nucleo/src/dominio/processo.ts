@@ -81,9 +81,28 @@ const NIVEL_POR_VALOR: Record<string, NivelAcesso> = { "0": "publico", "1": "res
  * Metadados pelo link que a árvore já aberta oferece, sem buscar a árvore de novo
  * (buscar a árvore de processo aberto na unidade pode marcar "recebido"). Um GET.
  * Não checa sigilo: quem chama decide.
+ *
+ * `aoLerFormulario` recebe o `#frmProcedimentoCadastro` já lido, depois dos metadados
+ * prontos, sem requisição nova (ex.: o `processo/` tira dele o link das hipóteses
+ * legais para a página de opções). Um erro dele não derruba a leitura.
  */
-export async function consultarDaArvore(http: Http, arv: Arvore, op?: OpcoesHttp): Promise<MetadadosProcesso> {
+export async function consultarDaArvore(
+  http: Http,
+  arv: Arvore,
+  op?: OpcoesHttp,
+  aoLerFormulario?: (form: Formulario) => void,
+): Promise<MetadadosProcesso> {
   const { form, editavel } = await formularioProcesso(http, arv, op);
+  const meta = metadadosDoFormulario(form, arv, editavel);
+  try {
+    aoLerFormulario?.(form);
+  } catch {
+    // o gancho é acessório: a leitura principal segue
+  }
+  return meta;
+}
+
+function metadadosDoFormulario(form: Formulario, arv: Arvore, editavel: boolean): MetadadosProcesso {
   const nivel = NIVEL_POR_VALOR[form.valor("rdoNivelAcesso") ?? ""] ?? arv.nivel;
   const hipotese = nivel === "publico" ? undefined : textoOpcaoSelecionada(form, "selHipoteseLegal").trim() || arv.hipotese;
   const idTipo = (form.valor("hdnIdTipoProcedimento") ?? "").trim();

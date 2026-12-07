@@ -20,6 +20,7 @@ import {
   lerRelacionados,
 } from "../src/dominio/painelProcesso";
 import { consultarDaArvore } from "../src/dominio/processo";
+import type { Formulario } from "../src/formulario/formulario";
 import type { Http, Pagina } from "../src/sessao/http";
 import { checar, fixture, lanca, paginaSintetica, secao } from "./util";
 
@@ -140,6 +141,29 @@ export async function verificarPainel(): Promise<void> {
     const mudo = html.replace(/ selected="selected"/g, "");
     const fb = await consultarDaArvore(httpCom([["procedimento_alterar", paginaSintetica(mudo.replace(/^[\s\S]*?(<form id="frmProcedimentoCadastro")/, "$1"))]], []), arv);
     checar("sem opcao marcada: hipotese da arvore", fb.nivel === "restrito" && fb.hipotese === arv.hipotese && !!fb.hipotese, { n: fb.nivel, h: fb.hipotese });
+  }
+
+  secao("consultarDaArvore: gancho aoLerFormulario (hipoteses da pagina de opcoes)");
+  {
+    const cham: string[] = [];
+    const recebidos: Formulario[] = [];
+    const m = await consultarDaArvore(httpCom([["acao=procedimento_alterar", fixture("sei41/p_procedimento_alterar.html")]], cham), arv, undefined, (f) => {
+      recebidos.push(f);
+    });
+    checar("o gancho e chamado uma vez", recebidos.length === 1, recebidos.length);
+    checar("com o #frmProcedimentoCadastro ja lido", recebidos[0]?.id === "frmProcedimentoCadastro", recebidos[0]?.id);
+    checar("o formulario traz o link ajax das hipoteses (a tela ja baixada)", /hipotese_legal_select/.test(recebidos[0]?.pagina.html ?? ""));
+    checar("nenhuma requisicao a mais: continua um GET so", cham.length === 1 && !proibidas(cham), cham);
+    checar("os metadados nao mudam com o gancho", m.nivel === "restrito" && !!m.hipotese);
+
+    const cham2: string[] = [];
+    const comErro = await lanca(() =>
+      consultarDaArvore(httpCom([["acao=procedimento_alterar", fixture("sei41/p_procedimento_alterar.html")]], cham2), arv, undefined, () => {
+        throw new Error("gancho quebrado");
+      }),
+    );
+    checar("gancho que lanca nao derruba a leitura", comErro === null, comErro);
+    checar("e nao refaz a requisicao", cham2.length === 1, cham2);
   }
 
   secao("lerRelacionados (pagina, sem rede)");

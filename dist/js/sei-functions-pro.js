@@ -8577,7 +8577,6 @@ function ajaxDadosProcessoPro(href, mode, arrayAcompEsp) {
         processo.selAssuntos = $html.find("#selAssuntos option").map(function () { return $(this).text(); }).get();
         processo.rdoNivelAcesso = $html.find('input[name=rdoNivelAcesso]:checked').val();
         processo.urlHipoteseLegal = getUrlHipoteseLegal(html);
-        registrarHipotesesParaOpcoesPro(processo.urlHipoteseLegal);
 
         /*
         var arrayObs = [{unidade: unidade, observacao: $html.find('#txaObservacoes').val()}];
@@ -8683,43 +8682,6 @@ function getHipoteseLegal(urlHipoteseLegal = dadosProcessoPro.propProcesso.urlHi
                 callback(html_result);
             }
         }
-    });
-}
-// A pagina de opcoes roda isolada do SEI e nao tem como pedir a lista de hipoteses legais do orgao. Ao abrir um processo, a lista
-// e lida aqui (mesmo endpoint do combo do SEI) e entregue ao init_db.js, que a guarda em chrome.storage.local para as opcoes.
-// Nivel 1 = Restrito, 2 = Sigiloso. No maximo uma leitura a cada 12h por endereco do SEI (localStorage e por origem).
-function registrarHipotesesParaOpcoesPro(urlHipoteseLegal) {
-    if (!urlHipoteseLegal) return;
-    var chave = 'hipotesesOpcoesPro_ts';
-    try {
-        var ultima = parseInt(localStorage.getItem(chave), 10);
-        if (ultima && Date.now() - ultima < 12 * 60 * 60 * 1000) return;
-        localStorage.setItem(chave, String(Date.now()));
-    } catch (e) { return; }
-    var lista = [];
-    var pendentes = [1, 2];
-    var concluir = function () {
-        pendentes.shift();
-        if (pendentes.length) return;
-        if (!lista.length) { try { localStorage.removeItem(chave); } catch (e) {} return; }
-        window.postMessage({ seiProListas: { hipoteses: lista } }, window.location.origin);
-    };
-    $.each([1, 2], function (i, nivel) {
-        $.ajax({
-            type: "POST",
-            url: urlHipoteseLegal,
-            dataType: 'text',
-            data: { primeiroItemValor: null, primeiroItemDescricao: '', valorItemSelecionado: '', staNivelAcesso: nivel }
-        }).done(function (result) {
-            try {
-                var opcoes = $('<div>').append(lerHtmlPro(result.replace('<?xml version="1.0" encoding="iso-8859-1"?>', '')));
-                opcoes.find('option').each(function () {
-                    var id = String($(this).val() || '').trim();
-                    var nome = $(this).text().trim();
-                    if (id !== '' && nome !== '') lista.push({ id: id, nome: nome, nivel: nivel });
-                });
-            } catch (e) {}
-        }).always(concluir);
     });
 }
 function checkDadosIframeDocumentosPro(mode) {
