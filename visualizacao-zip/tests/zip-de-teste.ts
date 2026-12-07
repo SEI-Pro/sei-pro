@@ -8,6 +8,8 @@ export interface ItemDeTeste {
   metodo?: 0 | 8;
   utf8?: boolean;
   criptografado?: boolean;
+  /** Tamanho descomprimido gravado no diretorio central (para simular um ZIP que mente no tamanho). */
+  tamanhoDeclarado?: number;
 }
 
 /** Data DOS fixa dos testes: 2026-12-07 10:20:30 (segundos em passos de 2). */
@@ -62,7 +64,7 @@ export function montarZip(itens: ItemDeTeste[], opcoes: OpcoesZip = {}): Uint8Ar
       ...u16(20),
       ...comum,
       ...u32(dados.length),
-      ...u32(original.length),
+      ...u32(item.tamanhoDeclarado ?? original.length),
       ...u16(nome.length),
       ...u16(0),
       ...u16(0),

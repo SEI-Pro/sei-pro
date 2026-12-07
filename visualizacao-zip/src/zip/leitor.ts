@@ -12,7 +12,7 @@ export interface EntradaZip {
   criptografado: boolean;
 }
 
-export type MotivoErroZip = "formato" | "zip64" | "corrompido" | "nao-suportado";
+export type MotivoErroZip = "formato" | "zip64" | "corrompido" | "nao-suportado" | "grande-demais";
 
 export class ErroZip extends Error {
   constructor(

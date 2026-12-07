@@ -96,3 +96,28 @@ await teste("diretório truncado lança corrompido", () => {
     "corrompido",
   );
 });
+
+const rejeitaCom = (zip: Uint8Array, motivo: string) => {
+  const e = lerDiretorio(zip);
+  return assert.rejects(
+    () => extrair(zip, e[0]),
+    (err) => err instanceof ErroZip && err.motivo === motivo,
+  );
+};
+
+await teste("deflate que expande além do tamanho declarado lança corrompido", async () => {
+  const zeros = new Uint8Array(1024 * 1024);
+  await rejeitaCom(montarZip([{ nome: "bomba.bin", conteudo: zeros, metodo: 8, utf8: true, tamanhoDeclarado: 1000 }]), "corrompido");
+});
+
+await teste("tamanho declarado acima do teto lança grande-demais", async () => {
+  const declarado = 201 * 1024 * 1024;
+  await rejeitaCom(
+    montarZip([{ nome: "x.bin", conteudo: bytes("x"), metodo: 8, utf8: true, tamanhoDeclarado: declarado }]),
+    "grande-demais",
+  );
+});
+
+await teste("stored com comprimido diferente de tamanho lança corrompido", async () => {
+  await rejeitaCom(montarZip([{ nome: "x.txt", conteudo: bytes("abcdef"), metodo: 0, utf8: true, tamanhoDeclarado: 3 }]), "corrompido");
+});
