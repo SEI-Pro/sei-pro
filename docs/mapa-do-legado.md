@@ -1,6 +1,6 @@
 # Mapa do legado do SEI Pro
 
-Data: 20/11/2026 (após o Comparador de Documentos em TS e a limpeza do legado, versão em preparação 3.9.5). Atualizado em 06/12/2026: seção 2.1 (editor: recursos e, depois, o núcleo em TS; monólito e adapter legado apagados) e ordem sugerida (seção 4).
+Data: 20/11/2026 (após o Comparador de Documentos em TS e a limpeza do legado, versão em preparação 3.9.5). Atualizado em 06/12/2026: seção 2.1 (editor: recursos e, depois, o núcleo em TS; monólito e adapter legado apagados) e ordem sugerida (seção 4). Atualizado em 07/12/2026: **decisão do autor — Atividades, Projetos antigo, Prescrições e login Google serão descontinuados** (seções 2.2, 2.7, 2.10, 3 e 4) e contagens de linhas revistas.
 
 Este documento diz **o que já foi refatorado para a stack TypeScript** e **o que ainda roda no código legado** (JavaScript com jQuery, em `dist/js/`), com o tamanho de cada pedaço, as dependências que impedem removê-lo e uma ordem sugerida para as próximas refatorações.
 
@@ -67,11 +67,11 @@ Tamanho = linhas do arquivo em `dist/js/`; "restantes" = funções que **não** 
 - Conteúdo (por nome): Kanban e Gantt de atividades (~205 funções), configuração e sincronia local (~77), tabelas e filtros do controle (~42), planos de trabalho e entregas (~18), perfil e capacidade, termo antes de assinar, avaliação de trabalho.
 - Depende de um **servidor próprio** (`URL_API`, `KEY_USER`, em `configBasePro_atividades`) e de login Google (`gapi.auth2`, ver 2.10).
 - Carrega sempre (`init.js:487`), sem marcador. Faz o `sei-pro-projetos.js` legado continuar carregando quando há servidor configurado (ver 3).
-- Decisão pendente: refatorar, manter como produto separado ou descontinuar.
+- **Decisão do autor (07/12/2026): será descontinuado** (não será portado). A remoção é uma tarefa própria, ainda por planejar.
 
 ### 2.3 `sei-functions-pro.js` (depósito de utilidades)
 
-- 14,8 mil linhas, 652 funções, 66 com substituto TS; **~585 restantes**.
+- 14,1 mil linhas (07/12/2026), 652 funções, 66 com substituto TS; **~585 restantes** (contagem de 20/11, antes de o editor levar as suas).
 - Grupos por nome: utilitários gerais (~254), árvore e processo (~77), menu/UI (~57), controle (~50), configuração (~29), histórico do legado (~29, em grande parte substituído por `historico`/`processo`), editor (~19; as de D6, `getHtmlListDocumentos` e o redimensionar antigo saíram em 06/12/2026, e o arquivo caiu para ~14,1 mil linhas), links/QR/hash (~18), arquivos/CSV (~17), marcadores e cores (~15).
 - Funcionalidades: Urgente/trancado, Sigilo do documento, Certidão de sigilo, Hashcode, QR Code, Copiar e duplicar documento, Baixar documento, Documento público, Barra de ações, Marca de minuta **(confirmar)**, Inserir documento e planilha **(confirmar)**, Play de vídeo **(confirmar)**.
 - É o arquivo mais difícil de fatiar: não tem fronteira de funcionalidade, e muita coisa dele é chamada por todos os outros.
@@ -90,18 +90,19 @@ Tamanho = linhas do arquivo em `dist/js/`; "restantes" = funções que **não** 
 
 ### 2.6 Legística (SEI Legis)
 
-- Arquivo: `sei-legis.js` — 707 linhas, 33 funções.
+- Arquivo: `sei-legis.js` — 707 linhas, 33 funções. Carregado pelo `init.js` no editor ("Aqui ficam so as bibliotecas e o sei-legis.js"); conferir a fronteira com o recurso TS `legis` do editor.
 - Conteúdo: link de legislação, estilo de legística (`estilolegistica`), tags de hash de normas.
 
 ### 2.7 Prescrições
 
-- Arquivo: `sei-pro-prescricoes.js` — 400 linhas, 14 funções (carrega sempre, `init.js:494`), mais pedaços em `atividades`, `arvore` e `functions`.
+- **Decisão do autor (07/12/2026): será descontinuado** (não será portado).
+- Arquivo: `sei-pro-prescricoes.js` — 400 linhas, 14 funções (carrega sempre pelo `init.js`), mais pedaços em `atividades`, `arvore` e `functions`.
 - Conteúdo: painel e cálculo de prescrição por processo (`gerenciarprescricoes`).
 - Não confundir com o módulo `prazos` TS.
 
 ### 2.8 Visualização de ZIP
 
-- Arquivo: `sei-pro-visualizacao.js` (74 linhas) e `sei-pro-visualizacao-chosen.js` (111 linhas): pré-visualizar e baixar arquivos de dentro de um ZIP (`visualizarzip`), mover ícone (`movericone`).
+- Arquivos: `sei-pro-visualizacao.js` (71 linhas) e `sei-pro-visualizacao-chosen.js` (111 linhas), carregados pelos content scripts legados `init_visualizacao.js` (141) e `init_visualizacao_html.js` (126): pré-visualizar e baixar arquivos de dentro de um ZIP (`visualizarzip`), mover ícone (`movericone`).
 
 ### 2.9 Infraestrutura
 
@@ -112,6 +113,7 @@ Tamanho = linhas do arquivo em `dist/js/`; "restantes" = funções que **não** 
 ### 2.10 Integração com o Google
 
 - **Google Sheets como base de dados** (Projetos antigo, Formulários e Sincronizar processos): **removido em 20/11/2026**. Já estava descontinuado, e o código vivo (carregadores em `init.js`, `handleClientLoadPro`, botões "Conectar Base de Dados", ícone de formulário na planilha, a opção `sincronizarprocessos`, as páginas de ajuda) saiu. Sobra apenas o formato de perfil com `CLIENT_ID`/`API_KEY`/`spreadsheetId`, que a página de opções preserva sem usar.
+- **Decisão do autor (07/12/2026): o login Google sai junto com o Atividades.**
 - **Login Google do Atividades**: o código (`getTokenGoogle`, `onLoad`, `signOutProfile` em `sei-pro-atividades.js` e o bloco `initClientPro…` em `sei-functions-pro.js`) já estava **comentado**; os comentários foram removidos de `sei-functions-pro.js` e ficam em `sei-pro-atividades.js` até a decisão sobre o Atividades. O `CLIENT_ID` do perfil do Atividades (`perfilLoginAtiv`) continua em uso.
 
 ## 3. Resíduos de funcionalidades já refatoradas
@@ -122,15 +124,15 @@ Resta um resíduo:
 
 | Arquivo | Linhas | Quando carrega | O que impede remover |
 |---|---|---|---|
-| `sei-pro-projetos.js` | 2,0 mil | `init.js`, sem o marcador `data-seipro-projetos` **ou com servidor do Atividades configurado** (vira "Projetos (Atividades)") | Enquanto o Atividades existir, ele continua. |
+| `sei-pro-projetos.js` | 2,0 mil | `init.js`, sem o marcador `data-seipro-projetos` **ou com servidor do Atividades configurado** (vira "Projetos (Atividades)") | Enquanto o Atividades existir, ele continua. **Descontinuado com o Atividades (decisão de 07/12/2026).** |
 
 ## 4. Ordem sugerida
 
 1. ~~Limpeza de baixo risco (Google Sheets e pontes dos lotes)~~: feita em 20/11/2026.
 2. ~~**Editor** (2.1)~~: feito. Recursos em TS (20/11 a 24/11/2026) e núcleo em TS, com o monólito e o adapter legado apagados (06/12/2026).
-3. **Pequenos e isolados:** Prescrições (2.7), Legística (2.6), ZIP (2.8). **Decisão do autor (06/12/2026): só depois de fechar o editor.**
+3. **Pequenos e isolados:** Legística (2.6) e ZIP (2.8). O editor fechou em 06/12/2026; Prescrições (2.7) saiu da lista, porque será descontinuado (07/12/2026).
 4. **Fechar a cadeia do iframe oculto:** Árvore (2.4) e home/controle (2.5), que são os consumidores que sobram de `dadosProcessoPro` (o editor já não é consumidor direto do legado, mas continua lendo os dados que o iframe carrega).
-5. **Atividades** (2.2) e, com ele, `sei-pro-projetos.js` legado e o login Google: decisão de produto antes de qualquer trabalho.
+5. **Descontinuar** Atividades (2.2), `sei-pro-projetos.js` legado, Prescrições (2.7) e o login Google (decisão do autor, 07/12/2026): remover, não portar. Leva junto as funções de `sei-functions-pro.js`, `sei-pro-arvore.js` e `init.js` que só servem a eles e a opção/base `configBasePro_atividades`.
 6. **`sei-functions-pro.js`** (2.3): vai diminuindo conforme os itens acima levam suas funções; no fim, o que sobrar vira `sei-comum`/`sei-nucleo` ou é descartado.
 
 ## 4.1. Regra de empacotamento depois da limpeza (20/11/2026)
