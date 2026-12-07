@@ -189,7 +189,8 @@ crescer); a data de recebimento passa a ser gravada pela grade TS e pelo histór
 | # | Plano | Frente | Pré-requisito | Fecha |
 |---|---|---|---|---|
 | 1 | Limpeza sem porte | A | — | MORTAS e COBERTAS da árvore; 3 requisições automáticas a menos. **Feito em 07/12/2026** (2 cortadas ao vivo; ver `docs/mapa-do-legado.md` 2.4) |
-| 2 | Restos da árvore e do processo | B | 1 | todo consumidor de dados do lado do processo |
+| 2 | Restos da árvore e do processo | B | 1 | numeração, duas linhas, não assinados, cores de marcadores, dica de assinatura, estilo dos nativos, aviso de consultas, URL amigável e hipóteses legais, em TS. **Feito em 07/12/2026** (ver `docs/mapa-do-legado.md` 2.4 e `processo/README.md`) |
+| 2b | Escritores da frente B | B | 2 | Enviar Processo (remover marcadores/atribuição, reabrir em data certa, unidades do `@`); urgência e trancado nos formulários; Copiar para outro processo. Antes do plano 3 |
 | 3 | Fontes de dados do editor | G | 2 | o editor sem a cadeia |
 | 4 | Corte da carga (H1) | H1 | 2, 3 (e a remoção, decisão 9.8) | a cadeia automática; ao vivo nos 3 SEIs |
 | 5 | Envio de documentos | C | 1 | o upload sem iframe; sai o Dropzone |

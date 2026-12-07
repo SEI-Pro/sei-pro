@@ -12,6 +12,7 @@ A função vem **desligada** de fábrica. Para ligar, abra as [Configurações d
 
 ### Bom saber
 
+* Funciona no **SEI 3, 4 e 5**. No SEI 4.1 a numeração não aparecia e passou a aparecer.
 * A numeração segue **a ordem em que os documentos aparecem na árvore**. Se a ordem da árvore for alterada, a numeração muda junto.
 * Em processos grandes, que o SEI divide em **pastas**, a contagem continua de uma pasta para a outra — o primeiro documento da segunda pasta não recomeça do 1.
 * É só uma numeração de exibição: não aparece para quem não usa o SEI Pro, nem nos documentos gerados.

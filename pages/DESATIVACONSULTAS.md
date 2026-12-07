@@ -18,7 +18,7 @@ Esta opção **desliga essas consultas**. O SEI Pro fica mais leve, faz menos pe
 
 A opção vem **desligada** de fábrica. Para ligar, abra as [Configurações do SEI Pro](../pages/DESATIVARFUNCOES.md), aba **Complementos**, e marque **Desativar consultas adicionais**. Clique em **Salvar** e recarregue o SEI.
 
-Com a opção ligada, aparece abaixo da árvore do processo o aviso **Bloqueada consultas adicionais**. Clique nele para **reativar** as consultas sem abrir as configurações.
+Com a opção ligada, aparece abaixo da árvore do processo o aviso **Bloqueada consultas adicionais** (ao passar o mouse: "Clique para ativar as consultas adicionais"). Clique nele para **ativar** as consultas sem abrir as configurações: a opção é desmarcada e a árvore do processo é recarregada na hora, sem pedir confirmação.
 
 ### O que deixa de funcionar
 
