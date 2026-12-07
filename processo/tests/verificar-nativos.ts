@@ -9,7 +9,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { definirAnalisador } from "@nucleo/sessao/dom";
 import { DOMParser } from "linkedom";
-import { consultasBloqueadas, estilizarNativos, mostrarAvisoConsultas } from "../src/pagina/nativos";
+import { aplicarNativos, consultasBloqueadas, estilizarNativos, mostrarAvisoConsultas } from "../src/pagina/nativos";
 import { checar, disparar, instalarDom, secao, tique } from "./util";
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
@@ -32,6 +32,12 @@ const icones = (el: Element | null | undefined) => (el ? [...el.querySelectorAll
 
 /** `dataValues` como a página de opções grava: string JSON com a lista de perfis. */
 const perfil = (config: Array<{ name: string; value: unknown }>) => JSON.stringify([{ configGeral: config }]);
+
+/** localStorage da origem do SEI, em memória. */
+const memoria = (inicial: Record<string, string> = {}) => {
+  const m = new Map(Object.entries(inicial));
+  return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) };
+};
 
 export async function verificarNativos(): Promise<void> {
   secao("Nativos: Consultar Andamento e Processos Relacionados (SEI 4.1 real)");
@@ -152,5 +158,36 @@ export async function verificarNativos(): Promise<void> {
     const semForm = instalarDom("<html><body><div id='divArvore'></div></body></html>");
     mostrarAvisoConsultas(semForm, aoAtivar);
     checar("sem #frmArvore: nada", !semForm.getElementById("divConsultaExtras"));
+  }
+
+  secao("Nativos: condições do legado (infoarvore e o painel da personalização)");
+  {
+    const naSp = { host: "sei.sp.gov.br", namespace: "SEI Pro", aoAtivar: async () => {} };
+    const aplicado = (doc: Document) => ({
+      estilo: doc.getElementById("divConsultarAndamento")?.hasAttribute("data-spro-nativo") === true,
+      aviso: !!doc.getElementById("divConsultaExtras"),
+    });
+    const casos: Array<[string, unknown, Record<string, string>, boolean]> = [
+      ["padrão (nada gravado): estilo e aviso", perfil([{ name: "infoarvore", value: true }]), {}, true],
+      ["sem perfil gravado: estilo e aviso", undefined, {}, true],
+      ["panelinfo enabled: estilo e aviso", undefined, { optionsPro: JSON.stringify({ optionsFlashMenu_panelinfo: "enabled" }) }, true],
+      ["infoarvore desligada: nem estilo nem aviso", perfil([{ name: "infoarvore", value: false }]), {}, false],
+      [
+        "panelinfo disabled: nem estilo nem aviso",
+        undefined,
+        { optionsPro: JSON.stringify({ optionsFlashMenu_panelinfo: "disabled" }) },
+        false,
+      ],
+      ["panelinfo disabled solto (versão antiga): nada", undefined, { optionsFlashMenu_panelinfo: "disabled" }, false],
+    ];
+    for (const [nome, dataValues, local, esperado] of casos) {
+      const { doc } = arvoreComRelacionados();
+      const r = aplicarNativos(doc, { ...naSp, dataValues, armazenamento: memoria(local) });
+      const visto = aplicado(doc);
+      checar(nome, r.estilo === esperado && r.aviso === esperado && visto.estilo === esperado && visto.aviso === esperado, { r, visto });
+    }
+    const { doc } = arvoreComRelacionados();
+    const fora = aplicarNativos(doc, { ...naSp, host: "sei.antaq.gov.br", dataValues: undefined, armazenamento: memoria() });
+    checar("ligado, consultas livres: só o estilo", fora.estilo && !fora.aviso && !doc.getElementById("divConsultaExtras"), fora);
   }
 }

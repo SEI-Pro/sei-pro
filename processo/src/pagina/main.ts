@@ -25,7 +25,7 @@ import { type Decorador, ligarDecoracao } from "./decoracao/ligar";
 import { decoradorDeNaoAssinados, destacarNaoAssinados } from "./decoracao/naoAssinados";
 import { decoradorDeNumeracao } from "./decoracao/numeracao";
 import { ligarEdicaoDaCapa } from "./edicaoDaCapa";
-import { aoMudarTema, definirCss, garantirEstilo } from "./estilo";
+import { aoMudarTema, definirCss } from "./estilo";
 import { ligarFiltro } from "./filtro/barra";
 import { criarLeituras } from "./leituras";
 import {
@@ -40,7 +40,7 @@ import {
   marcarTituloEAviso,
 } from "./marca";
 import { ligarMenuDaArvore } from "./menuDoc/ligar";
-import { consultasBloqueadas, estilizarNativos, mostrarAvisoConsultas } from "./nativos";
+import { aplicarNativos } from "./nativos";
 import { lerSelecao, painelLigado } from "./opcoes";
 import { ligarPaineisVivos } from "./paineisVivos";
 import { criarAbertura, ligarPersonalizar } from "./personalizar/ligar";
@@ -203,14 +203,18 @@ async function principal(): Promise<void> {
   }
   const comInfoArvore = opcaoLegadaLigada(dataValues, "infoarvore");
   // Os elementos nativos abaixo da árvore (Consultar Andamento, Relacionados) e o aviso de consultas bloqueadas não dependem
-  // de pastas nem do contexto: uma vez, com a árvore pronta. O CSS vem no do pacote, mesmo sem decoração nem painel ligados.
-  const comAviso = consultasBloqueadas(dataValues, location.host, chrome.runtime.getManifest().short_name ?? "");
-  if (comInfoArvore || comAviso) {
+  // de pastas nem do contexto: uma vez, com a árvore pronta, nas condições do legado (infoarvore e a chave "Painel" da
+  // personalização). O CSS vem no do pacote, mesmo sem decoração nem painel ligados.
+  if (comInfoArvore) {
     void aguardarArvore(document).then((arv) => {
       if (!arv) return;
-      garantirEstilo(document);
-      if (comInfoArvore) estilizarNativos(document);
-      if (comAviso) mostrarAvisoConsultas(document, ativarConsultas);
+      aplicarNativos(document, {
+        dataValues,
+        armazenamento: localStorage,
+        host: location.host,
+        namespace: chrome.runtime.getManifest().short_name ?? "",
+        aoAtivar: ativarConsultas,
+      });
     });
   }
   const comMenu = opcaoLegadaLigada(dataValues, "menurapido");

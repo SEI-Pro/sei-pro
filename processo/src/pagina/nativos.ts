@@ -5,6 +5,8 @@
  *   processo (`.divRelacionadosParcial a`), a pasta fechada (`protocoloFechado`) ou aberta e o texto do tooltip nativo entre
  *   parênteses; o bloco sem texto fica escondido;
  * - o aviso "Bloqueada consultas adicionais" (`#divConsultaExtras`), com a regra do `checkHostLimit` do legado.
+ * Os dois, como no legado, só com `infoarvore` ligada e o painel da personalização (`optionsFlashMenu_panelinfo`) não
+ * desligado (`aplicarNativos`).
  *
  * Diferenças do legado, de propósito: o tooltip é só o PRIMEIRO argumento de `infraTooltipMostrar` (o legado juntava o
  * título), lido como texto puro (`textContent` de um parse inerte) e com os acentos e a pontuação (o legado os tirava); a dica
@@ -16,6 +18,8 @@ import { analisarHtml } from "@nucleo/sessao/dom";
 import { chamadas } from "@nucleo/sessao/literais";
 import { glifo } from "../ui/glifos";
 import { glifoMenu } from "../ui/glifosMenu";
+import { garantirEstilo } from "./estilo";
+import { painelLigado } from "./opcoes";
 
 /** Marca de idempotência: o elemento já foi estilizado (o boot legado roda a árvore várias vezes). */
 const ATR = "data-spro-nativo";
@@ -125,4 +129,30 @@ export function mostrarAvisoConsultas(doc: Document, aoAtivar: () => Promise<voi
   aviso.setAttribute(ATR, "1");
   aviso.append(link);
   form.append(aviso);
+}
+
+export interface OpcoesNativos {
+  /** `chrome.storage.sync.dataValues` (opções do legado: `infoarvore`, `disablequery`). */
+  dataValues: unknown;
+  /** localStorage da origem do SEI (`optionsPro.optionsFlashMenu_panelinfo`, a chave "Painel" da personalização). */
+  armazenamento: Pick<Storage, "getItem" | "setItem">;
+  /** `location.host` do quadro (com a porta, como o legado). */
+  host: string;
+  /** `chrome.runtime.getManifest().short_name`. */
+  namespace: string;
+  aoAtivar: () => Promise<void>;
+}
+
+/**
+ * O que o `stylePanelArvore` fazia, nas condições dele: nada sem `infoarvore` (`checkConfigValue`) ou com o painel da
+ * personalização desligado (`!getOptionsPro('optionsFlashMenu_panelinfo') || == 'enabled'`, lido por `painelLigado`);
+ * senão o estilo dos nativos e, se as consultas estão bloqueadas, o aviso. Devolve o que foi aplicado.
+ */
+export function aplicarNativos(doc: Document, o: OpcoesNativos): { estilo: boolean; aviso: boolean } {
+  if (!opcaoLegadaLigada(o.dataValues, "infoarvore") || !painelLigado(o.armazenamento)) return { estilo: false, aviso: false };
+  garantirEstilo(doc);
+  estilizarNativos(doc);
+  const aviso = consultasBloqueadas(o.dataValues, o.host, o.namespace);
+  if (aviso) mostrarAvisoConsultas(doc, o.aoAtivar);
+  return { estilo: true, aviso };
 }
