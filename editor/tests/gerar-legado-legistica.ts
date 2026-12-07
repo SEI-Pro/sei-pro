@@ -64,6 +64,23 @@ legis = remendar(legis, "console.log(thisClassParag, classParag);", "");
 // 4. Textos dos alertas: concordancia ("dever ser" -> "devem ser") e a vogal que faltava em "virgula".
 legis = remendar(legis, "dever ser", "devem ser", 6);
 legis = remendar(legis, "ponto e u00EDrgula", "ponto e v\\u00EDrgula");
+// 5. Ancoras de alinea e de item no ramo `iPar > 0`: o `name` saia sem a letra da alinea (e sem a alinea/item no item),
+//    duplicando ancoras e quebrando `#art1§1Ia`. Passa a seguir a composicao do ramo `else` com a parte do paragrafo.
+//    Os `data-*` nao mudam. (Depois de `alin`, o legado zera `letterAlin`, entao o item sob alinea fica sem letra no name.)
+legis = remendar(
+  legis,
+  `iPar+ordInc.toLowerCase()+'" data-art="'+iArt+'" data-par="'+iPar+'" data-inc="'+ordInc.toLowerCase()+'" data-alin="'+letterAlin+'"></a>'`,
+  `iPar+ordInc.toLowerCase()+letterAlin+'" data-art="'+iArt+'" data-par="'+iPar+'" data-inc="'+ordInc.toLowerCase()+'" data-alin="'+letterAlin+'"></a>'`,
+);
+legis = remendar(
+  legis,
+  `iPar+ordInc.toLowerCase()+'" data-art="'+iArt+'" data-par="'+iPar+'" data-inc="'+ordInc.toLowerCase()+'" data-alin="'+letterAlin+'" data-item=`,
+  `iPar+ordInc.toLowerCase()+letterAlin+indexItem+'" data-art="'+iArt+'" data-par="'+iPar+'" data-inc="'+ordInc.toLowerCase()+'" data-alin="'+letterAlin+'" data-item=`,
+);
+// 6. checkText: `text.replace(disp+'.', '')` so tirava o rotulo minusculo; digitado como a ajuda manda (`Inc.`, `Alin.`,
+//    `Item.`, `Art.`) o rotulo ficava no texto e gerava alerta espurio. Agora sem diferenciar maiusculas, so no inicio.
+//    Para `par` (rotulo `§`, disp `'par'`) nada muda: o texto nunca comeca com "par.".
+legis = remendar(legis, `text.replace(disp+'.', '')`, `text.replace(new RegExp('^' + disp + '\\.', 'i'), '')`);
 
 /** Extrai com o acorn o codigo de `removeAcentos` (funcao) e `romanToInt` (var = function) do sei-functions-pro. */
 function extrair(fonte: string, nome: string): string {
@@ -274,6 +291,37 @@ const casos: Caso[] = [
     normas: {},
   },
   {
+    nome: "alinea e item sob paragrafo: § -> Inc. -> Alin. -> Item. e referencia cruzada a alinea (#art1§1Ia)",
+    secao: juntar(
+      p("Art. Fica instituído o regime, conforme #art1§1Ia e #art1§2Ib."),
+      p("§ Primeiro parágrafo:"),
+      p("Inc. primeiro inciso:"),
+      p("Alin. primeira alínea:"),
+      p("Item. primeiro item;"),
+      p("Item. segundo item."),
+      p("Alin. segunda alínea."),
+      p("§ Segundo parágrafo:"),
+      p("Inc. inciso do segundo parágrafo:"),
+      p("Alin. alínea a;"),
+      p("Alin. alínea b."),
+    ),
+    manterEstilo: false,
+    normas: {},
+  },
+  {
+    nome: "maiusculas na 1a passada: Art., Inc., Alin., Item. digitados como a ajuda manda nao geram alerta espurio",
+    secao: juntar(
+      p("Art. A norma vale."),
+      p("Inc. correto;"),
+      p("Alin. correta;"),
+      p("Item. correto."),
+      p("Art. a norma comeca em minuscula."),
+      p("Inc. Errado com maiúscula;"),
+    ),
+    manterEstilo: false,
+    normas: {},
+  },
+  {
     nome: "paragrafo unico: um so § no artigo vira Paragrafo unico",
     secao: juntar(
       p("Art. A norma entra em vigor na data da publicação."),
@@ -464,7 +512,9 @@ const saida = casos.map((c) => ({
 
 // Cada caso precisa mudar o HTML (ou, no da tabela, so os paragrafos de fora): um golden igual a entrada nao prova nada.
 for (const c of saida) {
-  if (normalizarLegistica(c.secao) === c.saida) throw new Error(`caso sem efeito: ${c.nome}`);
+  // A segunda passada sobre um texto ja enumerado e idempotente (ponto fixo): la o golden prova que nada muda.
+  if (!c.nome.startsWith("segunda passada: documento") && normalizarLegistica(c.secao) === c.saida)
+    throw new Error(`caso sem efeito: ${c.nome}`);
 }
 
 writeFileSync(join(aqui, "legado-legistica.json"), `${JSON.stringify(saida, null, 2)}\n`);
