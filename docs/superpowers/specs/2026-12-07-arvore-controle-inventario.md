@@ -201,8 +201,10 @@ topo termina, ou seja, uma segunda rodada inteira) e SFP `initLoadSeiProArvore`/
     automático.
   - `getLinksArvorePasta` faz um **POST `procedimento_paginar`** a cada pasta aberta, automático. **Esse POST continua
     disparando com o módulo**: `initLoadPastaArvorePro` e o `execArvorePro` do SFP chamam a função, e o resultado
-    (`arrayLinksArvoreAll`) já não tem consumidor vivo no Lab, porque o menu foi cedido e as ações em lote são TS.
-    Requisição extra para cortar já.
+    (`arrayLinksArvoreAll`) só tem um consumidor vivo no Lab: `insertIconNewTab` (`sei-functions-pro.js`, chamado por
+    `sei-pro-visualizacao.js`), que procura ali o `documento_visualizar` do documento aberto para os botões "Abrir em
+    nova aba" e baixar HTML/DOCX. Requisição extra para cortar já, desde que os links da pasta continuem chegando à
+    lista sem ela (o plano 1 os lê do `#ifrPasta` que o SEI já carregou: `guardarLinksPastaArvorePro`).
 - **iframe oculto:** `getToolbarPro` só monta o menu depois que `parent.dadosProcessoPro` existe (o iframe do topo).
 - **Observações:**
   - `callActionsArvore` monta à mão `procedimento_trabalhar&id_procedimento=…&id_documento=…`. É o "link permanente", e

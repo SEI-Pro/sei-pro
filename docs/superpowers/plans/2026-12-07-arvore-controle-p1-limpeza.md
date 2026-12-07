@@ -2,6 +2,8 @@
 
 > **Para agentes:** SUB-SKILL OBRIGATÓRIA: superpowers:subagent-driven-development (recomendada) ou
 > superpowers:executing-plans, tarefa por tarefa. Passos em caixas (`- [ ]`) para acompanhar.
+>
+> Os títulos `### Task N` ficam em inglês de propósito: as ferramentas de execução do plano os exigem.
 
 **Objetivo:** apagar do legado o que já não tem uso (funções mortas e as cobertas da árvore) e, com isso, cortar duas
 requisições automáticas ao SEI sem consumidor: o POST `procedimento_paginar` a cada pasta aberta e o GET

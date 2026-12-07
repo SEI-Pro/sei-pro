@@ -99,7 +99,7 @@ etapa poder ceder sem desligar as outras:
 
 | Atributo | Posto em | O que o legado deixa de fazer (`dist/js/…`) |
 | --- | --- | --- |
-| `data-seipro-processo-paineis` | quadro da árvore | `sei-pro-arvore.js`: `stylePanelArvore` (sem Atribuição nem o espaço das Atividades) e `setAtividadesProcesso` (preenche o espaço do módulo); `setDadosProcessoArvore` e `getDadosAnotacao`, que também tinham guarda, saíram em 07/12/2026 (plano 1) |
+| `data-seipro-processo-paineis` | quadro da árvore | `sei-pro-arvore.js`: só `setAtividadesProcesso` (preenche o espaço do módulo). O `stylePanelArvore` já não desenha o painel legado de Atribuição em caso nenhum (com ou sem o módulo); a guarda dele, a de `setDadosProcessoArvore` e a de `getDadosAnotacao` saíram em 07/12/2026 (plano 1) |
 | `data-seipro-processo-menu` | quadro da árvore | nada hoje: `initToolbarDocs`, `setToolbarDocs`, `getToolbarPro`, `addIconActionsArvore` e `menuCedidoPro()`, que a guardavam, foram apagados em 07/12/2026 (plano 1); o atributo segue posto pelo módulo, e o legado só escuta o evento `seipro-processo-menu` |
 | `data-seipro-processo-gantt` | quadro da árvore | `sei-functions-pro.js`: `initGanttHistoryProc` dispara `spro-processo-gantt-abrir` e sai (sem frappe-gantt nem jmespath) |
 | `data-seipro-processo-capa` | janela de topo | `sei-functions-pro.js`: `setCapaProcesso` não desenha a capa antiga |
@@ -140,7 +140,7 @@ o painel legado de Interessados (que a chamava) cede por `data-seipro-processo-p
 
 Também seguem do legado: o destaque de não assinados na árvore (`initDestacarNaoAssinadosPro`), a numeração e as duas linhas da
 árvore (**a numeração não aparece no SEI 4.1, nem antes da limpeza**: `getAnchorDocPro` procura `a.clipboard`, classe que só o menu legado
-punha, e o menu já foi cedido ao módulo; o porte da numeração, no plano 2 do `docs/superpowers/specs/2026-12-07-arvore-controle-iframe-design.md`, tem de corrigir),
+punha, e o menu já foi cedido ao módulo; e agora também sem o módulo, porque o `getToolbarPro` que punha a classe foi apagado; o porte da numeração, no plano 2 do `docs/superpowers/specs/2026-12-07-arvore-controle-iframe-design.md`, tem de corrigir),
 `jquery.toolbar` (as Atividades usam), o estilo do Consultar Andamento e dos Processos Relacionados (`stylePanelArvore`; elemento nativo estilizado), o aviso "Bloqueada consultas adicionais" (opção `disablequery`; o plano 2 porta estes dois) e as janelas "Copiar para outro
 processo", "Enviar documento externo" e "Ações em lote" (a "Personalizar menu" virou tela do módulo em 26/10/2026; o modal antigo só abre sem o módulo).
 
@@ -150,7 +150,10 @@ Limpeza do plano 1 (07/12/2026, `dist/js/sei-pro-arvore.js`, `sei-pro.js`, `sei-
 (`setDadosProcessoArvore*`, `initAnchorImg`) e a leitura e o desenho automáticos da anotação legada (`getDadosAnotacao`, `setDadosAnotacao` e os auxiliares `sticknoteCheck`, `sticknoteToggleCheck`, `sticknotePriority`, `sticknoteSetDate`, `sticknoteSetDateKey`, `sticknoteSaveDate`, `removeFormatting`, `checkLimitTextArvore`), mais funções sem chamador. As funções de edição da anotação (`sticknoteEdit`, `sticknoteUpdate`, `sticknoteSave`, `sticknoteRemove` e afins) ficam no `sei-pro-arvore.js` só porque o `sei-pro-atividades.js` as chama, até o Atividades sair.
 Cortes de requisição: o POST `procedimento_paginar` extra por pasta aberta (`getLinksArvorePasta`: 2 para 1, só o do SEI) e o GET
 `andamento_marcador_gerenciar` do legado (`getDataMarcadorProcesso`: 2 para 1 no SEI 5 e no SEI 3 locais; o que sobra é do painel Marcador deste módulo).
-Sem mudança visível e sem erro no console, em todos os quadros, no SEI 4.1.5, no 5.0 e no 3.1 (validado ao vivo).
+Com o módulo, sem mudança visível e sem erro no console, em todos os quadros, no SEI 4.1.5, no 5.0 e no 3.1 (validado ao vivo).
+Os links dos documentos de uma pasta aberta depois (de que o "Abrir em nova aba" e os botões de baixar HTML/DOCX dependem) passaram a
+ser lidos do `#ifrPasta` que o SEI já carregou (`guardarLinksPastaArvorePro`), no lugar do POST apagado (validado ao vivo no SEI 4.1.5).
+Sem o módulo, a numeração no SEI 4.x deixa de aparecer (veja acima).
 
 ## Limites conhecidos
 
@@ -297,9 +300,10 @@ trancamento só no Lab), Tipo, Nível (público ou restrito com hipótese), Obse
 
 ### Cessão do legado (`dist/js/sei-pro-arvore.js`)
 
-Guardas pequenas por `data-seipro-processo-paineis`: `stylePanelArvore` (não monta Atribuição nem o espaço das Atividades) e
-`setAtividadesProcesso` (preenche o espaço do módulo). `setDadosProcessoArvore` (com os efeitos de que a capa legada dependia) e
-`getDadosAnotacao` também tinham guarda e foram apagados em 07/12/2026 (plano 1).
+A única guarda por `data-seipro-processo-paineis` que resta é a de `setAtividadesProcesso` (preenche o espaço do módulo). O
+`stylePanelArvore` já não desenha o painel legado de Atribuição em caso nenhum, com ou sem o módulo (a guarda dele saiu com o painel).
+`setDadosProcessoArvore` (com os efeitos de que a capa legada dependia) e `getDadosAnotacao` também tinham guarda e foram apagados
+em 07/12/2026 (plano 1).
 
 O iframe oculto `#frmCheckerProcessoPro` (`initDadosProcesso`) CONTINUA: `dadosProcessoPro` ainda alimenta a capa legada
 (`setCapaProcesso`: propProcesso, cache de marcador, `listAndamento`/Bloco Interno), os editores (`editDadosArvorePro_`,

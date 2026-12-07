@@ -1,6 +1,7 @@
 const loadSEIProArvore = true;
 var arrayLinksArvore = [];
 var arrayLinksArvoreAll = [];
+var arrayLinksPastasArvore = [];
 var arrayIconsView = [];
 var arrayLinksPage = [];
 var arvoreDropzone = false;
@@ -106,7 +107,6 @@ function loadSelectedItensPanelArvorePro() {
     selectedItensPanelArvore = ( typeof localStorageRestorePro('configViewFlashPanelArvorePro') !== 'undefined' && !$.isEmptyObject(localStorageRestorePro('configViewFlashPanelArvorePro')) ) ? localStorageRestorePro('configViewFlashPanelArvorePro') : [["Anota\u00E7\u00F5es"],["Marcador"],["Acompanhamento Especial"],["Tipo de Procedimento"],["Assuntos"],["Interessados"],["Atribui\u00E7\u00E3o"],["N\u00EDvel de Acesso"],["Observa\u00E7\u00F5es"]];
     return selectedItensPanelArvore;
 }
-// Com o modulo processo/ o menu rapido da arvore (menu do processo e dos documentos, icones fixos) e dele.
 // Pedidos do modulo processo/ (mundo isolado) para as telas que o legado ainda desenha: o modulo grava o pedido no
 // <html> e dispara o evento; aqui (mundo da pagina) o pedido e lido e apagado na hora. Registrado uma vez so por janela.
 if (!window.__seiProMenuPonteArvore) {
@@ -223,6 +223,8 @@ function getLinksArvore() {
     });
     var textLink = $('script').not('[src*="js"]').text();
     arrayLinksArvoreAll = getLinksInText(textLink);
+    // Os documentos das pastas abertas depois nao estao nos <script> da arvore (veja guardarLinksPastaArvorePro).
+    if (arrayLinksPastasArvore.length) arrayLinksArvoreAll = uniqPro($.merge(arrayLinksArvoreAll, arrayLinksPastasArvore.slice()));
 
     if ( typeof parent.iconsFlashMenu !== 'undefined' ) {
         linksArvore.push(parent.iconsFlashMenu[0]); 
@@ -1171,6 +1173,9 @@ function sticknoteCancel(this_) {
 function sticknoteEdit(this_) {
     var _this = $(this_);
     var _parent = _this.closest('.stickDadosArvore');
+    // Sem o painel de anotacao na arvore (o Atividades chama com ifrArvore.find('.saveStickNote')[0], hoje undefined)
+    // nao ha o que editar; o sticknoteUpdate que vem depois grava a anotacao mesmo assim.
+    if (!_parent.find('.stickNotePro').length) return;
     _parent.find('.editStickNote').hide();
     _parent.find('.removeStickNote').hide();
     // _parent.find('.priorityStickNote').hide();
@@ -1684,6 +1689,7 @@ function initLoadPastaArvorePro() {
     var ifrPasta = $('#ifrPasta');
     if (!ifrPasta.length || ifrPasta.data('sproLoadPasta')) return;
     ifrPasta.data('sproLoadPasta', true).on('load', function(){
+        guardarLinksPastaArvorePro(this);
         setTimeout(function(){
             var idPasta = $('#hdnPastaAtual').val();
             if (!idPasta || typeof parent.ifrVisualizacao_ === 'undefined') return;
@@ -1695,6 +1701,21 @@ function initLoadPastaArvorePro() {
             }
         }, 500);
     });
+}
+// Links dos documentos de uma pasta aberta depois (Abrir em nova aba, Baixar HTML/DOCX do insertIconNewTab procuram o
+// documento_visualizar em arrayLinksArvoreAll). O SEI ja trouxe a pasta para #ifrPasta, e processarPasta le o
+// body.innerHTML desse iframe ("OK" e os Nos[...] dentro de um comentario): aqui so se le o mesmo texto, sem
+// requisicao e sem inserir nada. Ficam guardados a parte, acumulando pasta a pasta, porque getLinksArvore refaz
+// arrayLinksArvoreAll so com os <script> da arvore.
+function guardarLinksPastaArvorePro(iframe) {
+    var docPasta = null;
+    try { docPasta = iframe.contentWindow.document; } catch (e) { return; }
+    var texto = (docPasta && docPasta.body) ? docPasta.body.innerHTML : '';
+    if (texto.substring(0, 2) != 'OK') return;
+    var novos = getLinksInText(texto);
+    if (!novos.length) return;
+    arrayLinksPastasArvore = uniqPro($.merge(arrayLinksPastasArvore.slice(), novos));
+    arrayLinksArvoreAll = uniqPro($.merge(arrayLinksArvoreAll.slice(), arrayLinksPastasArvore));
 }
 function initSeiProArvore(loop = true) {
     if (checkArvoreProntaPro()) initSeiProArvoreAplicado = true;

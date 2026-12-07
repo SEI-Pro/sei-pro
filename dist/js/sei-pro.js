@@ -2802,15 +2802,6 @@ function configDatesSwitchChangeHome(this_) {
         _this.closest('tr').find('.iconSwitch').removeClass('azulColor');
     }
 }
-/* txtPadrao_setConfig({
-    nome: 'DISTRIBUICAO_AUTOMATICA_SEIPRO',
-    descricao: `Configura\u00E7\u00F5es interna para distribui\u00E7\u00E3o autom\u00E1tica de processos (criado pelo SEI Pro)`,
-    conteudo: `<p>[{"tipo_processo": "Material: Baixa de Material de Consumo", "atribuicao": "Pedro.Soares"},{"tipo_processo": "Gest\u00E3o e Controle: Execu\u00E7\u00E3o de Auditoria Interna", "atribuicao": "Pedro.Soares"}]</p>`
-}); */
-
-// var conteudoDist = await txtPadrao_getConfig('DISTRIBUICAO_AUTOMATICA_SEIPRO');
-// console.log(conteudoDist);
-
 function setControlePrazo(force = false) {
     var tblProcessos = $('#tblProcessosRecebidos, #tblProcessosGerados, #tblProcessosDetalhado');
     if (
