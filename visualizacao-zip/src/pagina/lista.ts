@@ -106,9 +106,12 @@ export function montarPainelZip(doc: Document, link: HTMLAnchorElement, baixar: 
     try {
       const conteudo = await extrair(dados, e);
       if (!vivo()) return;
+      // `Blob` e `URL` da janela do documento do painel, nao os do mundo isolado: no Firefox o URL de blob criado
+      // no content script nao serve ao `<a download>` da pagina (mesmo padrao de `processo/src/gantt/exportar.ts`).
+      const janela: { URL: typeof URL; Blob: typeof Blob } = doc.defaultView ?? globalThis;
       // Um URL de blob por vez: o anterior é liberado quando outro arquivo é baixado (ou quando a página sai).
-      if (urlAnterior) URL.revokeObjectURL(urlAnterior);
-      urlAnterior = URL.createObjectURL(new Blob([conteudo as BlobPart]));
+      if (urlAnterior) janela.URL.revokeObjectURL(urlAnterior);
+      urlAnterior = janela.URL.createObjectURL(new janela.Blob([conteudo as BlobPart]));
       const a = doc.createElement("a");
       a.href = urlAnterior;
       a.download = nomeParaBaixar(e.nome);
@@ -132,12 +135,25 @@ export function montarPainelZip(doc: Document, link: HTMLAnchorElement, baixar: 
     let entradas: EntradaZip[];
     let dados: Uint8Array;
     try {
-      dados = await baixar(link.href);
+      try {
+        dados = await baixar(link.href);
+      } catch {
+        // Erro de download (rede, HTTP, sessao, outra origem): o botao volta para tentar de novo.
+        if (vivo()) {
+          estado.textContent = MENSAGEM_ERRO;
+          ver.hidden = false;
+          ver.disabled = false;
+        }
+        return;
+      }
       if (!vivo()) return;
-      entradas = lerDiretorio(dados);
-    } catch {
-      if (vivo()) estado.textContent = MENSAGEM_ERRO;
-      return;
+      try {
+        entradas = lerDiretorio(dados);
+      } catch {
+        // Erro de formato: baixar o mesmo pacote de novo nao ajuda, o botao fica escondido.
+        estado.textContent = MENSAGEM_ERRO;
+        return;
+      }
     } finally {
       ocupado = false;
     }

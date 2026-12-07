@@ -453,6 +453,113 @@ export async function verificarPagina(teste: Teste): Promise<void> {
     assert.deepEqual(rejeicoes, [], "nenhuma promessa rejeitada sem tratamento");
   });
 
+  await teste("erro de download devolve o botão para tentar de novo; erro de formato não", async () => {
+    const a = ambiente("sei5");
+    const doc = a.interno!.doc;
+    let tentativas = 0;
+    const p = montarPainelZip(doc, linkDoAnexo(doc)!, async () => {
+      tentativas++;
+      if (tentativas === 1) throw new TypeError("Failed to fetch");
+      return ZIP_TESTE;
+    });
+    doc.body.append(p);
+    const ver = p.querySelector<HTMLButtonElement>("button.seipro-zip-ver")!;
+    ver.click();
+    await ate(() => estado(p) === MENSAGEM_ERRO, "rede: mensagem");
+    assert.equal(ver.hidden, false, "rede: o botao volta");
+    assert.equal(ver.disabled, false, "rede: o botao volta habilitado");
+    ver.click();
+    await ate(() => itens(p).length === 4, "2a tentativa: lista");
+    assert.equal(tentativas, 2);
+    assert.equal(estado(p), "", "2a tentativa: a mensagem sai");
+    assert.equal(ver.hidden, true, "com a lista, o botao some");
+
+    const b = ambiente("sei5");
+    const docB = b.interno!.doc;
+    const q = montarPainelZip(docB, linkDoAnexo(docB)!, async () => Uint8Array.from({ length: 300 }, (_, i) => (i * 37 + 11) & 0x7f));
+    docB.body.append(q);
+    const verB = q.querySelector<HTMLButtonElement>("button.seipro-zip-ver")!;
+    verB.click();
+    await ate(() => estado(q) === MENSAGEM_ERRO, "formato: mensagem");
+    assert.equal(verB.hidden, true, "formato: o botao continua escondido (baixar de novo nao ajuda)");
+  });
+
+  await teste("download com Blob e URL do documento do painel (Firefox: mundo isolado)", async () => {
+    const a = ambiente("sei41");
+    const doc = a.interno!.doc;
+    const criados: Blob[] = [];
+    const liberados: string[] = [];
+    class BlobDoQuadro extends Blob {}
+    const janela = {
+      Blob: BlobDoQuadro,
+      URL: {
+        createObjectURL: (b: Blob) => {
+          criados.push(b);
+          return URL.createObjectURL(b);
+        },
+        revokeObjectURL: (u: string) => void liberados.push(u),
+      },
+    };
+    Object.defineProperty(doc, "defaultView", { configurable: true, get: () => janela });
+    const espiao = espiarDownloads(doc);
+    try {
+      const p = montarPainelZip(doc, linkDoAnexo(doc)!, async () => ZIP_TESTE);
+      doc.body.append(p);
+      p.querySelector<HTMLButtonElement>("button.seipro-zip-ver")!.click();
+      await ate(() => itens(p).length === 4, "lista");
+      itens(p)[2].querySelector<HTMLButtonElement>("button.seipro-zip-nome")!.click();
+      await ate(() => espiao.feitos.length === 1, "1o download");
+      itens(p)[3].querySelector<HTMLButtonElement>("button.seipro-zip-nome")!.click();
+      await ate(() => espiao.feitos.length === 2, "2o download");
+      assert.equal(criados.length, 2, "createObjectURL do documento do painel");
+      assert.ok(
+        criados.every((b) => b instanceof BlobDoQuadro),
+        "Blob do documento do painel",
+      );
+      assert.deepEqual(liberados, [espiao.feitos[0].href], "revokeObjectURL do documento do painel");
+      assert.equal(await conteudoDoBlob(espiao.feitos[1].href), "xyz");
+    } finally {
+      espiao.restaurar();
+    }
+
+    // Sem defaultView (documento desligado da janela): recua para os globais.
+    const b = ambiente("sei3");
+    const docB = b.quadro.doc;
+    Object.defineProperty(docB, "defaultView", { configurable: true, get: () => null });
+    const espiaoB = espiarDownloads(docB);
+    try {
+      const p = montarPainelZip(docB, linkDoAnexo(docB)!, async () => ZIP_TESTE);
+      docB.body.append(p);
+      p.querySelector<HTMLButtonElement>("button.seipro-zip-ver")!.click();
+      await ate(() => itens(p).length === 4, "lista sem defaultView");
+      itens(p)[3].querySelector<HTMLButtonElement>("button.seipro-zip-nome")!.click();
+      await ate(() => espiaoB.feitos.length === 1, "download sem defaultView");
+      assert.equal(await conteudoDoBlob(espiaoB.feitos[0].href), "xyz");
+    } finally {
+      espiaoB.restaurar();
+    }
+  });
+
+  await teste("link do anexo de outra origem não é baixado: erro de download", async () => {
+    for (const v of ["sei3", "sei5"] as const) {
+      const a = ambiente(v);
+      linkDoAnexo(docAlvo(a))!.setAttribute("href", "https://outro.exemplo/sei/controlador.php?acao=documento_download_anexo");
+      const d = deps(ZIP_TESTE);
+      await iniciar(a.quadro.doc, a.win, d);
+      botaoVer(a)!.click();
+      await ate(() => estado(painel(a)!) === MENSAGEM_ERRO, `${v}: mensagem`);
+      assert.equal(d.chamadas.length, 0, `${v}: nenhuma requisicao para outra origem`);
+      assert.equal(botaoVer(a)!.hidden, false, `${v}: erro de download devolve o botao`);
+    }
+    // O link relativo do SEI (mesma origem do quadro) continua indo para o baixar.
+    const a = ambiente("sei41");
+    const d = deps(ZIP_TESTE);
+    await iniciar(a.quadro.doc, a.win, d);
+    botaoVer(a)!.click();
+    await ate(() => itens(painel(a)!).length === 4, "mesma origem: lista");
+    assert.equal(d.chamadas.length, 1);
+  });
+
   await teste("resposta depois de o link sair do documento é descartada", async () => {
     const a = ambiente("sei41");
     const doc = a.interno!.doc;

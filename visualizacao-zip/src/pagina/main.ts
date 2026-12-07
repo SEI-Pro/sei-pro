@@ -6,7 +6,7 @@ import estiloCss from "./estilo.css";
 import { iniciar } from "./iniciar";
 
 async function baixarPacote(url: string): Promise<Uint8Array> {
-  // O link do anexo é da mesma origem do quadro: a sessão do SEI vai pelos cookies.
+  // O link do anexo é da mesma origem do quadro (o `iniciar` confere antes de chamar): a sessão do SEI vai pelos cookies.
   const resposta = await fetch(url, { credentials: "include" });
   if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
   return new Uint8Array(await resposta.arrayBuffer());
