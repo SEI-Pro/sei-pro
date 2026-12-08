@@ -10,6 +10,7 @@ import type { ResultadoEscrita } from "@nucleo/dominio/escrita";
 import { DOMParser } from "linkedom";
 import type { ContextoProcesso } from "../src/pagina/contexto";
 import {
+  AVISO_SEM_PONTE,
   ID_REABRIR,
   ID_REMOVER_ATRIBUICAO,
   ID_REMOVER_MARCADORES,
@@ -196,6 +197,20 @@ export async function verificarEnviarExtras(): Promise<void> {
     checar("marcar dispara a ponte uma vez", pedidos === 1, pedidos);
     checar("o atributo da ponte foi consumido", !arvore.documentElement.hasAttribute(ATRIBUTO_REABRIR));
     checar("a caixa volta desmarcada (marcar de novo reabre)", (reabrir as HTMLInputElement).checked === false);
+
+    // Sem quem atenda o pedido (quadro da árvore sem a ponte): o usuário recebe um aviso.
+    const docSemPonte = instalarDom(ENVIAR_SEI3);
+    const ifr2 = docSemPonte.createElement("iframe");
+    ifr2.id = "ifrArvore";
+    Object.defineProperty(ifr2, "contentDocument", { value: new DOMParser().parseFromString("<html><body></body></html>", "text/html") });
+    docSemPonte.body.append(ifr2);
+    const avisos: string[] = [];
+    await ligarExtrasDoEnviar(docSemPonte, { ...montar({}).opcoes, reaberturaProgramada: true, avisar: (t) => void avisos.push(t) });
+    const cx = docSemPonte.getElementById(ID_REABRIR) as HTMLInputElement;
+    cx.checked = true;
+    cx.dispatchEvent(new (docSemPonte.defaultView as unknown as { Event: typeof Event }).Event("change", { bubbles: true }));
+    checar("sem a ponte no quadro da árvore: um aviso ao usuário", avisos.length === 1 && avisos[0] === AVISO_SEM_PONTE, avisos);
+    checar("sem a ponte: a caixa volta desmarcada", !cx.checked);
 
     const doc2 = instalarDom(ENVIAR_SEI3);
     await ligarExtrasDoEnviar(doc2, { ...montar({}).opcoes, reaberturaProgramada: false });

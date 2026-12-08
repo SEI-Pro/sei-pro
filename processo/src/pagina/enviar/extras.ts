@@ -5,6 +5,7 @@
  * As caixas novas não têm `name`: não vão no POST do SEI.
  */
 import { atribuirProcesso, removerMarcadores } from "@nucleo/dominio/acoesProcesso";
+import { mostrarAviso } from "@comum/ui/aviso";
 import { quadroDaArvoreDoTopo } from "../aviso/ligar";
 import { mensagemDeErro } from "../comum";
 import { segurarEnvio, seiDaArvoreDoTopo, topoDe } from "../quadro/escrita";
@@ -23,8 +24,22 @@ export interface OpcoesExtras {
   perguntar?: Parameters<typeof segurarEnvio>[1]["perguntar"];
   /** Para teste: o id do processo do formulário (o padrão lê o `id_procedimento` do endereço do quadro). */
   idDoEnviar?: () => string;
+  /** Para teste: o aviso ao usuário quando o quadro da árvore não atende o pedido de reabertura. */
+  avisar?: (texto: string) => void;
   /** Para teste: as duas escritas do núcleo. */
   nucleo?: { atribuirProcesso: typeof atribuirProcesso; removerMarcadores: typeof removerMarcadores };
+}
+
+export const AVISO_SEM_PONTE = "Não foi possível abrir o acompanhamento especial para reabrir o processo. Use o Acompanhamento Especial do processo, na árvore.";
+
+function avisoNoTopo(janela: Window | null): (texto: string) => void {
+  return (texto) => {
+    try {
+      if (janela) mostrarAviso(topoDe(janela).document, texto, undefined, 8000);
+    } catch {
+      /* sem onde mostrar: o console já registrou */
+    }
+  };
 }
 
 export const ID_REMOVER_MARCADORES = "chkSinRemoverMarcadores";
@@ -86,7 +101,12 @@ export async function ligarExtrasDoEnviar(doc: Document, o: OpcoesExtras): Promi
     reabrir.caixa.addEventListener("change", () => {
       if (!reabrir.caixa.checked) return;
       const quadro = janela ? quadroDaArvoreDoTopo(topoDe(janela).document) : null;
-      if (!quadro || !pedirReabertura(quadro)) console.warn("[SEI Pro] reabertura: o quadro da árvore não atendeu o pedido.");
+      if (!quadro || !pedirReabertura(quadro)) {
+        // Sem a ponte (o quadro da árvore não a ligou, por exemplo com todos os recursos da árvore desligados nas opções): o usuário
+        // precisa saber, a caixa não pode só se desmarcar.
+        console.warn("[SEI Pro] reabertura: o quadro da árvore não atendeu o pedido.");
+        (o.avisar ?? avisoNoTopo(janela))(AVISO_SEM_PONTE);
+      }
       // Funciona como botão: marcar de novo reabre o modal.
       reabrir.caixa.checked = false;
     });

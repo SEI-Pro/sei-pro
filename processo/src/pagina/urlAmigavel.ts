@@ -20,7 +20,7 @@
  *  - documento aberto sem número legível deixa o endereço só com o processo (nunca o `@` do documento anterior);
  *  - o protocolo vem da árvore (`lerArvore`), não do iframe oculto (`dadosProcessoPro`);
  *  - documento numa pasta fechada não é aberto: abrir pasta é requisição, e é com o usuário;
- *  - hash de outro uso no topo (o `#&acao_pro=duplicar_documento` que o legado lê depois) não é apagado.
+ *  - hash de outro uso no topo (`#&acao_pro=...`, como o `duplicar_documento` que o legado antigo usava; hoje ninguém o lê) não é apagado.
  * Não é link do SEI (sem `acao=` nem `infra_hash`): é só o que a barra mostra.
  */
 import { ancorasDeDocumento } from "./decoracao/ligar";
@@ -116,7 +116,7 @@ export function ligarUrlAmigavel(top: Window, arvore: Document, protocolo: strin
   /** O número que o endereço mostra agora (o último que este código escreveu). */
   let mostrado: string | null = pedidoDoHash(top.location.hash, protocolo);
 
-  /** Troca o endereço (nunca empilha). Não mexe num hash de outro uso (`#&acao_pro=...`, que o legado ainda vai ler). */
+  /** Troca o endereço (nunca empilha). Não mexe num hash de outro uso (`#&acao_pro=...`): quem o grava é quem o lê. */
   const escrever = (numero: string): void => {
     const hash = top.location.hash;
     const atual = pedidoDoHash(hash, protocolo);

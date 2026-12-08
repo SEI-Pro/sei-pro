@@ -304,7 +304,9 @@ export function acoesDoPainel(arv: Arvore): AcoesDoPainel {
   const alterar = tem("procedimento_alterar");
   return {
     anotar: tem("anotacao_registrar"),
-    acompanhar: Boolean(acaoAcompanhamento(arv)),
+    // Só o `gerenciar` (4.1/5): o painel lê o acompanhamento sozinho na abertura da árvore, e no SEI 3 isso seria uma requisição
+    // a mais sem ação do usuário. A leitura e a gravação por ação do usuário usam `acaoAcompanhamento`, que também serve ao SEI 3.
+    acompanhar: tem("acompanhamento_gerenciar"),
     marcar: tem("andamento_marcador_gerenciar"),
     atribuir: tem("procedimento_atribuicao_cadastrar"),
     alterar,

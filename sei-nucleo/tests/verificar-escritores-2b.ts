@@ -416,7 +416,7 @@ async function acompanhamentoSei3(): Promise<void> {
     const { sei, estado } = seiDaArvore(rota(false), SEM);
     const arv = await sei.arvore("26.0.000000003-4");
     checar("SEI 3: a arvore nao tem acompanhamento_gerenciar, so acompanhamento_cadastrar", acaoNaArvore(arv, "acompanhamento_gerenciar") === null && /acao=acompanhamento_cadastrar&/.test(linkAcompanhamento(arv)), linkAcompanhamento(arv));
-    checar("SEI 3: a barra oferece o acompanhamento (acoesDoPainel.acompanhar)", acoesDoPainel(arv).acompanhar);
+    checar("SEI 3: o painel automatico segue desligado (acoesDoPainel.acompanhar false), sem GET na abertura", acoesDoPainel(arv).acompanhar === false && estado.gets.length === 0, estado.gets);
     const a = await lerAcompanhamento(sei.http, arv);
     checar("SEI 3 sem acompanhamento: lerAcompanhamento devolve null com 1 GET", a === null && estado.gets.length === 1 && estado.posts.length === 0, { a, gets: estado.gets.length });
   }
@@ -455,6 +455,7 @@ async function acompanhamentoSei3(): Promise<void> {
     // 4.1/5: continua pelo `acompanhamento_gerenciar` da barra.
     const { sei } = seiDaArvore(() => null);
     const arv = await sei.arvore("148265");
+    checar("4.1: acoesDoPainel.acompanhar segue verdadeiro", acoesDoPainel(arv).acompanhar === true);
     checar("4.1: o link do acompanhamento segue sendo acompanhamento_gerenciar", /acao=acompanhamento_gerenciar&/.test(linkAcompanhamento(arv)), linkAcompanhamento(arv));
   }
 }

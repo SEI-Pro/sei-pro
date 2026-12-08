@@ -252,7 +252,8 @@ sintético faz o `onsubmit` do SEI validar, e depois o botão é clicado de novo
   X e Esc ficam travados durante a cópia.
 - As unidades do `@` valem 30 s (eram 120 s) e só preenchem o Enviar aberto pela barra do documento do mesmo processo.
 - O andamento "Adicionada/Removida marca de urgência no processo" passa a ser gravado ao salvar o Alterar Processo, só se a
-  urgência mudou (mudar e desfazer não grava). O legado nunca gravou andamento ao marcar a urgência de um DOCUMENTO, e isto
+  urgência mudou (mudar e desfazer não grava). O andamento é gravado ANTES de salvar e fica gravado mesmo se o servidor recusar
+  o Alterar Processo (por exemplo, tipo vazio): é inerente a escrever antes do envio nativo. O legado nunca gravou andamento ao marcar a urgência de um DOCUMENTO, e isto
   continua assim (o documento só muda o texto do campo).
 - O trancado só existe no SEI Pro Lab, como antes.
 
