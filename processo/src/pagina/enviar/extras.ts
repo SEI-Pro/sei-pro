@@ -9,6 +9,7 @@ import { quadroDaArvoreDoTopo } from "../aviso/ligar";
 import { mensagemDeErro } from "../comum";
 import { segurarEnvio, seiDaArvoreDoTopo, topoDe } from "../quadro/escrita";
 import { pedirReabertura } from "../quadro/ponteReabrir";
+import { idProcedimentoDoEnviar } from "./unidadesArroba";
 
 export interface OpcoesExtras {
   /** A opção "reaberturaprogramada" do SEI Pro. */
@@ -20,6 +21,8 @@ export interface OpcoesExtras {
   /** Para teste: aviso de espera e pergunta. */
   mostrarAguarde?: Parameters<typeof segurarEnvio>[1]["mostrarAguarde"];
   perguntar?: Parameters<typeof segurarEnvio>[1]["perguntar"];
+  /** Para teste: o id do processo do formulário (o padrão lê o `id_procedimento` do endereço do quadro). */
+  idDoEnviar?: () => string;
   /** Para teste: as duas escritas do núcleo. */
   nucleo?: { atribuirProcesso: typeof atribuirProcesso; removerMarcadores: typeof removerMarcadores };
 }
@@ -122,6 +125,13 @@ export async function ligarExtrasDoEnviar(doc: Document, o: OpcoesExtras): Promi
         return falhas;
       }
       const { sei, arv } = ancora;
+      // A árvore do topo pode ser de outro processo (o usuário navegou): não escreve no que não é o do formulário.
+      const idDoEnviar = (o.idDoEnviar ?? (() => idProcedimentoDoEnviar(janela)))();
+      if (idDoEnviar && arv.idProcedimento !== idDoEnviar) {
+        if (querAtribuicao) falhas.push("Remover atribuição: A árvore na tela não é deste processo.");
+        if (querMarcadores) falhas.push("Remover marcadores: A árvore na tela não é deste processo.");
+        return falhas;
+      }
       // Primeiro a atribuição, depois os marcadores (a ordem do legado).
       if (querAtribuicao) {
         try {

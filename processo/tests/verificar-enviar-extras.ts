@@ -8,6 +8,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { ResultadoEscrita } from "@nucleo/dominio/escrita";
 import { DOMParser } from "linkedom";
+import type { ContextoProcesso } from "../src/pagina/contexto";
 import {
   ID_REABRIR,
   ID_REMOVER_ATRIBUICAO,
@@ -16,7 +17,7 @@ import {
   type OpcoesExtras,
 } from "../src/pagina/enviar/extras";
 import { segurarEnvio, seiDaArvoreDoTopo } from "../src/pagina/quadro/escrita";
-import { ATRIBUTO_REABRIR, EVENTO_REABRIR } from "../src/pagina/quadro/ponteReabrir";
+import { ATRIBUTO_REABRIR, EVENTO_REABRIR, ligarPonteDaReabertura, pedirReabertura } from "../src/pagina/quadro/ponteReabrir";
 import { fingirDialogos } from "./dialogo";
 import { botao, checar, instalarDom, secao, tique } from "./util";
 
@@ -46,9 +47,11 @@ function marcar(doc: Document, id: string, v = true): void {
 }
 
 /** Um `submit` cancelável, como o do navegador. Devolve se foi cancelado. */
-function submeter(form: Element): boolean {
+function submeter(form: Element, submitter?: null): boolean {
   const Ev = (form.ownerDocument.defaultView as unknown as { Event: typeof Event }).Event;
   const e = new Ev("submit", { bubbles: true, cancelable: true });
+  // Enter no campo de texto: o navegador manda `submitter` nulo.
+  if (submitter === null) Object.defineProperty(e, "submitter", { value: null });
   form.dispatchEvent(e);
   return e.defaultPrevented;
 }
@@ -67,6 +70,8 @@ function montar(o: {
   resposta?: boolean;
   reaberturaProgramada?: boolean;
   reenviarDispara?: boolean;
+  idArvore?: string;
+  idDoEnviar?: string;
 }): Registro {
   const r: Registro = {
     ordem: [],
@@ -77,7 +82,11 @@ function montar(o: {
   };
   r.opcoes = {
     reaberturaProgramada: o.reaberturaProgramada ?? false,
-    seiDoTopo: async () => (o.semArvore ? null : { sei: {} as never, arv: { protocolo: "00001.000001/2026-11" } as never }),
+    seiDoTopo: async () =>
+      o.semArvore
+        ? null
+        : { sei: {} as never, arv: { protocolo: "00001.000001/2026-11", idProcedimento: o.idArvore ?? "148265" } as never },
+    idDoEnviar: () => o.idDoEnviar ?? "148265",
     nucleo: {
       atribuirProcesso: (async () => {
         r.ordem.push("atribuicao");
@@ -395,6 +404,105 @@ export async function verificarEnviarExtras(): Promise<void> {
     submeter(form);
     await tique(20);
     checar("depois de um reenvio recusado, outro envio roda as escritas de novo", rodadas === 2, rodadas);
+  }
+
+  secao("Extras do Enviar: Enter (submitter nulo) e árvore de outro processo");
+  {
+    const doc = enviar41();
+    const r = montar({});
+    await ligarExtrasDoEnviar(doc, r.opcoes);
+    const form = doc.getElementById("frmAtividadeListar") as HTMLFormElement;
+    marcar(doc, ID_REMOVER_MARCADORES);
+    checar("Enter: o submit é segurado", submeter(form, null));
+    await tique(20);
+    checar("Enter: o reenvio usa #sbmEnviar", r.reenvios.length === 1 && r.reenvios[0]?.botao === "sbmEnviar", r.reenvios);
+  }
+  {
+    const doc = enviar41();
+    const r = montar({ idArvore: "999", idDoEnviar: "148265", resposta: false });
+    await ligarExtrasDoEnviar(doc, r.opcoes);
+    const form = doc.getElementById("frmAtividadeListar") as HTMLFormElement;
+    marcar(doc, ID_REMOVER_MARCADORES);
+    marcar(doc, ID_REMOVER_ATRIBUICAO);
+    submeter(form);
+    await tique(20);
+    checar(
+      "árvore de outro processo: nada é escrito e o usuário escolhe",
+      r.ordem.length === 0 &&
+        r.perguntas[0]?.falhas.length === 2 &&
+        r.perguntas[0].falhas.every((f) => f.includes("A árvore na tela não é deste processo")) &&
+        r.reenvios.length === 0,
+      r.perguntas,
+    );
+  }
+
+  secao("Ponte da reabertura e modal");
+  {
+    const doc = instalarDom("<html><body></body></html>");
+    const restaurar = fingirDialogos(doc);
+    checar(
+      "sem a escuta: false e o atributo é limpo",
+      pedirReabertura(doc) === false && !doc.documentElement.hasAttribute(ATRIBUTO_REABRIR),
+    );
+    const recarregados: string[] = [];
+    let acompanhadas = 0;
+    let acomp: unknown = { disponivel: true, valor: null };
+    const ctx = {
+      topo: doc,
+      doc,
+      sigiloso: false,
+      reaberturaProgramada: false,
+      agora: () => new Date(2026, 11, 7, 10, 0),
+      loja: {
+        ler: (n: string) => ({ dado: n === "acompanhamento" ? acomp : { disponivel: true, valor: { especificacao: "esp" } } }),
+      },
+      recarregar: (n: string) => void recarregados.push(n),
+      op: {
+        opcoesAcompanhamento: async () => ({ grupos: [], atual: undefined }),
+        acompanhar: async () => {
+          acompanhadas += 1;
+          return OK;
+        },
+      },
+    } as unknown as ContextoProcesso & { sigiloso: boolean };
+    ligarPonteDaReabertura(ctx);
+    const aviso = () => doc.querySelector(".spro-aviso")?.textContent ?? "";
+    const dialogo = () => doc.querySelector("dialog.spro-dialogo");
+
+    (ctx as { sigiloso: boolean }).sigiloso = true;
+    checar("com a escuta: true", pedirReabertura(doc) === true);
+    checar("sigiloso: avisa e não abre o modal", !dialogo() && /não está disponível/.test(aviso()), aviso());
+    (ctx as { sigiloso: boolean }).sigiloso = false;
+    doc.querySelector(".spro-aviso")?.remove();
+
+    acomp = { disponivel: false, motivo: "x" };
+    pedirReabertura(doc);
+    checar(
+      "fatia não pronta: recarrega, avisa e não abre o modal",
+      recarregados.join() === "acompanhamento" && !dialogo() && /Carregando/.test(aviso()),
+      [recarregados, aviso()],
+    );
+    doc.querySelector(".spro-aviso")?.remove();
+
+    acomp = { disponivel: true, valor: null };
+    pedirReabertura(doc);
+    await tique(20);
+    const d = dialogo();
+    const chave = d?.querySelector<HTMLInputElement>("input.spro-p-interruptor");
+    const quando = d?.querySelector<HTMLInputElement>('input[type="datetime-local"]');
+    checar(
+      "abre o modal com a reabertura ligada e o campo da data visível",
+      Boolean(d) && chave?.checked === true && quando?.hasAttribute("hidden") === false,
+      [Boolean(d), chave?.checked],
+    );
+    botao(doc.body, "Salvar")?.click();
+    await tique(20);
+    checar(
+      "salvar sem a data mostra 'Informe a data da reabertura.' e não grava",
+      /Informe a data da reabertura/.test(d?.textContent ?? "") && acompanhadas === 0,
+      d?.textContent,
+    );
+    restaurar();
   }
 
   secao("seiDaArvoreDoTopo");
