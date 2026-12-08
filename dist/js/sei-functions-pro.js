@@ -2583,9 +2583,6 @@ function editDadosArvorePro(this_, parse = false, TimeOut = 9000) {
         }, 500);
     }
 }
-function editDadosArvorePro_AcompEsp() {
-    editDadosArvorePro(false, {mode: 'acompanhamento_especial', force: true});
-}
 function editDadosArvorePro_(this_ = false, parse = false) {
     var _this = this_ ? $(this_) : false;
     var data = _this ? _this.data() : parse;
@@ -3884,83 +3881,12 @@ function automaticActions(type, mode, value = false, callback = false) {
     var id_procedimento = getParamsUrlPro(window.location.href).id_procedimento;
         id_procedimento = (typeof id_procedimento === 'undefined') ? getParamsUrlPro(window.location.href).id_protocolo : id_procedimento;
         id_procedimento = (typeof id_procedimento === 'undefined') ? getParamsUrlPro($('#ifrArvore').attr('src')).id_procedimento : id_procedimento;
-    if (type == 'anotacao' && mode == 'remove') {
-        updateDadosArvore('Anota\u00E7\u00F5es', 'txaDescricao', '', id_procedimento, callback);
-    } else if (type == 'atribuicao' && mode == 'remove') {
-        updateDadosArvore('Atribuir Processo', 'selAtribuicao', 'null', id_procedimento, callback);
-        console.log('Atribuir Processo', 'selAtribuicao', 'null', id_procedimento, callback);
-    } else if (type == 'urgencia_processo') {
+    if (type == 'urgencia_processo') {
         updateDadosArvore('Atualizar Andamento', 'txaDescricao', (mode == 'remove' ? 'Removida' : 'Adicionada')+' marca de urg\u00EAncia no processo', id_procedimento, callback);
     } else if (type == 'urgencia_documento') {
         console.log(type, mode, value);
         updateDadosArvore('Atualizar Andamento', 'txaDescricao', (mode == 'remove' ? 'Removida' : 'Adicionada')+' marca de urg\u00EAncia no documento '+value, id_procedimento, callback);
-    } else if (type == 'marcador' && mode == 'remove') {
-        // Sem o callback a cadeia do Enviar Processo parava aqui e a "Remover atribuicao" nao rodava.
-        getRemoverMarcador(false, callback);
     }
-}
-// Reabertura programada na tela de Enviar Processo: no SEI 4+ so ao marcar; no 3 a cada clique, como antes.
-function reabrirAoEnviarPro(el, soMarcado) {
-    if (!soMarcado || $(el).is(':checked')) getJanelaProcessoPro().editDadosArvorePro_AcompEsp();
-}
-function getActionsOnSendProcess() {
-    // O submit dispara remocao de marcador/atribuicao e a verificacao de nao assinados consulta o
-    // historico: com as duas copias ligadas, a isolada anulava o #frmCheckerProcessoPro da outra.
-    if (!isCopiaResponsavelVisualizacaoPro()) return;
-    var ifrVisualizacao = getContentsVisualizacaoPro();
-    ifrVisualizacao.find('#frmAtividadeListar').on('submit', function(e) {
-        // O onsubmit do SEI ("return OnSubmitForm();") roda antes deste listener e so cancela o envio, sem parar os
-        // outros listeners: sem unidade de destino, ou cancelando o confirm da assinatura cancelada, o processo nao
-        // era enviado, mas marcadores e atribuicao eram removidos do mesmo jeito.
-        if (e && typeof e.isDefaultPrevented === 'function' && e.isDefaultPrevented()) return;
-        var _this = $(this);
-        var _parent = _this.closest('body');
-        var checkMarcador = _parent.find('#chkSinRemoverMarcadores').is(':checked');
-        var checkAtribuicao = _parent.find('#chkSinRemoverAtribuicao').is(':checked');
-
-        var sendAutomaticActions = [];
-            sendAutomaticActions[0] = {name: 'marcador', method: 'remove', send: checkMarcador, value: false, run: false, index: 0};
-            sendAutomaticActions[1] = {name: 'atribuicao', method: 'remove', send: checkAtribuicao, value: false, run: false, index: 1};
-            parent.window.sendAutomaticActions = sendAutomaticActions;
-            getAutomaticActions();
-    });
-    htmlBoxActions =    '<span id="divSinRemoveAttributes" style="margin: 0 10px;display: inline-block;">'+
-                        '   <span style="margin: 0 10px;display: inline-block;">'+
-                        (isNewSEI ? 
-                        '      <div class="infraCheckboxDiv "><input type="checkbox" id="chkSinRemoverMarcadores" name="chkSinRemoverMarcadores" class="infraCheckboxInput" tabindex="509"><label class="infraCheckboxLabel " for="chkSinRemoverMarcadores"></label></div>' : 
-                        '      <input type="checkbox" id="chkSinRemoverMarcadores" name="chkSinRemoverMarcadores" class="infraCheckbox" tabindex="0">'
-                        )+
-                        '     <label id="lblSinRemoverMarcadores" for="chkSinRemoverMarcadores" accesskey="" class="infraLabelCheckbox">Remover marcadores</label>'+
-                        '   </span>'+
-                        '   <span style="margin: 0 10px;display: inline-block;">'+
-                        (isNewSEI ? 
-                        '      <div class="infraCheckboxDiv "><input type="checkbox" id="chkSinRemoverAtribuicao" name="chkSinRemoverAtribuicao" class="infraCheckboxInput" tabindex="509"><label class="infraCheckboxLabel " for="chkSinRemoverAtribuicao"></label></div>' : 
-                        '      <input type="checkbox" id="chkSinRemoverAtribuicao" name="chkSinRemoverAtribuicao" class="infraCheckbox" tabindex="0">'
-                        )+
-                        '     <label id="lblSinRemoverAtribuicao" for="chkSinRemoverAtribuicao" accesskey="" class="infraLabelCheckbox">Remover atribui\u00E7\u00E3o</label>'+
-                        '   </span>'+
-                        (verifyConfigValue('reaberturaprogramada') ? 
-                        '   <span style="margin: 0 10px;display: inline-block;">'+
-                        (isNewSEI ? 
-                        '      <div class="infraCheckboxDiv "><input data-spro-change="reabrirAoEnviarPro" data-spro-args="'+argsPro('$el', true)+'" type="checkbox" id="chkSinReabrirProcesso" name="chkSinReabrirProcesso" class="infraCheckboxInput" tabindex="509"><label class="infraCheckboxLabel " for="chkSinReabrirProcesso"></label></div>' : 
-                        '      <input type="checkbox" data-spro-click="reabrirAoEnviarPro" data-spro-args="'+argsPro('$el', false)+'" id="chkSinReabrirProcesso" name="chkSinReabrirProcesso" class="infraCheckbox" tabindex="0">'
-                        )+
-                        '     <label id="lblSinReabrirProcesso" for="chkSinReabrirProcesso" accesskey="" class="infraLabelCheckbox">Reabrir processo em data certa</label>'+
-                        '   </span>'+
-                        '': '')+
-                        '</span>';
-    ifrVisualizacao.find('#divSinRemoveAttributes').remove();
-    htmlPro(ifrVisualizacao.find('#divSinRemoverAnotacoes'), htmlBoxActions, 'append');
-
-    // O aviso de nao assinados do Enviar Processo agora e do modulo processo/ (a partir da arvore, sem coletar o historico).
-    if (checkConfigValue('naoassinados') && !document.documentElement.hasAttribute('data-seipro-processo-aviso') && $('div.ui-dialog[aria-describedby="dialogBoxPro"]').length == 0) {
-        initCheckNaoAssinados();
-    }
-    ifrVisualizacao.find('#txtUnidade').on('blur', function(){
-        ifrVisualizacao.find('#selUnidades').attr('size', ifrVisualizacao.find('#selUnidades option').length);
-    }).on('keypress', function(){
-        ifrVisualizacao.find('#selUnidades').attr('size', ifrVisualizacao.find('#selUnidades option').length);
-    });
 }
 function getFaviconNrProcesso() {
     setTimeout(() => {
@@ -12044,9 +11970,6 @@ function checkPageVisualizacao() {
 
     waitLoadPro(ifrV, '#frmDocumentoCadastro', "label#lblPublico", setNewDocDefault);
     waitLoadPro(ifrV, '#frmProcedimentoCadastro', "#divInfraBarraComandosSuperior", setHtmlProtocoloAlterar);
-    // infraBarraComandos vale '.barraBotoesSEI' no SEI novo, mas essa classe e so da barra da arvore:
-    // o formulario do Enviar Processo usa '.infraBarraComandos' em todas as versoes.
-    waitLoadPro(ifrV, '#frmAtividadeListar[action*="acao=procedimento_enviar"]', '.infraBarraComandos, '+infraBarraComandos, getActionsOnSendProcess);
     waitLoadPro(ifrV, '#frmProcedimentoHistorico[action*="acao=procedimento_consultar_historico"]', ".infraAreaTabela", initTablePaginacaoHistorico);
     waitLoadPro(ifrV, 'form', "select", replaceSelectAllVisualizacao);
     waitLoadPro(ifrV, 'form', "#optRestrito", insertActionHipoteseLegal);

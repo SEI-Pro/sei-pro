@@ -25,6 +25,7 @@ import { type Decorador, ligarDecoracao } from "./decoracao/ligar";
 import { decoradorDeNaoAssinados, destacarNaoAssinados } from "./decoracao/naoAssinados";
 import { decoradorDeNumeracao } from "./decoracao/numeracao";
 import { ligarEdicaoDaCapa } from "./edicaoDaCapa";
+import { ligarExtrasDoEnviar } from "./enviar/extras";
 import { aplicarUnidadesArroba, idProcedimentoDoEnviar, ligarCapturaArroba } from "./enviar/unidadesArroba";
 import { aoMudarTema, definirCss } from "./estilo";
 import { ligarFiltro } from "./filtro/barra";
@@ -48,6 +49,7 @@ import { lerSelecao, painelLigado } from "./opcoes";
 import { ligarPaineisVivos } from "./paineisVivos";
 import { criarAbertura, ligarPersonalizar } from "./personalizar/ligar";
 import { ligarPonteDaCapa } from "./ponteCapa";
+import { ligarPonteDaReabertura } from "./quadro/ponteReabrir";
 import { ligarTitulo } from "./titulo";
 import { ligarUrlAmigavel } from "./urlAmigavel";
 
@@ -128,6 +130,18 @@ function iniciarQuadro(): void {
     };
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", aplicarArroba, { once: true });
     else aplicarArroba();
+    // Remover marcadores/atribuição (escritos antes do envio nativo) e, no SEI 3, reabrir em data certa.
+    const ligarExtras = () =>
+      void chrome.storage.sync
+        .get("dataValues")
+        .then((r) =>
+          ligarExtrasDoEnviar(document, {
+            reaberturaProgramada: opcaoLegadaMarcada((r as { dataValues?: unknown }).dataValues, "reaberturaprogramada"),
+          }),
+        )
+        .catch((e) => console.warn("[SEI Pro] extras do Enviar:", e));
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", ligarExtras, { once: true });
+    else ligarExtras();
   }
 
   // O quadro do documento (visualizador) guarda as unidades do `@` no clique do ícone Enviar. O clique é ouvido na captura,
@@ -307,6 +321,7 @@ async function principal(): Promise<void> {
     ligarTitulo(ctx);
     if (!(comInfoArvore && painelLigado(localStorage))) ctx.recarregar("dadosProcesso");
   }
+  ligarPonteDaReabertura(ctx);
   if (comInfoArvore) ligarPaineisVivos(ctx, { comTitulo, janela: window });
   if (comMenu) ligarMenuDaArvore({ ctx, dataValues, http: criarHttp(location.href), personalizar: (aba) => abrirPersonalizarMenu(aba) });
   if (comFiltro) ligarFiltro(ctx);
