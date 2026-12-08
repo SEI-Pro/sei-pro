@@ -24,6 +24,7 @@ A função vem desligada. Para ligar (ou desligar de novo), abra as [Configuraç
 - O botão **Pastas**, na barra de comandos, alterna entre a visão em pastas e a lista plana.
 - **Criar dentro da pasta**: com uma pasta selecionada, clicar em **Nova** (o botão nativo do SEI) faz o item nascer já organizado nela. A tela de cadastro mostra a faixa “Será organizado em: …” com o botão **Não organizar** (cancela a organização, nada é gravado). Ao voltar, o aviso diz onde o documento ficou e oferece **Desfazer**; sem o **"Entendi"**, o item fica em **Sem pasta** e o aviso oferece **Entendi e organizar**.
 - **Numeração de pastas**: marque **Numerar pastas** no próprio painel Pastas para ver `1. Pasta`, `1.1 Sub-pasta`, `1.1.1 Sub-sub-pasta` na árvore, nos caminhos e na coluna **Pasta**. A numeração é posicional (mover ou reordenar renumera), vale só naquele navegador e não altera o dado compartilhado da unidade.
+- No painel lateral do SEI Pro, a aba **Conhecimento** oferece a mesma opção **Numerar pastas** quando a Base de Conhecimento está disponível no pacote.
 - A busca do painel **Buscar…** filtra a árvore e a lista pelo título, inclusive pastas que contêm um documento com o termo. A busca do topo do SEI continua filtrando só a tabela.
 - Nomear, renomear, confirmar e escolher pasta usam **diálogos no padrão do SEI**; os avisos aparecem numa barra azul no topo, no visual do SEI.
 
