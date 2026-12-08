@@ -118,6 +118,8 @@ export async function ligarExtrasDoEnviar(doc: Document, o: OpcoesExtras): Promi
       const querMarcadores = marcadores.caixa.checked;
       const querAtribuicao = atribuicao.caixa.checked;
       const falhas: string[] = [];
+      // O que já foi escrito: se algo falhar, o usuário precisa saber que isto não será desfeito ao voltar.
+      const feitos: string[] = [];
       const ancora = await seiDoTopo(janela).catch(() => null);
       if (!ancora) {
         if (querAtribuicao) falhas.push("Remover atribuição: a árvore do processo não está disponível.");
@@ -135,19 +137,21 @@ export async function ligarExtrasDoEnviar(doc: Document, o: OpcoesExtras): Promi
       // Primeiro a atribuição, depois os marcadores (a ordem do legado).
       if (querAtribuicao) {
         try {
-          await escrever.atribuirProcesso(sei, arv.protocolo, null, { aplicar: true, sinal });
+          const r = await escrever.atribuirProcesso(sei, arv.protocolo, null, { aplicar: true, sinal });
+          if (r.aplicado) feitos.push("A atribuição já foi removida.");
         } catch (e) {
           falhas.push(`Remover atribuição: ${mensagemDeErro(e)}`);
         }
       }
       if (querMarcadores) {
         try {
-          await escrever.removerMarcadores(sei, arv.protocolo, { aplicar: true, sinal });
+          const r = await escrever.removerMarcadores(sei, arv.protocolo, { aplicar: true, sinal });
+          if (r.aplicado) feitos.push("Os marcadores já foram removidos.");
         } catch (e) {
           falhas.push(`Remover marcadores: ${mensagemDeErro(e)}`);
         }
       }
-      return falhas;
+      return falhas.length ? [...falhas, ...feitos] : falhas;
     },
   });
 }

@@ -5,7 +5,7 @@
  */
 import type { AcompanhamentoProcesso } from "@nucleo/dominio/painelProcesso";
 import type { DadoAcompanhamento, DadoProcesso } from "../../modelo/dados";
-import { avisarNoTopo } from "../comum";
+import { avisarNoTopo, mensagemDeErro } from "../comum";
 import type { ContextoProcesso } from "../contexto";
 import { abrirModalAcompanhamento } from "../modais/acompanhamento";
 
@@ -27,18 +27,29 @@ export function pedirReabertura(quadroDaArvore: Document): boolean {
 /** No quadro da árvore: atende o pedido abrindo o modal do acompanhamento com a reabertura ligada. Zero requisição. */
 export function ligarPonteDaReabertura(ctx: ContextoProcesso): void {
   const doc = ctx.doc;
+  let lendo = false;
+  const abrir = (atual: AcompanhamentoProcesso | null) => {
+    const dados = ctx.loja.ler<DadoProcesso>("dadosProcesso").dado;
+    const textoPadrao = dados?.disponivel ? dados.valor.especificacao : "";
+    abrirModalAcompanhamento(ctx, atual, textoPadrao, { ligarReabertura: true });
+  };
   doc.addEventListener(EVENTO_REABRIR, () => {
     if (!doc.documentElement.hasAttribute(ATRIBUTO_REABRIR)) return;
     doc.documentElement.removeAttribute(ATRIBUTO_REABRIR);
     if (ctx.sigiloso) return avisarNoTopo(ctx, "O acompanhamento especial não está disponível neste processo.", 5000);
     const acomp = ctx.loja.ler<DadoAcompanhamento>("acompanhamento").dado;
-    if (!acomp?.disponivel) {
-      ctx.recarregar("acompanhamento");
-      return avisarNoTopo(ctx, "Carregando o acompanhamento especial. Marque de novo em instantes.", 5000);
-    }
-    const atual: AcompanhamentoProcesso | null = acomp.valor;
-    const dados = ctx.loja.ler<DadoProcesso>("dadosProcesso").dado;
-    const textoPadrao = dados?.disponivel ? dados.valor.especificacao : "";
-    abrirModalAcompanhamento(ctx, atual, textoPadrao, { ligarReabertura: true });
+    if (acomp?.disponivel) return abrir(acomp.valor);
+    // No SEI 3 a árvore não carrega o painel e a fatia nunca fica pronta: lê o acompanhamento atual (1 leitura, pelo núcleo,
+    // por ação do usuário) para o modal preservar o que já existe.
+    if (lendo) return;
+    lendo = true;
+    avisarNoTopo(ctx, "Lendo o acompanhamento especial...", 8000);
+    ctx.op
+      .lerAcompanhamento()
+      .then(abrir)
+      .catch((e) => avisarNoTopo(ctx, mensagemDeErro(e), 8000))
+      .finally(() => {
+        lendo = false;
+      });
   });
 }

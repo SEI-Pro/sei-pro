@@ -283,7 +283,7 @@ export async function verificarEnviarExtras(): Promise<void> {
       r.perguntas.length === 1 &&
         p?.titulo === "Não foi possível concluir antes do envio" &&
         p.seguir === "Enviar mesmo assim" &&
-        p.falhas.length === 1 &&
+        p.falhas.length === 2 &&
         p.falhas[0]?.includes("Remover atribuição") &&
         p.falhas[0]?.includes("sem acesso"),
       p,
@@ -446,6 +446,8 @@ export async function verificarEnviarExtras(): Promise<void> {
     );
     const recarregados: string[] = [];
     let acompanhadas = 0;
+    let leituras = 0;
+    let falharLeitura = false;
     let acomp: unknown = { disponivel: true, valor: null };
     const ctx = {
       topo: doc,
@@ -459,6 +461,11 @@ export async function verificarEnviarExtras(): Promise<void> {
       recarregar: (n: string) => void recarregados.push(n),
       op: {
         opcoesAcompanhamento: async () => ({ grupos: [], atual: undefined }),
+        lerAcompanhamento: async () => {
+          leituras += 1;
+          if (falharLeitura) throw new Error("Sessão expirada.");
+          return { id: "7", observacao: "obs existente", observacaoBruta: "obs existente" };
+        },
         acompanhar: async () => {
           acompanhadas += 1;
           return OK;
@@ -475,13 +482,34 @@ export async function verificarEnviarExtras(): Promise<void> {
     (ctx as { sigiloso: boolean }).sigiloso = false;
     doc.querySelector(".spro-aviso")?.remove();
 
+    // SEI 3: a árvore não carrega o painel e a fatia nunca fica pronta. O modal lê o acompanhamento por conta própria.
     acomp = { disponivel: false, motivo: "x" };
     pedirReabertura(doc);
+    await tique(20);
+    const dSem = dialogo();
     checar(
-      "fatia não pronta: recarrega, avisa e não abre o modal",
-      recarregados.join() === "acompanhamento" && !dialogo() && /Carregando/.test(aviso()),
-      [recarregados, aviso()],
+      "fatia indisponível: faz 1 leitura pelo núcleo e abre o modal com a reabertura ligada",
+      leituras === 1 && Boolean(dSem) && dSem?.querySelector<HTMLInputElement>("input.spro-p-interruptor")?.checked === true,
+      [leituras, Boolean(dSem)],
     );
+    checar(
+      "preserva o acompanhamento existente (a observação lida vem no campo)",
+      dSem?.querySelector<HTMLTextAreaElement>("textarea")?.value === "obs existente",
+      dSem?.querySelector<HTMLTextAreaElement>("textarea")?.value,
+    );
+    checar("sem recarregar a fatia (nenhuma requisição à toa)", recarregados.length === 0, recarregados);
+    (dSem as unknown as { close(): void }).close();
+    doc.querySelector(".spro-aviso")?.remove();
+
+    falharLeitura = true;
+    pedirReabertura(doc);
+    await tique(20);
+    checar(
+      "leitura falha: mostra o erro, sem modal e sem ficar preso em 'marque de novo'",
+      !dialogo() && /Sessão expirada/.test(aviso()) && !/Marque de novo/.test(aviso()),
+      aviso(),
+    );
+    falharLeitura = false;
     doc.querySelector(".spro-aviso")?.remove();
 
     acomp = { disponivel: true, valor: null };

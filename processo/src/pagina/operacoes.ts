@@ -8,7 +8,9 @@ import { atribuirProcesso, definirAcompanhamento, definirAnotacao, definirMarcad
 import type { Arvore } from "@nucleo/dominio/arvore";
 import type { OpcoesEscrita, ResultadoEscrita } from "@nucleo/dominio/escrita";
 import {
+  type AcompanhamentoProcesso,
   type FormularioDoProcesso,
+  lerAcompanhamento,
   lerAnotacao,
   lerFormularioDoProcesso,
   lerOpcoesAcompanhamento,
@@ -39,6 +41,8 @@ export interface Operacoes {
   opcoesAtribuicao(): Promise<{ opcoes: OpcaoLista[]; atual?: string }>;
   opcoesMarcador(): Promise<OpcaoLista[]>;
   opcoesAcompanhamento(): Promise<{ grupos: OpcaoLista[]; atual?: string }>;
+  /** O acompanhamento especial atual do processo (1 leitura, por ação do usuário), ou `null` se não há. */
+  lerAcompanhamento(): Promise<AcompanhamentoProcesso | null>;
   formularioDoProcesso(): Promise<FormularioDoProcesso>;
   /** Processos em que um contato é interessado (a pesquisa do SEI: só os que o usuário pode ver). Só leitura; fora da fila. */
   processosDoInteressado(c: CriteriosInteressado, sinal?: AbortSignal): Promise<PaginaDeProcessos>;
@@ -68,6 +72,7 @@ export function operacoesDe(sei: Sei, arv: Arvore, loja: LojaProcesso): Operacoe
     opcoesAtribuicao: () => lerOpcoesAtribuicao(sei.http, arv),
     opcoesMarcador: () => lerOpcoesMarcador(sei.http, arv),
     opcoesAcompanhamento: () => lerOpcoesAcompanhamento(sei.http, arv),
+    lerAcompanhamento: () => lerAcompanhamento(sei.http, arv),
     formularioDoProcesso: () => lerFormularioDoProcesso(sei, arv),
     processosDoInteressado: (c, sinal) => pesquisarProcessosDoInteressado(sei, c, sinal),
   };
