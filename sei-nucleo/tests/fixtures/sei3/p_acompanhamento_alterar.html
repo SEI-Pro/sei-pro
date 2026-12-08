@@ -1,0 +1,144 @@
+<!-- url: http://localhost:8310/sei/controlador.php?acao=acompanhamento_alterar&acao_origem=acompanhamento_cadastrar&acao_retorno=arvore_visualizar&id_acompanhamento=1&arvore=1&id_procedimento=16&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000 -->
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
+<html lang="pt-br" >
+<head >
+<link rel="shortcut icon" href="favicon.ico" type="image/x-icon" />
+<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1" />
+<meta name="robots" content="noindex" />
+<title>SEI - Acompanhamento Especial</title>
+<link href="/infra_css/infra-global-esquema.css?3.1.7-1.532.3-1075405109" rel="stylesheet" type="text/css" media="all" />
+<link href="/infra_css/infra-global-esquema-2.css?3.1.7-1.532.3-1075405109" rel="stylesheet" type="text/css" media="all" />
+<link href="/infra_css/esquemas/azul_celeste/infra-esquema.css?3.1.7-1.532.3-1075405109" rel="stylesheet" type="text/css" media="all" />
+<link href="/infra_css/esquemas/azul_celeste/infra-esquema-2.css?3.1.7-1.532.3-1075405109" rel="stylesheet" type="text/css" media="all" />
+<link href="/infra_css/infra-tooltip.css?3.1.7-1.532.3-1075405109" rel="stylesheet" type="text/css" media="all" />
+<link href="/infra_css/infra-barra-progresso.css?3.1.7-1.532.3-1075405109" rel="stylesheet" type="text/css" media="all" />
+<link href="css/infra-esquema-local.css?3.1.7-1.532.3-1075405109" rel="stylesheet" type="text/css" media="all" />
+<link href="/infra_css/infra-impressao-global.css?3.1.7-1.532.3-1075405109" rel="stylesheet" type="text/css" media="print" />
+<link href="/infra_css/infra-ajax.css?3.1.7-1.532.3-1075405109" rel="stylesheet" type="text/css" media="all" />
+<link href="/infra_js/calendario/infra-calendario.css?3.1.7-1.532.3-1075405109" rel="stylesheet" type="text/css" media="all" />
+<link href="/infra_js/arvore/infra-arvore.css?3.1.7-1.532.3-1075405109" rel="stylesheet" type="text/css" media="all" />
+<link href="/infra_js/mapa/infra-mapa.css?3.1.7-1.532.3-1075405109" rel="stylesheet" type="text/css" media="all" />
+<link href="/infra_js/jquery/jquery-ui-1.11.1/jquery-ui.min.css?1.11.1" rel="stylesheet" type="text/css" media="all" />
+<link href="/infra_js/jquery/jquery-ui-1.11.1/jquery-ui.structure.min.css?1.11.1" rel="stylesheet" type="text/css" media="all" />
+<link href="/infra_js/jquery/jquery-ui-1.11.1/jquery-ui.theme.min.css?1.11.1" rel="stylesheet" type="text/css" media="all" />
+<link href="/infra_js/multiple-select/multiple-select.css?3.1.7-1.532.3-1075405109" rel="stylesheet" type="text/css" media="all" />
+<link href="/infra_js/modal/jquery.modalLink-1.0.0.css?3.1.7-1.532.3-1075405109" rel="stylesheet" type="text/css" media="all" />
+<style type="text/css" >
+<!--/*--><![CDATA[/*><!--*/
+#lblSelGrupoAcompanhamento {position:absolute;left:0%;top:0%;width:50%;}
+#selGrupoAcompanhamento {position:absolute;left:0%;top:10%;width:50%;}
+
+#lblObservacao {position:absolute;left:0%;top:25%;width:95%;}
+#txaObservacao {position:absolute;left:0%;top:35%;width:95%;}
+
+/*]]>*/-->
+</style>
+<script type="text/javascript">var INFRA_PATH_IMAGENS='/infra_css/imagens',INFRA_PATH_JS='/infra_js',INFRA_PATH_CSS='/infra_css';</script>
+
+<script type="text/javascript" charset="utf-8" src="/infra_js/jquery/jquery-1.12.4.min.js?1.12.4"></script>
+<script type="text/javascript" charset="utf-8" src="/infra_js/jquery/jquery-ui-1.11.1/jquery-ui.min.js?1.11.1"></script>
+<script type="text/javascript" charset="utf-8" src="/infra_js/multiple-select/jquery.multiple.select.js?3.1.7-1.532.3-1075405109"></script>
+<script type="text/javascript" charset="utf-8" src="/infra_js/ddslick/jquery.ddslick.min.js?3.1.7-1.532.3-1075405109"></script>
+<script type="text/javascript" charset="utf-8" src="/infra_js/modal/jquery.modalLink-1.0.0.js?3.1.7-1.532.3-1075405109"></script>
+
+
+<script type="text/javascript" charset="utf-8" src="/infra_js/smartmenu/jquery.smartmenus.js"></script>
+<script type="text/javascript" charset="utf-8" src="/infra_js/smartmenu/addons/keyboard/jquery.smartmenus.keyboard.js"></script>
+			
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraUtil.js?3.1.7-1.532.3-1075405109"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraCookie.js?3.1.7-1.532.3-1075405109"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraUpload.js?3.1.7-1.532.3-1075405109"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraMenu.js?3.1.7-1.532.3-1075405109"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraBotaoMenu.js?3.1.7-1.532.3-1075405109"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraAcaoMenu.js?3.1.7-1.532.3-1075405109"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraTabelaDinamica.js?3.1.7-1.532.3-1075405109"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraLupas.js?3.1.7-1.532.3-1075405109"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraSelectEditavel.js?3.1.7-1.532.3-1075405109"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraAjax.js?3.1.7-1.532.3-1075405109"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraTooltip.js?3.1.7-1.532.3-1075405109"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/calendario/InfraCalendario.js?3.1.7-1.532.3-1075405109"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/arvore/InfraArvore.js?3.1.7-1.532.3-1075405109"></script>
+<script type="text/javascript">
+$(function() {
+	$('#main-menu').smartmenus({
+    subMenusSubOffsetX: 1,
+    subMenusSubOffsetY: -8
+  });
+
+  //MENU CTRL+ALT+F9 
+  $('#main-menu').smartmenus('keyboardSetHotkey', 120, ['ctrlKey', 'altKey']);
+});
+</script>
+<script type="text/javascript" charset="iso-8859-1" src="js/sei.js?3.1.7-1.532.3-1075405109"></script>
+
+<script type="text/javascript" charset="iso-8859-1" >
+<!--//--><![CDATA[//><!--
+
+function inicializar(){
+  //if ('acompanhamento_alterar'=='acompanhamento_cadastrar'){
+  //  document.getElementById('txtIdUnidade').focus();
+  //} else if ('acompanhamento_alterar'=='acompanhamento_consultar'){
+  //  infraDesabilitarCamposAreaDados();
+  //}else{
+  //  document.getElementById('btnCancelar').focus();
+  //}
+  infraEfeitoTabelas();
+}
+
+function validarCadastroRI0017() {
+  /*
+  if (infraTrim(document.getElementById('txaObservacao').value)=='') {
+    alert('Informe a Observação.');
+    document.getElementById('txaObservacao').focus();
+    return false;
+  }
+  */
+  return true;
+}
+
+function OnSubmitForm() {
+  return validarCadastroRI0017();
+}
+
+function acaoExcluir(){
+  if (confirm("Confirma exclusão do Acompanhamento Especial?")){
+    document.getElementById('frmAcompanhamentoCadastro').action='controlador.php?acao=acompanhamento_excluir&acao_origem=acompanhamento_alterar&acao_retorno=arvore_visualizar&id_acompanhamento=1&arvore=1&id_procedimento=16&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000';
+    document.getElementById('frmAcompanhamentoCadastro').submit();
+  }
+}
+
+
+//--><!]]>
+</script>
+</head>
+<body onload="infraProcessarResize();infraProcessarMouseDown();inicializar();">
+<div id="divInfraAreaGlobal" class="infraAreaGlobal" style="border:0px;">
+<div id="divInfraAreaTela" class="infraAreaTela">
+<div id="divInfraAreaTelaD" class="infraAreaTelaD" style="width:99%">
+<div id="divInfraBarraLocalizacao" class="infraBarraLocalizacao">Acompanhamento Especial</div>
+<form id="frmAcompanhamentoCadastro" method="post" onsubmit="return OnSubmitForm();" action="controlador.php?acao=acompanhamento_alterar&acao_origem=acompanhamento_alterar&arvore=1&id_procedimento=16&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000">
+<input type="hidden" id="hdnInfraTipoPagina" name="hdnInfraTipoPagina" value="2" />
+<div id="divInfraBarraComandosSuperior" class="infraBarraComandos">
+<button tabindex="451" type="submit" accesskey="S" name="sbmAlterarAcompanhamento" value="Salvar" class="infraButton"><span class="infraTeclaAtalho">S</span>alvar</button>&nbsp;
+<button tabindex="452" type="button" accesskey="E" name="btnExcluir" id="btnExcluir" value="Excluir" onclick="acaoExcluir()" class="infraButton"><span class="infraTeclaAtalho">E</span>xcluir</button>&nbsp;
+</div>
+<div id="divInfraAreaDados" class="infraAreaDados" style="height:20em;">
+  <label id="lblSelGrupoAcompanhamento" for="selGrupoAcompanhamento" accesskey="G" class="infraLabel"><span class="infraTeclaAtalho">G</span>rupo:</label>
+  <select id="selGrupoAcompanhamento" name="selGrupoAcompanhamento" class="infraSelect" tabindex="501" >
+    </select>
+
+  <label id="lblObservacao" for="txaObservacao" accesskey="O" class="infraLabelOpcionals"><span class="infraTeclaAtalho">O</span>bservação:</label>
+  <textarea rows="4" name="txaObservacao" id="txaObservacao" class="infraText" tabindex="502">Obs do teste R2</textarea>
+
+  <input type="hidden" id="hdnIdAcompanhamento" name="hdnIdAcompanhamento" value="1" />
+  <input type="hidden" id="hdnIdProcedimento" name="hdnIdProcedimento" value="16" />
+  </div>
+</form>
+</div></div>
+</div>
+<input type="hidden" id="hdnInfraPrefixoCookie" name="hdnInfraPrefixoCookie" value="ANTAQ_SEI_teste" />
+<div id="infraDivImpressao" class="infraImpressao"></div>
+</body>
+</html>
+
+

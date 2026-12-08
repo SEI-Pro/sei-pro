@@ -11,8 +11,9 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { lerArvore } from "../src/dominio/arvore";
-import { atribuirProcesso, registrarAndamento, removerMarcadores } from "../src/dominio/acoesProcesso";
+import { acaoNaArvore, lerArvore } from "../src/dominio/arvore";
+import { atribuirProcesso, definirAcompanhamento, registrarAndamento, removerMarcadores } from "../src/dominio/acoesProcesso";
+import { acoesDoPainel, lerAcompanhamento, linkAcompanhamento } from "../src/dominio/painelProcesso";
 import { copiarDocumentoPara, duplicarDocumento } from "../src/dominio/documento";
 import { Sei } from "../src/sei";
 import { checar, fixture, lanca, secao } from "./util";
@@ -51,7 +52,7 @@ const resp = (url: string, html: string) => {
 const resposta = (u: string, r: string | [string, string] | null) => (Array.isArray(r) ? resp(r[0], r[1]) : resp(u, r ?? "<html><body>?</body></html>"));
 
 /** Sei sobre a árvore real, com `arvore` e `localizar` fixos (as escritas da barra só precisam da árvore). */
-function seiDaArvore(rota: (u: string, post: Post | null) => string | [string, string] | null) {
+function seiDaArvore(rota: (u: string, post: Post | null) => string | [string, string] | null, arvoreFixture = "sei41/arvore_completa.html") {
   const estado = { gets: [] as string[], posts: [] as Post[], invalidados: [] as string[] };
   const fetch = (async (u: string, init?: RequestInit) => {
     if (init?.method !== "POST") {
@@ -62,8 +63,8 @@ function seiDaArvore(rota: (u: string, post: Post | null) => string | [string, s
     estado.posts.push(post);
     return resposta(u, rota(u, post));
   }) as unknown as typeof globalThis.fetch;
-  const sei = new Sei(urlDe("sei41/arvore_completa.html"), null, { fetch });
-  const arvore = lerArvore(fixture("sei41/arvore_completa.html"));
+  const sei = new Sei(urlDe(arvoreFixture), null, { fetch });
+  const arvore = lerArvore(fixture(arvoreFixture));
   Object.assign(sei, {
     arvore: async () => arvore,
     invalidar: (id?: string) => {
@@ -396,8 +397,66 @@ async function copia(): Promise<void> {
   }
 }
 
+
+/**
+ * SEI 3 (fixtures capturadas do sei3-local 3.1.x): a barra do processo n\u00E3o tem `acompanhamento_gerenciar`, s\u00F3
+ * `acompanhamento_cadastrar`; o SEI redireciona esse GET para `acompanhamento_alterar` quando j\u00E1 h\u00E1 acompanhamento.
+ */
+async function acompanhamentoSei3(): Promise<void> {
+  secao("escritores 2b: acompanhamento especial no SEI 3");
+  const DESTINO_ALTERAR = `controlador.php?acao=acompanhamento_alterar&acao_origem=acompanhamento_cadastrar&acao_retorno=arvore_visualizar&id_acompanhamento=1&arvore=1&id_procedimento=16&infra_hash=${H0}`;
+  const rota = (jaTem: boolean) => (u: string, post: Post | null): string | [string, string] | null => {
+    if (post) return SAIDA;
+    if (/acao=acompanhamento_cadastrar&/.test(u)) return jaTem ? [DESTINO_ALTERAR, htmlDe("sei3/p_acompanhamento_alterar.html")] : htmlDe("sei3/p_acompanhamento_cadastrar.html");
+    return null;
+  };
+  const SEM = "sei3/arvore_sem_acompanhamento.html";
+  const COM = "sei3/arvore_com_acompanhamento.html";
+  {
+    const { sei, estado } = seiDaArvore(rota(false), SEM);
+    const arv = await sei.arvore("26.0.000000003-4");
+    checar("SEI 3: a arvore nao tem acompanhamento_gerenciar, so acompanhamento_cadastrar", acaoNaArvore(arv, "acompanhamento_gerenciar") === null && /acao=acompanhamento_cadastrar&/.test(linkAcompanhamento(arv)), linkAcompanhamento(arv));
+    checar("SEI 3: a barra oferece o acompanhamento (acoesDoPainel.acompanhar)", acoesDoPainel(arv).acompanhar);
+    const a = await lerAcompanhamento(sei.http, arv);
+    checar("SEI 3 sem acompanhamento: lerAcompanhamento devolve null com 1 GET", a === null && estado.gets.length === 1 && estado.posts.length === 0, { a, gets: estado.gets.length });
+  }
+  {
+    const { sei, estado } = seiDaArvore(rota(true), COM);
+    const arv = await sei.arvore("26.0.000000003-4");
+    const a = await lerAcompanhamento(sei.http, arv);
+    checar("SEI 3 com acompanhamento: le o id e a observacao do formulario de alteracao (1 GET)", a?.id === "1" && a.observacao === "Obs do teste R2" && estado.gets.length === 1, a);
+  }
+  {
+    const { sei, estado } = seiDaArvore(rota(false), SEM);
+    const r = await definirAcompanhamento(sei, "26.0.000000003-4", { observacao: "Nova observacao" }, APLICAR);
+    const post = estado.posts[0];
+    checar("SEI 3, novo: 1 GET + 1 POST em acompanhamento_cadastrar", estado.gets.length === 1 && estado.posts.length === 1 && /acao=acompanhamento_cadastrar&/.test(post?.url ?? ""), { gets: estado.gets, posts: estado.posts.map((p) => p.url) });
+    checar("SEI 3, novo: processo, observacao e botao no corpo", valor(post, "hdnIdProcedimento") === "16" && valor(post, "hdnIdAcompanhamento") === "" && valor(post, "txaObservacao") === "Nova observacao" && valor(post, "sbmCadastrarAcompanhamento") === "Salvar", post?.pares);
+    checar("SEI 3, novo: aplicado", r.aplicado && r.mudancas.some((m) => m.depois === "incluir"), r);
+  }
+  {
+    const { sei, estado } = seiDaArvore(rota(true), COM);
+    const r = await definirAcompanhamento(sei, "26.0.000000003-4", { observacao: "Outra" }, APLICAR);
+    const post = estado.posts[0];
+    checar("SEI 3, existente: grava em acompanhamento_alterar com o id e o botao de alterar", /acao=acompanhamento_alterar&/.test(post?.url ?? "") && valor(post, "hdnIdAcompanhamento") === "1" && valor(post, "sbmAlterarAcompanhamento") === "Salvar" && valor(post, "txaObservacao") === "Outra", post);
+    checar("SEI 3, existente: 1 GET + 1 POST, nao e inclusao", estado.gets.length === 1 && estado.posts.length === 1 && r.aplicado && !r.mudancas.some((m) => m.depois === "incluir"), r);
+  }
+  {
+    const { sei, estado } = seiDaArvore(rota(true), COM);
+    const r = await definirAcompanhamento(sei, "26.0.000000003-4", { observacao: "Obs do teste R2" }, PREVIA);
+    checar("SEI 3, previa ou sem mudanca: nenhum POST", !r.aplicado && estado.posts.length === 0, r);
+  }
+  {
+    // 4.1/5: continua pelo `acompanhamento_gerenciar` da barra.
+    const { sei } = seiDaArvore(() => null);
+    const arv = await sei.arvore("148265");
+    checar("4.1: o link do acompanhamento segue sendo acompanhamento_gerenciar", /acao=acompanhamento_gerenciar&/.test(linkAcompanhamento(arv)), linkAcompanhamento(arv));
+  }
+}
+
 export async function verificarEscritores2b(): Promise<void> {
   await marcadores();
   await barra();
   await copia();
+  await acompanhamentoSei3();
 }

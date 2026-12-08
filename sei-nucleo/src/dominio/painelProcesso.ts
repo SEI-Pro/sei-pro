@@ -27,8 +27,8 @@ import { ErroSei } from "../sessao/erros";
 import type { Http, OpcoesHttp, Pagina } from "../sessao/http";
 import { lerContexto, type Sei } from "../sei";
 
-function linkObrigatorio(arv: Arvore, acao: string, nome: string): string {
-  const l = acaoNaArvore(arv, acao);
+function linkObrigatorio(arv: Arvore, acao: string, nome: string, alternativa?: string): string {
+  const l = acaoNaArvore(arv, acao) ?? (alternativa ? acaoNaArvore(arv, alternativa) : null);
   if (!l) {
     throw new ErroSei(
       "SEI_ACAO_INDISPONIVEL",
@@ -100,13 +100,22 @@ function lerListaDeAcompanhamentos(pagina: Pagina): AcompanhamentoProcesso | nul
 }
 
 /**
+ * Link do acompanhamento especial na barra do processo. SEI 4.1/5: `acompanhamento_gerenciar`. O SEI 3 não tem essa ação:
+ * o botão da barra é `acompanhamento_cadastrar`, que o próprio SEI redireciona para `acompanhamento_alterar` quando já
+ * há acompanhamento (o formulário é o mesmo, `#frmAcompanhamentoCadastro`).
+ */
+export function linkAcompanhamento(arv: Arvore): string {
+  return linkObrigatorio(arv, "acompanhamento_gerenciar", "Acompanhamento Especial", "acompanhamento_cadastrar");
+}
+
+/**
  * Acompanhamento especial DESTE processo na unidade: um GET do link `acompanhamento_gerenciar` da barra do
  * processo, em vez de ler a lista paginada da unidade inteira. A tela responde de três jeitos, todos tratados:
  * lista do processo (há acompanhamento; no SEI 5 e no 4.1), formulário de cadastro vazio (o SEI redireciona
  * quando não há nenhum) e formulário de alteração (hdnIdAcompanhamento preenchido). `null` = sem acompanhamento.
  */
 export async function lerAcompanhamento(http: Http, arv: Arvore, op?: OpcoesHttp): Promise<AcompanhamentoProcesso | null> {
-  const tela = await http.obter(linkObrigatorio(arv, "acompanhamento_gerenciar", "Acompanhamento Especial"), { ...op, aceitarValidacao: true });
+  const tela = await http.obter(linkAcompanhamento(arv), { ...op, aceitarValidacao: true });
   if (tela.doc.querySelector("#frmAcompanhamentoCadastro")) {
     const f = Formulario.de(tela, "#frmAcompanhamentoCadastro");
     const id = f.valor("hdnIdAcompanhamento");
@@ -297,7 +306,7 @@ export function acoesDoPainel(arv: Arvore): AcoesDoPainel {
   const alterar = tem("procedimento_alterar");
   return {
     anotar: tem("anotacao_registrar"),
-    acompanhar: tem("acompanhamento_gerenciar"),
+    acompanhar: tem("acompanhamento_gerenciar") || tem("acompanhamento_cadastrar"),
     marcar: tem("andamento_marcador_gerenciar"),
     atribuir: tem("procedimento_atribuicao_cadastrar"),
     alterar,
@@ -382,7 +391,7 @@ export async function lerOpcoesMarcador(http: Http, arv: Arvore, op?: OpcoesHttp
 
 /** Grupos de acompanhamento especial da unidade e o grupo atual do processo (GET, sem gravar). */
 export async function lerOpcoesAcompanhamento(http: Http, arv: Arvore, op?: OpcoesHttp): Promise<{ grupos: OpcaoLista[]; atual?: string }> {
-  const tela = await http.obter(linkObrigatorio(arv, "acompanhamento_gerenciar", "Acompanhamento Especial"), { ...op, aceitarValidacao: true });
+  const tela = await http.obter(linkAcompanhamento(arv), { ...op, aceitarValidacao: true });
   let pagina = tela;
   if (!tela.doc.querySelector("#frmAcompanhamentoCadastro")) {
     const link = ["acompanhamento_alterar", "acompanhamento_cadastrar"].map((a) => linkDaAcao(tela.html, a)).find(Boolean);

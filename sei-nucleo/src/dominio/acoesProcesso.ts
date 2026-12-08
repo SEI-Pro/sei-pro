@@ -24,6 +24,8 @@ import type { Sei } from "../sei";
 
 interface Roteiro {
   acao: string;
+  /** Ação que faz o papel de `acao` em versões que não a têm (SEI 3: `acompanhamento_cadastrar`). */
+  alternativa?: string;
   nomeAcao: string;
   form: string;
   botao?: string;
@@ -47,8 +49,8 @@ async function arvoreOperavel(sei: Sei, referencia: string, sinal?: AbortSignal)
   return arv;
 }
 
-function linkObrigatorio(arv: Arvore, acao: string, nome: string): string {
-  const l = acaoNaArvore(arv, acao);
+function linkObrigatorio(arv: Arvore, acao: string, nome: string, alternativa?: string): string {
+  const l = acaoNaArvore(arv, acao) ?? (alternativa ? acaoNaArvore(arv, alternativa) : null);
   if (!l) throw new ErroSei("SEI_ACAO_INDISPONIVEL", `"${nome}" n\u00E3o est\u00E1 dispon\u00EDvel no processo ${arv.protocolo} (processo fechado na unidade ou sem permiss\u00E3o).`);
   return l;
 }
@@ -57,7 +59,7 @@ function linkObrigatorio(arv: Arvore, acao: string, nome: string): string {
 const saiuDa = (acao: string) => (p: Pagina) => parametros(p.url).get("acao") !== acao;
 
 async function formularioDaBarra(sei: Sei, arv: Arvore, r: Roteiro, sinal?: AbortSignal): Promise<Formulario> {
-  const tela = await sei.http.obter(linkObrigatorio(arv, r.acao, r.nomeAcao), { sinal, aceitarValidacao: true });
+  const tela = await sei.http.obter(linkObrigatorio(arv, r.acao, r.nomeAcao, r.alternativa), { sinal, aceitarValidacao: true });
   // A própria tela já é o formulário: usá-la como veio preserva os campos de
   // contexto que um novo GET perderia (no SEI 5, `hdnIdProtocolo` volta vazio
   // e o registro seria gravado solto).
@@ -150,6 +152,8 @@ export function atribuirProcesso(sei: Sei, referencia: string, usuario: string |
 export function definirAcompanhamento(sei: Sei, referencia: string, a: { grupo?: string; observacao?: string }, op: OpcoesEscrita) {
   return executarNaBarra(sei, referencia, {
     acao: "acompanhamento_gerenciar",
+    // SEI 3: o botão da barra é `acompanhamento_cadastrar` (o SEI o leva ao formulário de alteração se já há acompanhamento).
+    alternativa: "acompanhamento_cadastrar",
     nomeAcao: "Acompanhamento Especial",
     form: "#frmAcompanhamentoCadastro",
     formularios: ["acompanhamento_alterar", "acompanhamento_cadastrar"],
