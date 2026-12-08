@@ -209,6 +209,60 @@ export async function marcadoresDoProcesso(sei: Sei, referencia: string, sinal?:
 }
 
 /**
+ * Remove TODOS os marcadores do processo na unidade.
+ *
+ * SEI 4.1/5: lê a tela "Gerenciar Marcador" (1 GET) e, havendo marcador, envia 1 POST `andamento_marcador_remover`
+ * com os ids de todos (como o botão "Remover" da própria tela: `hdnInfraItemId` com o id se for um só, vazio se
+ * forem vários; `hdnInfraItensSelecionados` com os ids separados por vírgula). Sem marcador, o SEI 5 abre direto o
+ * formulário de cadastro: nada a remover, nenhum POST.
+ *
+ * SEI 3 (a tela é o formulário `#selMarcador`, um marcador por processo): grava o marcador vazio, que remove.
+ *
+ * Em ambos a prova vem da resposta: o marcador não pode mais constar.
+ */
+export async function removerMarcadores(sei: Sei, referencia: string, op: OpcoesEscrita): Promise<ResultadoEscrita> {
+  const arv = await arvoreOperavel(sei, referencia, op.sinal);
+  const tela = await telaMarcadores(sei, arv, op.sinal);
+  const base: ResultadoEscrita = { alvo: arv.protocolo, mudancas: [], aplicado: false, resumo: "" };
+  const semMarcador: ResultadoEscrita = { ...base, resumo: `O processo ${arv.protocolo} n\u00E3o tem marcador.` };
+  if (tela.doc.querySelector("#frmAndamentoMarcadorCadastro")) return semMarcador;
+
+  const atuais = lerMarcadores(tela);
+  if (!atuais.length) {
+    // SEI 3: sem listagem, o formulário carrega o marcador atual em `hdnIdMarcador`.
+    const f3 = tela.doc.querySelector("#frmGerenciarMarcador #selMarcador") && !tela.doc.querySelector("#tblMarcadores") ? Formulario.de(tela, "#frmGerenciarMarcador", sei.http) : null;
+    const atual = f3?.valor("hdnIdMarcador") ?? "";
+    if (!f3 || !atual) return semMarcador;
+    const nome = f3.opcoes("selMarcador").find((o) => o.valor === atual)?.texto.trim() || "(marcador atual)";
+    base.mudancas = [{ campo: "Marcador", antes: nome, depois: "" }];
+    if (!op.aplicar) return { ...base, resumo: `Vai remover o marcador "${nome}" de ${arv.protocolo}.` };
+    f3.definir({ selMarcador: "null", hdnIdMarcador: "", txaTexto: "" });
+    await f3.enviar({ sinal: op.sinal, botao: "sbmGerenciarMarcador", operacao: `a remo\u00E7\u00E3o do marcador de ${arv.protocolo}`, sucesso: saiuDa("andamento_marcador_gerenciar") });
+    sei.invalidar(arv.idProcedimento);
+    return { ...base, aplicado: true, resumo: `Marcador "${nome}" removido de ${arv.protocolo}.` };
+  }
+
+  base.mudancas = atuais.map((a) => ({ campo: "Marcador", antes: `${a.marcador}${a.texto ? `: ${a.texto}` : ""}`, depois: "" }));
+  if (!op.aplicar) return { ...base, resumo: `Vai remover ${atuais.length} marcador(es) de ${arv.protocolo}.` };
+  const remover = linkDaAcao(tela.html, "andamento_marcador_remover");
+  if (!remover) throw new ErroSei("SEI_ACAO_INDISPONIVEL", "A tela de marcadores n\u00E3o oferece remo\u00E7\u00E3o.");
+  const ids = atuais.map((a) => a.id);
+  const f = Formulario.de(tela, "#frmGerenciarMarcador", sei.http);
+  f.definir({ hdnInfraItemId: ids.length === 1 ? ids[0] : "", hdnInfraItensSelecionados: ids.join(",") });
+  const resp = await sei.http.enviar(remover, f.pares(), { sinal: op.sinal, aceitarValidacao: true });
+  // Sem marcador, o SEI troca a listagem pelo formul\u00E1rio de cadastro; qualquer outra p\u00E1gina (valida\u00E7\u00E3o, erro) n\u00E3o prova nada.
+  if (!resp.doc.querySelector("#frmGerenciarMarcador, #frmAndamentoMarcadorCadastro, #hdnIdMarcador")) {
+    throw new ErroSei("SEI_RESPOSTA_INESPERADA", `O SEI n\u00E3o confirmou a remo\u00E7\u00E3o dos marcadores de ${arv.protocolo}.`);
+  }
+  const restantes = lerMarcadores(resp).filter((a) => ids.includes(a.id));
+  if (restantes.length) {
+    throw new ErroSei("SEI_RESPOSTA_INESPERADA", `O SEI n\u00E3o removeu o marcador "${restantes[0].marcador}".`);
+  }
+  sei.invalidar(arv.idProcedimento);
+  return { ...base, aplicado: true, resumo: `${ids.length === 1 ? "Marcador removido" : `${ids.length} marcadores removidos`} de ${arv.protocolo}.` };
+}
+
+/**
  * Adiciona um marcador (ou atualiza o texto, se o processo já o tem) ou o remove.
  * `marcador` é o nome (ou id) de um marcador existente na unidade.
  */
