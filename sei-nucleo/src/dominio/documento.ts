@@ -398,7 +398,7 @@ async function localizarCopiavel(sei: Sei, numero: string, verbo: "duplicado" | 
   const loc = await localizarDocumento(sei, numero, { sinal });
   if (loc.documento.nivel === "sigiloso" || loc.arvore.nivel === "sigiloso") throw new ErroSei("SEI_SIGILOSO", "Documento sigiloso: o agente não atua nele.");
   if (loc.documento.externo) {
-    throw new ErroSei("SEI_ACAO_INDISPONIVEL", `O documento ${loc.documento.numero} é externo (anexo): só documento gerado no SEI pode ser copiado.`);
+    throw new ErroSei("SEI_ACAO_INDISPONIVEL", `O documento ${loc.documento.numero} é externo (anexo): só documento gerado no SEI pode ser ${verbo}.`);
   }
   return loc;
 }
@@ -505,7 +505,7 @@ export async function copiarDocumentoPara(
   op: OpcoesEscrita,
   o: { semMinuta?: boolean } = {},
 ): Promise<ResultadoEscrita> {
-  const origem = await localizarCopiavel(sei, numero, "duplicado", op.sinal);
+  const origem = await localizarCopiavel(sei, numero, "copiado", op.sinal);
   const achado = await sei.localizar(destino, { sinal: op.sinal });
   if (achado.idProcedimento === origem.arvore.idProcedimento) {
     throw new ErroSei("ARGUMENTO_INVALIDO", "Para copiar no mesmo processo, use Duplicar documento.");
@@ -529,7 +529,7 @@ export async function copiarDocumentoPara(
   return {
     ...base,
     aplicado: true,
-    resumo: `Documento ${doc.numero} copiado para o processo ${arvDestino.protocolo}: ${tituloNovo || tipo.texto} ${novoNumero ? `(${novoNumero})` : ""}.`.replace(/ \./, "."),
-    dados: { idDocumento, numero: novoNumero, protocoloDestino: arvDestino.protocolo, linkProcessoDestino: achado.linkProcesso ?? "" },
+    resumo: `Documento ${doc.numero} copiado para o processo ${arvDestino.protocolo}: ${[tituloNovo || tipo.texto, novoNumero && `(${novoNumero})`].filter(Boolean).join(" ")}.`,
+    dados: { idDocumento, numero: novoNumero, protocoloDestino: arvDestino.protocolo, ...(achado.linkProcesso ? { linkProcessoDestino: achado.linkProcesso } : {}) },
   };
 }

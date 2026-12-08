@@ -13,7 +13,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { lerArvore } from "../src/dominio/arvore";
 import { atribuirProcesso, registrarAndamento, removerMarcadores } from "../src/dominio/acoesProcesso";
-import { copiarDocumentoPara } from "../src/dominio/documento";
+import { copiarDocumentoPara, duplicarDocumento } from "../src/dominio/documento";
 import { Sei } from "../src/sei";
 import { checar, fixture, lanca, secao } from "./util";
 
@@ -127,7 +127,7 @@ async function marcadores(): Promise<void> {
   }
   {
     // A listagem volta com os marcadores: o SEI nao removeu.
-    const { sei } = seiDaArvore((u, post) => (post ? htmlDe("sei41/p_andamento_marcador_gerenciar.html") : htmlDe("sei41/p_andamento_marcador_gerenciar.html")));
+    const { sei } = seiDaArvore(() => htmlDe("sei41/p_andamento_marcador_gerenciar.html"));
     const e = await lanca(() => removerMarcadores(sei, "148265", APLICAR));
     checar("marcador que continua na resposta: SEI_RESPOSTA_INESPERADA", e?.codigo === "SEI_RESPOSTA_INESPERADA", e);
   }
@@ -329,6 +329,25 @@ async function copia(): Promise<void> {
     estado.reqs.length = 0;
     const e = await lanca(() => copiarDocumentoPara(sei, "0103925", DESTINO, APLICAR));
     checar("documento externo: SEI_ACAO_INDISPONIVEL sem procurar o destino", e?.codigo === "SEI_ACAO_INDISPONIVEL" && estado.reqs.length === 0, { e, reqs: estado.reqs });
+  }
+  {
+    const { sei, estado } = montarCopia();
+    await sei.arvore("0103947");
+    estado.posts.length = 0;
+    const arvore = sei.arvore.bind(sei);
+    Object.assign(sei, { arvore: async (ref: string, op?: object) => ({ ...(await arvore(ref, op)), ...(ref === DESTINO ? { nivel: "sigiloso" as const } : {}) }) });
+    const e = await lanca(() => copiarDocumentoPara(sei, "0103947", DESTINO, APLICAR));
+    checar("processo de destino sigiloso: SEI_SIGILOSO", e?.codigo === "SEI_SIGILOSO", e);
+    checar("processo de destino sigiloso: nenhum POST de tipo nem de cadastro", !estado.posts.some((p) => /acao=documento_cadastrar&/.test(p.url) || /acao=documento_escolher_tipo&/.test(p.url)), estado.posts.map((p) => p.url));
+  }
+  {
+    // As mensagens de recusa de documento externo: cada operacao fala no seu verbo.
+    const { sei } = montarCopia();
+    await sei.arvore("0103925");
+    const copia = await lanca(() => copiarDocumentoPara(sei, "0103925", DESTINO, APLICAR));
+    const dup = await lanca(() => duplicarDocumento(sei, "0103925", APLICAR));
+    checar("externo: copiar diz 'pode ser copiado'", /documento gerado no SEI pode ser copiado\./.test(copia?.message ?? ""), copia?.message);
+    checar("externo: duplicar continua dizendo 'pode ser duplicado'", /documento gerado no SEI pode ser duplicado\./.test(dup?.message ?? ""), dup);
   }
   secao("escritores 2b: Sei.localizar traz o link do processo");
   {
