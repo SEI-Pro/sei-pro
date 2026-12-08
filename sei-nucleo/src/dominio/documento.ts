@@ -272,6 +272,20 @@ async function prepararCriacao(
   return { escolha, tipo: escolherItem(tipos, refTipo, "Tipo de documento") };
 }
 
+/**
+ * Link `documento_gerar&id_serie=<id>` da tela "Escolher Tipo" do SEI 3, onde o tipo \u00E9 uma \u00E2ncora GET.
+ * S\u00F3 vale se a tela n\u00E3o oferece `escolher(<id>)` (4.1/5), para n\u00E3o mudar o caminho delas.
+ */
+function linkGerarDoTipo(p: Pagina, id: string): string | null {
+  if ([...p.doc.querySelectorAll("[onclick*='escolher(']")].some((a) => new RegExp(`escolher\\(${id}\\)`).test(a.getAttribute("onclick") ?? ""))) return null;
+  for (const a of p.doc.querySelectorAll("a[href*='id_serie=']")) {
+    const href = a.getAttribute("href") ?? "";
+    const q = parametros(href);
+    if (q.get("acao") === "documento_gerar" && q.get("id_serie") === id) return href;
+  }
+  return null;
+}
+
 /** O que vai no formulário de cadastro, além do que `NovoDocumento` já descreve. */
 interface Cadastro extends NovoDocumento {
   interessados?: ItemLupa[];
@@ -286,8 +300,12 @@ interface Cadastro extends NovoDocumento {
  * foi pedida (protocolo ou nº SEI), para a releitura usar o mesmo cache.
  */
 async function cadastrar(sei: Sei, ref: string, arv: Arvore, escolha: Formulario, tipo: ItemLupa, novo: Cadastro, sinal?: AbortSignal): Promise<{ idDocumento: string; numero: string; titulo: string }> {
-  const cadastro = await escolha.definir({ hdnIdSerie: tipo.id }).enviar({ sinal });
-  const form = Formulario.de(cadastro, "#frmDocumentoCadastro", sei.http);
+  // SEI 3: o tipo \u00E9 um link GET (`documento_gerar&id_serie=`) e n\u00E3o h\u00E1 `escolher(id)`; postar `hdnIdSerie`
+  // s\u00F3 redesenha a tela de escolha. No 4.1/5 o tipo \u00E9 escolhido pelo POST do formul\u00E1rio, como sempre.
+  const linkDoTipo = linkGerarDoTipo(escolha.pagina, tipo.id);
+  const form = linkDoTipo
+    ? await Formulario.abrir(sei.http, linkDoTipo, "#frmDocumentoCadastro", { sinal })
+    : Formulario.de(await escolha.definir({ hdnIdSerie: tipo.id }).enviar({ sinal }), "#frmDocumentoCadastro", sei.http);
   const rotuloNumero = form.pagina.doc.querySelector("#lblNumero");
   const exigeNumero = rotuloNumero !== null && !/infraLabelOpcional/.test(rotuloNumero.getAttribute("class") ?? "");
   form.definir({

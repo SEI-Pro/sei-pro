@@ -196,6 +196,8 @@ const PROTOCOLO_ORIGEM = "99906.713-630.000032/2025-82";
 
 interface OpcoesCopia {
   semTipoNoDestino?: boolean;
+  /** SEI 3: o tipo e um link GET `documento_gerar&id_serie=` (sem `escolher(id)`), e a tela de escolha so se redesenha no POST. */
+  sei3?: boolean;
 }
 
 function montarCopia(o: OpcoesCopia = {}) {
@@ -210,8 +212,18 @@ function montarCopia(o: OpcoesCopia = {}) {
     );
   const telaTipos = (idProc: string) => {
     const h = htmlDe("sei41/p_documento_escolher_tipo.html").replaceAll(`id_procedimento=${ORIGEM_ID}`, `id_procedimento=${idProc}`);
-    return o.semTipoNoDestino ? h.replace(/escolher\(5\)("[^>]*>)Despacho</, "escolher(9005)$1Despacho 2025<") : h;
+    const t = o.semTipoNoDestino ? h.replace(/escolher\(5\)("[^>]*>)Despacho</, "escolher(9005)$1Despacho 2025<") : h;
+    return o.sei3
+      ? t.replace(/href="#" onclick="escolher\((-?\d+)\)"/g, (_, id: string) => `href="controlador.php?acao=documento_gerar&amp;acao_origem=documento_escolher_tipo&amp;acao_retorno=documento_escolher_tipo&amp;id_procedimento=${idProc}&amp;id_serie=${id}&amp;infra_hash=${H0}"`)
+      : t;
   };
+  /** Tela de cadastro do documento novo: o mesmo `#frmDocumentoCadastro`, apontando para `documento_cadastrar` (4.1/5) ou `documento_gerar` (SEI 3). */
+  const telaCadastro = (idProc: string) =>
+    htmlDe("sei41/despacho_alterar.html")
+      .replace(/acao=documento_alterar&acao_origem=documento_alterar/g, o.sei3 ? "acao=documento_gerar&acao_origem=documento_gerar" : "acao=documento_cadastrar&acao_origem=documento_cadastrar")
+      .replace(/(id="txtDescricao"[^>]*value=")[^"]*"/, '$1"')
+      .replace(/(<select id="selInteressados"[^>]*>)[\s\S]*?<\/select>/, "$1</select>")
+      .replaceAll(`id_procedimento=${ORIGEM_ID}`, `id_procedimento=${idProc}`);
   const fetch = (async (u: string, init?: RequestInit) => {
     const idUrl = /id_procedimento=(\d+)/.exec(u)?.[1] ?? "";
     if (init?.method !== "POST") {
@@ -222,6 +234,7 @@ function montarCopia(o: OpcoesCopia = {}) {
       }
       if (/acao=documento_alterar&/.test(u)) return resp(u, htmlDe("sei41/despacho_alterar.html"));
       if (/acao=documento_escolher_tipo&/.test(u)) return resp(u, telaTipos(idUrl));
+      if (o.sei3 && /acao=documento_gerar&/.test(u)) return resp(u, telaCadastro(idUrl));
       return resp(u, "<html><body>?</body></html>");
     }
     const pares = lerCorpo(String(init.body ?? ""));
@@ -237,16 +250,12 @@ function montarCopia(o: OpcoesCopia = {}) {
       return resp("controlador.php?acao=protocolo_pesquisa_rapida&infra_hash=0", "<html><body>Nenhum resultado</body></html>");
     }
     if (/acao=documento_escolher_tipo&/.test(u)) {
-      if (!v("hdnIdSerie")) return resp(u, telaTipos(idUrl));
+      // No SEI 3 a tela so se redesenha (o tipo e um link): sem `hdnIdSerie` no corpo, nem 4.1/5.
+      if (!v("hdnIdSerie") || o.sei3) return resp(u, telaTipos(idUrl));
       // A tela de cadastro nasce do processo da escolha: o `id_procedimento` do form action acompanha o da URL.
-      const h = htmlDe("sei41/despacho_alterar.html")
-        .replace(/acao=documento_alterar&acao_origem=documento_alterar/g, "acao=documento_cadastrar&acao_origem=documento_cadastrar")
-        .replace(/(id="txtDescricao"[^>]*value=")[^"]*"/, '$1"')
-        .replace(/(<select id="selInteressados"[^>]*>)[\s\S]*?<\/select>/, "$1</select>")
-        .replaceAll(`id_procedimento=${ORIGEM_ID}`, `id_procedimento=${idUrl}`);
-      return resp(`controlador.php?acao=documento_cadastrar&acao_origem=documento_escolher_tipo&id_procedimento=${idUrl}&infra_hash=${H0}`, h);
+      return resp(`controlador.php?acao=documento_cadastrar&acao_origem=documento_escolher_tipo&id_procedimento=${idUrl}&infra_hash=${H0}`, telaCadastro(idUrl));
     }
-    if (/acao=documento_cadastrar&/.test(u)) {
+    if (/acao=documento_(?:cadastrar|gerar)&/.test(u)) {
       return resp(`controlador.php?acao=arvore_visualizar&acao_origem=documento_gerar&id_procedimento=${idUrl}&id_documento=999001&infra_hash=${H0}`, "<html><body>ok</body></html>");
     }
     return resp(u, "<html><body>?</body></html>");
@@ -329,6 +338,35 @@ async function copia(): Promise<void> {
     estado.reqs.length = 0;
     const e = await lanca(() => copiarDocumentoPara(sei, "0103925", DESTINO, APLICAR));
     checar("documento externo: SEI_ACAO_INDISPONIVEL sem procurar o destino", e?.codigo === "SEI_ACAO_INDISPONIVEL" && estado.reqs.length === 0, { e, reqs: estado.reqs });
+  }
+  {
+    // SEI 3: o tipo e um link GET (documento_gerar&id_serie=); o POST da escolha nao leva a lugar nenhum.
+    const { sei, estado } = montarCopia({ sei3: true });
+    await sei.arvore("0103947");
+    estado.reqs.length = 0;
+    estado.posts.length = 0;
+    const r = await copiarDocumentoPara(sei, "0103947", DESTINO, APLICAR);
+    const cadastro = estado.posts.find((p) => /acao=documento_gerar&/.test(p.url));
+    checar("SEI 3: o tipo vem do link `documento_gerar` (GET), sem POST de hdnIdSerie", estado.reqs.some((q) => q === `GET documento_gerar ${ID_DESTINO}`) && !estado.posts.some((p) => /acao=documento_escolher_tipo&/.test(p.url) && valor(p, "hdnIdSerie")), estado.reqs);
+    checar("SEI 3: o cadastro vai para o processo de DESTINO", /id_procedimento=150001/.test(cadastro?.url ?? ""), cadastro?.url);
+    checar("SEI 3: texto inicial = o original", valor(cadastro, "rdoTextoInicial") === "D" && valor(cadastro, "txtProtocoloDocumentoTextoBase") === "0103947", cadastro?.pares);
+    checar("SEI 3: aplicado, com id do documento novo", r.aplicado && r.dados?.idDocumento === "999001", r);
+  }
+  {
+    const { sei, estado } = montarCopia({ sei3: true, semTipoNoDestino: true });
+    await sei.arvore("0103947");
+    estado.posts.length = 0;
+    const e = await lanca(() => copiarDocumentoPara(sei, "0103947", DESTINO, APLICAR));
+    checar("SEI 3, tipo ausente no destino: SEI_ACAO_INDISPONIVEL e nada gravado", e?.codigo === "SEI_ACAO_INDISPONIVEL" && !estado.posts.some((p) => /acao=documento_(?:cadastrar|gerar)&/.test(p.url)), e);
+  }
+  {
+    // Duplicar no mesmo processo, no SEI 3, pelo mesmo caminho.
+    const { sei, estado } = montarCopia({ sei3: true });
+    await sei.arvore("0103947");
+    estado.posts.length = 0;
+    const r = await duplicarDocumento(sei, "0103947", APLICAR);
+    const cadastro = estado.posts.find((p) => /acao=documento_gerar&/.test(p.url));
+    checar("SEI 3: duplicar tambem cadastra pelo link do tipo", r.aplicado && /id_procedimento=148265/.test(cadastro?.url ?? "") && valor(cadastro, "rdoTextoInicial") === "D", { r, url: cadastro?.url });
   }
   {
     const { sei, estado } = montarCopia();
