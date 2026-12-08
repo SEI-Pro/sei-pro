@@ -610,7 +610,13 @@ test("com IA: janela propria, resposta aos poucos, ferramenta na aba do SEI, con
       falhasCorpo: varredura.falhasCorpo,
       iaSemCorpo: varredura.iaSemCorpo(),
       // Redirecionamento (login do SEI/SIP) nao tem corpo; qualquer outra falha de leitura conta contra a varredura.
-      corposNaoLidos: varredura.falhasCorpo.filter((f) => !/unavailable for redirect responses/.test(f.erro)),
+      // Resposta do proprio SEI descartada porque o quadro navegou antes da leitura (ex.: o AJAX de hipoteses legais da
+      // arvore) tambem nao tem corpo; a chave nunca passa pelo SEI. Do modulo (ia.php e modulos/seipro) nada pode faltar.
+      corposNaoLidos: varredura.falhasCorpo.filter(
+        (f) =>
+          !/unavailable for redirect responses/.test(f.erro) &&
+          !(/navigated away from/.test(f.erro) && !f.url.includes(IA_PHP) && !f.url.includes("/modulos/seipro/")),
+      ),
       redirecionamentosSemCorpo: varredura.falhasCorpo.length,
       // Os fluxos SSE do repasse (lidos e varridos): quantos, e se entre eles esta o eco (o provedor repetiu a chave
       // no fluxo de sucesso) com a chave trocada pela marca de redacao, e o erro 400 com a marca.
