@@ -23229,7 +23229,7 @@ function changeAtivMarcadorSwitch(this_) {
         var textTag = dataMarcador.name;
         var tagName = dataMarcador.tag;
         
-        // Mesmo caso do painel do processo (editDadosArvorePro_): so usa a lista guardada no navegador depois de
+        // Mesmo caso do painel do processo (ja removido do legado): so usa a lista guardada no navegador depois de
         // relida do SEI nesta pagina, e busca pelo formulario do "Adicionar" quando "Gerenciar Marcador" abre a
         // listagem (SEI 4.1 e 5, processo que ja tem marcador) - senao a caixa vinha vazia ou sem os marcadores novos.
         if (listaMarcadores && listaMarcadores_unidade == idUnidade && typeof listaMarcadoresAtualizadaPro !== 'undefined' && listaMarcadoresAtualizadaPro) {

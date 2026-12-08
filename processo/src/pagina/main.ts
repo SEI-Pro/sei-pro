@@ -29,6 +29,8 @@ import { ligarExtrasDoEnviar } from "./enviar/extras";
 import { aplicarUnidadesArroba, idProcedimentoDoEnviar, ligarCapturaArroba } from "./enviar/unidadesArroba";
 import { aoMudarTema, definirCss } from "./estilo";
 import { ligarFiltro } from "./filtro/barra";
+import { ligarMarcasDoDocumento, ligarMarcasDoProcesso } from "./formularios/marcas";
+import { mostrarProtocoloEAutuacao } from "./formularios/protocolo";
 import { ganchoDeHipoteses } from "./hipoteses";
 import { criarLeituras } from "./leituras";
 import {
@@ -142,6 +144,22 @@ function iniciarQuadro(): void {
         .catch((e) => console.warn("[SEI Pro] extras do Enviar:", e));
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", ligarExtras, { once: true });
     else ligarExtras();
+  }
+
+  // Os formulários do visualizador (documento e Alterar Processo): marcas de urgência/trancado e o bloco Protocolo. Detecção
+  // pelo DOM, como o legado (cada função confere o seu formulário); o quadro não é o topo nem o verificador oculto.
+  if (window !== window.top && !dentroDoVerificadorOculto(window)) {
+    const ligarFormularios = () => {
+      try {
+        ligarMarcasDoDocumento(document);
+        ligarMarcasDoProcesso(document, { usaTrancado: chrome.runtime.getManifest().short_name === "SEI Pro Lab" });
+        mostrarProtocoloEAutuacao(document);
+      } catch (e) {
+        console.warn("[SEI Pro] formulários do SEI:", e);
+      }
+    };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", ligarFormularios, { once: true });
+    else ligarFormularios();
   }
 
   // O quadro do documento (visualizador) guarda as unidades do `@` no clique do ícone Enviar. O clique é ouvido na captura,

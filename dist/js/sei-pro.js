@@ -2726,19 +2726,6 @@ function getListaMarcadores(html) {
         }
     return {array: selectTags, indexSelected: indexSelected};
 }
-function configDatesSwitchChangePrazo(this_) {
-    var _this = $(this_);
-    var _parent = _this.closest('.ui-dialog');
-    if (_this.is(':checked')) {
-        _parent.find('.configDates_setdate').show();
-        _parent.find('.configDates_duesetdate').show();
-        _this.closest('tr').find('.iconSwitch').addClass('azulColor');
-    } else {
-        _parent.find('.configDates_setdate').hide();
-        _parent.find('.configDates_duesetdate').hide();
-        _this.closest('tr').find('.iconSwitch').removeClass('azulColor');
-    }
-}
 function configDatesSwitchChangeHome(this_) {
     var _this = $(this_);
     var _parent = _this.closest('.ui-dialog');

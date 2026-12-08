@@ -2363,3 +2363,91 @@ dialog.spro-pp *::after {
     transition: none;
   }
 }
+
+/* Marcas de urgencia e de trancado dentro dos formularios do SEI (documento e Alterar Processo), no quadro do visualizador.
+   Nao dependem do CSS do legado. A area do campo vira referencia da posicao absoluta (os campos do SEI ja sao absolutos). */
+.spro-marca-area {
+  position: relative;
+}
+.spro-marca {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: #fff;
+  cursor: pointer;
+  line-height: 1;
+}
+.spro-marca-urgente {
+  background: #e46e64;
+}
+.spro-marca-trancado {
+  background: #e89a3c;
+}
+.spro-marca:hover,
+.spro-marca:focus-visible {
+  filter: brightness(0.92);
+  outline: 2px solid rgba(0, 0, 0, 0.25);
+  outline-offset: 1px;
+}
+.spro-marca[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px currentColor;
+}
+.spro-marca-urgente[aria-pressed="true"] {
+  color: #e46e64;
+}
+.spro-marca-urgente[aria-pressed="true"],
+.spro-marca-trancado[aria-pressed="true"] {
+  color: #fff;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgba(0, 0, 0, 0.35);
+}
+/* Documento: o icone fica logo depois do campo Nome na Arvore (50% da largura). */
+.spro-marca-doc {
+  left: calc(50% + 6px);
+  top: calc(36% + 3px);
+}
+#frmDocumentoCadastro #txtNumero.spro-marca-campo-largo {
+  width: 46%;
+}
+/* Processo: a especificacao encolhe para caber um icone (86%) ou dois (80%, SEI Pro Lab). */
+#frmProcedimentoCadastro #txtDescricao.spro-marca-campo-processo-1 {
+  width: 86%;
+}
+#frmProcedimentoCadastro #txtDescricao.spro-marca-campo-processo-2 {
+  width: 80%;
+}
+.spro-marca-area-1 {
+  --spro-marca-campo: 86%;
+}
+.spro-marca-area-2 {
+  --spro-marca-campo: 80%;
+}
+.spro-marca-processo-1,
+.spro-marca-processo-2 {
+  top: calc(38% + 3px);
+}
+.spro-marca-processo-1 {
+  left: calc(var(--spro-marca-campo, 86%) + 6px);
+}
+.spro-marca-processo-2 {
+  left: calc(var(--spro-marca-campo, 80%) + 34px);
+}
+/* Bloco Protocolo / Data de Autuacao do Alterar Processo. */
+.infraAreaDados.spro-protocolo {
+  height: 4.5em;
+  position: relative;
+  width: 90%;
+}
+.spro-protocolo-left {
+  float: left;
+}
+.spro-protocolo-right {
+  float: right;
+}
