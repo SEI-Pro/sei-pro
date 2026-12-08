@@ -18,6 +18,7 @@ import { verificarPersonalizar } from "./verificar-personalizar";
 import { verificarProcessosDoInteressado } from "./verificar-processos-interessado";
 import { verificarTexto } from "./verificar-texto";
 import { verificarTituloEAviso } from "./verificar-titulo-aviso";
+import { verificarUnidadesArroba } from "./verificar-unidades-arroba";
 import { verificarUrlAmigavel } from "./verificar-url-amigavel";
 
 await verificarLoja();
@@ -40,4 +41,5 @@ await verificarDecoracao();
 await verificarNativos();
 await verificarUrlAmigavel();
 await verificarHipoteses();
+await verificarUnidadesArroba();
 resumo();

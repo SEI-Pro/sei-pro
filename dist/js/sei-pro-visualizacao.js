@@ -49,9 +49,6 @@ function initSeiProVisualizacao() {
     if (typeof parent.insertNewIcons === 'function' && typeof parent.insertNewIcons !== 'undefined') {
         parent.insertNewIcons();
     }
-    if (typeof parent.insertActionInteressadosSend !== 'undefined') {
-        parent.insertActionInteressadosSend();
-    }
     if (
         (typeof parent.insertIconAtividade === 'function' || typeof parent.insertIconAtividade !== 'undefined' ) && 
         parent.checkConfigValue('gerenciaratividades') && localStorage.getItem('configBasePro_atividades') !== null

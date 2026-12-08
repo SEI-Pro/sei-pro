@@ -25,6 +25,7 @@ import { type Decorador, ligarDecoracao } from "./decoracao/ligar";
 import { decoradorDeNaoAssinados, destacarNaoAssinados } from "./decoracao/naoAssinados";
 import { decoradorDeNumeracao } from "./decoracao/numeracao";
 import { ligarEdicaoDaCapa } from "./edicaoDaCapa";
+import { aplicarUnidadesArroba, idProcedimentoDoEnviar, ligarCapturaArroba } from "./enviar/unidadesArroba";
 import { aoMudarTema, definirCss } from "./estilo";
 import { ligarFiltro } from "./filtro/barra";
 import { ganchoDeHipoteses } from "./hipoteses";
@@ -117,6 +118,29 @@ function iniciarQuadro(): void {
     const iniciarAviso = () => void ligarAviso().catch((e) => console.warn("[SEI Pro] aviso de não assinados:", e));
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciarAviso, { once: true });
     else iniciarAviso();
+    // As unidades do `@` do documento aberto pré-preenchem o destino (sem requisição; o registro vem do quadro do documento).
+    const aplicarArroba = () => {
+      try {
+        aplicarUnidadesArroba(document, idProcedimentoDoEnviar(window));
+      } catch (e) {
+        console.warn("[SEI Pro] unidades do @:", e);
+      }
+    };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", aplicarArroba, { once: true });
+    else aplicarArroba();
+  }
+
+  // O quadro do documento (visualizador) guarda as unidades do `@` no clique do ícone Enviar. O clique é ouvido na captura,
+  // no documento: a barra pode ser montada depois da carga. A detecção é pelo DOM (o quadro do documento tem `#ifrArvoreHtml`).
+  const capturaGlobal = window as unknown as { __seiProEnviarArroba?: boolean };
+  if (!capturaGlobal.__seiProEnviarArroba && window !== window.top && !dentroDoVerificadorOculto(window) && !ehEnviarProcesso(window)) {
+    capturaGlobal.__seiProEnviarArroba = true;
+    // O `#ifrArvoreHtml` é do HTML do visualizador; o link do Enviar pode vir depois, e o ouvinte delegado não depende dele.
+    const iniciarCaptura = () => {
+      if (document.getElementById("ifrArvoreHtml")) ligarCapturaArroba(document);
+    };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciarCaptura, { once: true });
+    else iniciarCaptura();
   }
 }
 

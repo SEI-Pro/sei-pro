@@ -66,7 +66,6 @@ var configBoxPro = false;
 var alertBoxPro = false;
 var iframeBoxPro = false;
 var editorBoxPro = false;
-var interessadosSendPro = false;
 var linksArvore = [];
 var configClassicEditor = [];
 var arrayListTypesSEI = {};
@@ -2411,30 +2410,6 @@ function getInteressadosProcessoAjax(link, txtInteressado, callback) {
         }
     });
 }
-function setInteressadosSend() {
-    // Zera a cada clique no Enviar: sem isso, os interessados de um despacho aberto antes continuavam pre-preenchendo
-    // #selUnidades nos envios seguintes (outro documento, a raiz do processo).
-    interessadosSendPro = false;
-    var ifrArvoreHtml = $($ifrVisualizacao).contents().find($ifrArvoreHtml);
-    if (ifrArvoreHtml.length) {
-        var interessados = ifrArvoreHtml.contents().find('.interessadoSeiPro').map(function(){
-            return {id: $(this).data('id'), descricao: $(this).text()}
-        }).get();
-        if (interessados.length) {
-            var arrayInter = [];
-                interessados.filter(function(item){
-                    var i = arrayInter.findIndex(x => (x.id == item.id && x.descricao == item.descricao));
-                    if (i <= -1){
-                        arrayInter.push(item);
-                    }
-                    return null;
-                });
-            interessadosSendPro = arrayInter;
-            return arrayInter;
-        }
-    }
-    return false;
-}
 function extractDataFormulario(output = 'obj', allFields = false) {
     var ifrArvoreHtml = $($ifrVisualizacao).contents().find($ifrArvoreHtml).contents();
     var arrayData = ifrArvoreHtml.find('#conteudo').html().split('\n');
@@ -3986,20 +3961,6 @@ function getActionsOnSendProcess() {
     }).on('keypress', function(){
         ifrVisualizacao.find('#selUnidades').attr('size', ifrVisualizacao.find('#selUnidades option').length);
     });
-
-    var hdnUnidades = ifrVisualizacao.find('#hdnUnidades');
-    if (interessadosSendPro && interessadosSendPro.length && hdnUnidades.val() == '') {
-        $.each(interessadosSendPro, function(i,v){
-            var hdnInteressadosProcedimento = v.id+'\u00B1'+v.descricao;
-                hdnInteressadosProcedimento = hdnUnidades.val() != '' ? hdnUnidades.val()+'\u00A5'+hdnInteressadosProcedimento : hdnInteressadosProcedimento;
-            ifrVisualizacao.find('#hdnUnidades').val(hdnInteressadosProcedimento);
-            htmlPro(ifrVisualizacao.find('#selUnidades'), '<option value="'+v.id+'">'+v.descricao+'</option>', 'append');
-        });
-        ifrVisualizacao.find('#selUnidades option').prop('selected',true);
-    }
-    // Vale para este formulario so: o Enviar aberto depois por outro caminho (sem o clique no icone, que chama
-    // setInteressadosSend) nao herda as unidades.
-    interessadosSendPro = false;
 }
 function getFaviconNrProcesso() {
     setTimeout(() => {
@@ -4698,19 +4659,6 @@ function initDocVideoPro() {
         var linkFile = ifrVisualizacao.find(divInformacao+' '+ancoraArvoreDownload).attr('href');
         if (iconSelected.indexOf('video') !== -1) {
             checkDocVideoPro(false, 9000, protocoloSelected);
-        }
-    }
-}
-function insertActionInteressadosSend(loop = true) {
-    var ifrVisualizacao = $($ifrVisualizacao).contents();
-    var iconEnviar = ifrVisualizacao.find('a[href*="acao=procedimento_enviar"]');
-    if (iconEnviar.length) {
-        iconEnviar.attr('onclick', 'parent.setInteressadosSend()');
-    } else {
-        if (loop) {
-            setTimeout(function () {
-                insertActionInteressadosSend(false);
-            },1500);
         }
     }
 }
