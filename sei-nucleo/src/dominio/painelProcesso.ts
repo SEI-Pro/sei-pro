@@ -15,7 +15,7 @@
  * legado a andamentos que quem chama já coletou; o painel não busca o histórico sozinho.
  */
 
-import { acaoNaArvore, type Arvore } from "./arvore";
+import { acaoAcompanhamento, acaoNaArvore, type Arvore } from "./arvore";
 import type { Andamento } from "./historico";
 import { hipotesesDoFormulario } from "./escrita";
 import { Formulario, type ItemLupa } from "../formulario/formulario";
@@ -27,8 +27,8 @@ import { ErroSei } from "../sessao/erros";
 import type { Http, OpcoesHttp, Pagina } from "../sessao/http";
 import { lerContexto, type Sei } from "../sei";
 
-function linkObrigatorio(arv: Arvore, acao: string, nome: string, alternativa?: string): string {
-  const l = acaoNaArvore(arv, acao) ?? (alternativa ? acaoNaArvore(arv, alternativa) : null);
+function linkObrigatorio(arv: Arvore, acao: string, nome: string): string {
+  const l = acaoNaArvore(arv, acao);
   if (!l) {
     throw new ErroSei(
       "SEI_ACAO_INDISPONIVEL",
@@ -99,13 +99,11 @@ function lerListaDeAcompanhamentos(pagina: Pagina): AcompanhamentoProcesso | nul
   return montarAcompanhamento(id || undefined, textoDe(td[iGrupo]), textoDe(td[iObs]));
 }
 
-/**
- * Link do acompanhamento especial na barra do processo. SEI 4.1/5: `acompanhamento_gerenciar`. O SEI 3 não tem essa ação:
- * o botão da barra é `acompanhamento_cadastrar`, que o próprio SEI redireciona para `acompanhamento_alterar` quando já
- * há acompanhamento (o formulário é o mesmo, `#frmAcompanhamentoCadastro`).
- */
+/** Link do acompanhamento especial (4.1/5: `gerenciar`; SEI 3: `cadastrar`, ver `acaoAcompanhamento`). */
 export function linkAcompanhamento(arv: Arvore): string {
-  return linkObrigatorio(arv, "acompanhamento_gerenciar", "Acompanhamento Especial", "acompanhamento_cadastrar");
+  const l = acaoAcompanhamento(arv);
+  if (!l) throw new ErroSei("SEI_ACAO_INDISPONIVEL", `"Acompanhamento Especial" não está disponível no processo ${arv.protocolo} (processo fechado na unidade ou sem permissão).`);
+  return l;
 }
 
 /**
@@ -306,7 +304,7 @@ export function acoesDoPainel(arv: Arvore): AcoesDoPainel {
   const alterar = tem("procedimento_alterar");
   return {
     anotar: tem("anotacao_registrar"),
-    acompanhar: tem("acompanhamento_gerenciar") || tem("acompanhamento_cadastrar"),
+    acompanhar: Boolean(acaoAcompanhamento(arv)),
     marcar: tem("andamento_marcador_gerenciar"),
     atribuir: tem("procedimento_atribuicao_cadastrar"),
     alterar,

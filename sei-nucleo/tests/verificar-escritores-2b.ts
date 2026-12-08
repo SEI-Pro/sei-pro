@@ -13,6 +13,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { acaoNaArvore, lerArvore } from "../src/dominio/arvore";
 import { atribuirProcesso, definirAcompanhamento, registrarAndamento, removerMarcadores } from "../src/dominio/acoesProcesso";
+import { listarOpcoes } from "../src/dominio/opcoes";
 import { acoesDoPainel, lerAcompanhamento, linkAcompanhamento } from "../src/dominio/painelProcesso";
 import { copiarDocumentoPara, duplicarDocumento } from "../src/dominio/documento";
 import { Sei } from "../src/sei";
@@ -397,7 +398,6 @@ async function copia(): Promise<void> {
   }
 }
 
-
 /**
  * SEI 3 (fixtures capturadas do sei3-local 3.1.x): a barra do processo n\u00E3o tem `acompanhamento_gerenciar`, s\u00F3
  * `acompanhamento_cadastrar`; o SEI redireciona esse GET para `acompanhamento_alterar` quando j\u00E1 h\u00E1 acompanhamento.
@@ -445,6 +445,11 @@ async function acompanhamentoSei3(): Promise<void> {
     const { sei, estado } = seiDaArvore(rota(true), COM);
     const r = await definirAcompanhamento(sei, "26.0.000000003-4", { observacao: "Obs do teste R2" }, PREVIA);
     checar("SEI 3, previa ou sem mudanca: nenhum POST", !r.aplicado && estado.posts.length === 0, r);
+  }
+  {
+    const { sei, estado } = seiDaArvore(rota(false), SEM);
+    const grupos = await listarOpcoes(sei, "grupos_acompanhamento", "26.0.000000003-4");
+    checar("SEI 3: listarOpcoes(grupos_acompanhamento) le o formulario pelo link da barra (1 GET)", estado.gets.length === 1 && /acao=acompanhamento_cadastrar&/.test(estado.gets[0]) && Array.isArray(grupos), { grupos, gets: estado.gets });
   }
   {
     // 4.1/5: continua pelo `acompanhamento_gerenciar` da barra.

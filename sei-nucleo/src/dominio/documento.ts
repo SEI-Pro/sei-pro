@@ -273,11 +273,11 @@ async function prepararCriacao(
 }
 
 /**
- * Link `documento_gerar&id_serie=<id>` da tela "Escolher Tipo" do SEI 3, onde o tipo \u00E9 uma \u00E2ncora GET.
- * S\u00F3 vale se a tela n\u00E3o oferece `escolher(<id>)` (4.1/5), para n\u00E3o mudar o caminho delas.
+ * Link `documento_gerar&id_serie=<id>` da tela "Escolher Tipo" do SEI 3, onde o tipo é uma âncora GET.
+ * Só vale se a tela não oferece `escolher(<id>)` (4.1/5), para não mudar o caminho delas.
  */
 function linkGerarDoTipo(p: Pagina, id: string): string | null {
-  if ([...p.doc.querySelectorAll("[onclick*='escolher(']")].some((a) => new RegExp(`escolher\\(${id}\\)`).test(a.getAttribute("onclick") ?? ""))) return null;
+  if ([...p.doc.querySelectorAll("[onclick*='escolher(']")].some((a) => (a.getAttribute("onclick") ?? "").includes(`escolher(${id})`))) return null;
   for (const a of p.doc.querySelectorAll("a[href*='id_serie=']")) {
     const href = a.getAttribute("href") ?? "";
     const q = parametros(href);
@@ -300,8 +300,8 @@ interface Cadastro extends NovoDocumento {
  * foi pedida (protocolo ou nº SEI), para a releitura usar o mesmo cache.
  */
 async function cadastrar(sei: Sei, ref: string, arv: Arvore, escolha: Formulario, tipo: ItemLupa, novo: Cadastro, sinal?: AbortSignal): Promise<{ idDocumento: string; numero: string; titulo: string }> {
-  // SEI 3: o tipo \u00E9 um link GET (`documento_gerar&id_serie=`) e n\u00E3o h\u00E1 `escolher(id)`; postar `hdnIdSerie`
-  // s\u00F3 redesenha a tela de escolha. No 4.1/5 o tipo \u00E9 escolhido pelo POST do formul\u00E1rio, como sempre.
+  // SEI 3: o tipo é um link GET (`documento_gerar&id_serie=`) e não há `escolher(id)`; postar `hdnIdSerie`
+  // só redesenha a tela de escolha. No 4.1/5 o tipo é escolhido pelo POST do formulário, como sempre.
   const linkDoTipo = linkGerarDoTipo(escolha.pagina, tipo.id);
   const form = linkDoTipo
     ? await Formulario.abrir(sei.http, linkDoTipo, "#frmDocumentoCadastro", { sinal })
