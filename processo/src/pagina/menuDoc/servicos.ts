@@ -13,6 +13,7 @@ import type { ContextoProcesso } from "../contexto";
 import { abrirDialogo, botaoPrimario, rodape } from "../modais/comum";
 import { alternarMarcaDoProcesso } from "../paineis/dadosProcesso";
 import type { Servicos } from "./acoes";
+import { abrirCopiarPara } from "./copiarPara";
 import type { Copia } from "./copiar";
 
 export const EVENTO_LEGADO = "seipro-processo-menu";
@@ -154,6 +155,10 @@ export function criarServicos(d: DepsServicos): Servicos {
       } catch (e) {
         avisar(mensagemDeErro(e), 8000);
       }
+    },
+
+    async copiarPara(numero, titulo) {
+      await abrirCopiarPara({ ctx, sei: d.sei, protocoloDaTela: ctx.arv.protocolo }, { numero, titulo });
     },
 
     async perguntarMinuta() {

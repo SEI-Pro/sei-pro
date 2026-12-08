@@ -60,8 +60,10 @@ export interface Servicos {
   confirmar(texto: string, rotuloOk: string): Promise<boolean>;
   /** Lê uma das variáveis `var linkX = '...'` da tela do nó (um GET, só quando o usuário escolhe o item). */
   linkDaTela(urlDaTela: string, variavel: string): Promise<string | null>;
-  /** Pede ao legado (mundo da página) uma das telas que ele ainda desenha: copiar para outro processo, envio de externo, ações em lote, personalizar. */
-  legado(pedido: "copiar-para" | "enviar-externo" | "acoes-em-lote" | "personalizar", idDocumento?: string): void;
+  /** Pede ao legado (mundo da página) uma das telas que ele ainda desenha: envio de externo, ações em lote, personalizar. */
+  legado(pedido: "enviar-externo" | "acoes-em-lote" | "personalizar", idDocumento?: string): void;
+  /** Abre o modal "Copiar documento para outro processo" (núcleo, sem o legado). */
+  copiarPara(numero: string, titulo: string): Promise<void>;
   alternarUrgencia(): Promise<void>;
   /** Clica o botão nativo da barra do visualizador, achado pelo nome da função do `onclick`. */
   clicarBotaoNativo(funcao: string): boolean;
@@ -178,7 +180,11 @@ function itemLocalDoDocumento(def: DefItem, alvo: AlvoDocumento, opc: OpcoesMenu
         return {
           desativado: Boolean(motivo) || undefined,
           dica: motivo,
-          executar: () => s.legado("copiar-para", alvo.id),
+          executar: async () => {
+            const numero = alvo.dado?.numero || (alvo.rotulo.match(/(\d{5,})\)?\s*$/)?.[1] ?? "");
+            if (!numero) return s.avisar("Não foi possível achar o número SEI deste documento.", 6000);
+            await s.copiarPara(numero, alvo.dado?.titulo || alvo.rotulo);
+          },
         };
       }
       const bloqueio = motivo ?? (fechado ? "processo fechado" : undefined);

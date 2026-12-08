@@ -4180,29 +4180,6 @@ function observeNewTabDados() {
         }
     }, 1000);
 }
-function initCheckDadosProcesso(TimeOut = 9000) {
-    if (TimeOut <= 0) { return; }
-    if (typeof jmespath !== 'undefined') { 
-        getCheckDadosProcesso();
-    } else {
-        setTimeout(function(){ 
-            initCheckDadosProcesso(TimeOut - 100); 
-            if(typeof verifyConfigValue !== 'undefined' && verifyConfigValue('debugpage'))console.log('Reload initCheckDadosProcesso'); 
-        }, 500);
-    }
-}
-function getCheckDadosProcesso() {   
-    var acao_pro = getParamsUrlPro(window.location.href).acao_pro;
-    if (getUrlAcaoPro('duplicar_documento')) {
-        var arrayCurrentCloneDoc = getOptionsPro('currentCloneDoc');
-        if (arrayCurrentCloneDoc) {
-            console.log('duplicar_documento', arrayCurrentCloneDoc);
-            $('#ifrArvore')[0].contentWindow.getDuplicateDoc(arrayCurrentCloneDoc.nameDoc, arrayCurrentCloneDoc.paramDoc);
-            removeOptionsPro('currentCloneDoc');
-            history.replaceState("", document.title, window.location.href.split('#')[0]); 
-        }
-    }
-}
 function initCheckDadosProcedimentos() {   
     var acao_pro = getParamsUrlPro(window.location.href).acao_pro;
 
@@ -6047,60 +6024,6 @@ function addUrgenteProcessoPro() {
         alertaBoxPro('Sucess', 'check-circle', txtUrgencia);
     });
 }
-function dialogCopyNewDoc(doc) {
-    var textBox =   '<div>Digite o n\u00FAmero do processo que deseja copiar o documento <span style="display: inline-block; padding: 3px 5px; margin: 3px 5px;background: #eaeaea; border-radius: 5px; color: #666;">'+doc.text().trim()+'</span></div>'+
-                    '<div class="dialogBoxDiv seiProForm">'+
-                    '   <input data-spro-keypress="confirmarDialogoNoEnterPro" data-spro-args="'+argsPro('$el', '$ev')+'" id="dialogBoxProcesso" type="text" style="font-size: 10pt; width: 80%;">'+
-                    '</div>';
-    removeOptionsPro('currentCloneDoc');
-
-    resetDialogBoxPro('dialogBoxPro');
-    dialogBoxPro = htmlPro($('#dialogBoxPro'), '<div class="dialogBoxDiv"> '+textBox+'</span>')
-        .dialog({
-            width: 450,
-            title: 'Copiar documento para outro processo',
-            buttons: [{
-                text: "Copiar",
-                class: 'confirm ui-state-active',
-                open: function() {
-                    if (typeof objProcessosUnidadePro !== 'undefined' && objProcessosUnidadePro.length) appendAutocompleteProc(this, $('#dialogBoxProcesso'));
-                },
-                click: function() {
-                    loadingButtonConfirm(true);
-                    getIDProtocoloSEI($('#dialogBoxProcesso').val().trim(),  
-                        function(html){
-                            let $html = lerHtmlPro(html);
-                            var params = getParamsUrlPro($html.find('#ifrArvore').attr('src'));
-                            $('#ifrArvore')[0].contentWindow.getDadosDoc(doc, params.id_procedimento);    
-                        }, 
-                        function(){
-                            alertaBoxPro('Error', 'exclamation-triangle', 'Protocolo n\u00E3o encontrado!');
-                            loadingButtonConfirm(false);
-                        }
-                    );
-                }
-            }]
-    });
-}
-const appendAutocompleteProc = (this_, elem) => {
-    const sourceAutocomplete = jmespath.search(objProcessosUnidadePro, '[*].{especificacao: especificacao, processo_sei: processo_sei}')
-    .map(item => ({
-        label: `${item.processo_sei}${item.especificacao ? ' - ' + item.especificacao : ''}`,
-        value: item.processo_sei
-    }));
-
-    elem.autocomplete({
-        source: sourceAutocomplete,
-        minLength: 0 // Permite abrir o menu sem precisar digitar
-    }).focus(function () {
-        $(this).autocomplete("search", ""); // Força a abertura do menu ao focar
-    });
-
-    setTimeout(() => {
-        $(this_).closest('.ui-dialog').css('overflow','visible');
-        elem.focus();
-    }, 100);
-};
 function getConfigValue(name) {
     var configBasePro = ( typeof localStorage.getItem('configBasePro') !== 'undefined' && localStorage.getItem('configBasePro') != '' ) ? JSON.parse(localStorage.getItem('configBasePro')) : [];
     var dataValuesConfig = (typeof jmespath !== 'undefined') ? jmespath.search(configBasePro, "[*].configGeral | [0]") : false;
@@ -8261,7 +8184,7 @@ function getBatchActionsPro(this_) {
                         
                         if (typeof id_documento !== 'undefined') {
                             console.log(id_documento, tr[0], loopActionsPro, loopActionsPro, loopActionsPro.index, loopActionsPro.list[loopActionsPro.index]);
-                            $('#ifrArvore')[0].contentWindow.getDadosDoc($('#ifrArvore').contents().find('#anchor'+id_documento), false, false, 
+                            $('#ifrArvore')[0].contentWindow.getDadosDoc($('#ifrArvore').contents().find('#anchor'+id_documento), false, 
                             function(){
                                 tr.removeClass('infraTrMarcada').find('i.batchLoading').remove();
                                 tr.find('td.documento').prepend('<i class="fas fa-check-circle verdeColor batchLoading"></i> ');

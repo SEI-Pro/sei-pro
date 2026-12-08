@@ -77,8 +77,21 @@ export class SeiDaPagina extends Sei {
     super(base, paginaViva);
   }
 
-  override async arvore(): Promise<Arvore> {
-    return this.daTela();
+  /**
+   * A árvore da tela só para o processo da tela e os documentos dele (ou sem referência). Qualquer outra referência
+   * (o destino de "Copiar para", por exemplo) segue o caminho de sempre, senão leria a árvore da origem.
+   */
+  override async arvore(referencia?: string, op?: OpcoesHttp & { forcar?: boolean }): Promise<Arvore> {
+    const arv = this.daTela();
+    if (referencia === undefined || this.ehDaTela(arv, referencia)) return arv;
+    return super.arvore(referencia, op);
+  }
+
+  private ehDaTela(arv: Arvore, referencia: string): boolean {
+    const ref = referencia.trim();
+    if (ref === arv.protocolo) return true;
+    const digitos = ref.replace(/\D/g, "");
+    return Boolean(digitos) && arv.documentos.some((x) => x.numero.replace(/\D/g, "") === digitos);
   }
 
   /**
