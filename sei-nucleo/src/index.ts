@@ -20,6 +20,7 @@ export {
   atribuirProcesso,
   definirAcompanhamento,
   definirMarcador,
+  removerMarcadores,
   marcadoresDoProcesso,
   type MarcadorProcesso,
 } from "./dominio/acoesProcesso";
@@ -80,6 +81,7 @@ export {
   alterarDocumento,
   criarDocumento,
   duplicarDocumento,
+  copiarDocumentoPara,
   tiposDocumento,
   tipoDoDocumento,
   pesquisarContatos,

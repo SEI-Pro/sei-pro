@@ -74,6 +74,8 @@ export interface Localizado {
   idDocumento?: string;
   /** Link assinado da árvore do processo. */
   linkArvore: string;
+  /** URL final assinada da pesquisa rápida (`procedimento_trabalhar`): abre o processo. */
+  linkProcesso?: string;
 }
 
 const TTL_ARVORE = 30_000;
@@ -145,6 +147,7 @@ export class Sei {
       idProcedimento,
       idDocumento: idProtocolo && idProtocolo !== idProcedimento ? idProtocolo : undefined,
       linkArvore: decodificarEntidades(linkArvore),
+      linkProcesso: pagina.url,
     };
     this.localizados.set(ref, achado);
     return achado;

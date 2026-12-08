@@ -8,7 +8,9 @@ Concluiu um processo que precisa voltar à unidade numa data certa — uma visto
 
 ### Como agendar
 
-A reabertura é agendada pelo **Acompanhamento Especial** do processo:
+A reabertura é agendada pelo **Acompanhamento Especial** do processo. No **SEI 3**, há também um atalho na tela **Enviar Processo**: a caixa **Reabrir processo em data certa** abre a janela do acompanhamento já com a reabertura programada ligada; informe a data e salve, e o processo segue o envio normalmente. No **SEI 4.1 e no SEI 5** essa caixa não aparece, porque a tela Enviar Processo do próprio SEI já tem a **Reabertura programada** (feita pelo servidor do SEI).
+
+Pelo acompanhamento, o passo a passo é:
 
 1. Abra o processo e, no painel de informações ao lado da árvore, clique para editar o **Acompanhamento Especial** (ou inclua o processo em um grupo de acompanhamento);
 2. Ligue a chave **Reabertura programada?**;
@@ -34,7 +36,7 @@ A função vem **desligada** de fábrica. Para ligar, abra as [Configurações d
 
 * A reabertura depende de alguém da unidade, com o SEI Pro, abrir a tela Controle de Processos. **Nada acontece com o navegador fechado.**
 * Como o agendamento fica no acompanhamento especial, qualquer pessoa da unidade com o SEI Pro vê e pode reabrir os processos.
-* Algumas versões do SEI já têm uma reabertura programada própria (menu **Reabertura Programada**). As duas são independentes: o agendamento feito por uma não aparece na outra.
+* O SEI 4.1 e o SEI 5 já têm uma reabertura programada própria (campo na tela **Enviar Processo** e menu **Reabertura Programada**). As duas são independentes: o agendamento feito por uma não aparece na outra.
 
 ## Próximo item
 

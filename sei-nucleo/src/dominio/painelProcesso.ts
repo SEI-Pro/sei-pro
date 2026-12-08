@@ -15,7 +15,7 @@
  * legado a andamentos que quem chama já coletou; o painel não busca o histórico sozinho.
  */
 
-import { acaoNaArvore, type Arvore } from "./arvore";
+import { acaoAcompanhamento, acaoNaArvore, type Arvore } from "./arvore";
 import type { Andamento } from "./historico";
 import { hipotesesDoFormulario } from "./escrita";
 import { Formulario, type ItemLupa } from "../formulario/formulario";
@@ -99,6 +99,13 @@ function lerListaDeAcompanhamentos(pagina: Pagina): AcompanhamentoProcesso | nul
   return montarAcompanhamento(id || undefined, textoDe(td[iGrupo]), textoDe(td[iObs]));
 }
 
+/** Link do acompanhamento especial (4.1/5: `gerenciar`; SEI 3: `cadastrar`, ver `acaoAcompanhamento`). */
+export function linkAcompanhamento(arv: Arvore): string {
+  const l = acaoAcompanhamento(arv);
+  if (!l) throw new ErroSei("SEI_ACAO_INDISPONIVEL", `"Acompanhamento Especial" não está disponível no processo ${arv.protocolo} (processo fechado na unidade ou sem permissão).`);
+  return l;
+}
+
 /**
  * Acompanhamento especial DESTE processo na unidade: um GET do link `acompanhamento_gerenciar` da barra do
  * processo, em vez de ler a lista paginada da unidade inteira. A tela responde de três jeitos, todos tratados:
@@ -106,7 +113,7 @@ function lerListaDeAcompanhamentos(pagina: Pagina): AcompanhamentoProcesso | nul
  * quando não há nenhum) e formulário de alteração (hdnIdAcompanhamento preenchido). `null` = sem acompanhamento.
  */
 export async function lerAcompanhamento(http: Http, arv: Arvore, op?: OpcoesHttp): Promise<AcompanhamentoProcesso | null> {
-  const tela = await http.obter(linkObrigatorio(arv, "acompanhamento_gerenciar", "Acompanhamento Especial"), { ...op, aceitarValidacao: true });
+  const tela = await http.obter(linkAcompanhamento(arv), { ...op, aceitarValidacao: true });
   if (tela.doc.querySelector("#frmAcompanhamentoCadastro")) {
     const f = Formulario.de(tela, "#frmAcompanhamentoCadastro");
     const id = f.valor("hdnIdAcompanhamento");
@@ -297,6 +304,8 @@ export function acoesDoPainel(arv: Arvore): AcoesDoPainel {
   const alterar = tem("procedimento_alterar");
   return {
     anotar: tem("anotacao_registrar"),
+    // Só o `gerenciar` (4.1/5): o painel lê o acompanhamento sozinho na abertura da árvore, e no SEI 3 isso seria uma requisição
+    // a mais sem ação do usuário. A leitura e a gravação por ação do usuário usam `acaoAcompanhamento`, que também serve ao SEI 3.
     acompanhar: tem("acompanhamento_gerenciar"),
     marcar: tem("andamento_marcador_gerenciar"),
     atribuir: tem("procedimento_atribuicao_cadastrar"),
@@ -382,7 +391,7 @@ export async function lerOpcoesMarcador(http: Http, arv: Arvore, op?: OpcoesHttp
 
 /** Grupos de acompanhamento especial da unidade e o grupo atual do processo (GET, sem gravar). */
 export async function lerOpcoesAcompanhamento(http: Http, arv: Arvore, op?: OpcoesHttp): Promise<{ grupos: OpcaoLista[]; atual?: string }> {
-  const tela = await http.obter(linkObrigatorio(arv, "acompanhamento_gerenciar", "Acompanhamento Especial"), { ...op, aceitarValidacao: true });
+  const tela = await http.obter(linkAcompanhamento(arv), { ...op, aceitarValidacao: true });
   let pagina = tela;
   if (!tela.doc.querySelector("#frmAcompanhamentoCadastro")) {
     const link = ["acompanhamento_alterar", "acompanhamento_cadastrar"].map((a) => linkDaAcao(tela.html, a)).find(Boolean);

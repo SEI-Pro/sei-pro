@@ -11,7 +11,7 @@
  * `getListaGruposAcompEsp`, `txtPadrao_getList` (parcialmente).
  */
 
-import { acaoNaArvore } from "./arvore";
+import { acaoAcompanhamento, acaoNaArvore } from "./arvore";
 import { hipotesesDoFormulario } from "./escrita";
 import { tiposDocumento } from "./documento";
 import { Formulario, normalizar } from "../formulario/formulario";
@@ -54,7 +54,7 @@ export async function listarOpcoes(
     const tela = TELAS[lista];
     if (!tela) throw new ErroSei("ARGUMENTO_INVALIDO", `Lista desconhecida: ${lista}.`, Object.keys(TELAS).concat("tipos_documento").join(" | "));
     const arv = await sei.arvore(refProcesso, { sinal: o.sinal });
-    let link = acaoNaArvore(arv, tela.acao);
+    let link = lista === "grupos_acompanhamento" ? acaoAcompanhamento(arv) : acaoNaArvore(arv, tela.acao);
     if (!link) throw new ErroSei("SEI_ACAO_INDISPONIVEL", `Para listar ${lista} use um processo aberto na sua unidade.`);
     if (lista === "marcadores") {
       // A lista de marcadores está no formulário "Adicionar", atrás da tela de gerenciamento.

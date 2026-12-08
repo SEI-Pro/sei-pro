@@ -62,8 +62,8 @@ export function marcarCapa(doc: Document): void {
 
 /**
  * Sinais para o legado, também na JANELA DE TOPO e em `document_start`: `updateTitlePage` (modo processo) não grava mais o
- * título da aba, que passa a vir de `titulo.ts`, e `initCheckNaoAssinados` não coleta mais o histórico para montar o aviso
- * de documentos não assinados do Enviar Processo, que passa a vir de `aviso/`. Cada um cede por um atributo próprio.
+ * título da aba, que passa a vir de `titulo.ts`, e a antiga verificação de não assinados do Enviar Processo (que coletava o
+ * histórico completo só para montar o aviso, e já foi apagada do legado) é substituída por `aviso/`. Cada um cede por um atributo próprio.
  */
 export function marcarTituloEAviso(doc: Document): void {
   doc.documentElement?.setAttribute(ATRIBUTO_TITULO, "1");

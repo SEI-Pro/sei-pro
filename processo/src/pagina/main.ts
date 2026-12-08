@@ -25,8 +25,12 @@ import { type Decorador, ligarDecoracao } from "./decoracao/ligar";
 import { decoradorDeNaoAssinados, destacarNaoAssinados } from "./decoracao/naoAssinados";
 import { decoradorDeNumeracao } from "./decoracao/numeracao";
 import { ligarEdicaoDaCapa } from "./edicaoDaCapa";
+import { ligarExtrasDoEnviar } from "./enviar/extras";
+import { aplicarUnidadesArroba, idProcedimentoDoEnviar, ligarCapturaArroba } from "./enviar/unidadesArroba";
 import { aoMudarTema, definirCss } from "./estilo";
 import { ligarFiltro } from "./filtro/barra";
+import { ligarMarcasDoDocumento, ligarMarcasDoProcesso } from "./formularios/marcas";
+import { mostrarProtocoloEAutuacao } from "./formularios/protocolo";
 import { ganchoDeHipoteses } from "./hipoteses";
 import { criarLeituras } from "./leituras";
 import {
@@ -47,6 +51,7 @@ import { lerSelecao, painelLigado } from "./opcoes";
 import { ligarPaineisVivos } from "./paineisVivos";
 import { criarAbertura, ligarPersonalizar } from "./personalizar/ligar";
 import { ligarPonteDaCapa } from "./ponteCapa";
+import { ligarPonteDaReabertura } from "./quadro/ponteReabrir";
 import { ligarTitulo } from "./titulo";
 import { ligarUrlAmigavel } from "./urlAmigavel";
 
@@ -117,6 +122,53 @@ function iniciarQuadro(): void {
     const iniciarAviso = () => void ligarAviso().catch((e) => console.warn("[SEI Pro] aviso de não assinados:", e));
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciarAviso, { once: true });
     else iniciarAviso();
+    // As unidades do `@` do documento aberto pré-preenchem o destino (sem requisição; o registro vem do quadro do documento).
+    const aplicarArroba = () => {
+      try {
+        aplicarUnidadesArroba(document, idProcedimentoDoEnviar(window));
+      } catch (e) {
+        console.warn("[SEI Pro] unidades do @:", e);
+      }
+    };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", aplicarArroba, { once: true });
+    else aplicarArroba();
+    // Remover marcadores/atribuição (escritos antes do envio nativo) e, no SEI 3, reabrir em data certa.
+    const ligarExtras = () =>
+      void chrome.storage.sync
+        .get("dataValues")
+        .then((r) =>
+          ligarExtrasDoEnviar(document, {
+            reaberturaProgramada: opcaoLegadaMarcada((r as { dataValues?: unknown }).dataValues, "reaberturaprogramada"),
+          }),
+        )
+        .catch((e) => console.warn("[SEI Pro] extras do Enviar:", e));
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", ligarExtras, { once: true });
+    else ligarExtras();
+  }
+
+  // Os formulários do visualizador (documento e Alterar Processo): marcas de urgência/trancado e o bloco Protocolo. Detecção
+  // pelo DOM, como o legado (cada função confere o seu formulário); o quadro não é o topo nem o verificador oculto.
+  if (window !== window.top && !dentroDoVerificadorOculto(window)) {
+    const ligarFormularios = () => {
+      try {
+        ligarMarcasDoDocumento(document);
+        ligarMarcasDoProcesso(document, { usaTrancado: chrome.runtime.getManifest().short_name === "SEI Pro Lab" });
+        mostrarProtocoloEAutuacao(document);
+      } catch (e) {
+        console.warn("[SEI Pro] formulários do SEI:", e);
+      }
+    };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", ligarFormularios, { once: true });
+    else ligarFormularios();
+  }
+
+  // O quadro do documento (visualizador) guarda as unidades do `@` no clique do ícone Enviar. O clique é ouvido na captura,
+  // no documento: a barra pode ser montada depois da carga. A detecção é pelo DOM (o quadro do documento é achado no clique).
+  const capturaGlobal = window as unknown as { __seiProEnviarArroba?: boolean };
+  if (!capturaGlobal.__seiProEnviarArroba && window !== window.top && !dentroDoVerificadorOculto(window) && !ehEnviarProcesso(window)) {
+    capturaGlobal.__seiProEnviarArroba = true;
+    // Sem condição de DOM: o filtro do link do Enviar roda no clique e o quadro do documento é achado nesse momento.
+    ligarCapturaArroba(document);
   }
 }
 
@@ -287,6 +339,7 @@ async function principal(): Promise<void> {
     ligarTitulo(ctx);
     if (!(comInfoArvore && painelLigado(localStorage))) ctx.recarregar("dadosProcesso");
   }
+  ligarPonteDaReabertura(ctx);
   if (comInfoArvore) ligarPaineisVivos(ctx, { comTitulo, janela: window });
   if (comMenu) ligarMenuDaArvore({ ctx, dataValues, http: criarHttp(location.href), personalizar: (aba) => abrirPersonalizarMenu(aba) });
   if (comFiltro) ligarFiltro(ctx);

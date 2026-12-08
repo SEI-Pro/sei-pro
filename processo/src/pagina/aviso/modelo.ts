@@ -1,7 +1,7 @@
 /**
  * Aviso de documentos não assinados ao enviar o processo: o modelo, sem DOM e sem rede.
  *
- * O legado (`initCheckNaoAssinados`) coletava o histórico completo do processo (`mergeAllAndamentosProcesso`) só para
+ * O legado (a antiga verificação de não assinados, já apagada) coletava o histórico completo do processo (`mergeAllAndamentosProcesso`) só para
  * saber a unidade de cada documento e a data. Aqui a unidade vem da própria árvore (SEI 4+: a sigla da unidade geradora
  * de cada documento) e o histórico só entra, se já estiver no cache de 30 min, para mostrar a data de geração.
  * Os critérios são os do chip "Não assinados" do filtro da árvore (`naoAssinado`).

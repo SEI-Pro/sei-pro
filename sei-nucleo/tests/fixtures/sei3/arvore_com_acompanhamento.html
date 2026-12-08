@@ -1,0 +1,542 @@
+<!-- url: http://localhost:8310/sei/controlador.php?acao=procedimento_visualizar&acao_origem=procedimento_trabalhar&acao_retorno=principal&id_procedimento=16&id_documento=&id_procedimento_anexado=&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000 -->
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
+<html lang="pt-br" >
+<head >
+<link rel="shortcut icon" href="favicon.ico" type="image/x-icon" />
+<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1" />
+<meta name="robots" content="noindex" />
+<title>SEI - Árvore Montar</title>
+<link href="/infra_css/infra-global-esquema.css?3.1.7-1.532.3-1840883078" rel="stylesheet" type="text/css" media="all" />
+<link href="/infra_css/infra-global-esquema-2.css?3.1.7-1.532.3-1840883078" rel="stylesheet" type="text/css" media="all" />
+<link href="/infra_css/esquemas/azul_celeste/infra-esquema.css?3.1.7-1.532.3-1840883078" rel="stylesheet" type="text/css" media="all" />
+<link href="/infra_css/esquemas/azul_celeste/infra-esquema-2.css?3.1.7-1.532.3-1840883078" rel="stylesheet" type="text/css" media="all" />
+<link href="/infra_css/infra-tooltip.css?3.1.7-1.532.3-1840883078" rel="stylesheet" type="text/css" media="all" />
+<link href="/infra_css/infra-barra-progresso.css?3.1.7-1.532.3-1840883078" rel="stylesheet" type="text/css" media="all" />
+<link href="css/infra-esquema-local.css?3.1.7-1.532.3-1840883078" rel="stylesheet" type="text/css" media="all" />
+<link href="/infra_css/infra-impressao-global.css?3.1.7-1.532.3-1840883078" rel="stylesheet" type="text/css" media="print" />
+<link href="/infra_css/infra-ajax.css?3.1.7-1.532.3-1840883078" rel="stylesheet" type="text/css" media="all" />
+<link href="/infra_js/calendario/infra-calendario.css?3.1.7-1.532.3-1840883078" rel="stylesheet" type="text/css" media="all" />
+<link href="/infra_js/arvore/infra-arvore.css?3.1.7-1.532.3-1840883078" rel="stylesheet" type="text/css" media="all" />
+<link href="/infra_js/mapa/infra-mapa.css?3.1.7-1.532.3-1840883078" rel="stylesheet" type="text/css" media="all" />
+<link href="/infra_js/jquery/jquery-ui-1.11.1/jquery-ui.min.css?1.11.1" rel="stylesheet" type="text/css" media="all" />
+<link href="/infra_js/jquery/jquery-ui-1.11.1/jquery-ui.structure.min.css?1.11.1" rel="stylesheet" type="text/css" media="all" />
+<link href="/infra_js/jquery/jquery-ui-1.11.1/jquery-ui.theme.min.css?1.11.1" rel="stylesheet" type="text/css" media="all" />
+<link href="/infra_js/multiple-select/multiple-select.css?3.1.7-1.532.3-1840883078" rel="stylesheet" type="text/css" media="all" />
+<link href="/infra_js/modal/jquery.modalLink-1.0.0.css?3.1.7-1.532.3-1840883078" rel="stylesheet" type="text/css" media="all" />
+<style type="text/css" >
+<!--/*--><![CDATA[/*><!--*/
+
+body{
+  overflow:visible;
+}
+
+#header {
+  margin:0 auto;
+  position: fixed;
+  width:98%;
+  z-index:999;
+}
+
+#topmenu {
+  /* background-color:red; */
+  height:20px;
+  padding-top:.5em;
+}
+
+#container {
+  margin-top:10px;
+  position: fixed;
+  overflow:auto;
+  top:20px;
+  width:98%;
+  height:95%;
+  z-index:1;
+}
+
+#content {
+  /* background-color: #DAA520; */
+  margin: 0 auto;
+}
+
+#divArvore {
+  /* background-color:yellow; */
+  width:99%;
+  padding-top:2px;
+}
+
+#divArvore a {
+  font-size:1.2em;
+}
+
+#divConsultarAndamento {
+  width:99%;
+  padding:1em 0.2em 1em 0.2em;
+  margin-top:1em;
+  border-top:.1em dotted black;
+}
+
+#divConsultarAndamento a {
+  text-decoration:none;
+  font-size:1.2em;
+}
+
+#divRelacionados {
+  width:99%;
+  padding-top:1em;
+  border-top:.1em dotted black;
+}
+
+#divRelacionados label{
+  width:99%;
+  font-size:1.4em;
+}
+
+#divRelacionadosParciais{
+  white-space: nowrap;
+}
+
+.divRelacionadosParcial{
+  padding-left:2em;
+  display:none;
+}
+
+a.ancoraRelacionadosParcial{
+  padding-left:1.2em;
+  text-decoration:none;
+  font-size:1.2em;
+  color: black;
+}
+
+a.ancoraRelacionadosParcial:hover{
+  text-decoration:underline;
+}
+
+.noVisitado {
+  background-color:white;
+  color:#0000cc;
+}
+
+/*]]>*/-->
+</style>
+<script type="text/javascript">var INFRA_PATH_IMAGENS='/infra_css/imagens',INFRA_PATH_JS='/infra_js',INFRA_PATH_CSS='/infra_css';</script>
+
+<script type="text/javascript" charset="utf-8" src="/infra_js/jquery/jquery-1.12.4.min.js?1.12.4"></script>
+<script type="text/javascript" charset="utf-8" src="/infra_js/jquery/jquery-ui-1.11.1/jquery-ui.min.js?1.11.1"></script>
+<script type="text/javascript" charset="utf-8" src="/infra_js/multiple-select/jquery.multiple.select.js?3.1.7-1.532.3-1840883078"></script>
+<script type="text/javascript" charset="utf-8" src="/infra_js/ddslick/jquery.ddslick.min.js?3.1.7-1.532.3-1840883078"></script>
+<script type="text/javascript" charset="utf-8" src="/infra_js/modal/jquery.modalLink-1.0.0.js?3.1.7-1.532.3-1840883078"></script>
+
+
+<script type="text/javascript" charset="utf-8" src="/infra_js/smartmenu/jquery.smartmenus.js"></script>
+<script type="text/javascript" charset="utf-8" src="/infra_js/smartmenu/addons/keyboard/jquery.smartmenus.keyboard.js"></script>
+			
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraUtil.js?3.1.7-1.532.3-1840883078"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraCookie.js?3.1.7-1.532.3-1840883078"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraUpload.js?3.1.7-1.532.3-1840883078"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraMenu.js?3.1.7-1.532.3-1840883078"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraBotaoMenu.js?3.1.7-1.532.3-1840883078"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraAcaoMenu.js?3.1.7-1.532.3-1840883078"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraTabelaDinamica.js?3.1.7-1.532.3-1840883078"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraLupas.js?3.1.7-1.532.3-1840883078"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraSelectEditavel.js?3.1.7-1.532.3-1840883078"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraAjax.js?3.1.7-1.532.3-1840883078"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraTooltip.js?3.1.7-1.532.3-1840883078"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/calendario/InfraCalendario.js?3.1.7-1.532.3-1840883078"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/arvore/InfraArvore.js?3.1.7-1.532.3-1840883078"></script>
+<script type="text/javascript">
+$(function() {
+	$('#main-menu').smartmenus({
+    subMenusSubOffsetX: 1,
+    subMenusSubOffsetY: -8
+  });
+
+  //MENU CTRL+ALT+F9 
+  $('#main-menu').smartmenus('keyboardSetHotkey', 120, ['ctrlKey', 'altKey']);
+});
+</script>
+<script type="text/javascript" charset="iso-8859-1" src="js/sei.js?3.1.7-1.532.3-1840883078"></script>
+<script type="text/javascript" charset="iso-8859-1" src="js/clipboard/clipboard.min.js?3.1.7-1.532.3-1840883078"></script>
+
+<script type="text/javascript" charset="iso-8859-1" >
+<!--//--><![CDATA[//><!--
+
+
+var objArvore = null;
+var objNoSelecionado = null;
+var processandoPasta = false;
+var processarIframe = false;
+
+function inicializar(){
+
+  if (''=='1'){
+    parent.parent.document.location.href = 'controlador.php?acao=procedimento_controlar&acao_origem=procedimento_visualizar&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000';
+  }
+
+  var Nos = Array();
+  var NosAcoes = Array();
+
+
+
+
+//CA=300
+Nos[0] = new infraArvoreNo("PROCESSO","16",null,"controlador.php?acao=arvore_visualizar&acao_origem=procedimento_visualizar&id_procedimento=16&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000","ifrVisualizacao","26.0.000000003-4","Acesso a Sistemas","imagens/procedimento.gif","imagens/procedimento.gif","imagens/procedimento.gif",true,true,null,null,null,"26.0.000000003-4");
+Nos[0].acoes = '<a href="controlador.php?acao=documento_escolher_tipo&acao_origem=arvore_visualizar&acao_retorno=arvore_visualizar&id_procedimento=16&arvore=1&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="451" class="botaoSEI"><img class="infraCorBarraSistema"  src="imagens/sei_incluir_documento.gif" alt="Incluir Documento" title="Incluir Documento"/></a><a href="controlador.php?acao=procedimento_escolher_tipo_relacionado&acao_origem=arvore_visualizar&acao_retorno=arvore_visualizar&id_procedimento_destino=16&arvore=1&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="451" class="botaoSEI"><img class="infraCorBarraSistema" src="imagens/sei_gerar_processo_relacionado.gif" alt="Iniciar Processo Relacionado" title="Iniciar Processo Relacionado"/></a><a href="controlador.php?acao=procedimento_alterar&acao_origem=arvore_visualizar&acao_retorno=arvore_visualizar&id_procedimento=16&arvore=1&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="451" class="botaoSEI"><img class="infraCorBarraSistema" src="imagens/sei_consultar_alterar_protocolo.gif" alt="Consultar/Alterar Processo" title="Consultar/Alterar Processo"/></a><a href="controlador.php?acao=acompanhamento_cadastrar&acao_origem=arvore_visualizar&acao_retorno=arvore_visualizar&id_procedimento=16&arvore=1&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="451" class="botaoSEI"><img class="infraCorBarraSistema" src="imagens/sei_acompanhamento_especial.gif" alt="Acompanhamento Especial" title="Acompanhamento Especial"/></a><a href="#" onclick="cienciaProcesso();" tabindex="451" class="botaoSEI"><img class="infraCorBarraSistema"  tabindex="451" src="imagens/sei_ciencia.gif" alt="Ciência" title="Ciência" /><a href="controlador.php?acao=procedimento_enviar&acao_origem=arvore_visualizar&acao_retorno=arvore_visualizar&id_procedimento=16&arvore=1&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="451" class="botaoSEI"><img class="infraCorBarraSistema" src="imagens/sei_enviar_processo.gif" alt="Enviar Processo" title="Enviar Processo" /></a><a href="controlador.php?acao=procedimento_atualizar_andamento&acao_origem=arvore_visualizar&acao_retorno=arvore_visualizar&id_procedimento=16&arvore=1&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="451" class="botaoSEI"><img class="infraCorBarraSistema" src="imagens/sei_atualizar_andamento.gif" alt="Atualizar Andamento" title="Atualizar Andamento" /></a><a href="controlador.php?acao=procedimento_atribuicao_cadastrar&acao_origem=arvore_visualizar&acao_retorno=arvore_visualizar&id_procedimento=16&arvore=1&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="451" class="botaoSEI"><img class="infraCorBarraSistema" src="imagens/sei_atribuir_processo.gif" alt="Atribuir Processo" title="Atribuir Processo" /></a><a href="controlador.php?acao=procedimento_duplicar&acao_origem=arvore_visualizar&acao_retorno=arvore_visualizar&id_procedimento=16&arvore=1&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="451" class="botaoSEI"><img class="infraCorBarraSistema" src="imagens/sei_duplicar_procedimento.gif" alt="Duplicar Processo" title="Duplicar Processo"/></a><a href="#" onclick="enviarEmailProcedimento();" tabindex="451" class="botaoSEI"><img class="infraCorBarraSistema"  tabindex="451" src="imagens/sei_email.gif" alt="Enviar Correspondência Eletrônica" title="Enviar Correspondência Eletrônica"/><a href="controlador.php?acao=procedimento_relacionar&acao_origem=arvore_visualizar&acao_retorno=arvore_visualizar&id_procedimento=16&arvore=1&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="451" class="botaoSEI"><img class="infraCorBarraSistema" src="imagens/sei_relacionados.png" alt="Relacionamentos do Processo" title="Relacionamentos do Processo"/></a><a href="#" onclick="incluirEmBloco();" tabindex="451" class="botaoSEI"><img class="infraCorBarraSistema"  tabindex="451" src="imagens/sei_incluir_em_bloco.gif" alt="Incluir em Bloco" title="Incluir em Bloco"/><a href="controlador.php?acao=arvore_ordenar&acao_origem=arvore_visualizar&acao_retorno=arvore_visualizar&id_procedimento=16&arvore=1&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="451" class="botaoSEI"><img class="infraCorBarraSistema" src="imagens/sei_ordenar_arvore.gif" alt="Ordenar Árvore do Processo" title="Ordenar Árvore do Processo"/></a><a href="controlador.php?acao=acesso_externo_gerenciar&acao_origem=arvore_visualizar&acao_retorno=arvore_visualizar&id_procedimento=16&arvore=1&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="451" class="botaoSEI"><img class="infraCorBarraSistema" src="imagens/sei_acesso_externo.gif" alt="Gerenciar Disponibilizações de Acesso Externo" title="Gerenciar Disponibilizações de Acesso Externo"/></a><a href="controlador.php?acao=anotacao_registrar&acao_origem=arvore_visualizar&acao_retorno=arvore_visualizar&id_procedimento=16&arvore=1&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="451" class="botaoSEI"><img class="infraCorBarraSistema" src="imagens/sei_anotacao.gif" alt="Anotações" title="Anotações" /></a><a href="controlador.php?acao=procedimento_sobrestar&acao_origem=arvore_visualizar&acao_retorno=arvore_visualizar&id_procedimento=16&arvore=1&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="451" class="botaoSEI"><img class="infraCorBarraSistema" src="imagens/sei_sobrestar_processo.gif" alt="Sobrestar Processo" title="Sobrestar Processo" /></a><a href="controlador.php?acao=procedimento_anexar&acao_origem=arvore_visualizar&acao_retorno=arvore_visualizar&id_procedimento=16&arvore=1&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="451" class="botaoSEI"><img class="infraCorBarraSistema" src="imagens/sei_anexar_processo.gif" alt="Anexar Processo" title="Anexar Processo" /></a><a href="#" onclick="concluirProcesso();" tabindex="451" class="botaoSEI"><img class="infraCorBarraSistema"  tabindex="451" src="imagens/sei_concluir_processo.gif" alt="Concluir Processo" title="Concluir Processo" /><a href="controlador.php?acao=procedimento_gerar_pdf&acao_origem=arvore_visualizar&acao_retorno=arvore_visualizar&id_procedimento=16&arvore=1&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="451" class="botaoSEI"><img class="infraCorBarraSistema" src="imagens/sei_gerar_arquivo_processo.gif" alt="Gerar Arquivo PDF do Processo" title="Gerar Arquivo PDF do Processo"/></a><a href="controlador.php?acao=procedimento_gerar_zip&acao_origem=arvore_visualizar&acao_retorno=arvore_visualizar&id_procedimento=16&arvore=1&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="451" class="botaoSEI"><img class="infraCorBarraSistema" src="imagens/sei_gerar_zip_processo.png" alt="Gerar Arquivo ZIP do Processo" title="Gerar Arquivo ZIP do Processo"/></a><a href="controlador.php?acao=andamento_marcador_gerenciar&acao_origem=procedimento_visualizar&acao_retorno=arvore_visualizar&id_procedimento=16&arvore=1&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="451" class="botaoSEI"><img class="infraCorBarraSistema" src="imagens/sei_marcador.png" alt="Gerenciar Marcador" title="Gerenciar Marcador" /></a><a href="#" onclick="parent.parent.document.location.href=\'controlador.php?acao=procedimento_controlar&acao_origem=procedimento_visualizar&acao_retorno=principal&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000#ID-16\';" tabindex="451" class="botaoSEI"><img class="infraCorBarraSistema" src="imagens/sei_controle_processos.gif" alt="Controle de Processos" title="Controle de Processos" /></a><a href="controlador.php?acao=procedimento_pesquisar&acao_origem=procedimento_visualizar&acao_retorno=arvore_visualizar&id_procedimento=16&arvore=1&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="451" class="botaoSEI"><img class="infraCorBarraSistema" src="imagens/sei_pesquisa.png" alt="Pesquisar no Processo" title="Pesquisar no Processo" /></a>';
+Nos[0].src = '';
+Nos[0].html = 'Processo aberto somente na unidade <a alt="Unidade de Teste" title="Unidade de Teste" class="ancoraSigla">TESTE</a>.<br />';
+
+//CA=320
+Nos[1] = new infraArvoreNo("DOCUMENTO","17","16","controlador.php?acao=arvore_visualizar&acao_origem=procedimento_visualizar&id_procedimento=16&id_documento=17&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000","ifrVisualizacao","Despacho TESTE 0000014","Despacho TESTE 0000014","imagens/sei_documento_interno.gif","imagens/sei_documento_interno.gif","imagens/sei_documento_interno.gif",true,true,null,null,null,"0000014");
+Nos[1].acoes = '<a href="controlador.php?acao=documento_alterar&acao_origem=arvore_visualizar&acao_retorno=arvore_visualizar&id_procedimento=16&id_documento=17&arvore=1&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="452" class="botaoSEI"><img class="infraCorBarraSistema" src="imagens/sei_consultar_alterar_protocolo.gif" alt="Consultar/Alterar Documento" title="Consultar/Alterar Documento"/></a><a href="controlador.php?acao=acompanhamento_cadastrar&acao_origem=arvore_visualizar&acao_retorno=arvore_visualizar&id_procedimento=16&arvore=1&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="452" class="botaoSEI"><img class="infraCorBarraSistema" src="imagens/sei_acompanhamento_especial.gif" alt="Acompanhamento Especial" title="Acompanhamento Especial"/></a><a href="controlador.php?acao=procedimento_enviar&acao_origem=arvore_visualizar&acao_retorno=arvore_visualizar&id_procedimento=16&arvore=1&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="452" class="botaoSEI"><img class="infraCorBarraSistema" src="imagens/sei_enviar_processo.gif" alt="Enviar Processo" title="Enviar Processo" /></a><a href="controlador.php?acao=procedimento_atualizar_andamento&acao_origem=arvore_visualizar&acao_retorno=arvore_visualizar&id_procedimento=16&arvore=1&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="452" class="botaoSEI"><img class="infraCorBarraSistema" src="imagens/sei_atualizar_andamento.gif" alt="Atualizar Andamento" title="Atualizar Andamento" /></a><a href="#" onclick="editarConteudo(\'N\');" tabindex="452" class="botaoSEI"><img class="infraCorBarraSistema" src="imagens/sei_editar_conteudo.gif" alt="Editar Conteúdo" title="Editar Conteúdo" /></a><a href="#" onclick="assinarDocumento();" tabindex="452" class="botaoSEI"><img class="infraCorBarraSistema" src="imagens/sei_assinar.gif" alt="Assinar Documento" title="Assinar Documento"/></a><a href="controlador.php?acao=assinatura_externa_gerenciar&acao_origem=arvore_visualizar&acao_retorno=arvore_visualizar&id_procedimento=16&id_documento=17&arvore=1&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="452" class="botaoSEI"><img class="infraCorBarraSistema" src="imagens/sei_gerenciar_assinatura_externa.gif" alt="Gerenciar Liberações para Assinatura Externa" title="Gerenciar Liberações para Assinatura Externa" /></a><a href="controlador.php?acao=bloco_escolher&acao_origem=arvore_visualizar&acao_retorno=arvore_visualizar&id_procedimento=16&id_documento=17&arvore=1&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="452" class="botaoSEI"><img class="infraCorBarraSistema" src="imagens/sei_incluir_em_bloco.gif"  alt="Incluir em Bloco de Assinatura" title="Incluir em Bloco de Assinatura"/></a><a href="controlador.php?acao=documento_cancelar&acao_origem=arvore_visualizar&acao_retorno=arvore_visualizar&id_procedimento=16&id_documento=17&arvore=1&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="452" class="botaoSEI"><img class="infraCorBarraSistema" src="imagens/sei_cancelar_protocolo.gif" alt="Cancelar Documento" title="Cancelar Documento"/></a><a href="controlador.php?acao=protocolo_modelo_cadastrar&acao_origem=arvore_visualizar&acao_retorno=arvore_visualizar&id_protocolo=17&arvore=1&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="452" class="botaoSEI"><img class="infraCorBarraSistema" src="imagens/sei_documento_modelo.gif" alt="Adicionar aos Modelos Favoritos" title="Adicionar aos Modelos Favoritos"/></a><a href="controlador.php?acao=documento_versao_listar&acao_origem=arvore_visualizar&acao_retorno=arvore_visualizar&id_procedimento=16&id_documento=17&arvore=1&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="452" class="botaoSEI"><img class="infraCorBarraSistema" src="imagens/sei_documento_versoes.gif" alt="Versões do Documento" title="Versões do Documento"/></a><a href="controlador.php?acao=documento_gerar_circular&acao_origem=arvore_visualizar&acao_retorno=arvore_visualizar&id_procedimento=16&id_documento=17&arvore=1&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="452" class="botaoSEI"><img class="infraCorBarraSistema" src="imagens/sei_documento_gerar_circular.gif" alt="Gerar Circular" title="Gerar Circular"/></a><a href="#" onclick="window.open(\'controlador.php?acao=documento_imprimir_web&acao_origem=arvore_visualizar&id_documento=17&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000\');" tabindex="452" class="botaoSEI"><img class="infraCorBarraSistema" src="imagens/sei_imprimir_web.gif" alt="Imprimir Web" title="Imprimir Web" /></a><a href="#" onclick="excluirDocumento();" tabindex="452" class="botaoSEI"><img class="infraCorBarraSistema" src="imagens/sei_lixeira.png" alt="Excluir" title="Excluir" /></a><a href="#" onclick="concluirProcesso();" tabindex="452" class="botaoSEI"><img class="infraCorBarraSistema"  tabindex="452" src="imagens/sei_concluir_processo.gif" alt="Concluir Processo" title="Concluir Processo" />';
+Nos[1].src = 'controlador.php?acao=documento_visualizar&acao_origem=procedimento_visualizar&id_documento=17&arvore=1&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000';
+Nos[1].html = '';
+
+
+//CA=320
+Nos[2] = new infraArvoreNo("DOCUMENTO","20","16","controlador.php?acao=arvore_visualizar&acao_origem=procedimento_visualizar&id_procedimento=16&id_documento=20&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000","ifrVisualizacao","Despacho TESTE 0000017","Despacho TESTE 0000017","imagens/sei_documento_interno.gif","imagens/sei_documento_interno.gif","imagens/sei_documento_interno.gif",true,true,null,null,null,"0000017");
+Nos[2].acoes = '<a href="controlador.php?acao=documento_alterar&acao_origem=arvore_visualizar&acao_retorno=arvore_visualizar&id_procedimento=16&id_documento=20&arvore=1&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="452" class="botaoSEI"><img class="infraCorBarraSistema" src="imagens/sei_consultar_alterar_protocolo.gif" alt="Consultar/Alterar Documento" title="Consultar/Alterar Documento"/></a><a href="controlador.php?acao=acompanhamento_cadastrar&acao_origem=arvore_visualizar&acao_retorno=arvore_visualizar&id_procedimento=16&arvore=1&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="452" class="botaoSEI"><img class="infraCorBarraSistema" src="imagens/sei_acompanhamento_especial.gif" alt="Acompanhamento Especial" title="Acompanhamento Especial"/></a><a href="controlador.php?acao=procedimento_enviar&acao_origem=arvore_visualizar&acao_retorno=arvore_visualizar&id_procedimento=16&arvore=1&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="452" class="botaoSEI"><img class="infraCorBarraSistema" src="imagens/sei_enviar_processo.gif" alt="Enviar Processo" title="Enviar Processo" /></a><a href="controlador.php?acao=procedimento_atualizar_andamento&acao_origem=arvore_visualizar&acao_retorno=arvore_visualizar&id_procedimento=16&arvore=1&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="452" class="botaoSEI"><img class="infraCorBarraSistema" src="imagens/sei_atualizar_andamento.gif" alt="Atualizar Andamento" title="Atualizar Andamento" /></a><a href="#" onclick="editarConteudo(\'N\');" tabindex="452" class="botaoSEI"><img class="infraCorBarraSistema" src="imagens/sei_editar_conteudo.gif" alt="Editar Conteúdo" title="Editar Conteúdo" /></a><a href="#" onclick="assinarDocumento();" tabindex="452" class="botaoSEI"><img class="infraCorBarraSistema" src="imagens/sei_assinar.gif" alt="Assinar Documento" title="Assinar Documento"/></a><a href="controlador.php?acao=assinatura_externa_gerenciar&acao_origem=arvore_visualizar&acao_retorno=arvore_visualizar&id_procedimento=16&id_documento=20&arvore=1&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="452" class="botaoSEI"><img class="infraCorBarraSistema" src="imagens/sei_gerenciar_assinatura_externa.gif" alt="Gerenciar Liberações para Assinatura Externa" title="Gerenciar Liberações para Assinatura Externa" /></a><a href="controlador.php?acao=bloco_escolher&acao_origem=arvore_visualizar&acao_retorno=arvore_visualizar&id_procedimento=16&id_documento=20&arvore=1&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="452" class="botaoSEI"><img class="infraCorBarraSistema" src="imagens/sei_incluir_em_bloco.gif"  alt="Incluir em Bloco de Assinatura" title="Incluir em Bloco de Assinatura"/></a><a href="controlador.php?acao=documento_cancelar&acao_origem=arvore_visualizar&acao_retorno=arvore_visualizar&id_procedimento=16&id_documento=20&arvore=1&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="452" class="botaoSEI"><img class="infraCorBarraSistema" src="imagens/sei_cancelar_protocolo.gif" alt="Cancelar Documento" title="Cancelar Documento"/></a><a href="controlador.php?acao=protocolo_modelo_cadastrar&acao_origem=arvore_visualizar&acao_retorno=arvore_visualizar&id_protocolo=20&arvore=1&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="452" class="botaoSEI"><img class="infraCorBarraSistema" src="imagens/sei_documento_modelo.gif" alt="Adicionar aos Modelos Favoritos" title="Adicionar aos Modelos Favoritos"/></a><a href="controlador.php?acao=documento_versao_listar&acao_origem=arvore_visualizar&acao_retorno=arvore_visualizar&id_procedimento=16&id_documento=20&arvore=1&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="452" class="botaoSEI"><img class="infraCorBarraSistema" src="imagens/sei_documento_versoes.gif" alt="Versões do Documento" title="Versões do Documento"/></a><a href="controlador.php?acao=documento_gerar_circular&acao_origem=arvore_visualizar&acao_retorno=arvore_visualizar&id_procedimento=16&id_documento=20&arvore=1&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000" tabindex="452" class="botaoSEI"><img class="infraCorBarraSistema" src="imagens/sei_documento_gerar_circular.gif" alt="Gerar Circular" title="Gerar Circular"/></a><a href="#" onclick="window.open(\'controlador.php?acao=documento_imprimir_web&acao_origem=arvore_visualizar&id_documento=20&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000\');" tabindex="452" class="botaoSEI"><img class="infraCorBarraSistema" src="imagens/sei_imprimir_web.gif" alt="Imprimir Web" title="Imprimir Web" /></a><a href="#" onclick="excluirDocumento();" tabindex="452" class="botaoSEI"><img class="infraCorBarraSistema" src="imagens/sei_lixeira.png" alt="Excluir" title="Excluir" /></a><a href="#" onclick="concluirProcesso();" tabindex="452" class="botaoSEI"><img class="infraCorBarraSistema"  tabindex="452" src="imagens/sei_concluir_processo.gif" alt="Concluir Processo" title="Concluir Processo" />';
+Nos[2].src = 'controlador.php?acao=documento_visualizar&acao_origem=procedimento_visualizar&id_documento=20&arvore=1&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000';
+Nos[2].html = '';
+
+
+
+
+NosAcoes[0] = new infraArvoreAcao("ACOMPANHAMENTO","AC16","16","controlador.php?acao=acompanhamento_cadastrar&acao_origem=arvore_visualizar&acao_retorno=arvore_visualizar&id_acompanhamento=1&id_procedimento=16&arvore=1&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000","ifrVisualizacao","Acompanhamento Especial\n","imagens/sei_acompanhamento_especial_pequeno.png",true);
+
+
+
+  objArvore = new infraArvore('divArvore', Nos, NosAcoes, 'hdnArvore', 'topmenu');
+
+
+
+  if (Nos.length){
+
+    Nos[0].processar = function (){
+      document.location = 'controlador.php?acao=procedimento_visualizar&acao_origem=procedimento_visualizar&id_procedimento=16&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000';
+      return false;
+    }
+
+    if  (typeof(Clipboard) != 'undefined'){
+
+      associarNosClipboard(Nos);
+
+      var clipboard = new Clipboard('.clipboard', {
+        text: function (trigger) {
+          var no = objArvore.getNo(trigger.id.replace('anchorImg',''));
+          if (no != null){
+            return no.aux;
+          }
+          return null;
+        }
+      });
+
+      clipboard.on('success', function (e) {
+
+        var img = document.getElementById(e.trigger.id);
+
+        if (img != null) {
+
+          p = infraObterPosicao(img)
+
+          var div = document.getElementById('divMsgClipboard');
+          var criou = false;
+
+          if (div==null) {
+            var div = document.createElement("div");
+            div.id = 'divMsgClipboard';
+            criou = true;
+          }
+          div.style.zIndex = 1000;
+          div.className = 'msgGeral msgSucesso';
+          div.innerHTML = 'Número ' + e.text + ' copiado.';
+          div.style.position = "fixed";  // Prevent scrolling to bottom of page in MS Edge.
+
+
+          div.style.top = (p.y + 15) + 'px';
+          div.style.left = (p.x + 15) + 'px';
+
+          if (criou) {
+            document.body.appendChild(div);
+          }
+
+          $("#divMsgClipboard").fadeIn(300).delay(1500).fadeOut(400);
+        }
+
+        e.clearSelection();
+      });
+
+      clipboard.on('error', function (e) {
+        console.error('Action:', e.action);
+        console.error('Trigger:', e.trigger);
+        alert('Não foi possível copiar o número do protocolo.');
+      });
+    }
+  }
+
+  objArvore.processarAbertura = function(no){
+
+    processarIframe = true;
+
+    if (!processandoPasta){
+      if (!no.carregado){
+        document.getElementById('hdnPastaAtual').value = no.id;
+        document.getElementById('hdnProtocolos').value = Pastas[no.id.substr(5)]['protocolos'];
+        document.getElementById('frmArvore').action = Pastas[no.id.substr(5)]['link'];
+        document.getElementById('frmArvore').submit();
+      }
+
+      document.getElementById('anchorFP16').style.display='';
+
+      objArvore.numPastasAbertas = objArvore.numPastasAbertas + 1;
+      if (objArvore.numPastasAbertas == 0){
+        document.getElementById('anchorAP16').style.display='none';
+      }
+
+      return true;
+    }
+
+    return false;
+  }
+
+  objArvore.processarFechamento = function(no){
+    document.getElementById('hdnPastaAtual').value = no.id;
+    atualizarMensagemPasta('AGUARDE');
+    document.getElementById('anchorAP16').style.display='';
+    objArvore.numPastasAbertas = objArvore.numPastasAbertas - 1;
+    if (objArvore.numPastasAbertas == 0){
+      document.getElementById('anchorFP16').style.display='none';
+    }
+    return true;
+  }
+
+  objNoSelecionado = null;
+  if ('' != ''){
+    objNoSelecionado = objArvore.getNo('');
+  }else{
+    objNoSelecionado = objArvore.getNo('16');
+  }
+
+  if (objNoSelecionado != null){
+
+    objArvore.setNoSelecionado(objNoSelecionado);
+
+          self.setTimeout('atualizarVisualizacao()',100);
+      }
+}
+
+function atualizarVisualizacao(){
+  parent.document.getElementById('ifrVisualizacao').src = objNoSelecionado.href;
+}
+
+function consultarAndamento(){
+  parent.document.getElementById('ifrVisualizacao').src = 'controlador.php?acao=procedimento_consultar_historico&acao_origem=arvore_visualizar&acao_retorno=arvore_visualizar&id_procedimento=16&arvore=1&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000';
+}
+
+function consultarProcedimentoCiencias(){
+  }
+
+function consultarDocumentoCiencias(){
+  }
+
+
+function processarPasta(){
+
+  if (processarIframe){
+
+    var ie = infraVersaoIE();
+
+    try{
+    	if (!ie){
+        docIframe = document.getElementById('ifrPasta').contentWindow.document;
+      }else{
+    	  docIframe = window.frames['ifrPasta'].document;
+      }
+    }catch(e){
+  	  alert('Não foi possível recuperar os protocolos.');
+  	  return;
+  	}
+
+    ret = docIframe.body.innerHTML;
+
+    if (ret != ''){
+
+    	if (ret.substring(0,2) != 'OK'){
+
+    		var prefixoValidacao = 'INFRA_VALIDACAO';
+
+    		if (ret.substr(0,15) == prefixoValidacao){
+
+    		  atualizarMensagemPasta('AVISO');
+
+    			var msg = ret.substr(prefixoValidacao.length+1);
+    			msg = msg.infraReplaceAll("\\n", "\n");
+          msg = decodeURIComponent(msg);
+   			  alert(msg);
+
+    		}else{
+
+          try{
+
+            atualizarMensagemPasta('ERRO');
+
+          	if (docIframe.getElementById('divInfraExcecao')==null){
+              alert('Erro recuperando protocolos.');
+          	}else{
+
+          		document.getElementById("ifrPasta").style.display = 'block';
+          		document.getElementById('frmArvore').style.display = 'none';
+
+          		resizeIframe();
+
+          		docIframe.getElementById('btnInfraFecharExcecao').value = 'Voltar';
+          		if (!ie){
+         		    docIframe.getElementById('btnInfraFecharExcecao').innerHTML = 'Voltar';
+          		}
+          		docIframe.getElementById('btnInfraFecharExcecao').onclick = function() {
+          		  document.getElementById("ifrPasta").style.display = 'none';
+          		  document.getElementById('frmArvore').style.display = 'block';
+              }
+
+      	    }
+
+          }catch(e){alert(e);}
+    		}
+    	}else{
+
+    	  if (objArvore != null){
+
+      		var Nos = [];
+      		var NosAcoes = [];
+
+      		var arrComandos = ret.substr(3).split("\n");
+      		for(var i=0; i < arrComandos.length; i++){
+      		  if (arrComandos[i].substr(0,3)=='Nos'){
+      		    eval(arrComandos[i]);
+      		  }
+      		}
+
+      		if (Nos.length==0){
+      		  atualizarMensagemPasta('NAO ENCONTRADO');
+      		}else{
+        		processandoPasta = true;
+        		try{
+        		  var noPasta = objArvore.getNo(document.getElementById('hdnPastaAtual').value);
+
+        		  var div = document.getElementById('div' + noPasta.id);
+        		  div.innerHTML = '';
+
+        		  objArvore.adicionarFilhos(noPasta, Nos, NosAcoes);
+
+              associarNosClipboard(Nos);
+
+        		  noPasta.carregado = true;
+
+        		}catch(e){
+        		  alert(e);
+        		}
+        		processandoPasta = false;
+          }
+      	}
+
+        if (INFRA_IE){
+          window.status='Finalizado.';
+        }
+      }
+    }
+  }
+}
+
+function associarNosClipboard(nos){
+  if  (typeof(Clipboard) != 'undefined'){
+    var icone = null;
+    for(var i=0;i<nos.length;i++){
+      if (nos[i].tipo != 'PASTA' && nos[i].tipo != 'AGUARDE') {
+        icone = document.getElementById('anchorImg' + nos[i].id);
+        icone.className = 'clipboard';
+        icone.title = 'Clique para copiar o número do protocolo para a área de transferência';
+      }
+    }
+  }
+}
+
+function atualizarMensagemPasta(tipo){
+
+  var pastaAtual = document.getElementById('hdnPastaAtual');
+
+  if (pastaAtual != null){
+
+    var idAguarde = pastaAtual.value.replace('PASTA','AGUARDE');
+
+    var spanAguarde = document.getElementById('span' + idAguarde);
+    var imgAguarde = document.getElementById('icon' + idAguarde);
+
+    if (spanAguarde != null && imgAguarde != null){
+      if (tipo == 'AVISO'){
+        spanAguarde.innerHTML = spanAguarde.title = 'Não foi possível carregar os protocolos.';
+        imgAguarde.src = '/infra_css/imagens/remover.gif';
+      }else if (tipo == 'ERRO'){
+        spanAguarde.innerHTML = spanAguarde.title = 'Erro carregando protocolos.';
+        imgAguarde.src = '/infra_css/imagens/remover.gif';
+      }else if (tipo == 'NAO ENCONTRADO'){
+        spanAguarde.innerHTML = spanAguarde.title = 'Nenhum protocolo encontrado.';
+        imgAguarde.src = '/infra_css/imagens/remover.gif';
+      }else if (tipo == 'AGUARDE'){
+        spanAguarde.innerHTML = spanAguarde.title = 'Aguarde...';
+        imgAguarde.src = '/infra_css/imagens/aguarde_pequeno.gif';
+      }
+    }
+  }
+}
+
+function resizeIframe(){
+	document.getElementById("ifrPasta").style.height = (infraClientHeight()-30) + 'px';
+}
+
+function abrirFecharPasta(id){
+  objArvore.processarNoJuncao(id);
+}
+
+function visualizacaoRelacionados(n){
+  var div = document.getElementById('divRelacionadosParcial'+n);
+  if (div != null){
+    if (div.style.display=='block'){
+      div.style.display = 'none';
+    }else{
+      div.style.display = 'block';
+    }
+  }
+}
+
+
+//--><!]]>
+</script>
+</head>
+
+<body onload="inicializar();">
+
+<div id="header">
+  <div id="topmenu"></div>
+</div>
+<div id="container">
+  <div id="content">
+    <form id="frmArvore" method="post" target="ifrPasta">
+
+      <div id="divArvore">
+      </div>
+
+      <div id="divConsultarAndamento">
+        <a style="cursor:pointer;" onclick="consultarAndamento();"><img src="/infra_css/imagens/lupa.gif" alt="Consultar Andamento" title="Consultar Andamento" class="infraImg" /><span style="font-size:1.2em"> Consultar Andamento</span></a>
+      </div>
+
+      <div id="divRelacionados">
+              </div>
+      
+      <input type="hidden" id="hdnArvore" name="hdnArvore" value="" />
+      <input type="hidden" id="hdnPastaAtual" name="hdnPastaAtual" value="" />
+      <input type="hidden" id="hdnProtocolos" name="hdnProtocolos" value="" />
+    </form>
+  </div>
+</div>
+
+<iframe id="ifrPasta" name="ifrPasta" onload="processarPasta();" width="100%" height="100%" frameborder="0" style="display:none;"></iframe>
+</body>
+</html>

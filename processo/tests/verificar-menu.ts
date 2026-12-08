@@ -84,6 +84,7 @@ function servicosFalsos(): Registro {
       return `controlador.php?acao=x&v=${v}`;
     },
     legado: (p, id) => reg(`legado:${p}:${id ?? ""}`),
+    copiarPara: async (n, t) => reg(`copiar-para:${n}|${t}`),
     alternarUrgencia: async () => reg("urgencia"),
     clicarBotaoNativo: (f) => {
       reg(`nativo:${f}`);
@@ -422,9 +423,11 @@ export async function verificarMenu(): Promise<void> {
     checar("duplicar documento MINUTA: manter", (await exec(am, "duplicar")).join() === `pergunta-minuta,duplicar:${interno.numero}|false`);
     reg.minuta = null;
     checar("duplicar documento MINUTA: fechou a pergunta, nao duplica", (await exec(am, "duplicar")).join() === "pergunta-minuta");
+    const cp = await exec(ai, "copiar-para");
     checar(
-      "copiar para pede ao legado a tela dele, com o id do documento",
-      (await exec(ai, "copiar-para"))[0] === `legado:copiar-para:${interno.id}`,
+      "copiar para abre o modal em TS (numero e titulo do documento) e nao usa mais a ponte do legado",
+      cp.length === 1 && cp[0] === `copiar-para:${interno.numero}|${interno.titulo}` && !cp.some((x) => x.startsWith("legado:")),
+      cp,
     );
   }
 

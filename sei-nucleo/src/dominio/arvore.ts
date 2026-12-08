@@ -256,3 +256,12 @@ export function acaoNaArvore(arvore: Arvore, acao: string, idDocumento?: string)
   }
   return linkDaAcao(arvore.acoesProcesso, acao) ?? linkDaAcao(arvore.links, acao, { id_procedimento: arvore.idProcedimento });
 }
+
+/**
+ * Link do acompanhamento especial na barra do processo. SEI 4.1/5: `acompanhamento_gerenciar`. O SEI 3 não tem essa
+ * ação: o botão da barra é `acompanhamento_cadastrar`, que o próprio SEI redireciona para `acompanhamento_alterar`
+ * quando já há acompanhamento (o formulário é o mesmo, `#frmAcompanhamentoCadastro`).
+ */
+export function acaoAcompanhamento(arvore: Arvore): string | null {
+  return acaoNaArvore(arvore, "acompanhamento_gerenciar") ?? acaoNaArvore(arvore, "acompanhamento_cadastrar");
+}

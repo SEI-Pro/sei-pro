@@ -98,7 +98,9 @@ Quatro diferenças do 5.0.x custaram caro e viraram regra de código:
    vazio e prioridade marcada volta a tela intacta.
 
 SEI 3.x: leitura deve funcionar (mesma árvore); marcador usa outra tela e
-responde `SEI_VERSAO_NAO_SUPORTADA`.
+responde `SEI_VERSAO_NAO_SUPORTADA`. Desde 07/12/2026, copiar documento para outro
+processo, duplicar e o acompanhamento especial (ler, gravar e listar grupos)
+funcionam no SEI 3 (ver `MIGRACAO.md`).
 
 ## Testes
 

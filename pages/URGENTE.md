@@ -26,6 +26,10 @@ Ao incluir ou alterar um **documento**, o mesmo ícone aparece ao lado do campo 
 
 Para retirar a marca, clique de novo no ícone: o texto **(URGENTE)** é removido.
 
+No formulário do **processo**, ao clicar em **Salvar** com a urgência alterada, o SEI Pro registra no andamento do processo **Adicionada marca de urgência no processo** (ou **Removida marca de urgência no processo**) antes de salvar. Se você não mudou a urgência, ou marcou e desmarcou antes de salvar, nenhum andamento é registrado. No documento, a marca só altera o texto do campo, sem andamento.
+
+No formulário do processo, o SEI Pro também mostra, logo abaixo da barra de botões, o **número do processo** e a **data de autuação** (somente leitura).
+
 ### Como funciona
 
 A marca é o próprio texto **(URGENTE)** na especificação do processo. O SEI Pro procura esse texto na tela Controle de Processos e destaca a linha; na árvore, o número do processo também ganha o ícone. Você também pode digitar **(URGENTE)** à mão na especificação — o efeito é o mesmo.

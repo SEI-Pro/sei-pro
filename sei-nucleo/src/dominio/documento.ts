@@ -272,6 +272,20 @@ async function prepararCriacao(
   return { escolha, tipo: escolherItem(tipos, refTipo, "Tipo de documento") };
 }
 
+/**
+ * Link `documento_gerar&id_serie=<id>` da tela "Escolher Tipo" do SEI 3, onde o tipo é uma âncora GET.
+ * Só vale se a tela não oferece `escolher(<id>)` (4.1/5), para não mudar o caminho delas.
+ */
+function linkGerarDoTipo(p: Pagina, id: string): string | null {
+  if ([...p.doc.querySelectorAll("[onclick*='escolher(']")].some((a) => (a.getAttribute("onclick") ?? "").includes(`escolher(${id})`))) return null;
+  for (const a of p.doc.querySelectorAll("a[href*='id_serie=']")) {
+    const href = a.getAttribute("href") ?? "";
+    const q = parametros(href);
+    if (q.get("acao") === "documento_gerar" && q.get("id_serie") === id) return href;
+  }
+  return null;
+}
+
 /** O que vai no formulário de cadastro, além do que `NovoDocumento` já descreve. */
 interface Cadastro extends NovoDocumento {
   interessados?: ItemLupa[];
@@ -286,8 +300,12 @@ interface Cadastro extends NovoDocumento {
  * foi pedida (protocolo ou nº SEI), para a releitura usar o mesmo cache.
  */
 async function cadastrar(sei: Sei, ref: string, arv: Arvore, escolha: Formulario, tipo: ItemLupa, novo: Cadastro, sinal?: AbortSignal): Promise<{ idDocumento: string; numero: string; titulo: string }> {
-  const cadastro = await escolha.definir({ hdnIdSerie: tipo.id }).enviar({ sinal });
-  const form = Formulario.de(cadastro, "#frmDocumentoCadastro", sei.http);
+  // SEI 3: o tipo é um link GET (`documento_gerar&id_serie=`) e não há `escolher(id)`; postar `hdnIdSerie`
+  // só redesenha a tela de escolha. No 4.1/5 o tipo é escolhido pelo POST do formulário, como sempre.
+  const linkDoTipo = linkGerarDoTipo(escolha.pagina, tipo.id);
+  const form = linkDoTipo
+    ? await Formulario.abrir(sei.http, linkDoTipo, "#frmDocumentoCadastro", { sinal })
+    : Formulario.de(await escolha.definir({ hdnIdSerie: tipo.id }).enviar({ sinal }), "#frmDocumentoCadastro", sei.http);
   const rotuloNumero = form.pagina.doc.querySelector("#lblNumero");
   const exigeNumero = rotuloNumero !== null && !/infraLabelOpcional/.test(rotuloNumero.getAttribute("class") ?? "");
   form.definir({
@@ -393,6 +411,58 @@ export function tirarMinuta(texto: string): string {
 /** Número que o usuário digitou (ex.: "A-12/2026"). Numérico puro é o SEI quem dá, e copiar repetiria o número. */
 const numeroACopiar = (n: string | undefined) => (n && !/^\d+$/.test(n.trim()) ? n : undefined);
 
+/** Documento gerado e não sigiloso: o que `duplicarDocumento` e `copiarDocumentoPara` aceitam copiar. */
+async function localizarCopiavel(sei: Sei, numero: string, verbo: "duplicado" | "copiado", sinal?: AbortSignal): Promise<DocumentoLocalizado> {
+  const loc = await localizarDocumento(sei, numero, { sinal });
+  if (loc.documento.nivel === "sigiloso" || loc.arvore.nivel === "sigiloso") throw new ErroSei("SEI_SIGILOSO", "Documento sigiloso: o agente não atua nele.");
+  if (loc.documento.externo) {
+    throw new ErroSei("SEI_ACAO_INDISPONIVEL", `O documento ${loc.documento.numero} é externo (anexo): só documento gerado no SEI pode ser ${verbo}.`);
+  }
+  return loc;
+}
+
+/** O que a tela "Alterar Documento" do original informa para a cópia. */
+interface OriginalLido {
+  d: DocumentoLocalizado;
+  form: Formulario;
+  nivel: "publico" | "restrito";
+  hipotese?: string;
+  idSerie: string;
+}
+
+async function lerOriginal(sei: Sei, numero: string, sinal?: AbortSignal): Promise<OriginalLido> {
+  const { d, form: original } = await telaAlteracao(sei, numero, sinal);
+  const doc = d.documento;
+  const nivelAtual = original.pagina.doc.querySelector("input[name=rdoNivelAcesso][checked]")?.getAttribute("value") ?? original.valor("hdnStaNivelAcessoLocal") ?? "0";
+  if (nivelAtual === "2" || d.arvore.nivel === "sigiloso") throw new ErroSei("SEI_SIGILOSO", "Documento sigiloso: o agente não atua nele.");
+  const nivel = nivelAtual === "1" ? "restrito" : "publico";
+  const hipotese =
+    nivel === "restrito"
+      ? (original.valor("hdnIdHipoteseLegal") || original.opcoes("selHipoteseLegal").find((o) => o.selecionada && o.valor !== "null")?.valor) ?? undefined
+      : undefined;
+  const idSerie = original.valor("hdnIdSerie") ?? "";
+  if (!idSerie) throw new ErroSei("SEI_VERSAO_NAO_SUPORTADA", `A tela do documento ${doc.numero} não informa o tipo (hdnIdSerie).`);
+  return { d, form: original, nivel, hipotese, idSerie };
+}
+
+/** Os dados da cópia: tudo o que a tela do original informa, com o original como texto inicial. */
+function dadosDaCopia(o: OriginalLido, tipo: ItemLupa, semMinuta?: boolean): Cadastro {
+  const { form: original } = o;
+  const sem = (t: string) => (semMinuta ? tirarMinuta(t) : t);
+  return {
+    tipo: tipo.id,
+    descricao: sem(original.valor("txtDescricao") ?? ""),
+    numero: numeroACopiar(original.valor("txtNumero")),
+    nomeArvore: original.valor("txtNomeArvore") ? sem(original.valor("txtNomeArvore") ?? "") : undefined,
+    documentoModelo: o.d.documento.numero,
+    interessados: original.itensLupa("selInteressados"),
+    assuntos: original.itensLupa("selAssuntos"),
+    observacao: original.valor("txaObservacoes") ?? "",
+    nivel: o.nivel,
+    hipotese: o.hipotese,
+  };
+}
+
 /**
  * Duplica um documento interno no mesmo processo: novo documento do mesmo tipo,
  * com o original como texto inicial (`rdoTextoInicial` D) e os dados da tela
@@ -414,57 +484,70 @@ export async function duplicarDocumento(
     semMinuta?: boolean;
   } = {},
 ): Promise<ResultadoEscrita> {
-  const loc = await localizarDocumento(sei, numero, { sinal: op.sinal });
-  if (loc.documento.nivel === "sigiloso" || loc.arvore.nivel === "sigiloso") throw new ErroSei("SEI_SIGILOSO", "Documento sigiloso: o agente n\u00E3o atua nele.");
-  if (loc.documento.externo) {
-    throw new ErroSei("SEI_ACAO_INDISPONIVEL", `O documento ${loc.documento.numero} \u00E9 externo (anexo): s\u00F3 documento gerado no SEI pode ser duplicado.`);
-  }
-  const { d, form: original } = await telaAlteracao(sei, numero, op.sinal);
+  await localizarCopiavel(sei, numero, "duplicado", op.sinal);
+  const lido = await lerOriginal(sei, numero, op.sinal);
+  const { d } = lido;
   const doc = d.documento;
-  const nivelAtual = original.pagina.doc.querySelector("input[name=rdoNivelAcesso][checked]")?.getAttribute("value") ?? original.valor("hdnStaNivelAcessoLocal") ?? "0";
-  if (nivelAtual === "2" || d.arvore.nivel === "sigiloso") throw new ErroSei("SEI_SIGILOSO", "Documento sigiloso: o agente n\u00E3o atua nele.");
-  const nivel = nivelAtual === "1" ? "restrito" : "publico";
-  const hipotese =
-    nivel === "restrito"
-      ? (original.valor("hdnIdHipoteseLegal") || original.opcoes("selHipoteseLegal").find((o) => o.selecionada && o.valor !== "null")?.valor) ?? undefined
-      : undefined;
-  const idSerie = original.valor("hdnIdSerie") ?? "";
-  if (!idSerie) throw new ErroSei("SEI_VERSAO_NAO_SUPORTADA", `A tela do documento ${doc.numero} n\u00E3o informa o tipo (hdnIdSerie).`);
 
-  const { escolha, tipo } = await prepararCriacao(sei, d.arvore, idSerie, op.sinal, true);
+  const { escolha, tipo } = await prepararCriacao(sei, d.arvore, lido.idSerie, op.sinal, true);
 
   const base: ResultadoEscrita = {
     alvo: doc.numero,
-    mudancas: [{ campo: "Documento", antes: "", depois: `${tipo.texto} (c\u00F3pia de ${doc.numero})` }],
+    mudancas: [{ campo: "Documento", antes: "", depois: `${tipo.texto} (cópia de ${doc.numero})` }],
     aplicado: false,
     resumo: "",
   };
   if (!op.aplicar) return { ...base, resumo: `Vai duplicar ${doc.titulo} (${doc.numero}) no processo ${d.arvore.protocolo}.` };
 
-  const { idDocumento, numero: novoNumero, titulo: tituloNovo } = await cadastrar(
-    sei,
-    numero,
-    d.arvore,
-    escolha,
-    tipo,
-    {
-      tipo: tipo.id,
-      descricao: o.semMinuta ? tirarMinuta(original.valor("txtDescricao") ?? "") : (original.valor("txtDescricao") ?? ""),
-      numero: numeroACopiar(original.valor("txtNumero")),
-      nomeArvore: original.valor("txtNomeArvore") ? (o.semMinuta ? tirarMinuta(original.valor("txtNomeArvore") ?? "") : (original.valor("txtNomeArvore") ?? "")) : undefined,
-      documentoModelo: doc.numero,
-      interessados: original.itensLupa("selInteressados"),
-      assuntos: original.itensLupa("selAssuntos"),
-      observacao: original.valor("txaObservacoes") ?? "",
-      nivel,
-      hipotese,
-    },
-    op.sinal,
-  );
+  const { idDocumento, numero: novoNumero, titulo: tituloNovo } = await cadastrar(sei, numero, d.arvore, escolha, tipo, dadosDaCopia(lido, tipo, o.semMinuta), op.sinal);
   return {
     ...base,
     aplicado: true,
     resumo: `Documento ${doc.numero} duplicado: ${tituloNovo || tipo.texto} ${novoNumero ? `(${novoNumero}) ` : ""}no processo ${d.arvore.protocolo}.`,
     dados: { idDocumento, numero: novoNumero },
+  };
+}
+
+/**
+ * Copia um documento gerado para OUTRO processo (`destino`, o protocolo): documento novo do mesmo tipo lá, com o
+ * original como texto inicial e os mesmos dados que `duplicarDocumento` leva. O tipo vem do original e só vale pelo
+ * id: se a unidade não o oferece no destino, recusa antes de gravar.
+ *
+ * Substitui no legado: "Copiar para outro processo" (aba nova montada à mão). `dados.linkProcessoDestino` é o link
+ * assinado da pesquisa rápida, para quem quiser abrir o processo de destino.
+ */
+export async function copiarDocumentoPara(
+  sei: Sei,
+  numero: string,
+  destino: string,
+  op: OpcoesEscrita,
+  o: { semMinuta?: boolean } = {},
+): Promise<ResultadoEscrita> {
+  const origem = await localizarCopiavel(sei, numero, "copiado", op.sinal);
+  const achado = await sei.localizar(destino, { sinal: op.sinal });
+  if (achado.idProcedimento === origem.arvore.idProcedimento) {
+    throw new ErroSei("ARGUMENTO_INVALIDO", "Para copiar no mesmo processo, use Duplicar documento.");
+  }
+  const arvDestino = await sei.arvore(destino, { sinal: op.sinal });
+  if (arvDestino.nivel === "sigiloso") throw new ErroSei("SEI_SIGILOSO", "Processo sigiloso: o agente não atua nele.");
+  const lido = await lerOriginal(sei, numero, op.sinal);
+  const doc = lido.d.documento;
+
+  const { escolha, tipo } = await prepararCriacao(sei, arvDestino, lido.idSerie, op.sinal, true);
+
+  const base: ResultadoEscrita = {
+    alvo: doc.numero,
+    mudancas: [{ campo: "Documento", antes: "", depois: `${tipo.texto} (cópia de ${doc.numero} para o processo ${arvDestino.protocolo})` }],
+    aplicado: false,
+    resumo: "",
+  };
+  if (!op.aplicar) return { ...base, resumo: `Vai copiar ${doc.titulo} (${doc.numero}) para o processo ${arvDestino.protocolo}.` };
+
+  const { idDocumento, numero: novoNumero, titulo: tituloNovo } = await cadastrar(sei, destino, arvDestino, escolha, tipo, dadosDaCopia(lido, tipo, o.semMinuta), op.sinal);
+  return {
+    ...base,
+    aplicado: true,
+    resumo: `Documento ${doc.numero} copiado para o processo ${arvDestino.protocolo}: ${[tituloNovo || tipo.texto, novoNumero && `(${novoNumero})`].filter(Boolean).join(" ")}.`,
+    dados: { idDocumento, numero: novoNumero, protocoloDestino: arvDestino.protocolo, ...(achado.linkProcesso ? { linkProcessoDestino: achado.linkProcesso } : {}) },
   };
 }
