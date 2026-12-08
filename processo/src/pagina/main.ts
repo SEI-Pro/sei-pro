@@ -131,16 +131,12 @@ function iniciarQuadro(): void {
   }
 
   // O quadro do documento (visualizador) guarda as unidades do `@` no clique do ícone Enviar. O clique é ouvido na captura,
-  // no documento: a barra pode ser montada depois da carga. A detecção é pelo DOM (o quadro do documento tem `#ifrArvoreHtml`).
+  // no documento: a barra pode ser montada depois da carga. A detecção é pelo DOM (o quadro do documento é achado no clique).
   const capturaGlobal = window as unknown as { __seiProEnviarArroba?: boolean };
   if (!capturaGlobal.__seiProEnviarArroba && window !== window.top && !dentroDoVerificadorOculto(window) && !ehEnviarProcesso(window)) {
     capturaGlobal.__seiProEnviarArroba = true;
-    // O `#ifrArvoreHtml` é do HTML do visualizador; o link do Enviar pode vir depois, e o ouvinte delegado não depende dele.
-    const iniciarCaptura = () => {
-      if (document.getElementById("ifrArvoreHtml")) ligarCapturaArroba(document);
-    };
-    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciarCaptura, { once: true });
-    else iniciarCaptura();
+    // Sem condição de DOM: o filtro do link do Enviar roda no clique e o quadro do documento é achado nesse momento.
+    ligarCapturaArroba(document);
   }
 }
 

@@ -109,6 +109,39 @@ export async function verificarUnidadesArroba(): Promise<void> {
     checar("clique em outro link não mexe", st.getItem(CHAVE_UNIDADES_ARROBA) === "x");
   }
 
+  secao("Unidades do @ no Enviar: layout do SEI 4.1 e quadro criado depois");
+  {
+    // 4.1: o documento está num #ifrVisualizacao aninhado, sem #ifrArvoreHtml.
+    const st = armazemFalso();
+    const doc = comArmazem(instalarDom(`<html><body><div id="barra"></div><iframe id="ifrVisualizacao"></iframe></body></html>`), st);
+    const desligar = ligarCapturaArroba(doc);
+    const a = doc.createElement("a");
+    a.setAttribute("href", LINK);
+    doc.getElementById("barra")?.appendChild(a);
+    const inner = new DOMParser().parseFromString(DOCUMENTO, "text/html") as unknown as Document;
+    Object.defineProperty(doc.getElementById("ifrVisualizacao"), "contentDocument", { value: inner });
+    disparar(a, "click");
+    const reg = JSON.parse(st.getItem(CHAVE_UNIDADES_ARROBA) ?? "null") as { idProcedimento: string; unidades: unknown[] } | null;
+    checar("layout 4.1: lê do #ifrVisualizacao", reg?.idProcedimento === "148265" && reg?.unidades.length === 2, JSON.stringify(reg));
+    desligar();
+  }
+  {
+    // O quadro do documento é criado depois de ligar o ouvinte (montado por script).
+    const st = armazemFalso();
+    const doc = comArmazem(instalarDom("<html><body></body></html>"), st);
+    ligarCapturaArroba(doc);
+    const ifr = doc.createElement("iframe");
+    ifr.setAttribute("id", "ifrArvoreHtml");
+    doc.body.appendChild(ifr);
+    const inner = new DOMParser().parseFromString(DOCUMENTO, "text/html") as unknown as Document;
+    Object.defineProperty(ifr, "contentDocument", { value: inner });
+    const a = doc.createElement("a");
+    a.setAttribute("href", LINK);
+    doc.body.appendChild(a);
+    disparar(a, "click");
+    checar("quadro criado depois de ligar: lê as unidades", st.getItem(CHAVE_UNIDADES_ARROBA) !== null);
+  }
+
   secao("Unidades do @ no Enviar: aplicação");
   const registro = (id: string, em: number) =>
     JSON.stringify({ idProcedimento: id, em, unidades: [{ id: "110000002", descricao: "SP - Secretaria" }, { id: "110000003", descricao: "GAB - Gabinete" }] });
@@ -135,11 +168,11 @@ export async function verificarUnidadesArroba(): Promise<void> {
   }
   {
     const st = armazemFalso();
-    st.setItem(CHAVE_UNIDADES_ARROBA, registro("148265", AGORA - 121_000));
+    st.setItem(CHAVE_UNIDADES_ARROBA, registro("148265", AGORA - 31_000));
     const doc = enviar(st);
-    checar("não aplica com chave de 121 s", aplicarUnidadesArroba(doc, "148265", AGORA) === false && (doc.getElementById("hdnUnidades") as HTMLInputElement).value === "");
-    st.setItem(CHAVE_UNIDADES_ARROBA, registro("148265", AGORA - 119_000));
-    checar("aplica com 119 s", aplicarUnidadesArroba(enviar(st), "148265", AGORA) === true);
+    checar("não aplica com chave de 31 s", aplicarUnidadesArroba(doc, "148265", AGORA) === false && (doc.getElementById("hdnUnidades") as HTMLInputElement).value === "");
+    st.setItem(CHAVE_UNIDADES_ARROBA, registro("148265", AGORA - 29_000));
+    checar("aplica com 29 s", aplicarUnidadesArroba(enviar(st), "148265", AGORA) === true);
   }
   {
     const st = armazemFalso();

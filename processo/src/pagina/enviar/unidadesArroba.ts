@@ -7,7 +7,7 @@
 
 export const CHAVE_UNIDADES_ARROBA = "seipro.enviar.unidadesArroba";
 /** Quanto tempo, no máximo, o registro vale: o Enviar abre logo depois do clique. */
-export const VALIDADE_MS = 120_000;
+export const VALIDADE_MS = 30_000;
 
 export type UnidadeArroba = { id: string; descricao: string };
 type Registro = { idProcedimento: string; unidades: UnidadeArroba[]; em: number };
@@ -42,17 +42,20 @@ function idDoLink(href: string): string {
   return new URLSearchParams(consulta).get("id_procedimento") ?? "";
 }
 
+/**
+ * O documento do quadro que mostra o documento aberto, achado pelo DOM no momento do clique: `#ifrArvoreHtml` (SEI 3) ou
+ * `#ifrVisualizacao` (a partir do 4.1); vale o primeiro com `contentDocument` acessível.
+ */
 function documentoDoQuadro(doc: Document): Document | null {
-  try {
-    return (doc.getElementById("ifrArvoreHtml") as HTMLIFrameElement | null)?.contentDocument ?? null;
-  } catch {
-    return null;
+  for (const id of ["ifrArvoreHtml", "ifrVisualizacao"]) {
+    try {
+      const d = (doc.getElementById(id) as HTMLIFrameElement | null)?.contentDocument;
+      if (d) return d;
+    } catch {
+      // quadro de outra origem
+    }
   }
-}
-
-/** O quadro do visualizador de um documento: tem `#ifrArvoreHtml` e o link do Enviar na barra. */
-export function ehQuadroDoDocumento(doc: Document): boolean {
-  return !!doc.getElementById("ifrArvoreHtml") && !!doc.querySelector('a[href*="acao=procedimento_enviar"]');
+  return null;
 }
 
 /**
@@ -96,7 +99,7 @@ function lerRegistro(texto: string | null): Registro | null {
 }
 
 /**
- * No quadro do Enviar: lê e apaga o registro. Só aplica se for do mesmo processo, tiver menos de 120 s e o destino
+ * No quadro do Enviar: lê e apaga o registro. Só aplica se for do mesmo processo, tiver menos de 30 s e o destino
  * estiver vazio. Devolve se preencheu.
  */
 export function aplicarUnidadesArroba(doc: Document, idProcedimento: string, agora: number = Date.now()): boolean {
