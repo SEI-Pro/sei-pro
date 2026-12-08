@@ -22,6 +22,8 @@ const lerFixture = (nome: string) =>
   readFileSync(join(AQUI, "../../sei-nucleo/tests/fixtures", nome), "utf8").replace(/^<!-- url: .*? -->\n/, "");
 const URL_ARVORE = "https://treinamento.sei.sp.gov.br/sei/controlador.php?acao=procedimento_visualizar&id_procedimento=148265";
 
+const LINK = "https://treinamento.sei.sp.gov.br/sei/controlador.php?acao=procedimento_trabalhar&id_procedimento=2&infra_hash=abc";
+
 type Copiar = typeof copiarDocumentoPara;
 
 export async function verificarCopiarPara(): Promise<void> {
@@ -81,7 +83,7 @@ export async function verificarCopiarPara(): Promise<void> {
             idDocumento: "5",
             numero: "0123456",
             protocoloDestino: destino,
-            ...(comportamento === "ok" ? { linkProcessoDestino: "controlador.php?acao=procedimento_trabalhar&id_procedimento=2&infra_hash=abc" } : {}),
+            ...(comportamento === "ok" ? { linkProcessoDestino: LINK } : {}),
           },
         };
       }) as Copiar;
@@ -131,7 +133,7 @@ export async function verificarCopiarPara(): Promise<void> {
       abrir?.click();
       checar(
         "o botao abre o link devolvido, em uma aba",
-        c.abas.length === 1 && c.abas[0] === "controlador.php?acao=procedimento_trabalhar&id_procedimento=2&infra_hash=abc",
+        c.abas.length === 1 && c.abas[0] === LINK,
         c.abas,
       );
       dlg.close();
@@ -159,7 +161,24 @@ export async function verificarCopiarPara(): Promise<void> {
 
     {
       const { c, dlg, campo } = await montar("pendente");
-      await preencherEClicar(campo, dlg, DESTINO);
+      campo.value = DESTINO;
+      const Ev = (doc.defaultView as unknown as { Event: typeof Event }).Event;
+      const enter = () => {
+        const e = new Ev("keydown", { bubbles: true, cancelable: true });
+        Object.defineProperty(e, "key", { value: "Enter" });
+        campo.dispatchEvent(e);
+      };
+      enter();
+      enter();
+      await tique(20);
+      checar("Enter no campo copia uma so vez", c.chamadas.length === 1, c.chamadas);
+      const x = botao(dlg, "Fechar (Esc)");
+      checar("X desabilitado durante a copia", Boolean(x) && x!.disabled);
+      const esc = new Ev("cancel", { cancelable: true });
+      dlg.dispatchEvent(esc);
+      checar("Esc ignorado durante a copia", esc.defaultPrevented);
+      x?.click();
+      checar("o modal segue aberto", dlg.open);
       const b = botao(dlg, "Copiando...");
       checar("durante a copia: botao desabilitado com 'Copiando...'", Boolean(b) && b!.disabled);
       botao(dlg, "Copiando...")?.click();
@@ -168,6 +187,7 @@ export async function verificarCopiarPara(): Promise<void> {
       c.resolver?.({ alvo: "x", mudancas: [], aplicado: true, resumo: "", dados: { idDocumento: "1", numero: "1", protocoloDestino: DESTINO } });
       await tique(10);
       checar("terminou: aviso no modal", (dlg.textContent ?? "").includes("Documento copiado para o processo"));
+      checar("terminou: X liberado", !botao(dlg, "Fechar (Esc)")!.disabled);
       dlg.close();
     }
     restaurar();

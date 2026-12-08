@@ -67,6 +67,7 @@ export async function abrirCopiarPara(d: DepsCopiarPara, documento: { numero: st
     if (igual) return dlg.erro("Para copiar no mesmo processo, use Duplicar documento.");
     dlg.erro("");
     ocupado = true;
+    dlg.travar(true);
     botaoCopiar.disabled = true;
     botaoCopiar.textContent = "Copiando...";
     try {
@@ -79,8 +80,10 @@ export async function abrirCopiarPara(d: DepsCopiarPara, documento: { numero: st
       dlg.corpo.replaceChildren(h("p", { role: "status" }, texto), rodape(...(abrir ? [abrir] : [])));
       abrir?.focus({ preventScroll: true });
       ocupado = false;
+      dlg.travar(false);
     } catch (e) {
       ocupado = false;
+      dlg.travar(false);
       botaoCopiar.disabled = false;
       botaoCopiar.textContent = "Copiar";
       dlg.erro(mensagemDeErro(e));

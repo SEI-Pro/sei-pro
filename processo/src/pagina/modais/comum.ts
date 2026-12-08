@@ -16,6 +16,8 @@ export interface Dialogo {
   fechar(): void;
   /** Mostra o erro dentro do modal (some na próxima gravação). */
   erro(msg: string): void;
+  /** Trava (ou destrava) o X e o Esc enquanto uma gravação própria corre, para o usuário não perder o resultado. */
+  travar(ligado: boolean): void;
   /** Roda uma gravação: trava o modal, mostra o resultado e fecha. Devolve true se gravou. */
   gravar(fn: () => Promise<ResultadoEscrita | undefined>, botoes?: HTMLButtonElement[]): Promise<boolean>;
 }
@@ -65,6 +67,12 @@ export function abrirDialogo(ctx: Pick<ContextoProcesso, "topo" | "doc">, o: Opc
     el: dlg,
     corpo,
     fechar,
+    travar(ligado) {
+      ocupado = ligado;
+      x.disabled = ligado;
+      if (ligado) dlg.setAttribute("aria-busy", "true");
+      else dlg.removeAttribute("aria-busy");
+    },
     erro(msg) {
       aviso.textContent = msg;
       aviso.hidden = !msg;

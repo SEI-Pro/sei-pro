@@ -149,6 +149,9 @@ function nomeDoArquivo(a: AlvoDocumento): string {
 
 const COPIAS_COM_LINK: ReadonlySet<string> = new Set(["copiar-link", "copiar-numero-link", "copiar-nome-link"]);
 
+/** Nº SEI do documento: o da árvore ou, sem ele, o do fim do rótulo. */
+const numeroSeiDoAlvo = (alvo: AlvoDocumento): string => alvo.dado?.numero || (alvo.rotulo.match(/(\d{5,})\)?\s*$/)?.[1] ?? "");
+
 /** Itens de copiar/duplicar de um documento, comuns ao menu e aos ícones fixos. */
 function itemLocalDoDocumento(def: DefItem, alvo: AlvoDocumento, opc: OpcoesMenu): Pick<ItemMenu, "executar" | "desativado" | "dica"> {
   const s = opc.servicos;
@@ -181,7 +184,7 @@ function itemLocalDoDocumento(def: DefItem, alvo: AlvoDocumento, opc: OpcoesMenu
           desativado: Boolean(motivo) || undefined,
           dica: motivo,
           executar: async () => {
-            const numero = alvo.dado?.numero || (alvo.rotulo.match(/(\d{5,})\)?\s*$/)?.[1] ?? "");
+            const numero = numeroSeiDoAlvo(alvo);
             if (!numero) return s.avisar("Não foi possível achar o número SEI deste documento.", 6000);
             await s.copiarPara(numero, alvo.dado?.titulo || alvo.rotulo);
           },
@@ -192,7 +195,7 @@ function itemLocalDoDocumento(def: DefItem, alvo: AlvoDocumento, opc: OpcoesMenu
         desativado: Boolean(bloqueio) || undefined,
         dica: bloqueio,
         executar: async () => {
-          const numero = alvo.dado?.numero || (alvo.rotulo.match(/(\d{5,})\)?\s*$/)?.[1] ?? "");
+          const numero = numeroSeiDoAlvo(alvo);
           if (!numero) return s.avisar("Não foi possível achar o número SEI deste documento.", 6000);
           let semMinuta = false;
           if (/minuta/i.test(alvo.rotulo)) {
