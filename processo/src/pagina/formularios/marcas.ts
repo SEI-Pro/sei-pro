@@ -13,6 +13,7 @@
 import { registrarAndamento } from "@nucleo/dominio/acoesProcesso";
 import { alternarMarca, type MarcaEspecificacao, temMarca } from "../../modelo/texto";
 import { mensagemDeErro } from "../comum";
+import { garantirEstilo } from "../estilo";
 import { segurarEnvio, seiDaArvoreDoTopo } from "../quadro/escrita";
 
 const SELETOR_SALVAR = '[name="btnSalvar"]';
@@ -127,6 +128,7 @@ export function ligarMarcasDoDocumento(doc: Document): void {
   const numero = doc.getElementById("txtNumero");
   if (!form || !numero || !form.querySelector("label#lblPublico")) return;
   if (form.querySelector(`.${CLASSE_MARCA}`)) return;
+  garantirEstilo(doc);
   // No SEI 5.0.6 o "Nome na Árvore" fica ao lado do Número: alargar o Número o esconderia embaixo dele.
   if (!doc.getElementById("txtNomeArvore")) numero.classList.add("spro-marca-campo-largo");
   numero.closest(".infraAreaDados")?.classList.add(CLASSE_AREA);
@@ -174,6 +176,7 @@ export function ligarMarcasDoProcesso(doc: Document, o: OpcoesMarcasDoProcesso):
   const campo = doc.getElementById("txtDescricao") as HTMLInputElement | null;
   if (!form || !campo || !ehAlterarProcessoDaArvore(form)) return;
   if (form.querySelector(`.${CLASSE_MARCA}`)) return;
+  garantirEstilo(doc);
   const janela = doc.defaultView;
 
   const dupla = o.usaTrancado;

@@ -9,6 +9,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { ResultadoEscrita } from "@nucleo/dominio/escrita";
+import { definirCss } from "../src/pagina/estilo";
 import {
   alternarMarcaNoCampo,
   campoDaMarca,
@@ -124,6 +125,24 @@ function processo(o: {
 }
 
 export async function verificarFormularios(): Promise<void> {
+  secao("Formulários: o estilo do módulo entra no quadro do formulário");
+  {
+    definirCss(".spro-marca{position:absolute}");
+    const estilo = (d: Document) => d.querySelectorAll("style#spro-processo-estilo").length;
+    const d1 = instalarDom(fixture("sei41", "despacho_alterar.html"));
+    checar("antes de ligar, sem estilo", estilo(d1) === 0);
+    ligarMarcasDoDocumento(d1);
+    checar("documento: o estilo existe depois de ligar", estilo(d1) === 1);
+    const d2 = instalarDom(fixture("sei41", "p_procedimento_alterar.html"));
+    ligarMarcasDoProcesso(d2, { usaTrancado: false });
+    checar("processo: o estilo existe depois de ligar", estilo(d2) === 1);
+    const d3 = instalarDom(fixture("sei41", "p_procedimento_alterar.html"));
+    mostrarProtocoloEAutuacao(d3);
+    checar("protocolo: o estilo existe depois de mostrar", estilo(d3) === 1);
+    ligarMarcasDoProcesso(d3, { usaTrancado: false });
+    checar("não duplica o estilo", estilo(d3) === 1);
+  }
+
   secao("Marcas do documento: campoDaMarca");
   for (const [pasta, arquivo] of [
     ["sei41", "despacho_alterar.html"],

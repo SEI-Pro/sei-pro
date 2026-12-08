@@ -3,6 +3,7 @@
  * leitura, logo depois da barra de comandos superior. Os valores vêm dos campos ocultos do próprio formulário (nenhuma
  * requisição). Os campos novos não têm `name`: não vão no POST do SEI.
  */
+import { garantirEstilo } from "../estilo";
 import { ehAlterarProcessoDaArvore } from "./marcas";
 
 export const ID_BLOCO_PROTOCOLO = "divProtocoloExibir";
@@ -34,6 +35,7 @@ export function mostrarProtocoloEAutuacao(doc: Document): void {
   const form = doc.getElementById("frmProcedimentoCadastro");
   const barra = doc.getElementById("divInfraBarraComandosSuperior");
   if (!form || !barra || !ehAlterarProcessoDaArvore(form) || doc.getElementById(ID_BLOCO_PROTOCOLO)) return;
+  garantirEstilo(doc);
   // O número do processo fica em #hdnProtocoloFormatado no 3.1.7, 4.1.5 e 5.0 (medido); o outro nome é o de versões antigas.
   const protocolo = valorOculto(doc, "hdnProtocoloProcedimentoFormatado") ?? valorOculto(doc, "hdnProtocoloFormatado") ?? "";
   const bloco = doc.createElement("div");
