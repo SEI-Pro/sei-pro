@@ -5,7 +5,7 @@ export const ATRIBUTO_CAPA = "data-seipro-processo-capa";
 export const ATRIBUTO_GANTT = "data-seipro-processo-gantt";
 /** Na JANELA DE TOPO do processo (onde o legado roda): o legado deixa de montar o título da aba (`updateTitlePage`, modo processo). */
 export const ATRIBUTO_TITULO = "data-seipro-processo-titulo";
-/** Na JANELA DE TOPO do processo: o legado deixa de verificar os documentos não assinados no Enviar Processo (`initCheckNaoAssinados`). */
+/** Na JANELA DE TOPO do processo: o legado (sem módulo na página) não verifica os documentos não assinados no Enviar Processo; a verificação antiga foi apagada de `dist/js` e o aviso é de `pagina/aviso/`. */
 export const ATRIBUTO_AVISO = "data-seipro-processo-aviso";
 /** Opção do legado (liga/desliga, ligada por padrão): o aviso de documentos não assinados ao enviar o processo. */
 export const OPCAO_NAO_ASSINADOS = "naoassinados";

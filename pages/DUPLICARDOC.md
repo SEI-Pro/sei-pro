@@ -36,6 +36,25 @@ O ícone de duplicar faz parte dos [ícones rápidos na árvore](../pages/MENURA
 * A cópia é criada **no mesmo processo** e registrada no andamento como um documento novo.
 * Para abrir o editor numa aba nova, o navegador pode pedir permissão para **janelas pop-up** — autorize para o endereço do SEI.
 
+### Copiar para outro processo
+
+Quer a cópia em **outro** processo? Use a opção **Copiar para...** do [menu rápido do documento](../pages/MENURAPIDO.md) (ela não vem ligada de fábrica; inclua-a em **Personalizar menu**):
+
+1. Na janela **Copiar documento para outro processo**, digite o número do processo de destino em **Processo de destino** e clique em **Copiar**;
+2. Aguarde a mensagem *Copiando...*. Durante a cópia, a janela não fecha;
+3. Ao terminar, aparece *Documento copiado para o processo X (nº SEI Y)* e o botão **Abrir processo de destino**.
+
+O que é copiado é o mesmo da tabela acima (texto, tipo, descrição, interessados, assuntos, observações e nível de acesso; a cópia nasce sem assinatura). A diferença é que **o editor não é aberto** e **nenhuma aba abre sozinha**: a cópia fica criada no processo de destino, e você só abre o destino se clicar no botão.
+
+O SEI Pro avisa e não cria nada quando:
+
+* o destino é o mesmo processo (use **Duplicar documento**);
+* o processo de destino não existe ou você não tem acesso a ele;
+* o processo de destino é sigiloso;
+* o tipo do documento não está disponível para a sua unidade no destino.
+
+Funciona no SEI 3, no SEI 4.1 e no SEI 5.
+
 ## Próximo item
 
 > [Enviar múltiplos documentos externos](../pages/UPLOADDOCS.md)

@@ -25,7 +25,11 @@ Na mesma tela, o SEI Pro acrescenta caixas para fazer, junto com o envio:
 
 * **Remover marcadores** do processo na sua unidade;
 * **Remover atribuição**;
-* **Reabrir processo em data certa** — veja [Reabertura programada](../pages/REABRIRPROCESSOS.md) (quando essa opção está ligada).
+* **Reabrir processo em data certa** — só no **SEI 3** e quando a opção de [Reabertura programada](../pages/REABRIRPROCESSOS.md) está ligada. No SEI 4.1 e no SEI 5, o próprio SEI já tem a **Reabertura programada** nesta tela, e é ela que vale.
+
+O SEI Pro faz as remoções **antes** de enviar o processo. Se alguma falhar, ele avisa o que deu errado (e o que já foi removido) e pergunta se você quer **Voltar** ou **Enviar mesmo assim**. Se o SEI recusar o envio (por exemplo, sem unidade de destino), nada é removido.
+
+Se o documento aberto cita unidades com `@`, elas já vêm preenchidas como destino quando você abre o **Enviar Processo** pelo ícone da barra do documento.
 
 ### Como ativar
 

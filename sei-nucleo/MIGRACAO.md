@@ -47,7 +47,7 @@ validar ao vivo · ⏳ ainda não existe (ver fase no plano).
 | ação "alterar sigilo" das Ações em Lote (`getBatchActionsPro`, `documento_alterar`) | `alterarDocumento` | ✅ |
 | `editFieldProc`, `getChangeTypeProc`, `addUrgenteProcessoPro`, `addTrancadoProcessoPro` | `alterarProcesso` | ✅ |
 | `sticknoteUpdate`, `sticknoteRemove` | `definirAnotacao` | ✅ |
-| `automaticActions` (andamento, remover atribuição/anotação) | `registrarAndamento`, `atribuirProcesso(null)`, `definirAnotacao("")` | ✅ |
+| `automaticActions` (andamento, remover atribuição/anotação; apagada do legado em 07/12/2026) | `registrarAndamento`, `atribuirProcesso(null)`, `definirAnotacao("")`, `removerMarcadores` (todos os marcadores do processo) | ✅ (SP 4.1.5, sei5 e sei3 locais, pelo `processo/`) |
 | `setMarcadorProcessoPro`, `postFormCadastroMarcadorPro`, `postRemoverMarcadoresListagemPro`, `setPrazoMarcador` | `definirMarcador` | ✅ |
 | `updateDadosFormAdicionarPro` (acompanhamento) | `definirAcompanhamento` | 🟡 (prévia validada; gravação não executada) |
 | `getFormDocPro`, `setNewDoc`, `docsLote_clickNewDoc/selectDocType/formNewDoc/confirmDocData` | `criarDocumento` | ✅ |
@@ -58,10 +58,24 @@ validar ao vivo · ⏳ ainda não existe (ver fase no plano).
 | ação Assinar das Ações em Lote (senha no DOM de iframe oculto) | `assinarDocumento` (senha só no POST; prova = assinatura na árvore) | ✅ |
 | ações Excluir, Cancelar assinatura e Ciência das Ações em Lote | `excluirDocumento`, `cancelarDocumento` (motivo), `cancelarAssinatura`, `darCiencia` (documento ou processo); disponibilidade pelos botões da barra, prova por releitura | ✅ |
 | ação Duplicar das Ações em Lote, `getDadosDoc`/`getDuplicateDoc`/`saveDuplicateArvore` | `duplicarDocumento` (mesmo miolo de `criarDocumento`) | 🟡 |
-| `dialogCopyNewDoc` (duplicar em outro processo) | ⏳ | ⏳ |
+| `dialogCopyNewDoc` (Copiar para outro processo; apagada do legado em 07/12/2026) | `copiarDocumentoPara` (pesquisa do destino, árvore do destino, escolha do tipo, cadastro; 8 requisições; link do destino em `Localizado.linkProcesso`) | ✅ (sei5 e sei3 locais, pelo `processo/`) |
 | ação Mover das Ações em Lote | `resolverProcessoDestino` (AJAX `protocolo_RI1023`) + `moverDocumento` | 🟡 (tela de mover sintética) |
 | PDF dos documentos escolhidos | `gerarPdfDocumentos` (ids conferidos na lupa; os demais em `foraDoPdf`) | 🟡 |
 | blocos (interno e de assinatura), sobrestamento, ciências | ⏳ fase 3 (sem script legado) | ⏳ |
+
+## SEI 3: copiar, duplicar e acompanhamento (07/12/2026)
+
+Depois da validação ao vivo do plano 2b, o núcleo passou a funcionar no SEI 3 em três pontos que antes falhavam
+(commits `be7deb60`, `c93cc615`, `cf6eb169`):
+
+- **Copiar e duplicar documento**: a escolha do tipo usa o link GET `documento_gerar&id_serie=` (no SEI 3 a tela Escolher Tipo
+  não tem o formulário que o 4.1 e o 5 têm).
+- **Acompanhamento especial**: ler e gravar passam por `acompanhamento_cadastrar` (o link da barra do processo), pela função
+  `acaoAcompanhamento` em `src/dominio/arvore.ts`. O SEI 3 não tem `acompanhamento_gerenciar`.
+- **Lista de grupos do acompanhamento**: também por essa ação (`listarOpcoes`).
+
+Os pacotes que embutem o núcleo no próprio bundle (agente, comparador, documentos em lote, termo de abertura, grade do controle
+e processos em lote) só recebem estas correções no próximo build de cada um.
 
 ## Como migrar uma funcionalidade
 

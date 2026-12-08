@@ -104,7 +104,7 @@ etapa poder ceder sem desligar as outras:
 | `data-seipro-processo-gantt` | quadro da árvore | `sei-functions-pro.js`: `initGanttHistoryProc` dispara `spro-processo-gantt-abrir` e sai (sem frappe-gantt nem jmespath) |
 | `data-seipro-processo-capa` | janela de topo | `sei-functions-pro.js`: `setCapaProcesso` não desenha a capa antiga |
 | `data-seipro-processo-titulo` | janela de topo (`acao=procedimento_trabalhar`, `document_start`) | `sei-functions-pro.js`: `updateTitlePage`, modo `processo`, não grava mais o `<title>` (o modo `editor` segue do legado; o `updateUrlPage` da URL amigável foi apagado no plano 2 e a URL amigável é de `pagina/urlAmigavel.ts`) |
-| `data-seipro-processo-aviso` | janela de topo (idem) | `sei-functions-pro.js`: `getActionsOnSendProcess` não chama mais `initCheckNaoAssinados` (o que também acaba com a coleta automática do histórico completo a cada Enviar Processo) |
+| `data-seipro-processo-aviso` | janela de topo (idem) | nada hoje: `initCheckNaoAssinados`, `boxCheckNaoAssinados` e o `getActionsOnSendProcess` que os chamava foram apagados de `dist/js` no plano 2b (07/12/2026); o atributo segue posto pelo módulo |
 
 O filtro da árvore não cede nada (não havia equivalente no legado) e só põe `data-spro-f-oculto` nas linhas que esconde.
 Outros sinais entre peças (diagnóstico e ponte): `data-spro-capa-estado`, `data-spro-capa-coleta`, `data-spro-capa-contagem` ("Contar tudo"), `data-spro-pm-pedido` (+ evento
@@ -124,8 +124,8 @@ de Favoritos (`favorites`), do Editor (`editor`) e de Projetos (`projeto`). Cons
 | Consumidor | Onde lê `dadosProcessoPro` | Observação |
 | --- | --- | --- |
 | Editor | núcleo TS do editor (`editor/src/nucleo/campos-dinamicos.ts`, no lugar de `arrayDadosEditor`, `replaceDadosEditor`, `camposDinamicosProcesso` e `sumTagValue`, apagados em 06/12/2026) e os recursos `dados-processo`, `citacao`, `escrita-interativa`, `link-sei-lote`, `minuta-watermark` e `processo-publico` leem `window.dadosProcessoPro`; `sei-functions-pro.js`: `openCamposDinamicosForm`, `getInteressadosProcesso`, `getListaAtribuicaoProcesso`, título do editor (`updateTitlePage`, modo `editor`) | janela do editor, outro documento: o módulo não roda lá |
-| Edição legada de dados do processo | `editDadosArvorePro_`, `updateDadosArvore*` (Iframe, Mult), `updateDadosProcesso`, `formControlerAlterarProcesso`, `getSelectHipoteseLegal`, `getHipoteseLegal`, `addUrgenteProcessoPro`, `getIsProcUrgente`, `confirmaDadosUrgencia` | chamada pelo menu legado, pelo Enviar Processo (remover marcador/atribuição) e pelas Ações em lote |
-| Lista de documentos e Ações em lote | `getListDocumentosArvore`, `checkDadosIframeDocumentosPro`, `arrayDadosIframeDocumentosPro`, `getBatchActionsPro`, `fillDocumentosActionsPro`, `refreshDocumentosActionsPro`, `getDocumentosActions`, `resetDocsActions`, `openDialogDoc`, `setAppendIconsDocumentosActions` | `initCheckNaoAssinados`/`boxCheckNaoAssinados` (o aviso antigo) só rodam agora sem o módulo |
+| Edição legada de dados do processo | `updateDadosArvore*` (Iframe, Mult), `updateDadosProcesso`, `getSelectHipoteseLegal`, `getHipoteseLegal`, `addUrgenteProcessoPro` (Prescrições) | chamada pelas Ações em lote e pelo Atividades; `editDadosArvorePro_`, `formControlerAlterarProcesso`, `getIsProcUrgente` e `confirmaDadosUrgencia` saíram no plano 2b |
+| Lista de documentos e Ações em lote | `getListDocumentosArvore`, `checkDadosIframeDocumentosPro`, `arrayDadosIframeDocumentosPro`, `getBatchActionsPro`, `fillDocumentosActionsPro`, `refreshDocumentosActionsPro`, `getDocumentosActions`, `resetDocsActions`, `openDialogDoc`, `setAppendIconsDocumentosActions` | o aviso antigo de não assinados (`initCheckNaoAssinados`) foi apagado no plano 2b |
 | Histórico legado | `mergeAllAndamentosProcesso`, `setHistoryProcessosPro` (opção `historicoproc`), `getDadosAndamentoPro`, `getBlocoProcessoHistorico`/`initBlocoProcessoHistorico`, `getDataRecebimentoPro` (esta alimenta o `configDataRecebimentoPro` que a capa nova lê) | o Gantt e os cards já usam o leitor do núcleo |
 | Controle de processos e pesquisa | `getDadosProcedimentosControlar`, `initCheckDadosProcedimentos`, `newTabDadosProcedimentosControlar`, `breakDadosProcedimentosControlar`, `getDadosPesquisaPro` | |
 | Atividades, prescrição, projetos | `sei-pro-atividades.js` (`getServersPro`, `removeTokenAcessoRevogado`), `sei-pro-prescricoes.js` (`optionSelectDocsPrescricao`, `checkListTipoPrescricaoInProcesso`), `checkTipoPrescricaoProcesso`, `sei-pro-projetos.js` (`updateSelectConcluirProjetoEtapa`) | |
@@ -137,7 +137,7 @@ Saíram da lista nesta etapa: o título da aba (modo `processo` de `updateTitleP
 (`getDadosInteressadosArvore`, que carregava `protocolo_pesquisar` no iframe oculto; apagada em 07/12/2026): esta última já estava sem chamador, porque
 o painel legado de Interessados (que a chamava) cede por `data-seipro-processo-paineis`.
 
-Também seguem do legado: `jquery.toolbar` (as Atividades usam) e as janelas "Copiar para outro processo", "Enviar documento externo" e "Ações em lote" (a "Personalizar menu" virou tela do módulo em 26/10/2026; o modal antigo só abre sem o módulo). Saíram do legado no plano 2 (07/12/2026) e vivem neste pacote, ver "Restos da árvore (plano 2)": a numeração, as duas linhas, o destaque de não assinados, as cores dos marcadores, a dica de assinatura, o estilo do Consultar Andamento e dos Relacionados, o aviso "Bloqueada consultas adicionais", a URL amigável, as hipóteses legais e a classe `newSEI` da árvore.
+Também seguem do legado: `jquery.toolbar` (as Atividades usam) e as janelas "Enviar documento externo" e "Ações em lote" (a "Personalizar menu" virou tela do módulo em 26/10/2026; o modal antigo só abre sem o módulo). "Copiar para outro processo" (`dialogCopyNewDoc`), os extras do Enviar Processo, as marcas de urgência e trancado nos formulários e o bloco Protocolo saíram no plano 2b (ver abaixo). Saíram do legado no plano 2 (07/12/2026) e vivem neste pacote, ver "Restos da árvore (plano 2)": a numeração, as duas linhas, o destaque de não assinados, as cores dos marcadores, a dica de assinatura, o estilo do Consultar Andamento e dos Relacionados, o aviso "Bloqueada consultas adicionais", a URL amigável, as hipóteses legais e a classe `newSEI` da árvore.
 
 Limpeza do plano 1 (07/12/2026, `dist/js/sei-pro-arvore.js`, `sei-pro.js`, `sei-pro-all.js`, `sei-functions-pro.js`): saíram o menu rápido legado
 (`initToolbarDocs`, `setToolbarDocs`, `getToolbarPro`, `actionToolbarPro`, `actionToolbarDocs`, `updateLinksToolbar`, `callActionsArvore`,
@@ -210,6 +210,93 @@ favoritos ainda põe a estrela antes da quebra das duas linhas (os ícones ficam
 
 O e2e do módulo (`modulo-sei/tests/e2e/linha-de-base.json`) contava o `.iconDadosProcesso` na tela do processo (era o ícone que o
 `stylePanelArvore` punha no Consultar Andamento); agora esse ícone é um SVG (`.spro-nat-icone`) e a expectativa saiu do arquivo.
+
+## Escritores da frente B (plano 2b, 07/12/2026)
+
+Os escritores que o legado fazia pelo iframe oculto ou por link montado à mão foram portados e apagados de `dist/js`
+(`getActionsOnSendProcess`, `automaticActions`, `dialogCopyNewDoc`, `setInteressadosSend` e afins, `addUrgentPro`,
+`formControlerAlterarProcesso` e o diálogo antigo `editDadosArvorePro_`). Tudo grava pelo `sei-nucleo`, com link colhido do
+DOM, só por ação do usuário, e só quando este pacote decora (sem módulo na página).
+
+| Peça | Arquivo | Escreve |
+| --- | --- | --- |
+| Remover marcadores, remover atribuição, reabrir em data certa | `src/pagina/enviar/extras.ts` | `removerMarcadores`, `atribuirProcesso(null)` e a ponte `quadro/ponteReabrir.ts` |
+| Unidades do `@` no Enviar | `src/pagina/enviar/unidadesArroba.ts` | nada (só preenche o destino) |
+| Marcas de urgência e trancado (documento e processo) | `src/pagina/formularios/marcas.ts` | `registrarAndamento` (só no processo) |
+| Bloco "Protocolo / Data de Autuação" | `src/pagina/formularios/protocolo.ts` | nada |
+| Copiar para outro processo | `src/pagina/menuDoc/copiarPara.ts` | `copiarDocumentoPara` |
+| Segurar o envio, núcleo ancorado na árvore do topo | `src/pagina/quadro/escrita.ts` | |
+
+### Desenho: escrever antes do envio
+
+As telas do Enviar e dos formulários moram no quadro do visualizador, que navega ao enviar ou salvar e leva o content script
+junto. Por isso toda escrita roda ANTES do envio nativo: o `submit` é segurado (só se a validação do SEI passou e há o que
+fazer), as escritas correm pelo núcleo (um `SeiDaPagina` ancorado na árvore da janela de topo, mesma origem, sem requisição para
+achar o processo) e o envio nativo é refeito com o mesmo botão (`requestSubmit(submitter)`; o `sbmEnviar` ou `btnSalvar` vai no
+POST). Enviar recusado pelo SEI (sem unidade de destino) não roda nenhuma remoção. Clique duplo ou Enter repetido fazem uma
+rodada só. O Salvar do Alterar Processo é `type="button"` (sem evento `submit`): o clique é pego na captura, um `submit`
+sintético faz o `onsubmit` do SEI validar, e depois o botão é clicado de novo.
+
+### Mudanças deliberadas em relação ao legado
+
+- As caixas e os campos novos não têm `name`: não vão no POST do SEI.
+- Escrita antes do envio, com pergunta na falha: se uma escrita falha, o usuário escolhe entre "Enviar mesmo assim" e "Voltar". A
+  pergunta lista o que já foi removido (por exemplo "Os marcadores já foram removidos."), porque cada caixa é independente. O
+  legado corria as escritas soltas, ao mesmo tempo que o envio, e o processo saía em silêncio.
+- "Reabrir processo em data certa" só aparece no SEI 3. O SEI 4.1 e o 5 têm a "Reabertura programada" nativa na mesma tela,
+  feita pelo servidor (`txtPrazoReaberturaProgramada` no `procedimento_enviar.php` do 5; o do 3 não tem). No SEI 3 a caixa abre
+  o modal do acompanhamento especial lendo o acompanhamento atual: 1 GET por marcação (o mesmo do legado).
+- Copiar para outro processo copia direto pelo núcleo, sem aba nova e sem abrir o editor. No fim mostra "Documento copiado
+  para o processo X (nº SEI Y)" com o botão "Abrir processo de destino", que abre em aba nova o link assinado colhido da
+  pesquisa rápida. Destino igual à origem, inexistente, sigiloso ou sem o tipo na unidade: mensagem clara e nada criado.
+  X e Esc ficam travados durante a cópia.
+- As unidades do `@` valem 30 s (eram 120 s) e só preenchem o Enviar aberto pela barra do documento do mesmo processo.
+- O andamento "Adicionada/Removida marca de urgência no processo" passa a ser gravado ao salvar o Alterar Processo, só se a
+  urgência mudou (mudar e desfazer não grava). O legado nunca gravou andamento ao marcar a urgência de um DOCUMENTO, e isto
+  continua assim (o documento só muda o texto do campo).
+- O trancado só existe no SEI Pro Lab, como antes.
+
+### Requisições por ação (validado ao vivo, 07/12/2026)
+
+| Ação | Requisições | Orçamento |
+| --- | --- | --- |
+| Remover atribuição | 1 GET + 1 POST | igual ao legado |
+| Remover marcadores | 1 GET, e 1 POST só se houver marcador | igual |
+| Andamento da urgência do processo | 1 GET + 1 POST, só se a marca mudou | igual |
+| Reabrir em data certa (SEI 3) | 1 GET ao marcar; ao gravar, GET + POST + 1 releitura | igual ao legado, mais a releitura |
+| Unidades do `@`, bloco Protocolo | 0 | 0 |
+| Abrir Enviar, Alterar Processo, Alterar Documento | 1 GET cada, como na linha de base | sem novas |
+| Copiar para outro processo | **8** (pesquisa, árvore do destino, alteração do original, escolher tipo GET + 2 POST, cadastro, releitura) | o plano previa 7 |
+
+O orçamento da cópia é 8, não 7: quando a tela Escolher Tipo vem só com os mais usados, o núcleo faz um POST a mais ("todos os
+tipos"), o mesmo caminho do duplicar. É a mesma ordem do legado, que fazia cerca de 8 e ainda carregava a aba nova. No SEI 3 a
+sequência também é de 8 (escolher tipo GET + POST, cadastro GET + POST). Medido no sei5 local (5.0.0) e no sei3 local.
+
+### Validação ao vivo (SEI SP 4.1.5 só abertura de telas; sei5-local e sei3-local com escrita)
+
+- Enviar com as duas caixas: o processo chega ao destino sem marcador e sem atribuição (conferido no banco nos dois locais).
+  Enviar sem destino: alerta nativo, 0 requisição, nada removido. Falha forçada no POST da atribuição: pergunta com "Voltar" e
+  "Enviar mesmo assim"; "Voltar" não envia.
+- Urgência: salvar com mudança grava 1 andamento; salvar sem mudar ou mudar e desfazer, 0. Formulário inválido com urgência
+  mudada: alerta nativo do SEI, 0 requisição, 0 andamento.
+- Copiar: cópia criada no destino nos dois locais, aviso e botão corretos, nenhum editor nem aba automática.
+- Contagens por ação (abrir processo, Enviar, Alterar Processo, clicar documento, Alterar Documento) idênticas à linha de base
+  nos três SEIs; console sem erro novo; nada carrega em `#frmCheckerProcessoPro` pelas peças novas.
+- A validação achou três regressões, já corrigidas e conferidas de novo: o estilo do módulo não era injetado nos quadros de
+  formulário (`1315ebf8`); "Reabrir em data certa" não abria o modal no SEI 3 (`38619077`); copiar falhava no SEI 3 e o
+  acompanhamento especial não funcionava no SEI 3 (`be7deb60`, `c93cc615`, `cf6eb169`, no núcleo).
+
+### Limites e módulos antigos
+
+- Ao gravar, o andamento da urgência vem antes de o servidor aceitar o Alterar Processo: se o servidor recusar o formulário
+  depois (por exemplo, tipo vazio), o andamento fica gravado e a descrição não muda. É inerente a "escrever antes do envio".
+- O "trancado" fora do SEI Pro Lab não foi medido ao vivo (só a presença no Lab).
+- **Pacotes com o núcleo embutido.** O agente, o comparador, documentos em lote, termo de abertura, grade do controle e
+  processos em lote embutem o `sei-nucleo` no próprio bundle, e só recebem as correções do SEI 3 (escolha do tipo do
+  documento por `documento_gerar`, acompanhamento especial por `acompanhamento_cadastrar`, grupos do acompanhamento) no
+  próximo build de cada um. Até lá, copiar, duplicar e acompanhamento nesses pacotes seguem como antes no SEI 3.
+- Os SEIs com um Módulo SEI Pro antigo no servidor perdem estas peças até o pacote do módulo ser refeito: o legado apagado não
+  volta e, com o módulo na página, a cópia da extensão cede (mesma regra da seção "Módulos antigos e favoritos congelados").
 
 ## Limites conhecidos
 
