@@ -38,7 +38,7 @@ O ícone de duplicar faz parte dos [ícones rápidos na árvore](../pages/MENURA
 
 ### Copiar para outro processo
 
-Quer a cópia em **outro** processo? Use a opção **Copiar para...** do [menu rápido do documento](../pages/MENURAPIDO.md) (ela não vem ligada de fábrica; inclua-a em **Personalizar menu**):
+Quer a cópia em **outro** processo? Use a opção **Copiar para...** do [menu rápido do documento](../pages/MENURAPIDO.md) (ela já vem no menu padrão; se você a tirou, recoloque-a em **Personalizar menu**):
 
 1. Na janela **Copiar documento para outro processo**, digite o número do processo de destino em **Processo de destino** e clique em **Copiar**;
 2. Aguarde a mensagem *Copiando...*. Durante a cópia, a janela não fecha;

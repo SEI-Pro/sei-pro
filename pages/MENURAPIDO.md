@@ -20,11 +20,11 @@ Pela tela [Personalizar](#personalizar), dá para incluir outras ações nativas
 
 ### Menu rápido dos documentos
 
-Passe o mouse sobre o **ícone de um documento** na árvore. De fábrica, o menu traz **Copiar número SEI**, **Copiar nome do documento** e **Copiar link do documento** (o link permanente, sem a chave de acesso temporária).
+Passe o mouse sobre o **ícone de um documento** na árvore. De fábrica, o menu traz **Copiar número SEI**, **Copiar nome do documento**, **Copiar link do documento** (o link permanente, sem a chave de acesso temporária), **Duplicar documento** e **Copiar para...** (copia o documento para outro processo; veja [Duplicar documentos](../pages/DUPLICARDOC.md)).
 
 > ![Tela Menu rápido dos documentos](../img/tela-menurapido3.gif)
 
-Outras ações disponíveis para esse menu: Duplicar documento, Copiar para..., Imprimir Web, Visualizar em nova aba, Baixar documento, Consultar documento, Incluir em bloco, Cancelar documento, Versões do documento, Gerar circular e Assinatura externa.
+Outras ações disponíveis para esse menu: Imprimir Web, Visualizar em nova aba, Baixar documento, Consultar documento, Incluir em bloco, Cancelar documento, Versões do documento, Gerar circular e Assinatura externa.
 
 Se o menu atrapalhar ao passar o mouse, marque **Ativar menu ao clicar**: ele passa a abrir só com um clique.
 
