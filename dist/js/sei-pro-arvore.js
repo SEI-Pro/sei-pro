@@ -1007,47 +1007,6 @@ function initUploadArvore(TimeOut = 9000) {
         }, 500);
     }
 }
-function sticknoteRemove(this_) {
-    var _this = $(this_);
-    var _parent = _this.closest('.stickDadosArvore');
-    if (_parent.find('.stickNotePro').text().trim() != '') {
-        parent.confirmaBoxPro('Tem certeza que deseja remover esta anota\u00E7\u00E3o?', function(){
-            sticknoteUpdate(this_, '', 'remove');
-            _parent.find('.removeStickNote').toggleClass('fa-trash-alt fa-spinner').addClass('fa-spin');
-            _parent.addClass('stickEmpty').removeClass('priority');
-        }, 'Remover');
-    }
-}
-function sticknoteSave_(this_) {
-    var _this = $(this_);
-    var _parent = _this.closest('.stickDadosArvore');
-    // console.log('sticknoteSave_',_parent.find('.actions:hover').length);
-    if (_parent.find('.actions:hover').length == 0) {
-        setTimeout(function(){ 
-            sticknoteSave(this_);
-        }, 500);
-    }
-}
-function sticknoteCancel(this_) {
-    var _this = $(this_);
-    var _parent = _this.closest('.stickDadosArvore');
-    _parent.find('.editStickNote').show();
-    _parent.find('.removeStickNote').show();
-    _parent.find('.priorityStickNote').show();
-    _parent.find('.setDateStickNote').show();
-    _parent.find('.setDateStickNote_input').hide();
-    _parent.find('.saveStickNote').hide();
-    _parent.find('.cancelStickNote').hide();
-    _parent.find('.checkStickNote').hide();
-    _parent.find('.countLimit').text('');
-    var textarea = _parent.find('.stickNotePro');
-        htmlArvorePro(textarea.prop('contenteditable',false), formatDadosAnotacao(textarea.data('oldValue'), 'paragraph'));
-
-    if (typeof textarea.data('oldValue') === 'undefined' || textarea.data('oldValue').trim() == '') {
-        _parent.addClass('stickEmpty').removeClass('priority');
-    }
-    stickNoteDivSelected = 0;
-}
 function checkProcessoSigiloso() {
     if ($('a[id*="anchorNA"] img[src*="_sigiloso"]').length > 0) {
         var id_protocolo = getParamsUrlPro(window.location.href).id_procedimento;
