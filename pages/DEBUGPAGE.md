@@ -35,4 +35,4 @@ Abra uma [issue no GitHub do SEI Pro](https://github.com/pedrohsoaresadv/sei-pro
 
 ## Próximo item
 
-> [Gerenciar Prescrições Processuais (institucional)](../pages/PRESCRICOES.md)
+> [Gerenciar projetos](../pages/PROJETOS.md)

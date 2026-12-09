@@ -17,12 +17,12 @@ separar quem só ganhou um cabeçalho de quem teve o código alterado.
 
 | Situação | Quantos | O que fazer |
 |---|---|---|
-| Idêntico ao oficial | 30 | declarar origem e versão (o JSZip e o jszip-utils saíram em 07/12/2026; 10 deles trocados pelo oficial em 04/12/2026: 8 tinham cabeçalho acrescentado, o jQuery UI tinha 1 caractere trocado e o moment era o 2.24.0 com cabeçalho de 2.29.4; mais o jKanban, trocado pelo build oficial do commit, o Tags Input, que já era a `v2.1` do GitHub, e o jQuery 3.4.1 alterado, trocado pelo 3.7.1 oficial; e, num segundo passo, o Chosen do fork, o chosenImage separado, o Filerobot, o Leaflet Geocoder 3.3.1 e o Moment Duration Format 1.3.0) |
-| Código alterado pelo SEI Pro | 2 | Frappe Gantt e SimpleTableCellEditor (ficam no Chrome, saem do Firefox; ver abaixo) |
+| Idêntico ao oficial | 28 | declarar origem e versão (o JSZip e o jszip-utils saíram em 07/12/2026; 10 deles trocados pelo oficial em 04/12/2026: 8 tinham cabeçalho acrescentado, o jQuery UI tinha 1 caractere trocado e o moment era o 2.24.0 com cabeçalho de 2.29.4; mais o jKanban, trocado pelo build oficial do commit, o Tags Input, que já era a `v2.1` do GitHub, e o jQuery 3.4.1 alterado, trocado pelo 3.7.1 oficial; e, num segundo passo, o Chosen do fork, o chosenImage separado, o Filerobot, o Leaflet Geocoder 3.3.1 e o Moment Duration Format 1.3.0) |
+| Código alterado pelo SEI Pro | 1 | Frappe Gantt (fica no Chrome, sai do Firefox; ver abaixo; o SimpleTableCellEditor saiu em 09/12/2026, com o Atividades) |
 | Montagem própria (não existe como arquivo oficial) | 2 | entregar fonte e receita, ou separar nos originais |
 | Código do próprio SEI Pro | 2 | entra no pacote de código-fonte, não é de terceiros |
 
-São 36 arquivos JavaScript (o `tableselection`, o `modalLink` e o `_chosen.jquery.min.js` saíram e o `chosenImage.jquery.js` entrou em 04/12/2026; o `jszip.min.js` e o `jszip-utils.min.js` saíram em 07/12/2026). O `html-to-docx.browser.js` e o `mammoth.browser.min.js` trazem um JSZip próprio dentro do pacote deles e não dependiam dos dois arquivos.
+São 33 arquivos JavaScript (o `chart.min.js`, o `jquery.tagsinput-revisited.js` e o `jquery-table-edit.min.js` saíram em 09/12/2026, com o Atividades; o `tableselection`, o `modalLink` e o `_chosen.jquery.min.js` saíram e o `chosenImage.jquery.js` entrou em 04/12/2026; o `jszip.min.js` e o `jszip-utils.min.js` saíram em 07/12/2026). O `html-to-docx.browser.js` e o `mammoth.browser.min.js` trazem um JSZip próprio dentro do pacote deles e não dependiam dos dois arquivos.
 
 ## Tabela completa (`dist/js/lib/`)
 
@@ -30,7 +30,6 @@ SHA-256 abreviado (16 caracteres) do arquivo como está no pacote.
 
 | Arquivo | Biblioteca e versão real | Licença | Conferência | SHA-256 | Ação |
 |---|---|---|---|---|---|
-| `chart.min.js` | Chart.js 2.9.4 (`chart.js@2.9.4/dist/Chart.min.js`) | MIT | idêntico | `b7d5093eb11205e1` | declarar |
 | `favico-0.3.10.min.js` | favico.js 0.3.10 | MIT | idêntico | `691a2eafc9720268` | declarar |
 | `html-to-docx.browser.js` | @turbodocx/html-to-docx 1.22.0 (`dist/html-to-docx.browser.js`) | MIT | idêntico | `7cd610b42451ea0a` | declarar (não é montagem à mão, como se supunha) |
 | `html2canvas.min.js` | html2canvas 1.4.1 | MIT | idêntico | `e87e550794322e57` | declarar |
@@ -57,7 +56,6 @@ SHA-256 abreviado (16 caracteres) do arquivo como está no pacote.
 | `jquery-3.7.1.min.js` | jQuery 3.7.1 (`jquery@3.7.1/dist/jquery.min.js`, igual ao de `code.jquery.com`) | MIT | idêntico (trocado em 04/12/2026; antes era o `jquery-3.4.1.min.js`, alterado — sem o ouvinte de `unload` — e com as CVE-2020-11022/11023) | `fc9a93dd241f6b04` | declarar |
 | `frappe-gantt.js` | Frappe Gantt 0.6.0, **alterado pelo SEI Pro** (código derivado) | MIT | **alterado**: alças de arrastar só com `edit_task`, rótulo sempre dentro da barra, popup escondido por `display`, meses em `\uXXXX`, cabeçalho | `8c63924fb3da4ebb` | Chrome: fica, declarado como código derivado (a MIT permite). Firefox: **sai do pacote** com `--sem-atividades` (04/12/2026) |
 | `jkanban.min.js` | jKanban, build oficial do commit `c1915fc8e33fb4976adace01cddb06e79794ec39` (19/08/2021) do GitHub `riktar/jkanban`, posterior à 1.3.1 e fora do npm | Apache-2.0 | idêntico (trocado em 04/12/2026; antes tinha cabeçalho acrescentado — não era alteração do SEI Pro) | `23478c96f6e4f874` | declarar |
-| `jquery.tagsinput-revisited.js` | jQuery Tags Input Revisited **2.1** (GitHub `underovsky/jquery-tagsinput-revisited`, tag `v2.1`; o npm só tem a 2.0.0) | MIT | idêntico byte a byte à tag `v2.1` (não era alteração do SEI Pro: a `whitelist` e a montagem sem concatenar HTML são do autor) | `65510899e3a8ad7c` | declarar |
 | ~~`ckeditor/tableselection.js`~~ | plugin `tableselection` do CKEditor 4.20 adaptado (com 10 `console.log`) | — | **removido em 04/12/2026**: nenhum código o carregava desde 08/2022 (só constava do `web_accessible_resources`) | — | — |
 | ~~`modalLink.js`~~ | cópia do plugin modalLink 1.1.0 **do próprio SEI** (`infra_js/modal/jquery.modalLink-1.0.0.js`) com namespace isolado | — | **removido em 04/12/2026**: o SEI 5 já traz o próprio `$.modalLink`; a cópia só era necessária quando o SEI Pro injetava o jQuery dele por cima do da página (até a 1.6.23) | — | — |
 | `chosen.jquery.min.js` | Chosen **1.8.2-hanoii**, fork com versão própria (GitHub `hanoii/chosen`, release `v1.8.2-hanoii`, pacote `chosen_v1.8.2-hanoii.zip`); o fork só acrescenta a opção `normalize_search_text`, que o SEI Pro usa na busca sem acento | MIT | idêntico ao arquivo do pacote do fork (trocado em 04/12/2026; antes tinha o plugin `chosenImage` colado no fim) | `ab8ece2706fe65f2` | declarar |
@@ -65,7 +63,6 @@ SHA-256 abreviado (16 caracteres) do arquivo como está no pacote.
 | `filerobot-image-editor.min.js` | Filerobot Image Editor 4.2.0 (build da Scaleflex de 26/04/2022, `cdn.scaleflex.it/plugins/filerobot-image-editor/4.2.0/`) | MIT | idêntico (trocado em 04/12/2026; antes tinha tirado as chamadas a `i18n.ultrafast.io` e `neo.wordplex.io` e escapado ▴▾). As chamadas agora ficam desligadas por `useBackendTranslations: false` na configuração (`editor/src/recursos/image-editor.ts`), e o arquivo é carregado com `scriptCharset: 'UTF-8'` (`checkLoadFileRobot`) | `e0159d39a5f1a70c` | declarar |
 | `leaflet-geocoder.js` | Leaflet Control Geocoder **3.3.1** (`leaflet-control-geocoder@3.3.1/dist/Control.Geocoder.js`, renomeado) | BSD-2-Clause | idêntico (trocado em 04/12/2026; antes era o 2.3.0 sem o JSONP e sem o Bing, tirados à mão em 09/2026; a 3.x já não tem JSONP). O módulo dos Monitorados só usa o Nominatim | `dfd7e8e6d4285a3a` | declarar |
 | `moment-duration-format.min.js` | Moment Duration Format **1.3.0** (`cdnjs.cloudflare.com/ajax/libs/moment-duration-format/1.3.0/moment-duration-format.min.js`) | MIT | idêntico (trocado em 04/12/2026; antes tinha um cabeçalho dizendo v2.2.2) | `4a33c3b963d12f15` | declarar |
-| `jquery-table-edit.min.js` | SimpleTableCellEditor (GitHub `unwild`, commit `9a42c13653`), minificado e **alterado pelo SEI Pro** (código derivado): trava `isAssigned` que ignora cliques e teclas repetidos por 100 ms | MIT | não há arquivo oficial igual | `f2a7bc496aea8352` | Chrome: fica, declarado como código derivado; só o Atividades usa (o pré-carregamento do `sei-pro.js` saiu). Firefox: **sai do pacote** com `--sem-atividades` |
 | `buffer.min.js` | **montagem própria, com receita**: moldura do SEI Pro (shims de `global`/`process`/`setImmediate` e um carregador mínimo) com o `index.js` de buffer 6.0.3, base64-js 1.5.1 e ieee754 1.2.1 embutidos **sem alteração** (conferido byte a byte com o npm). Usado pela exportação para DOCX (o `@turbodocx/html-to-docx`, até a 1.24.0, usa o `Buffer` do Node) | MIT / MIT / BSD-3-Clause | não existe arquivo oficial pronto para o navegador (o pacote buffer só publica CommonJS) | `08c5915d3d2dc98c` | receita em `bibliotecas/buffer/` (`npm install && node montar.mjs --conferir` reproduz o arquivo exato); vai no pacote de fontes |
 | `ckeditor/ckeditor.js` | **montagem própria do CKEditor 5 v29.0.0**, com traduções pt-br embutidas | GPL-2.0-or-later | não existe arquivo oficial igual | `d36f183036fd3abf` | só o editor rico do Atividades usa (planos, termos, entidades, `openEditorDoc`). Chrome: fica. Firefox: **sai do pacote** com `--sem-atividades` (04/12/2026). Sai de vez com o Atividades |
 | ~~`_chosen.jquery.min.js`~~ | segunda cópia do Chosen (1.8.7 oficial com o plugin `chosenImage` colado no fim) | — | **removido em 04/12/2026**: nenhum código nem manifest o citava | — | — |
@@ -116,7 +113,7 @@ como manter o efeito sem mexer na biblioteca:
 
 Não foram conferidas byte a byte nesta rodada (o item da Mozilla era sobre `js/lib/*`), mas entram na declaração:
 `chosen.min.css`, `dropzone.min.css`, `frappe-gantt.css`, `jkanban.min.css` e `_jkanban.min.css` (duas cópias),
-`jquery-ui.css`, `jquery.toolbar.css`, `leaflet.css` (com `images/`), `chart.min.css`,
+`jquery-ui.css`, `jquery.toolbar.css`, `leaflet.css` (com `images/`),
 `fontawesome.min.css` (Font Awesome Free 5.15.0) e `fontawesome.pro.min.css`.
 
 ## Fora de `dist/js/lib/`: código compilado
