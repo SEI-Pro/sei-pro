@@ -1032,7 +1032,7 @@ function checkProcessoSigiloso() {
 // tambem chegam sem ordem garantida - o sei-functions-pro.js desta pagina e o do topo entram por
 // $.getScript -, entao os testes typeof de initSeiProArvore podiam dar falso. Cada recurso era pulado
 // sem nova tentativa, e a arvore so recebia numeracao, duas linhas e menu rapido se outra chamada
-// viesse depois: a de getLinksProcessoPro depende do iframe oculto frmCheckerProcessoPro, e a de
+// viesse depois: a da carga pelo iframe oculto (removida no plano 4 da arvore/controle) era uma delas, e a de
 // initLoadSeiProArvore nunca casa no 4.1 (execArvorePro espera a[target="ifrVisualizacao"] dentro de
 // #divArvore, onde os documentos usam ifrConteudoVisualizacao).
 function checkArvoreProntaPro() {
@@ -1042,7 +1042,7 @@ function checkArvoreProntaPro() {
         $('#topmenu, #divArvore').find('a[id^="anchor"]').length > 0;
 }
 // Espera a arvore e as dependencias e aplica uma vez. Se outra chamada ja aplicou com tudo pronto
-// (o proprio ready, execArvorePro no SEI 3.x e 5, ou getLinksProcessoPro), nao repete.
+// (o proprio ready ou execArvorePro no SEI 3.x e 5), nao repete.
 function waitInitSeiProArvore(TimeOut = 9000) {
     if (TimeOut <= 0 || initSeiProArvoreAplicado) { return; }
     if (checkArvoreProntaPro()) {
