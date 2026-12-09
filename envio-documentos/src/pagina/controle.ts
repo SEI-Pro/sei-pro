@@ -59,50 +59,63 @@ export function ligarControle(d: DepsControle): HTMLElement | null {
   );
   let janelaAberta = false;
 
+  // O legado (`moveTo`) clona o formulário do Controle e remove o original logo após a carga: o botão da tela passa a ser
+  // uma cópia sem listeners. Por isso tudo é por delegação no documento e o botão é sempre buscado vivo.
+  const vivo = (): HTMLElement | null => doc.querySelector<HTMLElement>(".spro-env-botao");
   const atualizar = (): void => {
-    botao.hidden = processosMarcados(doc).length === 0;
+    const b = vivo();
+    if (b) b.hidden = processosMarcados(doc).length === 0;
   };
   // Marcar um a um dispara `change`; "selecionar todos" do SEI marca por script, sem evento: o clique cobre os dois.
   for (const tipo of ["change", "click", "keyup"]) doc.addEventListener(tipo, () => setTimeout(atualizar, 0));
 
-  botao.addEventListener("click", (ev) => {
-    ev.preventDefault();
-    const marcados = processosMarcados(doc);
-    if (marcados.length === 0 || janelaAberta) return;
-    garantirEstilo(doc, d.estilo);
-    const fila = new Fila();
-    const sei = new Sei(doc.location?.href ?? BASE_PADRAO, () => paginaDe(doc));
-    janelaAberta = true;
-    abrirJanela({
-      topo: doc,
-      titulo: rotulo,
-      fila,
-      processos: marcados,
-      iniciarSozinha: false,
-      escuro: d.escuro(),
-      executar: (callbacks, sinal) =>
-        (d.executor ?? enviarParaProcessos)({
-          sei,
-          processos: marcados,
-          fila,
-          opcoes: d.config.opcoes,
-          sinal,
-          callbacks: {
-            ...callbacks,
-            aoTerminarProcesso: (proc, r) => {
-              callbacks.aoTerminarProcesso(proc, r);
-              const tudoCerto = !r.erro && r.arquivos.length > 0 && r.arquivos.every((a) => a.estado === "ok");
-              const m = marcados.find((x) => x.link === proc.link);
-              if (tudoCerto && m) m.caixa.checked = false;
+  doc.addEventListener(
+    "click",
+    (ev) => {
+      const alvo = (ev.target as Element | null)?.closest?.(".spro-env-botao");
+      if (!alvo) return;
+      ev.preventDefault();
+      // O sei.js liga a todo filho da barra um clique que le o `title` de um <img> (e registra o uso do botao no servidor): o
+      // botao nao tem <img>, entao o clique nao deve chegar la.
+      ev.stopPropagation();
+      const marcados = processosMarcados(doc);
+      if (marcados.length === 0 || janelaAberta) return;
+      garantirEstilo(doc, d.estilo);
+      const fila = new Fila();
+      const sei = new Sei(doc.location?.href ?? BASE_PADRAO, () => paginaDe(doc));
+      janelaAberta = true;
+      abrirJanela({
+        topo: doc,
+        titulo: rotulo,
+        fila,
+        processos: marcados,
+        iniciarSozinha: false,
+        escuro: d.escuro(),
+        executar: (callbacks, sinal) =>
+          (d.executor ?? enviarParaProcessos)({
+            sei,
+            processos: marcados,
+            fila,
+            opcoes: d.config.opcoes,
+            sinal,
+            callbacks: {
+              ...callbacks,
+              aoTerminarProcesso: (proc, r) => {
+                callbacks.aoTerminarProcesso(proc, r);
+                const tudoCerto = !r.erro && r.arquivos.length > 0 && r.arquivos.every((a) => a.estado === "ok");
+                const m = marcados.find((x) => x.link === proc.link);
+                if (tudoCerto && m) m.caixa.checked = false;
+              },
             },
-          },
-        }),
-      aoFechar: () => {
-        janelaAberta = false;
-        atualizar();
-      },
-    });
-  });
+          }),
+        aoFechar: () => {
+          janelaAberta = false;
+          atualizar();
+        },
+      });
+    },
+    true,
+  );
 
   barra.append(botao);
   atualizar();

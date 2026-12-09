@@ -59,7 +59,8 @@ export async function enviarParaProcessos(p: PedidoParaProcessos): Promise<Resul
         });
         r = { ...r, processo: proc.numero };
         // Sessão caída no meio da fila de arquivos: os próximos processos também falhariam.
-        if (r.arquivos.some((a) => a.estado === "erro" && /sess[a\u00E3]o/i.test(a.mensagem ?? ""))) motivoParada = "a sessão do SEI acabou.";
+        if (r.arquivos.some((a) => a.estado === "erro" && /sess[a\u00E3]o/i.test(a.mensagem ?? "")))
+          motivoParada = "a sessão do SEI acabou.";
       } catch (e) {
         r = { processo: proc.numero, arquivos: [], erro: e instanceof Error ? e.message : "falha ao abrir o processo." };
         if (paraTudo(e)) motivoParada = r.erro ?? null;

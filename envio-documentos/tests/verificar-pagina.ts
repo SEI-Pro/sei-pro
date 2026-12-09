@@ -255,6 +255,20 @@ export async function verificarPagina(): Promise<void> {
     checar("fechar mantem o botao para o que sobrou", t.botaoEnviar?.hidden === false && !t.doc.querySelector("dialog"));
   }
   {
+    // O legado (`moveTo`) troca o botao por um clone sem listeners; o botao da tela precisa continuar funcionando.
+    const t = montarControle();
+    const original = t.botaoEnviar as HTMLElement;
+    const clone = original.cloneNode(true) as HTMLElement;
+    original.replaceWith(clone);
+    const caixas = [...t.doc.querySelectorAll<HTMLInputElement>("#tblProcessosGerados tr input[type=checkbox]")];
+    caixas[0]!.checked = true;
+    t.doc.body.dispatchEvent(new (t.doc.defaultView as unknown as { Event: typeof Event }).Event("click", { bubbles: true }));
+    await tique();
+    checar("o botao clonado pelo legado tambem aparece com processo marcado", clone.hidden === false);
+    clone.click();
+    checar("o clique no botao clonado abre a janela", !!t.doc.querySelector("dialog.spro-env-dialogo"));
+  }
+  {
     const doc = instalarDom("<html><body><table id='tblProcessosGerados'></table></body></html>");
     checar(
       "sem barra de comandos nao instala nada",
