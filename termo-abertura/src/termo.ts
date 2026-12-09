@@ -142,12 +142,21 @@ function comecaCom(titulo: string, nome: string): boolean {
 }
 
 /**
+ * O SEI 3 mostra o documento sem número como "tipo SIGLA nº SEI" ("Termo de Abertura TESTE 0000025",
+ * "Despacho JIPA-DPLAD 0012345"): tira a sigla da unidade (só maiúsculas, dígitos e - / . _) que fica entre o nome
+ * e o nº SEI do fim. Palavra comum ("Ofício Circular 0000025") não é sigla e fica.
+ */
+function semSiglaDoSei3(titulo: string): string {
+  return titulo.trim().replace(/\s+[A-Z][A-Z0-9/._-]*\s+(\d{6,})$/, ' $1');
+}
+
+/**
  * O título na árvore é de um documento do tipo `tipoNome`. Com a lista de tipos da unidade (`tipos`), vale o
  * tipo MAIS LONGO que casa: se a unidade tem "Ofício" e "Ofício 2ª Via", "Ofício 2ª Via 3" é do segundo.
  */
 export function doTipo(titulo: string, tipoNome: string, tipos: readonly string[] = []): boolean {
   const nome = normalizar(tipoNome);
-  const t = normalizar(titulo);
+  const t = normalizar(semSiglaDoSei3(titulo));
   if (!comecaCom(t, nome)) return false;
   return !tipos.some((outro) => {
     const n = normalizar(outro);

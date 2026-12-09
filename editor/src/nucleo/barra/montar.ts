@@ -174,7 +174,11 @@ function montarCk4(c: Contexto, a: AmbienteBarra): void {
       nativo("minuscula")?.after(...nos("depoisDasLetras"));
       nativo("cut")?.before(...nos("antesDoRecortar"));
       nativo("numberedlist")?.before(...nos("antesDaLista"));
-      nativo("base64image")?.after(...nos("depoisDaImagem"));
+      // Sem formatos de imagem cadastrados (tabela imagem_formato vazia), o SEI tira o base64image da barra: os botoes
+      // que iam depois dele (caixa de selecao, qualidade das imagens) ficam num grupo proprio, em vez de sumirem.
+      const imagem = nativo("base64image");
+      if (imagem) imagem.after(...nos("depoisDaImagem"));
+      else caixa.append(grupoCk4(nos("depoisDaImagem"), desativado));
       if (!a.estiloAvancadoEditor) caixa.append(grupoCk4(nos("novoBloco"), desativado));
       // dicas dos botoes nativos: `title` vira `data-spro-tip` (o legado punha `onmouseover` inline)
       for (const nativoComDica of Array.from(raiz.querySelectorAll("a.cke_button[title]"))) {

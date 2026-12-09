@@ -603,15 +603,11 @@ function verificarMenuCk4(): void {
   );
   (ed.getCommand("base64imageDialog") as { exec(): boolean }).exec();
   igual("o comando Formatar abre o dialogo de imagem", formatar, 1);
-  igual(
-    "duplo clique numa imagem abre o dialogo de imagem",
-    (() => {
-      const dados = { element: img, dialog: "" };
-      ed.fire("doubleclick", { data: dados });
-      return dados.dialog;
-    })(),
-    "base64imageDialog",
-  );
+  const antesDuplo = formatar;
+  const dados2 = { element: img, dialog: "base64imageDialog" };
+  ed.fire("doubleclick", { data: dados2 });
+  igual("duplo clique numa imagem abre o Formatar Imagem do SEI Pro (o comando)", formatar, antesDuplo + 1);
+  igual("e nao pede o dialogo nativo do plugin do SEI pelo nome", dados2.dialog, "");
   const dados = { element: { getName: () => "img", isReadOnly: () => true }, dialog: "" };
   ed.fire("doubleclick", { data: dados });
   igual("duplo clique em imagem somente leitura: nada", dados.dialog, "");

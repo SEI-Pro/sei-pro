@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { areaMemoria } from '../../sei-comum/src/armazenamento/area';
 import { ATRIBUTO, ativarCedo, CHAVE_DICA, cssPrimeiraPintura, desativar, ESCURO, estaAtiva, gravarDica, ID_ESTILO, lerDica, marcarPronta, PRAZO_MS, PRONTA, TETO_MS, vigiar } from '../src/ativacao/inicio';
+import { ancoraDaGrade } from '../src/ativacao/ancora';
 import { CLASSE_BOTAO, garantirBotao, ligarCliqueDoBotao, manterBotao, removerBotao } from '../src/ativacao/botao';
 import { chaveVisao, criarArmazem, estadoUnidadeVazio } from '../src/persistencia/armazem';
 import { visaoPadrao } from '../src/modelo/visoes';
@@ -204,4 +205,20 @@ await teste('persistência: aoMudarVisoes dispara só para chaves das visões', 
 await teste('ativação: com a grade pronta o container nativo das tabelas some (sem o vazio de 200px antes do painel de baixo)', () => {
   const css = cssPrimeiraPintura();
   assert.ok(css.includes(`html[${ATRIBUTO}][${PRONTA}] #divTabelaProcesso { display: none !important; }`));
+});
+
+await teste('âncora: SEI 4.1/5 monta antes de #divTabelaProcesso', () => {
+  const doc = docDe('<html><body><form id="frmProcedimentoControlar"><div id="divTabelaProcesso"><div id="divRecebidos"><div id="divRecebidosAreaTabela"><table id="tblProcessosRecebidos"></table></div></div></div></form></body></html>');
+  assert.equal(ancoraDaGrade(doc)?.id, 'divTabelaProcesso');
+});
+await teste('âncora: SEI 3 monta antes da metade #divRecebidos (fora das duas colunas flutuantes), na largura toda', () => {
+  const html = (recebidos: string) => `<html><body><form id="frmProcedimentoControlar"><div id="divComandos"></div>
+<div id="divRecebidos" style="width:50%"><div id="divRecebidosAreaTabela">${recebidos}</div></div>
+<div id="divGerados" style="width:50%"><div id="divGeradosAreaTabela"><table id="tblProcessosGerados"></table></div></div></form></body></html>`;
+  assert.equal(ancoraDaGrade(docDe(html('<table id="tblProcessosRecebidos"></table>')))?.id, 'divRecebidos', 'com recebidos (a grade ficava na metade esquerda)');
+  assert.equal(ancoraDaGrade(docDe(html('')))?.id, 'divRecebidos', 'sem recebidos (a grade ficava na metade direita, dentro de #divGerados)');
+});
+await teste('âncora: SEI 3 na visão detalhada monta antes da área da tabela', () => {
+  const doc = docDe('<html><body><form id="frmProcedimentoControlar"><div id="divInfraAreaTabela" class="infraAreaTabela"><table id="tblProcessosDetalhado"></table></div></form></body></html>');
+  assert.equal(ancoraDaGrade(doc)?.id, 'divInfraAreaTabela');
 });

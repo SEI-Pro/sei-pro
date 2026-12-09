@@ -68,6 +68,14 @@ await teste('nome do tipo no título: depois do nome, só fim, número ou "("', 
   assert.equal(doTipo('Oficios 3', 'Ofício'), false);
   assert.equal(doTipo('Termo de Abertura de Processo Eletrônico', TERMO), true, 'tipo sem número');
 });
+await teste('nome do tipo no título: SEI 3 põe a sigla da unidade antes do nº SEI ("Termo de Abertura TESTE 0000025")', () => {
+  assert.equal(doTipo('Termo de Abertura TESTE 0000025', 'Termo de Abertura'), true, 'sigla simples');
+  assert.equal(doTipo('Termo de Abertura JIPA-DPLAD 0012345', 'Termo de Abertura'), true, 'sigla com hífen');
+  assert.equal(doTipo('Despacho SFC/ANTAQ 1234567', 'Despacho'), true, 'sigla com barra');
+  assert.equal(doTipo('Ofício Circular 0000025', 'Ofício'), false, 'palavra comum não é sigla');
+  assert.equal(doTipo('Ofício CIRCULAR', 'Ofício'), false, 'sem o nº SEI no fim, nada muda');
+  assert.equal(jaTemDocumento([{ titulo: 'Despacho TESTE 0000014' }, { titulo: 'Termo de Abertura TESTE 0000025' }], 'Termo de Abertura'), true);
+});
 await teste('nome do tipo no título: com a lista da unidade, vale o tipo mais longo', () => {
   const tipos = ['Ofício', 'Ofício 2ª Via', 'Despacho'];
   assert.equal(doTipo('Ofício 2ª Via 3', 'Ofício'), true, 'sem a lista, só a regra do número');

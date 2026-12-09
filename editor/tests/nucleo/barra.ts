@@ -387,6 +387,16 @@ function verificarCk4(): void {
     "getBatchImgQualityButtom",
     "getInsertCheckboxButtom",
   ]);
+  // SEI 3 com imagens desligadas (tabela imagem_formato vazia): o SEI tira o plugin base64image da barra e os
+  // botoes que iam depois dele ficam num grupo proprio, em vez de sumirem
+  const semImg = ck4ComBarras();
+  for (const b of Array.from(semImg.doc.querySelectorAll(".cke_button__base64image"))) b.remove();
+  montarBarra(ctxDe(semImg.doc, semImg.win), TUDO);
+  const corpoSemImg = semImg.doc.querySelector("#cke_txaEditor_1") as Element;
+  checar(
+    "sem o botao de imagem do SEI: caixa de selecao e qualidade das imagens continuam na barra",
+    !!corpoSemImg.querySelector(".getInsertCheckboxButtom") && !!corpoSemImg.querySelector(".getBatchImgQualityButtom"),
+  );
   const icone = (k: string) => corpo.querySelector(`.${k} span.cke_button_icon`)?.getAttribute("style") ?? "";
   igual("icone CK4 pela base da extensao", icone("getSumarioButtom"), `background: url('${BASE}icons/menu/sumario.png')`);
   igual(

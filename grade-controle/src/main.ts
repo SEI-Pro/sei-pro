@@ -25,11 +25,12 @@ import { acompanharRecolhimento } from './ativacao/recolher';
 import { instalarDicas } from './ui/dica';
 import { ativarCedo, desativar, estaAtiva, gravarDica, lerDica, marcarPronta, vigiar } from './ativacao/inicio';
 import { ligarCliqueDoBotao, manterBotao } from './ativacao/botao';
-import { lerTabelas, SELETOR_TABELAS } from './leitura/tabela';
+import { lerTabelas } from './leitura/tabela';
 import { consultarDatasMarcadores } from './leitura/datasMarcadores';
 import { criarFonteSei } from './paginas/carregar';
 import { criarArmazem } from './persistencia/armazem';
 import { criarApp, type App } from './ui/app';
+import { ancoraDaGrade } from './ativacao/ancora';
 import cssGrade from './style.css';
 import cssAcoesNumero from '../../sei-comum/src/ui/acoesNumeroProcesso.css';
 import cssAltura from '../../sei-comum/src/ui/alturaRedimensionavel.css';
@@ -64,8 +65,7 @@ let vigiaPesquisa: MutationObserver | null = null;
 let domPronto = document.readyState !== 'loading';
 
 function ancora(): Element | null {
-  const tabela = document.querySelector(SELETOR_TABELAS);
-  return document.getElementById('divTabelaProcesso') ?? tabela?.parentElement ?? null;
+  return ancoraDaGrade(document);
 }
 
 function voltarNativa(motivo?: string) {

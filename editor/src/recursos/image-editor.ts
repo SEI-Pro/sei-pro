@@ -440,8 +440,12 @@ function criar(c: Contexto) {
       const dados = (evt as { data?: { element?: Ck4Elemento; dialog?: string } }).data;
       const el = dados?.element;
       if (dados && el && !el.isReadOnly?.() && el.getName?.() === "img") {
-        dados.dialog = "base64imageDialog";
+        // O CK abre `dados.dialog` pelo NOME de dialogo registrado: "base64imageDialog" e o dialogo NATIVO do plugin do
+        // SEI (quando ha formatos de imagem cadastrados) ou nenhum (sem eles, e o fundo modal fica na tela). O
+        // "Formatar Imagem" do SEI Pro e o comando de mesmo nome, entao o duplo clique o chama direto, como o menu.
+        dados.dialog = "";
         ed.getSelection?.()?.selectElement?.(el);
+        if (typeof M.openDialogUploadImgBase64 === "function") M.openDialogUploadImgBase64(ed);
       }
     });
   }
