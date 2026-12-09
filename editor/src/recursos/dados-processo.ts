@@ -1,4 +1,5 @@
 import { h, icone } from "@comum/ui/dom";
+import { carregarTodasAsPastas, gravarPersonalizados, type OperacaoTag } from "../dados/escritas";
 import {
   type DadosProcesso,
   htmlLinksProtocolo,
@@ -7,6 +8,7 @@ import {
   substituirCampos,
   textoDosCampos,
 } from "../nucleo/campos-dinamicos";
+import { dadosDoProcesso, proximaEntrega, registrarGravacao, SEM_DADOS, SEM_ORIGEM } from "../pagina/dados";
 import { abrirDialogo } from "../ui/abrir";
 import { avisarEditor } from "../ui/avisar";
 import { campoComPrefixo, criarAbas, dica, formulario, grupo } from "../ui/formulario";
@@ -84,6 +86,7 @@ interface ObservacaoDaUnidade {
 interface DadosDoProcesso {
   propProcesso?: { txaTagsObservacoes?: TagsDaUnidade[] | null; txaObservacoes?: ObservacaoDaUnidade[] };
   listDocumentos?: unknown;
+  seiPro?: { origem: boolean; listaParcial: boolean };
 }
 
 /** O que o legado deixa em `window` e este recurso usa (todos opcionais: a ausencia nunca derruba o dialogo). */
@@ -91,12 +94,10 @@ interface Monolito {
   dadosProcessoPro?: DadosDoProcesso;
   siglaUnidadeAtual?: string;
   checkProcessoSigiloso?(): boolean;
-  getDadosProcessoSession?(): DadosDoProcesso | null | undefined;
   getHashTagsPro?(texto: string): unknown[];
   DOMParser?: typeof DOMParser;
   removeAcentos?(texto: string): string;
   textoParaHtmlPro?(texto: string): string;
-  updateDadosProcesso?(chave: string, valor: string): void;
 }
 
 const ENTIDADES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
@@ -147,26 +148,30 @@ export const recurso: Recurso = {
       return lista.find((t) => t.unidade === sigla()) ?? lista.find((t) => t.unidade === "");
     };
 
-    /** Clique do botao: espera os dados do processo carregarem (consulta de 500 ms) e abre o dialogo. */
-    function getDadosEditor(this_: Element | null, TimeOut = 9000): void {
+    /** Clique do botao: espera a entrega dos dados do processo (ate `prazoMs`) e abre o dialogo; sem dados, avisa. */
+    function getDadosEditor(this_: Element | null, prazoMs = 9000): Promise<void> {
+      return abrirDadosEditor(this_, prazoMs).catch((e) => {
+        console.warn("[SEI Pro] dados do processo:", e);
+        avisar("Não foi possível abrir os dados do processo.");
+      });
+    }
+
+    async function abrirDadosEditor(this_: Element | null, prazoMs: number): Promise<void> {
       if (w.checkProcessoSigiloso?.()) {
         A.getInstance(this_);
         avisar("Não disponível para processos sigilosos");
         return;
       }
-      if (TimeOut <= 0) return;
       const d = w.dadosProcessoPro;
       if (d?.propProcesso !== undefined && d.listDocumentos !== undefined) {
         getDialogDadosEditor(this_);
         return;
       }
-      setTimeout(() => {
-        if (w.dadosProcessoPro?.propProcesso === undefined) {
-          const sessao = w.getDadosProcessoSession?.();
-          if (sessao) w.dadosProcessoPro = sessao;
-        }
-        getDadosEditor(this_, TimeOut - 100);
-      }, 500);
+      if ((await dadosDoProcesso(c.win, prazoMs)) === null) {
+        avisar(SEM_DADOS);
+        return;
+      }
+      getDialogDadosEditor(this_);
     }
 
     function getDialogDadosEditor(this_?: Element | null): void {
@@ -177,19 +182,59 @@ export const recurso: Recurso = {
       if (!ed) return;
 
       // ---------- aba 1: inserir um dado ----------
-      const processo = w.dadosProcessoPro as DadosProcesso | undefined;
-      const dados = processo?.propProcesso ? listaDadosEditor(processo, new Date(), qrDoProcesso(processo, c.win)) : [];
-      const listaDados = h(
-        "select",
-        { id: "listDados" },
-        ...dados.map(([rotulo, valor]) =>
+      /** As opcoes da aba 1, a partir dos dados que estao em `window` agora. */
+      const opcoesDeDados = (): HTMLElement[] => {
+        const processo = w.dadosProcessoPro as DadosProcesso | undefined;
+        const dados = processo?.propProcesso ? listaDadosEditor(processo, new Date(), qrDoProcesso(processo, c.win)) : [];
+        return dados.map(([rotulo, valor]) =>
           h("option", { value: String(valor ?? "") }, entidadesParaTexto(String(rotulo ?? "")) || "Selecione um dado…"),
-        ),
-      );
-      const aba1 = grupo(
-        "Dado do processo",
-        { para: "listDados", dica: "O valor escolhido entra no documento, no ponto do cursor." },
-        listaDados,
+        );
+      };
+      const listaDados = h("select", { id: "listDados" }, ...opcoesDeDados());
+
+      // aviso da lista de documentos (origem ausente ou pastas fechadas) e o botao que abre as pastas pelo `processo/`
+      const avisoLista = h("div", { class: "spro-nota spro-aviso-lista", role: "status" });
+      let falhaDaCarga = "";
+      const atualizarAviso = (): void => {
+        const sp = w.dadosProcessoPro?.seiPro;
+        const filhos: Array<HTMLElement | string> = [];
+        if (sp && !sp.origem) filhos.push(h("label", {}, SEM_ORIGEM));
+        else if (sp?.listaParcial) {
+          filhos.push(h("label", {}, "A lista de documentos está incompleta: há pastas fechadas na árvore."));
+          if (falhaDaCarga) filhos.push(h("label", {}, falhaDaCarga));
+          filhos.push(
+            h("div", {}, h("button", { type: "button", class: "spro-botao", onclick: () => void carregarTodos() }, "Carregar todos")),
+          );
+        }
+        avisoLista.replaceChildren(...filhos);
+        if (filhos.length) avisoLista.removeAttribute("hidden");
+        else avisoLista.setAttribute("hidden", "");
+      };
+      async function carregarTodos(): Promise<void> {
+        const botao = avisoLista.querySelector("button");
+        if (botao) {
+          botao.setAttribute("disabled", "");
+          botao.textContent = "Carregando pastas…";
+        }
+        const r = await carregarTodasAsPastas(c.win, (feito, total) => {
+          if (botao) botao.textContent = `Carregando pastas (${feito}/${total})…`;
+        });
+        // o pedido de dados ja saiu (a mensagem chega depois deste ponto): espera a entrega nova e refaz as opcoes
+        if (r !== "sem-arvore" && (await proximaEntrega(c.win, 5000)) !== null) listaDados.replaceChildren(...opcoesDeDados());
+        falhaDaCarga =
+          r === "parou"
+            ? "A carga das pastas foi interrompida."
+            : r === "erro"
+              ? "Não foi possível carregar todas as pastas."
+              : r === "sem-arvore"
+                ? "A árvore do processo não está mais disponível."
+                : "";
+        atualizarAviso();
+      }
+      atualizarAviso();
+      const aba1 = formulario(
+        avisoLista,
+        grupo("Dado do processo", { para: "listDados", dica: "O valor escolhido entra no documento, no ponto do cursor." }, listaDados),
       );
 
       // ---------- aba 2: substituir hashtags ----------
@@ -264,7 +309,7 @@ export const recurso: Recurso = {
                 class: "spro-botao-icone pequeno",
                 title: "Remover",
                 "aria-label": `Remover #${nomeCampo}`,
-                onclick: () => removeDynamicField(l),
+                onclick: () => void removeDynamicField(l).catch(falhou),
               },
               icone("lixeira", 15),
             ),
@@ -274,39 +319,72 @@ export const recurso: Recurso = {
       };
       for (const t of tagsDaUnidade()?.tags ?? []) lista.append(linha(t.name, t.value));
 
-      /** Grava a lista atual: atualiza as opcoes da aba 1, os dados em memoria e as observacoes da unidade. */
-      function updateDynamicField(): void {
+      const falhou = (e: unknown): void => {
+        console.warn("[SEI Pro] campos personalizados:", e);
+        mostrar("Não foi possível gravar o campo.");
+      };
+      let gravando = false;
+      let editando: string | null = null; // o campo que o usuario abriu com "Editar" (a troca de nome remove o antigo)
+      /** Enquanto grava, salvar e excluir ficam desligados (duas gravacoes em paralelo se atropelariam). */
+      const ocupar = (sim: boolean): void => {
+        gravando = sim;
+        for (const b of aba3.querySelectorAll<HTMLButtonElement>("#buttonNewDynamicField, .spro-linha-acoes button[title='Remover']")) {
+          if (sim) b.setAttribute("disabled", "");
+          else b.removeAttribute("disabled");
+        }
+      };
+
+      /** Reconstroi as opcoes "Personalizado" da aba 1 a partir das linhas do dialogo. */
+      function atualizarOpcoes(): void {
         for (const o of [...listaDados.querySelectorAll("option")])
           if ((o.textContent ?? "").trim().startsWith("Personalizado")) o.remove();
-        const campos: TagPersonalizada[] = [...lista.querySelectorAll<HTMLElement>(".spro-linha-campo")].map((l) => ({
-          name: l.getAttribute("data-tag") ?? "",
-          value: l.getAttribute("data-valor") ?? "",
-        }));
-        let obsTexto = "";
-        for (const { name, value } of campos) {
+        for (const l of lista.querySelectorAll<HTMLElement>(".spro-linha-campo")) {
+          const name = l.getAttribute("data-tag") ?? "";
+          const value = l.getAttribute("data-valor") ?? "";
           const html = w.textoParaHtmlPro ? w.textoParaHtmlPro(value) : value;
           listaDados.append(h("option", { value: html }, `Personalizado (${sigla()}) #${name}: ${value}`));
-          obsTexto += `#${name}: ${value}\n`;
         }
-        const prop = w.dadosProcessoPro?.propProcesso;
-        for (const t of prop?.txaTagsObservacoes ?? []) if (t.unidade === sigla()) t.tags = campos;
-        const obs = prop?.txaObservacoes?.find((o) => o.unidade === sigla())?.observacao;
-        w.updateDadosProcesso?.("txaObservacoes", obs !== undefined && obs !== null ? obsTexto + obs : obsTexto);
       }
 
-      function removeDynamicField(l: HTMLElement): void {
+      /**
+       * Grava as operacoes sobre as Observacoes lidas na hora (as tags que o dialogo nao conhece ficam como estao). So depois do
+       * ok a memoria da pagina recebe as tags que ficaram no SEI. Mostra a falha no dialogo; devolve se gravou.
+       */
+      async function updateDynamicField(operacoes: OperacaoTag[]): Promise<boolean> {
+        atualizarOpcoes();
+        ocupar(true);
+        try {
+          const r = await gravarPersonalizados(c.win, operacoes, c.fetch).catch((e): { ok: false; mensagem: string } => ({
+            ok: false,
+            mensagem: e instanceof Error ? e.message : String(e),
+          }));
+          if (!r.ok) {
+            mostrar(r.mensagem);
+            return false;
+          }
+          registrarGravacao(c.win, sigla(), r.tags);
+          return true;
+        } finally {
+          ocupar(false);
+        }
+      }
+
+      async function removeDynamicField(l: HTMLElement): Promise<void> {
+        if (gravando) return;
+        const name = l.getAttribute("data-tag") ?? "";
         l.remove();
-        updateDynamicField();
-        mostrar("Campo dinâmico excluído com sucesso.");
+        if (await updateDynamicField([{ tipo: "remover", name }])) mostrar("Campo dinâmico excluído com sucesso.");
       }
 
       function editDynamicField(l: HTMLElement): void {
+        editando = l.getAttribute("data-tag");
         nome.value = l.getAttribute("data-tag") ?? "";
         valor.value = l.getAttribute("data-valor") ?? "";
         valor.focus();
       }
 
-      function newDynamicField(): void {
+      async function newDynamicField(): Promise<void> {
+        if (gravando) return;
         aviso.setAttribute("hidden", "");
         const limpar = (t: string) => (w.removeAcentos ? w.removeAcentos(t) : semAcentos(t));
         const bruto = nome.value.trim();
@@ -326,18 +404,26 @@ export const recurso: Recurso = {
           mostrar("Esse nome é reservado para uso interno (veja a aba Lista de campos). Escolha outro.");
           return;
         }
-        const existente = [...lista.querySelectorAll<HTMLElement>(".spro-linha-campo")].find((l) => l.getAttribute("data-tag") === campo);
+        const linhasAtuais = [...lista.querySelectorAll<HTMLElement>(".spro-linha-campo")];
+        const existente = linhasAtuais.find((l) => l.getAttribute("data-tag") === campo);
+        const operacoes: OperacaoTag[] = [];
+        if (editando !== null && editando !== campo) {
+          // troca de nome: sai o antigo e entra o novo na mesma gravacao (um POST so)
+          linhasAtuais.find((l) => l.getAttribute("data-tag") === editando)?.remove();
+          operacoes.push({ tipo: "remover", name: editando });
+        }
+        editando = null;
+        operacoes.push({ tipo: "definir", name: campo, value: texto2 });
         if (existente) existente.replaceWith(linha(campo, texto2));
         else lista.prepend(linha(campo, texto2));
         nome.value = "";
         valor.value = "";
-        updateDynamicField();
-        mostrar("Campo dinâmico salvo com sucesso.");
+        if (await updateDynamicField(operacoes)) mostrar("Campo dinâmico salvo com sucesso.");
       }
 
       const salvar = h(
         "button",
-        { type: "button", id: "buttonNewDynamicField", class: "spro-botao", onclick: newDynamicField },
+        { type: "button", id: "buttonNewDynamicField", class: "spro-botao", onclick: () => void newDynamicField().catch(falhou) },
         "Salvar campo",
       );
       const aba3 = formulario(

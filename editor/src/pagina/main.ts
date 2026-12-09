@@ -14,6 +14,7 @@ import { iniciarRecursos, instalarRecursos } from "../recursos/instalar";
 import type { Contexto } from "../recursos/tipos";
 import { avisarEditor } from "../ui"; // importar entrega o CSS base ao dialogo
 import { abrirHtml, type DefLegado, ligar } from "../ui/legado";
+import { receberDados } from "./dados";
 import { iniciarQuandoPronto } from "./iniciar";
 
 const marca = "__seiProEditorTs";
@@ -36,5 +37,6 @@ if (!janela[marca]) {
   // a fachada precisa existir antes: o `registerFeature` dos recursos a procura
   instalarCompat(c);
   for (const f of instalarRecursos(window, RECURSOS, c).falhas) console.warn(`[SEIPro] recurso ${f.id} nao instalado:`, f.erro);
+  receberDados(c); // pede os dados do processo ao lado isolado; sem iframe oculto
   void iniciarQuandoPronto(c, { recursos: () => iniciarRecursos(RECURSOS, c), nucleo: () => iniciarNucleo(c) });
 }

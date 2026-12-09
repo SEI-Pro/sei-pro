@@ -15,9 +15,11 @@
  * erro/vazio do SEI. Observa-se a árvore por `MutationObserver`; um relógio lento só serve de reserva. Prazo por pasta.
  */
 
-import { normalizarTexto } from "@comum/texto";
+import { type EstadoPasta, estadoDaPasta, todasAsPastas } from "@nucleo/dominio/pastasArvore";
 
-export type EstadoPasta = "ausente" | "pendente" | "carregada" | "falhou";
+// As funções puras de estado das pastas moraram aqui; agora vivem no núcleo (o editor lê a mesma árvore) e seguem exportadas daqui.
+export { type EstadoPasta, estadoDaPasta, todasAsPastas };
+
 
 export type Fase =
   /** Nada rodando e nada a retomar. */
@@ -105,45 +107,12 @@ const FALHAS_SEGUIDAS_PADRAO = 3;
 const VALIDADE_MARCA_MS = 30_000;
 const RESERVA_MS = 300;
 
-const ID_PASTA = /^anchor(PASTA\d+)$/;
-
-/** O nó "Aguarde..." de uma pasta (`AGUARDEn`), com o texto que o SEI deixou nele. */
-function textoDoAguarde(doc: Document, idPasta: string): string | null {
-  const n = idPasta.replace("PASTA", "");
-  const el = doc.getElementById(`spanAGUARDE${n}`);
-  return el ? (el.textContent ?? "") : null;
-}
-
-/** A pasta já tem documentos (ou o SEI disse que está vazia)? Falhou? Ainda pendente? Sumiu da árvore? */
-export function estadoDaPasta(doc: Document, idPasta: string): EstadoPasta {
-  if (!doc.getElementById(`anchor${idPasta}`)) return "ausente";
-  const div = doc.getElementById(`div${idPasta}`);
-  if (!div) return "pendente";
-  if (div.querySelector('a[id^="anchor"]:not([id*="AGUARDE"])')) return "carregada";
-  const t = textoDoAguarde(doc, idPasta);
-  if (t === null) return div.children.length > 0 ? "carregada" : "pendente";
-  const n = normalizarTexto(t);
-  if (n.startsWith("nenhum protocolo")) return "carregada";
-  if (n.startsWith("erro") || n.startsWith("nao foi possivel")) return "falhou";
-  return "pendente";
-}
-
 /** A pasta está aberta na tela? (o SEI põe `display: block` no `div` dos filhos e troca o "+" por "-"). */
 export function pastaAberta(doc: Document, idPasta: string): boolean {
   const div = doc.getElementById(`div${idPasta}`);
   if (div?.style.display === "block") return true;
   if (div?.style.display === "none") return false;
   return /minus/.test(doc.getElementById(`join${idPasta}`)?.getAttribute("src") ?? "");
-}
-
-/** Todas as pastas da árvore, na ordem em que aparecem. */
-export function todasAsPastas(doc: Document): string[] {
-  const ids: string[] = [];
-  for (const a of doc.querySelectorAll('a[id^="anchorPASTA"]')) {
-    const m = ID_PASTA.exec(a.id);
-    if (m) ids.push(m[1] as string);
-  }
-  return ids;
 }
 
 /** O nome que a árvore mostra ("II"). */

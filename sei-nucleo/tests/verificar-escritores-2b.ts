@@ -16,6 +16,8 @@ import { atribuirProcesso, definirAcompanhamento, registrarAndamento, removerMar
 import { listarOpcoes } from "../src/dominio/opcoes";
 import { acoesDoPainel, lerAcompanhamento, linkAcompanhamento } from "../src/dominio/painelProcesso";
 import { copiarDocumentoPara, duplicarDocumento } from "../src/dominio/documento";
+import { alterarProcesso } from "../src/dominio/processo";
+import { linkAutocompletarEnvio } from "../src/dominio/tramitacao";
 import { Sei } from "../src/sei";
 import { checar, fixture, lanca, secao } from "./util";
 
@@ -460,7 +462,33 @@ async function acompanhamentoSei3(): Promise<void> {
   }
 }
 
+async function observacoesDe(): Promise<void> {
+  secao("alterarProcesso com observacoesDe");
+  const valorDaFixture = "Obs lida do formul\u00E1rio";
+  const tela = htmlDe("sei41/p_procedimento_alterar.html").replace(/(<textarea id="txaObservacoes"[^>]*>)(<\/textarea>)/, `$1${valorDaFixture}$2`);
+  checar("a tela do teste traz o texto nas observacoes", tela.includes(`>${valorDaFixture}</textarea>`));
+  const rota = (_u: string, post: Post | null) => (post ? SAIDA : tela);
+  {
+    const { sei, estado } = seiDaArvore(rota);
+    const r = await alterarProcesso(sei, "148265", { observacoesDe: (a) => `[${a}]|novo` }, APLICAR);
+    const post = estado.posts[0];
+    checar("observacoesDe: o POST leva f(valor da fixture)", valor(post, "txaObservacoes") === `[${valorDaFixture}]|novo`, post?.pares.filter(([n]) => n === "txaObservacoes"));
+    checar("observacoesDe: mudancas traz Observacoes da unidade", r.aplicado && r.mudancas.some((m) => m.campo === "Observa\u00E7\u00F5es da unidade"), r.mudancas);
+  }
+  {
+    const { sei, estado } = seiDaArvore(rota);
+    await alterarProcesso(sei, "148265", { observacoes: "fixo", observacoesDe: () => "ignorado" }, APLICAR);
+    checar("com observacoes e observacoesDe, vale observacoes", valor(estado.posts[0], "txaObservacoes") === "fixo", estado.posts[0]?.pares);
+  }
+  {
+    const html = '<html><script>x = "controlador_ajax.php?acao_ajax=unidade_auto_completar_envio_processo&amp;id_orgao=0&amp;infra_hash=abc";</script></html>';
+    checar("linkAutocompletarEnvio acha o link e devolve com as entidades ainda codificadas", /^controlador_ajax\.php\?acao_ajax=unidade_auto_completar_envio_processo/.test(linkAutocompletarEnvio(html) ?? ""), linkAutocompletarEnvio(html));
+    checar("linkAutocompletarEnvio sem o link: undefined", linkAutocompletarEnvio("<html></html>") === undefined);
+  }
+}
+
 export async function verificarEscritores2b(): Promise<void> {
+  await observacoesDe();
   await marcadores();
   await barra();
   await copia();

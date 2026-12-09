@@ -1,5 +1,6 @@
 import { h } from "@comum/ui/dom";
 import { htmlLinksProtocolo } from "../nucleo/campos-dinamicos";
+import { dadosDoProcesso, SEM_DADOS, SEM_ORIGEM } from "../pagina/dados";
 import { abrirDialogo } from "../ui/abrir";
 import { avisarEditor } from "../ui/avisar";
 import { atualizarValor, caixa, dica, formulario, grupo } from "../ui/formulario";
@@ -20,7 +21,7 @@ interface DocumentoDoProcesso {
 
 /** Globais da pagina que este recurso usa (todos opcionais): `sei-functions-pro.js`, dados do processo e outros recursos. */
 interface Monolito {
-  dadosProcessoPro?: { listDocumentos?: DocumentoDoProcesso[] };
+  dadosProcessoPro?: { listDocumentos?: DocumentoDoProcesso[]; seiPro?: { origem: boolean } };
   checkProcessoSigiloso?(): boolean;
   getCitacaoDoc?(): string;
   getConfigValue?(chave: string): string | undefined;
@@ -47,20 +48,26 @@ export const recurso: Recurso = {
     const avisar = (t: string) => avisarEditor(c.doc, t);
     const documentos = (): DocumentoDoProcesso[] => w.dadosProcessoPro?.listDocumentos ?? [];
 
-    /** Clique do botao: espera a lista de documentos do processo carregar (consulta de 500 ms) e abre o dialogo. */
-    function getCitacaoDocumento(this_: Element | null, TimeOut = 9000): void {
+    /** Clique do botao: espera a entrega dos dados do processo (ate `prazoMs`) e abre o dialogo; sem dados, avisa. */
+    function getCitacaoDocumento(this_: Element | null, prazoMs = 9000): Promise<void> {
+      return abrirCitacaoDocumento(this_, prazoMs).catch((e) => {
+        console.warn("[SEI Pro] citação de documento:", e);
+        avisar("Não foi possível abrir a citação de documento.");
+      });
+    }
+
+    async function abrirCitacaoDocumento(this_: Element | null, prazoMs: number): Promise<void> {
       if (w.checkProcessoSigiloso?.()) {
         avisar("Não disponível para processos sigilosos");
         A.getInstance(this_);
         return;
       }
-      if (TimeOut <= 0) return;
-      if (w.dadosProcessoPro?.listDocumentos !== undefined) {
-        A.getInstance(this_);
-        getDialogCitacaoDocumento(this_);
+      if (w.dadosProcessoPro?.listDocumentos === undefined && (await dadosDoProcesso(c.win, prazoMs)) === null) {
+        avisar(SEM_DADOS);
         return;
       }
-      setTimeout(() => getCitacaoDocumento(this_, TimeOut - 100), 500);
+      A.getInstance(this_);
+      getDialogCitacaoDocumento(this_);
     }
 
     function getDialogCitacaoDocumento(this_: Element | null): void {
@@ -103,7 +110,9 @@ export const recurso: Recurso = {
         }
         resumo.textContent =
           lista.length === 0
-            ? "O processo ainda não tem documentos para referenciar."
+            ? w.dadosProcessoPro?.seiPro?.origem === false
+              ? SEM_ORIGEM
+              : "O processo ainda não tem documentos para referenciar."
             : visiveis === 0
               ? "Nenhum documento corresponde ao filtro."
               : "";

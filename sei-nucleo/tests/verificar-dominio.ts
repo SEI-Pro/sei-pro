@@ -5,6 +5,7 @@
  */
 
 import { corpoSalvarCk5, lerEditor, textoDoHtml } from "../src/dominio/editor";
+import { estadoDaPasta, todasAsPastas } from "../src/dominio/pastasArvore";
 import { lerContexto, lerIdUnidade, lerVersao } from "../src/sei";
 import { lerCaixaDaPagina } from "../src/dominio/caixa";
 import { Formulario } from "../src/formulario/formulario";
@@ -105,4 +106,21 @@ export async function verificarDominio(): Promise<void> {
   checar("marcadores da unidade", marc.opcoes("selMarcador").some((o) => o.texto === "Enviado para auditoria"));
   const hist = fixture("sei41/historico.html");
   checar("historico tem o formulario de tipo", Formulario.de(hist, "#frmProcedimentoHistorico").valor("hdnTipoHistorico") === "R");
+
+  secao("pastasArvore exporta estadoDaPasta");
+  const arvPastas = paginaSintetica(
+    '<div id="divArvore"><a id="anchorPASTA1"></a><div id="divPASTA1"><a id="anchor6">Of 0000006</a></div>' +
+      '<a id="anchorPASTA2"></a><div id="divPASTA2"><a id="anchorAGUARDE2"></a><span id="spanAGUARDE2">Aguarde...</span></div>' +
+      '<a id="anchorPASTA3"></a><div id="divPASTA3"><span id="spanAGUARDE3">Nenhum protocolo encontrado.</span></div>' +
+      '<a id="anchorPASTA4"></a><div id="divPASTA4"><span id="spanAGUARDE4">Erro ao carregar.</span></div></div>',
+  ).doc;
+  checar(
+    "carregada, pendente, vazia, falhou e ausente",
+    estadoDaPasta(arvPastas, "PASTA1") === "carregada" &&
+      estadoDaPasta(arvPastas, "PASTA2") === "pendente" &&
+      estadoDaPasta(arvPastas, "PASTA3") === "carregada" &&
+      estadoDaPasta(arvPastas, "PASTA4") === "falhou" &&
+      estadoDaPasta(arvPastas, "PASTA9") === "ausente",
+  );
+  checar("todasAsPastas na ordem", todasAsPastas(arvPastas).join() === "PASTA1,PASTA2,PASTA3,PASTA4", todasAsPastas(arvPastas));
 }

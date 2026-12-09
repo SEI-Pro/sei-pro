@@ -50,7 +50,7 @@ if (!sproCedeAoModulo()) { (function silenciarUnloadDoJqueryPro() {
         }).observe(document.documentElement, { childList: true, subtree: true });
     } catch (e) { /* sem DOM ainda */ }
 })(); }
-var dadosProcessoPro = {};
+var dadosProcessoPro = window.dadosProcessoPro || {};
 var dadosProjetosObj = [];
 var dadosEtapasObj = [];
 var dadosProjetosUniq = [];
@@ -2348,62 +2348,6 @@ function updateDadosProcesso(idElement, value, callback = false) {
     } else {
         return false;
     }
-}
-function getLinksProcessoAjax(id_procedimento, callback) {
-    var href = url_host.replace('controlador.php','')+'controlador.php?acao=procedimento_trabalhar&id_procedimento='+String(id_procedimento);
-    if (href !== null) {
-        $.ajax({ url: href }).done(function (html) {
-            var $html = lerHtmlPro(html);
-            var urlArvore = $html.find("#ifrArvore").attr('src');
-            $.ajax({ url: urlArvore }).done(function (htmlArvore) {
-                if (typeof callback === 'function') callback(getLinksArvoreAjax(htmlArvore));
-            });
-        });
-    }
-}
-function getInteressadosProcesso(txtInteressado, callback) {
-    if (typeof window.linkPesquisaInteressado !== 'undefined') {
-        getInteressadosProcessoAjax(window.linkPesquisaInteressado, txtInteressado, callback);
-    } else {
-        var id_procedimento = getParamsUrlPro($('#frmCheckerProcessoPro').attr('src'));
-            id_procedimento = typeof id_procedimento !== 'undefined' && id_procedimento !== null && id_procedimento && typeof id_procedimento.id_procedimento !== 'undefined' ? id_procedimento.id_procedimento : false;
-        if (id_procedimento) {
-            getLinksProcessoAjax(id_procedimento, function(arrayLinksArvore) {
-                var urlAlterarProc = jmespath.search(arrayLinksArvore, "[?name=='Enviar Processo'] | [0].url");
-                if (urlAlterarProc !== null) {
-                    $.ajax({ url: urlAlterarProc }).done(function (htmlDoc) {
-                        var link = $.map(htmlDoc.split("\n"), function(v){
-                                        if (v.indexOf('controlador_ajax.php?acao_ajax=unidade_auto_completar_envio_processo') !== -1) {
-                                            return $.map(v.split("'"), function(substr, i) {
-                                                return (i % 2 && substr.indexOf('controlador_ajax.php?acao_ajax=unidade_auto_completar_envio_processo') !== -1) ? substr : null;
-                                            });
-                                        }
-                                    });
-                            if (link.length) {
-                                window.linkPesquisaInteressado = link[0];
-                                getInteressadosProcessoAjax(linkPesquisaInteressado, txtInteressado, callback);
-                            }
-                    });
-                }
-            });
-        }
-    }
-}
-function getInteressadosProcessoAjax(link, txtInteressado, callback) {
-    $.ajax({
-        type: "POST",
-        url: link,
-        dataType: 'text',
-        data: {
-            palavras_pesquisa: txtInteressado
-        },
-        success: function(result){
-            var html_result = lerHtmlPro(result.replace('<?xml version="1.0" encoding="iso-8859-1"?>','')).html();
-            var id_result = lerHtmlPro(html_result).map(function(){ return {id: $(this).attr('id'), descricao: $(this).attr('descricao')} }).get();
-            // console.log(id_result);
-            if (typeof callback === 'function') callback(id_result);
-        }
-    });
 }
 function extractDataFormulario(output = 'obj', allFields = false) {
     var ifrArvoreHtml = $($ifrVisualizacao).contents().find($ifrArvoreHtml).contents();

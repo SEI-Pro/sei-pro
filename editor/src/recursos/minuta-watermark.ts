@@ -1,3 +1,4 @@
+import { partesDoTitulo } from "../dados/titulo";
 import type { Contexto, Recurso } from "./tipos";
 
 /**
@@ -9,7 +10,7 @@ import type { Contexto, Recurso } from "./tipos";
  * - `getMinutaWatermark`: botao da barra. Sem marca insere MINUTA; MINUTA troca para MODELO; MODELO troca para MINUTA.
  * - `insertMinutaWatermark(_iframe, type, mode)`: insere o paragrafo no inicio do corpo (`type` manual|auto; `mode`
  *   minuta|modelo). Como no legado, nao ha trava de duplicidade: quem chama decide.
- * - `insertAutomaticMinutaWatermark`: chamada pelo `sei-functions-pro.js` quando chegam os dados do processo. Se o nome do documento contem "minuta" e nao ha marca,
+ * - `insertAutomaticMinutaWatermark`: chamada pelo `sei-functions-pro.js` quando chegam os dados do processo (`pagina/dados.ts`, na primeira entrega). Se o nome do documento contem "minuta" e nao ha marca,
  *   insere com type=auto; senao remove as marcas automaticas.
  */
 
@@ -146,17 +147,17 @@ export const recurso: Recurso = {
       );
     }
 
-    /** Nome do documento atual (`id_documento` da URL na lista do processo); null se faltar algum dado. */
+    /** Nome do documento atual: o da lista do processo (`id_documento` da URL) ou, sem ele, o do titulo da aba; null se faltar dado. */
     function nomeDoDocumento(): string | null {
       try {
         const lista = w.dadosProcessoPro?.listDocumentos;
-        if (!Array.isArray(lista)) return null;
         const idDoc = new URL(c.win.location.href).searchParams.get("id_documento");
-        const achado = lista.find((d) => d.id_protocolo === idDoc)?.documento;
-        return typeof achado === "string" ? achado : null;
+        const achado = Array.isArray(lista) ? lista.find((d) => d.id_protocolo === idDoc)?.documento : undefined;
+        if (typeof achado === "string") return achado;
       } catch {
-        return null;
+        /* sem URL: tenta o titulo */
       }
+      return partesDoTitulo(c.doc.title ?? "")?.nome_documento ?? null;
     }
 
     function insertMinutaWatermark(_iframe: unknown, tipo: TipoMarca, modo: ModoMarca = "minuta"): void {

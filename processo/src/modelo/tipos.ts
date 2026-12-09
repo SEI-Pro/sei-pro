@@ -23,5 +23,9 @@ export interface Fatia<T> {
 /** O que o cache guarda de um processo: só os dados prontos, nunca estado nem erro. */
 export interface EntradaCache {
   em: number;
+  /** Número do processo (o editor o lê do cache). */
+  protocolo?: string;
+  /** Sigla da unidade no momento da gravação. */
+  unidade?: string;
   fatias: Partial<Record<NomeFatia, { dado: unknown; em: number }>>;
 }

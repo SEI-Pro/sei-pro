@@ -1,6 +1,9 @@
 import { criarAdaptador } from "../../src/adaptador";
+import { receberDados } from "../../src/pagina/dados";
 import { recurso as citacao, rotuloDoDocumento } from "../../src/recursos/citacao";
+import { recurso as dadosProcesso } from "../../src/recursos/dados-processo";
 import type { Contexto } from "../../src/recursos/tipos";
+import { comMensagens } from "../dados/mensagens";
 import { clicar, dialogoAberto, usarDocumento } from "../dialogo";
 import { type CasoEditor, nosDoisEditores, totalInseridos, ultimoInserido } from "../falsos";
 import { checar, disparar, igual, secao } from "../util";
@@ -166,6 +169,114 @@ export async function verificarCitacao(): Promise<void> {
       `citacao ${v}: com a opcao citacaodoc_4 o tipo vem antes, mesmo sem numero`,
       inserido().startsWith("Nota Técnica&nbsp;("),
       ultimoInserido(c),
+    );
+  });
+
+  // lista vazia: o texto depende de o editor ter sido aberto a partir do processo
+  await nosDoisEditores("citacao: lista vazia", (c: CasoEditor) => {
+    usarDocumento(c.doc);
+    const v = `[CK${c.versao}]`;
+    const w = c.win as unknown as Record<string, unknown>;
+    w.checkProcessoSigiloso = () => false;
+    w.getCitacaoDoc = () => "SEI nº ";
+    w.getConfigValue = () => "citacaodoc_1";
+    w.textoParaHtmlPro = escapar;
+    const g = citacao.globais({
+      adaptador: criarAdaptador(c.win),
+      doc: c.doc,
+      win: c.win,
+      base: "",
+      checkOpcao: () => true,
+      verifyOpcao: () => false,
+    }) as Record<string, Fn>;
+    const resumo = (seiPro: unknown): string => {
+      w.dadosProcessoPro = { listDocumentos: [], ...(seiPro === undefined ? {} : { seiPro }) };
+      g.getCitacaoDocumento(null);
+      const d = dialogoAberto(c.doc) as HTMLElement;
+      const t = d.querySelector("#resumoCitacao")?.textContent ?? "";
+      (d.querySelector("button[aria-label='Fechar']") as HTMLElement | null)?.click();
+      return t;
+    };
+    igual(
+      `citacao ${v}: sem origem (fora do processo) manda abrir o editor pelo processo`,
+      resumo({ origem: false, listaParcial: false }),
+      "Abra o editor a partir do processo para listar os documentos.",
+    );
+    igual(
+      `citacao ${v}: com origem e lista vazia: o processo nao tem documentos`,
+      resumo({ origem: true, listaParcial: false }),
+      "O processo ainda não tem documentos para referenciar.",
+    );
+    igual(
+      `citacao ${v}: sem a marca seiPro o texto continua o antigo`,
+      resumo(undefined),
+      "O processo ainda não tem documentos para referenciar.",
+    );
+  });
+
+  // ---- a entrega dos dados chega depois do clique (sem a cadeia do iframe oculto) ----
+  const AVISO = /Os dados do processo não estão disponíveis nesta janela\./;
+  const entrega = {
+    seiProEditorDados: "dados",
+    dados: { propProcesso: { hdnIdProcedimento: "1" }, listDocumentos: DOCS, listAtribuicaoProcesso: [] },
+  };
+  /** Janela sem `dadosProcessoPro`, com o receptor ligado e os globais dos dois recursos. */
+  function semDadosAinda(c: CasoEditor) {
+    usarDocumento(c.doc);
+    const w = c.win as unknown as Record<string, unknown>;
+    const bus = comMensagens(c.win, "https://sei.exemplo");
+    w.location = { href: "https://sei.exemplo/sei/controlador.php?acao=editor_montar", origin: "https://sei.exemplo", host: "sei.exemplo" };
+    w.checkProcessoSigiloso = () => false;
+    w.getCitacaoDoc = () => "SEI nº ";
+    w.getConfigValue = () => "citacaodoc_1";
+    w.textoParaHtmlPro = escapar;
+    w.siglaUnidadeAtual = "GPF";
+    w.getHashTagsPro = () => [];
+    const ctx: Contexto = {
+      adaptador: criarAdaptador(c.win),
+      doc: c.doc,
+      win: c.win,
+      base: "",
+      checkOpcao: () => true,
+      verifyOpcao: () => false,
+    };
+    receberDados(ctx);
+    return {
+      bus,
+      citacao: citacao.globais(ctx) as Record<string, Fn>,
+      dados: dadosProcesso.globais(ctx) as Record<string, Fn>,
+    };
+  }
+
+  await nosDoisEditores("citacao: o clique antes da entrega abre o dialogo quando ela chega", async (c: CasoEditor) => {
+    const v = `[CK${c.versao}]`;
+    const j = semDadosAinda(c);
+    const p = j.citacao.getCitacaoDocumento(null) as Promise<void>;
+    checar(`citacao ${v}: antes da entrega o dialogo nao abre`, !dialogoAberto(c.doc));
+    j.bus.enviar(entrega);
+    await p;
+    checar(`citacao ${v}: a entrega abre o dialogo`, !!dialogoAberto(c.doc));
+  });
+  await nosDoisEditores("citacao: sem entrega no prazo avisa", async (c: CasoEditor) => {
+    const j = semDadosAinda(c);
+    await (j.citacao.getCitacaoDocumento(null, 30) as Promise<void>);
+    checar(`citacao [CK${c.versao}]: sem entrega avisa e nao abre`, !dialogoAberto(c.doc) && AVISO.test(c.doc.body.textContent ?? ""));
+  });
+  await nosDoisEditores("dados do processo: o clique antes da entrega abre o dialogo quando ela chega", async (c: CasoEditor) => {
+    const v = `[CK${c.versao}]`;
+    const j = semDadosAinda(c);
+    const p = j.dados.getDadosEditor(null) as Promise<void>;
+    checar(`dados-processo ${v}: antes da entrega o dialogo nao abre`, !dialogoAberto(c.doc));
+    j.bus.enviar(entrega);
+    await p;
+    checar(`dados-processo ${v}: a entrega abre o dialogo`, !!dialogoAberto(c.doc));
+  });
+  await nosDoisEditores("dados do processo: sem entrega no prazo avisa", async (c: CasoEditor) => {
+    const j = semDadosAinda(c);
+    await (j.dados.getDadosEditor(null, 30) as Promise<void>);
+    checar(
+      `dados-processo [CK${c.versao}]: sem entrega avisa e nao abre`,
+      !dialogoAberto(c.doc) && AVISO.test(c.doc.body.textContent ?? ""),
     );
   });
 }

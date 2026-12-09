@@ -1,16 +1,20 @@
+import { definirAnalisador } from "@nucleo/sessao/dom";
+import { DOMParser as DOMParserLinkedom } from "linkedom";
 import { criarAdaptador } from "../../src/adaptador";
 import {
   consultaValida,
-  criarEscritaInterativa,
+  criarEscritaInterativa as criarEscritaReal,
   detectarGatilho,
   type EscritaInterativa,
   escaparHtml,
   recurso as escrita,
+  type FonteDeUnidades,
   type ItemEscrita,
   normalizar,
 } from "../../src/recursos/escrita-interativa";
 import type { Contexto } from "../../src/recursos/tipos";
 import { dataLonga } from "../../src/util/data-por-extenso";
+import { bruto, fetchFalso, origemNaJanela } from "../dados/escritas";
 import { criarCk4, criarCk5, nosDoisEditores } from "../falsos";
 import { checar, disparar, igual, secao, tique } from "../util";
 
@@ -18,6 +22,28 @@ import { checar, disparar, igual, secao, tique } from "../util";
 type Qualquer = any;
 
 type Opcoes = Record<string, boolean>;
+
+/**
+ * A fonte das unidades dos testes do recurso: a janela falsa traz `getInteressadosProcesso(consulta, cb)` (so um
+ * gancho de teste; o recurso real nao o conhece). A fonte real tem teste proprio em `tests/dados/escritas.ts`.
+ */
+const fonteDaJanela = (win: Window): FonteDeUnidades => {
+  const w = win as unknown as Qualquer;
+  return {
+    async aquecer() {
+      if (typeof w.getInteressadosProcesso === "function" && w.linkPesquisaInteressado === undefined)
+        w.getInteressadosProcesso("", () => {});
+    },
+    pesquisar: (_win, consulta) =>
+      new Promise((resolve) => {
+        if (typeof w.getInteressadosProcesso !== "function") return resolve([]);
+        w.getInteressadosProcesso(consulta, resolve);
+      }),
+  };
+};
+
+const criarEscritaInterativa = (c: Contexto, opcoes: Parameters<typeof criarEscritaReal>[1] = {}) =>
+  criarEscritaReal(c, { fonteUnidades: fonteDaJanela(c.win), ...opcoes });
 
 const ctxDe = (c: { win: Window; doc: Document }, opcoes: Opcoes = { escrivainterativa: true }): Contexto => ({
   adaptador: criarAdaptador(c.win),
@@ -547,6 +573,31 @@ export async function verificarEscritaInterativa(): Promise<void> {
     const h = (await api.buscar("@", "img"))[0] as ItemEscrita;
     checar("hostil: o html da unidade nao tem tag crua", !/<img|<script|<b>/.test(h.html), h.html);
     checar("hostil: o id fica escapado no data-id", h.html.includes('data-id="1&quot;&gt;&lt;script&gt;"'), h.html);
+  }
+
+  secao("recurso escrita-interativa: provedor '@' (fonte padrao: link de envio da arvore de origem)");
+  {
+    definirAnalisador((html) => new DOMParserLinkedom().parseFromString(html, "text/html") as unknown as Document);
+    const k = montarCk4();
+    instalarPagina(k.win);
+    origemNaJanela(k.win, bruto("arvore_completa.html"));
+    const { fetch, reg } = fetchFalso();
+    const api = criarEscritaReal({ ...k.ctx, fetch }).api;
+    await api.buscar("@", "");
+    await tique(20);
+    checar(
+      "'@' sem consulta aquece com 1 GET de procedimento_enviar e nenhum POST",
+      reg.gets.length === 1 && /acao=procedimento_enviar&/.test(reg.gets[0] ?? "") && reg.posts.length === 0,
+      reg,
+    );
+    const itens = await api.buscar("@", "sfis");
+    igual(
+      "a consulta usa o POST do autocompletar e devolve as unidades",
+      itens.map((i) => i.sigla),
+      ["SFIS", "GAB"],
+    );
+    checar("... sem outro GET", reg.gets.length === 1 && reg.posts.length === 1, reg);
+    definirAnalisador(null);
   }
 
   secao("recurso escrita-interativa: provedor '@' (falhas do servidor)");

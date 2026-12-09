@@ -10,6 +10,11 @@ export interface DepsLoja {
   esperar?: (ms: number) => Promise<void>;
   /** Processo sigiloso: nada vai para o cache persistente. */
   sigiloso?: boolean;
+  /** Número do processo e sigla da unidade: vão na entrada do cache para o editor. */
+  protocolo?: string;
+  unidade?: string;
+  /** Avisado depois de o histórico ser guardado (nunca com processo sigiloso). Erro dele é engolido. */
+  aoGuardarHistorico?: (h: HistoricoGuardado) => void;
 }
 
 const mensagem = (e: unknown): string => (e instanceof Error ? e.message : typeof e === "string" ? e : "Falha ao carregar.");
@@ -25,6 +30,9 @@ export class LojaProcesso {
   private readonly esperar: (ms: number) => Promise<void>;
   private readonly repo: RepositorioProcesso;
   private readonly repoHistorico: RepositorioHistorico;
+  private readonly protocolo?: string;
+  private readonly unidade?: string;
+  private readonly aoGuardarHistorico?: (h: HistoricoGuardado) => void;
   private historico: HistoricoGuardado | null | undefined;
   private readonly fatias = new Map<NomeFatia, Fatia<unknown>>();
   private readonly ouvintes = new Set<(n: NomeFatia) => void>();
@@ -41,6 +49,9 @@ export class LojaProcesso {
     this.repoHistorico = new RepositorioHistorico(area, escopo, id, this.agora);
     this.esperar = deps.esperar ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
     this.sigiloso = deps.sigiloso ?? false;
+    this.protocolo = deps.protocolo;
+    this.unidade = deps.unidade;
+    this.aoGuardarHistorico = deps.aoGuardarHistorico;
   }
 
   ler<T>(n: NomeFatia): Fatia<T> {
@@ -141,6 +152,11 @@ export class LojaProcesso {
     if (this.sigiloso) return;
     this.historico = h;
     await this.repoHistorico.gravar(h);
+    try {
+      this.aoGuardarHistorico?.(h);
+    } catch {
+      // o consumidor do histórico não pode derrubar a coleta
+    }
   }
 
   private carregarCache(): Promise<EntradaCache | null> {
@@ -155,7 +171,12 @@ export class LojaProcesso {
     if (this.sigiloso) return;
     await this.carregarCache();
     if (this.sigiloso) return;
-    this.espelho = { em, fatias: { ...this.espelho.fatias, [n]: { dado, em } } };
+    this.espelho = {
+      em,
+      ...(this.protocolo ? { protocolo: this.protocolo } : {}),
+      ...(this.unidade ? { unidade: this.unidade } : {}),
+      fatias: { ...this.espelho.fatias, [n]: { dado, em } },
+    };
     await this.repo.gravar(this.espelho);
   }
 }

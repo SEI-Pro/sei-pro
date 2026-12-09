@@ -157,6 +157,8 @@ export interface AlteracaoProcesso {
   /** Nome (ou id) da hipótese legal, obrigatória para restrito. */
   hipotese?: string;
   observacoes?: string;
+  /** Calcula as observações novas a partir das atuais (o valor lido do formulário). Ignorada se `observacoes` vier. */
+  observacoesDe?: (atual: string) => string;
   /** Substitui a lista de interessados (nomes exatamente como cadastrados, com id). */
   interessados?: ItemLupa[];
   /** Substitui a lista de assuntos (com id). O SEI exige ao menos um. */
@@ -216,9 +218,10 @@ export async function alterarProcesso(
   if ((form.valor("rdoNivelAcesso") === "1") && (form.valor("selHipoteseLegal") ?? "null") === "null") {
     throw new ErroSei("ARGUMENTO_INVALIDO", "Processo restrito exige hip\u00F3tese legal. Informe a hip\u00F3tese.");
   }
-  if (alt.observacoes !== undefined) {
-    mudancas.push(...mudanca("Observa\u00E7\u00F5es da unidade", form.valor("txaObservacoes"), alt.observacoes));
-    form.definir({ txaObservacoes: alt.observacoes });
+  const observacoes = alt.observacoes ?? alt.observacoesDe?.(form.valor("txaObservacoes") ?? "");
+  if (observacoes !== undefined) {
+    mudancas.push(...mudanca("Observa\u00E7\u00F5es da unidade", form.valor("txaObservacoes"), observacoes));
+    form.definir({ txaObservacoes: observacoes });
   }
   if (alt.interessados !== undefined) {
     const atuais = form.itensLupa("selInteressadosProcedimento");
