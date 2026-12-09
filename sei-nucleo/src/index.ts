@@ -99,6 +99,22 @@ export { abrirEditor, editarConteudo, lerEditor, textoDoHtml, type EdicaoConteud
 export { Pseudonimos, type Categoria, type OpcoesAnonimizacao } from "./privacidade/anonimizar";
 export { listarOpcoes, type ListaOpcoes, type OpcaoSei } from "./dominio/opcoes";
 export { enviarProcesso, assinarDocumento, type Envio, type Assinatura } from "./dominio/tramitacao";
+export {
+  abrirArvoreDoLink,
+  conferirArquivo,
+  escolherSerie as escolherSerieExterna,
+  formatarTamanhoBytes,
+  lerTelaExterna,
+  montarNomeDoDocumento as nomeDoDocumentoExterno,
+  nomeParaUpload,
+  receberDocumentoExterno,
+  type ExtensaoAceita,
+  type OpcoesDocumentoExterno,
+  type PedidoDocumentoExterno,
+  type ResultadoExterno,
+  type SerieExterna,
+  type TelaExterna,
+} from "./dominio/documentoExterno";
 export { excluirDocumento, cancelarDocumento, cancelarAssinatura, darCiencia } from "./dominio/acoesDocumento";
 export {
   pesquisar,
