@@ -6,6 +6,9 @@
  * barra e, dentro dele, `#ifrVisualizacao` (`arvore_processar_html`) traz o documento e o link do anexo.
  */
 
+import { type Arvore, type DocumentoArvore, lerArvore } from "@nucleo/dominio/arvore";
+import { paginaDe } from "@nucleo/sessao/pagina";
+
 const SELETOR_LINK = "#divArvoreInformacao a.ancoraVisualizacaoArvore, #divInformacao a.ancoraArvoreDownload";
 /** Até quantos níveis acima do quadro procurar a janela com a árvore. */
 const NIVEIS_ATE_O_PROCESSO = 4;
@@ -72,48 +75,30 @@ export function idProcedimento(win: Window): string | null {
   return soDigitos(parametroDaUrl(win.location?.href, "id_procedimento"));
 }
 
-export type TipoDocumento = "interno" | "externo" | "imagem" | "video" | "zip" | "pdf" | "desconhecido";
-
-/** Arquivo do ícone do documento na árvore (`#anchorImg<id> img`): é o que o legado usava para saber o tipo. */
-export function iconeDoDocumento(arvore: Document | null, id: string | null): string {
-  if (!arvore || !id) return "";
-  return arvore.querySelector(`#anchorImg${id} img`)?.getAttribute("src") ?? "";
-}
-
-export function tipoDoDocumento(arvore: Document | null, id: string | null): TipoDocumento {
-  const src = iconeDoDocumento(arvore, id);
-  if (!src) return "desconhecido";
-  if (/documento_interno\.svg|sei_documento_interno\.gif/.test(src)) return "interno";
-  if (src.includes("imagem")) return "imagem";
-  if (src.includes("video")) return "video";
-  if (src.includes("zip")) return "zip";
-  if (src.includes("pdf")) return "pdf";
-  return "externo";
-}
-
-export function estaAssinado(arvore: Document | null, id: string | null): boolean {
-  return !!(arvore && id && arvore.querySelector(`#iconA${id}`));
+export interface Selecionado {
+  /** Documento (DOM) da árvore da tela do processo. */
+  docArvore: Document;
+  arvore: Arvore;
+  /** Id do documento mostrado, ou null na tela do processo. */
+  id: string | null;
+  /** O documento na árvore (null se está numa pasta que o SEI ainda não abriu). */
+  doc: DocumentoArvore | null;
 }
 
 /**
- * Nível de acesso do documento lido da árvore (sem requisição): o SEI põe ao lado do documento o ícone `#anchorNA<id>`,
- * com título "Acesso Restrito\n<hipótese legal>" ou de sigilo e ícone `*_restrito.svg`/`*_sigiloso.svg`. Só a 1ª linha do
- * título e o ícone contam (a hipótese legal de um restrito pode conter "sigilo"). Processo sigiloso vale para todos.
+ * O que a árvore da tela diz sobre o documento mostrado, lido do DOM por `lerArvore` do núcleo (sem requisição): tipo,
+ * nível de acesso, assinatura e o link do conteúdo. É o que o legado tirava de ícones e de `arrayLinksArvoreAll`.
  */
-export type NivelAcesso = "publico" | "restrito" | "sigiloso";
-
-export function nivelDoDocumento(arvore: Document | null, id: string | null, idProc: string | null): NivelAcesso {
-  const nivelDe = (alvoId: string | null): NivelAcesso => {
-    if (!alvoId || !arvore) return "publico";
-    const alvo = arvore.querySelector(`#anchorNA${alvoId}`);
-    if (!alvo) return "publico";
-    const img = alvo.querySelector("img");
-    const titulo = String(img?.getAttribute("title") ?? alvo.getAttribute("title") ?? "").split("\n")[0] ?? "";
-    const icone = String(img?.getAttribute("src") ?? "");
-    return /sigilos/i.test(titulo) || /sigilos/i.test(icone) ? "sigiloso" : "restrito";
-  };
-  if (nivelDe(idProc) === "sigiloso") return "sigiloso";
-  return nivelDe(id);
+export function lerSelecionado(win: Window): Selecionado | null {
+  const docArvore = documentoDaArvore(win);
+  if (!docArvore) return null;
+  try {
+    const arvore = lerArvore(paginaDe(docArvore));
+    const id = idDocumento(win, docArvore);
+    return { docArvore, arvore, id, doc: id ? (arvore.documentos.find((d) => d.id === id) ?? null) : null };
+  } catch {
+    return null;
+  }
 }
 
 export function linkDoAnexo(doc: Document): HTMLAnchorElement | null {

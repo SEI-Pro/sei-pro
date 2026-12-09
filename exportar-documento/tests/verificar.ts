@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { inflateRawSync } from 'node:zlib';
 import vm from 'node:vm';
 import { parseHTML } from 'linkedom';
+import { verificarPonte } from './verificar-ponte';
 import {
   prepararDocumentoParaExportacao,
   normalizarCor,
@@ -462,5 +463,7 @@ await teste('DOCX: linhas de tabela podem quebrar entre paginas (cantSplit no pa
   assert.ok(xml && xml.includes('Linha alta'));
   assert.ok(!xml.includes('<w:cantSplit'), 'nao pode emitir w:cantSplit');
 });
+
+await verificarPonte(teste);
 
 console.log(`Todos os ${total} testes de exportar-documento passaram!`);
