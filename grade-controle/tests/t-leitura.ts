@@ -111,3 +111,12 @@ await teste('leitura: datasMarcadores extrai data/hora real de cada marcador da 
   const datas = lerDatasMarcadores(docDe(html));
   assert.ok(datas['para bruna assinar']! > datas['teste']!, 'Para Bruna assinar (04:32) deve ser mais recente que teste (03:53)');
 });
+await teste('leitura: grupo de acompanhamento vem do data-spro-grupo do icone novo', () => {
+  const doc = docFixture('caixa_prazos.html');
+  const tr = doc.querySelector('a[href*="acao=procedimento_trabalhar"]')!.closest('tr')!;
+  const sp = doc.createElement('span');
+  sp.className = 'acompanhamentoesp_icon';
+  sp.setAttribute('data-spro-grupo', 'Grupo Z');
+  tr.append(sp);
+  assert.ok(lerTabelas(doc).processos.some((x) => x.acompanhamentoGrupo === 'Grupo Z'));
+});

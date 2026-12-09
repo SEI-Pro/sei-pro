@@ -105,8 +105,12 @@ export function lerProcessoDaLinha(tr: Element, ctx: ContextoLinha): Processo | 
   if (/\(TRANCADO\)/.test(marca)) processo.trancado = true;
   const acomp = tr.querySelector('.acompanhamentoesp_icon');
   if (acomp) {
-    const args = chamadas(acomp.getAttribute('onmouseover') ?? '', 'infraTooltipMostrar')[0];
-    if (typeof args?.[1] === 'string' && args[1]) processo.acompanhamentoGrupo = texto(args[1]);
+    const marcado = acomp.getAttribute('data-spro-grupo');
+    if (marcado) processo.acompanhamentoGrupo = texto(marcado);
+    else {
+      const args = chamadas(acomp.getAttribute('onmouseover') ?? '', 'infraTooltipMostrar')[0];
+      if (typeof args?.[1] === 'string' && args[1]) processo.acompanhamentoGrupo = texto(args[1]);
+    }
   }
   const href = tr.querySelector('a[href*="acao=procedimento_trabalhar"]')?.getAttribute('href');
   if (href) processo.link = decodificarEntidades(href);
