@@ -52,7 +52,6 @@ export function verificarSemCadeia(): void {
     "sei-pro.js",
     "sei-functions-pro.js",
     "sei-pro-arvore.js",
-    "sei-pro-all.js",
     "sei-pro-visualizacao.js",
     "init.js",
     "init_arvore.js",
