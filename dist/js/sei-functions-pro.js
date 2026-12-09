@@ -909,8 +909,8 @@ function installActionsPro(doc) {
         })(EVENTOS_ACAO_PRO[i]);
     }
     // Acao que precisa PARAR a propagacao nao pode esperar a delegacao: quando o clique chega ao
-    // documento, quem escuta num ancestral ja agiu -- o Dropzone, por exemplo, ja abriu o seletor
-    // de arquivos. O onclick inline rodava no proprio alvo, antes disso. data-spro-captura liga a
+    // documento, quem escuta num ancestral ja agiu -- um seletor de arquivos, por exemplo, ja se
+    // abriu. O onclick inline rodava no proprio alvo, antes disso. data-spro-captura liga a
     // acao na fase de CAPTURA do documento, que vem antes de todos.
     if (doc.addEventListener) {
         doc.addEventListener('click', function (ev) {
@@ -1211,27 +1211,6 @@ const getIdProcedimento = () => {
     return id_procedimento ?? false;
 };
 
-function dropzoneCancelInfo(e) {
-    if (typeof e !== 'undefined'){
-        e.stopImmediatePropagation();
-    }
-    $(containerUpload).removeClass('dz-drag-hover');
-    return false;
-}
-function encodeUrlUploadArvore(response, params) {
-    var id = response[0];
-    var nome = response[1];
-    var dthora = response[4];
-    var tamanho = response[3];
-    var tamanho_formatado = infraFormatarTamanhoBytes(parseInt(tamanho));
-    var plus = '\u00B1';
-    var hdnAnexos = id+plus+nome+plus+dthora+plus+tamanho+plus+tamanho_formatado+plus+params.userUnidade.user+plus+params.userUnidade.unidade;
-        hdnAnexos = (hdnAnexos.indexOf(' ') !== -1) ? hdnAnexos.replace(/ /g,'+') : hdnAnexos;
-        hdnAnexos = encodeURIComponent(hdnAnexos);
-        hdnAnexos = (hdnAnexos.indexOf('%C2') !== -1) ? hdnAnexos.replace(/%C2/g,'') : hdnAnexos;
-        hdnAnexos = (hdnAnexos.indexOf('%2B') !== -1) ? hdnAnexos.replace(/%2B/g,'+') : hdnAnexos;
-    return hdnAnexos;
-}
 // Dominios de SEI com tratamento proprio (antes em config_hosts.json). A mesma lista esta em init_db.js.
 var CONFIG_HOSTS_PRO = { matches: ['.sp.gov.br', '.antt.gov.br'] };
 function getConfigHost(callback = false, callback_else = false) {
@@ -2008,68 +1987,6 @@ function extractDataFormulario(output = 'obj', allFields = false) {
 function initDialogCompareDocs() {
     if (document.documentElement.hasAttribute('data-seipro-comparador')) { document.dispatchEvent(new CustomEvent('spro-comparador-abrir')); return; }
     alertaBoxPro('Error', 'exclamation-triangle', 'N\u00E3o foi poss\u00EDvel abrir o Comparador de Documentos nesta tela. Recarregue a p\u00E1gina (F5) e tente de novo.');
-}
-// Envio de arquivos arrastados para a arvore (submitUploadArvore, em sei-pro-arvore.js): o nome do
-// arquivo nao comeca com um tipo de documento e o orgao nao tem tipo padrao configurado nem o tipo
-// "Anexo". Em vez de usar o primeiro tipo da lista, pergunta ao usuario. Fechar ou cancelar a caixa
-// tira o arquivo do envio.
-// A caixa e modal: com ela aberta, reordenar ou remover arquivos da lista mudaria a fila do Dropzone
-// e o arquivo enviado nao seria o do nome mostrado.
-function escolherTipoUploadArvorePro(nomeArquivo, tiposDoc, valorSugerido, callbackEnviar, callbackCancelar) {
-    var decidido = false;
-    var cancelar = function() {
-        if (decidido) return;
-        decidido = true;
-        if (typeof callbackCancelar === 'function') callbackCancelar();
-    };
-    var select = $('<select id="tipoUploadArvorePro"><option value="">&nbsp;</option></select>');
-    $.each(tiposDoc, function(i, v){
-        select.append($('<option>').val(v.value).text(v.text || v.name).prop('selected', !!valorSugerido && v.value == valorSugerido));
-    });
-    var htmlBox = $('<table style="font-size: 10pt;width: 100%;" class="seiProForm"></table>')
-        .append($('<tr>').append($('<td style="vertical-align: top;text-align: left;height: 40px;" class="label"></td>')
-            .append(htmlPro($('<label for="tipoUploadArvorePro"></label>'), '<i class="iconPopup iconSwitch fas fa-file-upload cinzaColor"></i> ', 'append')
-                .append($('<span>').text('N\u00E3o foi poss\u00EDvel identificar o tipo do documento pelo nome do arquivo. Selecione o tipo para envi\u00E1-lo ao processo:')))
-            .append($('<div style="margin-top: 8px; font-weight: bold; word-break: break-all;"></div>').text(nomeArquivo))))
-        .append($('<tr>').append($('<td class="required"></td>').append(select)));
-
-    // Outra caixa do SEI Pro pode destruir esta com resetDialogBoxPro, e o dialog('destroy') nao passa
-    // pelo close: sem isto nenhum dos dois callbacks rodava e o envio ficava parado sem aviso. A remocao
-    // do conteudo (feita por resetDialogBoxPro e pelo .empty() da proxima caixa) conta como cancelamento.
-    var conteudoBox = $('<div class="dialogBoxDiv"></div>').append(htmlBox).on('remove', cancelar);
-
-    resetDialogBoxPro('dialogBoxPro');
-    dialogBoxPro = $('#dialogBoxPro')
-        .empty()
-        .append(conteudoBox)
-        .dialog({
-            width: 500,
-            modal: true,
-            title: 'Tipo do documento',
-            open: function() {
-                var _this = this;
-                updateButtonConfirm(_this, !!select.val());
-                select.on('change', function(){ updateButtonConfirm(_this, !!select.val()) });
-                initChosenReplace('box_init', _this, true);
-            },
-            close: cancelar,
-            buttons: [{
-                text: 'Cancelar envio',
-                click: function() {
-                    $(this).dialog('close');
-                }
-            },{
-                text: 'Enviar',
-                class: 'confirm',
-                click: function() {
-                    var valor = select.val();
-                    if (!valor) return;
-                    decidido = true;
-                    resetDialogBoxPro('dialogBoxPro');
-                    callbackEnviar(valor);
-                }
-            }]
-        });
 }
 // Marcadores da listagem "Marcadores do Processo" (SEI 4.1 e 5, "Gerenciar Marcador" de processo com marcador): id do
 // marcador (valor do checkbox), nome (title do checkbox), icone e texto, na ordem da tela.

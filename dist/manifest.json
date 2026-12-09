@@ -313,8 +313,7 @@
       ],
       "css": [
         "css/sei-pro.css",
-        "css/jquery.toolbar.css",
-        "css/dropzone.min.css"
+        "css/jquery.toolbar.css"
       ],
       "all_frames": true,
       "matches": [
@@ -1425,7 +1424,6 @@
         "js/lib/jquery.toolbar.min.js",
         "js/lib/frappe-gantt.js",
         "js/lib/jkanban.min.js",
-        "js/lib/dropzone.min.js",
         "js/lib/jquery.tablesorter.combined.min.js",
         "js/lib/ckeditor/ckeditor.js",
         "js/lib/jquery.maskedinput.min.js",
@@ -1453,7 +1451,6 @@
         "css/sei-pro.css",
         "css/frappe-gantt.css",
         "css/jkanban.min.css",
-        "css/dropzone.min.css",
         "css/jquery-ui.css",
         "css/images/ui-icons_444444_256x240.png",
         "css/images/ui-icons_777777_256x240.png",

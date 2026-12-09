@@ -107,13 +107,9 @@ if (!sproCedeAoModulo()) {
     // deste. Logo `typeof jmespath === 'undefined'` avaliado aqui da sempre FALSO e as bibliotecas
     // nunca chegavam ao mundo da PAGINA, que e onde sei-pro-arvore.js roda.
     // Isso passava despercebido porque o sei-pro-arvore.js tem um segundo carregamento, esse com guard
-    // correto, condicionado a `parent.URL_SPRO`. Na arvore visivel o parent e a pagina do processo e
-    // URL_SPRO existe; mas em "Enviar documentos em processos" a arvore vive dentro do iframe oculto
-    // frmCheckerProcessoPro, onde o SEI Pro nao roda no mundo da pagina - o fallback nao disparava e
-    // sendUploadArvore() estourava com "jmespath is not defined" ao soltar o arquivo.
+    // correto, condicionado a `parent.URL_SPRO`: na arvore visivel o parent e a pagina do processo e URL_SPRO existe.
     sproGetScript("js/lib/jmespath.min.js");
     sproGetScript("js/lib/purify.min.js");
-    if (typeof Dropzone === 'undefined') sproGetScript("js/lib/dropzone.min.js");
     if (typeof moment === 'undefined') sproGetScript("js/lib/moment.min.js");
     if (typeof loadFunctionsPro === 'undefined') sproGetScript("js/sei-functions-pro.js");
     if (typeof loadSEIProArvore === 'undefined') sproGetScript("js/sei-pro-arvore.js");
