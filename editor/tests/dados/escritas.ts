@@ -32,7 +32,10 @@ interface Registro {
 }
 
 /** fetch falso: a tela de alterar e a de enviar (GET) e as respostas dos POSTs. */
-export function fetchFalso(o: { enviarFalhaNas?: number } = {}): { fetch: typeof fetch; reg: Registro } {
+export function fetchFalso(o: { enviarFalhaNas?: number; envioSemAutocompletar?: boolean } = {}): {
+  fetch: typeof fetch;
+  reg: Registro;
+} {
   const reg: Registro = { gets: [], posts: [] };
   let falhas = o.enviarFalhaNas ?? 0;
   const f = (async (u: string, init?: RequestInit) => {
@@ -43,7 +46,11 @@ export function fetchFalso(o: { enviarFalhaNas?: number } = {}): { fetch: typeof
         throw new Error("rede");
       }
       if (/acao=procedimento_alterar&/.test(u)) return resp(u, semUrl(bruto("p_procedimento_alterar.html")));
-      if (/acao=procedimento_enviar&/.test(u)) return resp(u, semUrl(bruto("p_procedimento_enviar.html")));
+      if (/acao=procedimento_enviar&/.test(u))
+        return resp(
+          u,
+          o.envioSemAutocompletar ? "<html><body>sem autocompletar</body></html>" : semUrl(bruto("p_procedimento_enviar.html")),
+        );
       return resp(u, "<html><body>?</body></html>");
     }
     reg.posts.push({ url: u, corpo: String(init.body ?? "") });
@@ -330,6 +337,13 @@ export async function verificarEscritas(): Promise<void> {
       igual("GET que falha: [] na 1a consulta", await pesquisarUnidadesEnvio(win, "sf", fetch), []);
       const b = await pesquisarUnidadesEnvio(win, "sf", fetch);
       checar("a 2a consulta tenta de novo e acha", b.length === 2 && reg.gets.length === 2 && reg.posts.length === 1, { b, reg });
+    }
+    {
+      const { win } = janela({ arvore: bruto("arvore_completa.html") });
+      const { fetch, reg } = fetchFalso({ envioSemAutocompletar: true });
+      igual("tela de envio sem autocompletar: []", await pesquisarUnidadesEnvio(win, "sf", fetch), []);
+      igual("tela de envio sem autocompletar: [] de novo", await pesquisarUnidadesEnvio(win, "sg", fetch), []);
+      checar("tela de envio sem autocompletar: o GET nao se repete a cada consulta", reg.gets.length === 1 && reg.posts.length === 0, reg);
     }
     {
       const { win } = janela({ arvore: null });

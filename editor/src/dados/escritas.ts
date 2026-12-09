@@ -120,19 +120,25 @@ export async function gravarPersonalizados(win: Window, operacoes: OperacaoTag[]
 // ---- Unidades do '@' (autocompletar da tela Enviar Processo) ----
 
 /** O link do autocompletar, por janela: 1 GET na primeira vez (uma busca em andamento e reaproveitada), depois so o POST de cada consulta. */
-const linksDoAutocompletar = new WeakMap<object, Promise<string | null>>();
+const linksDoAutocompletar = new WeakMap<object, Promise<Descoberta>>();
 
-async function descobrirLink(win: Window, sei: SeiDaOrigem): Promise<string | null> {
+/**
+ * `link`: achou. `sem-link`: a tela de envio respondeu sem o autocompletar (fica guardado: tentar de novo so repetiria o
+ * GET). `tentar-de-novo`: sem arvore de origem (nenhuma requisicao feita) ou o GET falhou (a proxima consulta tenta).
+ */
+type Descoberta = { link: string } | "sem-link" | "tentar-de-novo";
+
+async function descobrirLink(win: Window, sei: SeiDaOrigem): Promise<Descoberta> {
   const doc = arvoreDaOrigem(win);
-  if (!doc) return null;
+  if (!doc) return "tentar-de-novo";
   try {
     const envio = acaoNaArvore(lerArvore(paginaDe(doc)), "procedimento_enviar");
-    if (!envio) return null;
+    if (!envio) return "tentar-de-novo";
     const tela = await sei.http.obter(envio);
     const achado = linkAutocompletarEnvio(tela.html);
-    return achado ? decodificarEntidades(achado) : null;
+    return achado ? { link: decodificarEntidades(achado) } : "sem-link";
   } catch {
-    return null;
+    return "tentar-de-novo";
   }
 }
 
@@ -143,12 +149,10 @@ async function linkDoAutocompletar(win: Window, fetchFn?: typeof fetch): Promise
     busca = descobrirLink(win, sei);
     linksDoAutocompletar.set(win, busca);
   }
-  const link = await busca;
-  if (!link) {
-    linksDoAutocompletar.delete(win); // falha ou sem link: a proxima consulta tenta de novo (o legado tambem tentava)
-    return null;
-  }
-  return { sei, link };
+  const achado = await busca;
+  if (achado === "tentar-de-novo") linksDoAutocompletar.delete(win);
+  if (typeof achado === "string") return null;
+  return { sei, link: achado.link };
 }
 
 /** Descobre o link do autocompletar antes da primeira consulta (1 GET), para o `@` responder logo. */
