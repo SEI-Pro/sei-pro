@@ -126,9 +126,8 @@ function getJanelaProcessoPro() {
 // Na tela do processo este arquivo roda em DUAS copias: a do manifest (content script, mundo
 // isolado) e a do $.getScript de init_all.js (mundo da pagina). Cada uma liga os proprios handlers
 // da visualizacao. So a copia da pagina enxerga os dados da arvore (arrayLinksArvore,
-// parent.linksArvore) e as funcoes do SEI: na isolada a lista de links e vazia e
-// updateDadosArvoreIframe faz attr('src', null) no mesmo #frmCheckerProcessoPro que a outra copia
-// esta usando. Por isso os handlers que gravam dados ou acumulam linhas ficam com uma copia so.
+// parent.linksArvore) e as funcoes do SEI: na isolada a lista de links e vazia.
+// Por isso os handlers que gravam dados ou acumulam linhas ficam com uma copia so.
 // Runtime da extensao, ou null no mundo da pagina. Nao basta existir browser.runtime.getURL: outra extensao ou
 // script da pagina pode definir um 'browser' falso no mundo da pagina (ex.: um Proxy em que todo metodo devolve
 // Promise). A copia da pagina tomava esse objeto pelo runtime e montava URL_SPRO como "[object Promise]": os icones

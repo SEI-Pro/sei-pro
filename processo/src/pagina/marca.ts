@@ -62,19 +62,6 @@ export function marcarTituloEAviso(doc: Document): void {
 }
 
 /**
- * O legado cria um iframe oculto (`#frmCheckerProcessoPro`) que recarrega o processo inteiro; a árvore dentro dele
- * é uma cópia que ninguém vê. Montar painéis (e buscar dados) lá só duplicaria as requisições.
- */
-export function dentroDoVerificadorOculto(janela: Window): boolean {
-  try {
-    for (let w: Window = janela; w !== w.top; w = w.parent) if (w.frameElement?.id === "frmCheckerProcessoPro") return true;
-  } catch {
-    // quadro de outra origem: não é o verificador
-  }
-  return false;
-}
-
-/**
  * A classe `newSEI` no corpo do quadro da árvore, de que o CSS depende (o do pacote e o legado): o layout novo do SEI
  * (4.0+) é o que tem o menu lateral `ul#infraMenu` em `#divInfraSidebarMenu` na janela de topo (o mesmo critério do
  * `isNewSEI` do legado e de `menu-suspenso/src/layout.ts`). Era posta pelo `init_arvore.js`. Se o topo ainda está

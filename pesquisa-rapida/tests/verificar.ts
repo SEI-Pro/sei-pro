@@ -308,18 +308,6 @@ await teste('legenda da tabela informa quantos dos carregados aparecem e some ao
     c.fechar();
   }
 });
-await teste('iframe oculto de checagem do SEI Pro não recebe o módulo', () => {
-  const url = 'https://sei.exemplo.br/sei/controlador.php?acao=procedimento_visualizar';
-  const d = criar('<div id="divArvore"><a>Despacho</a></div>');
-  Object.defineProperty(d, 'URL', { value: url });
-  assert.equal(contextoDaPagina(d), 'arvore');
-  const oculto = criar('<div id="divArvore"><a>Despacho</a></div>');
-  Object.defineProperty(oculto, 'URL', { value: url });
-  Object.defineProperty(oculto.defaultView!, 'frameElement', {
-    value: { id: 'frmCheckerProcessoPro', matches: (s: string) => /frmCheckerProcessoPro/.test(s) },
-  });
-  assert.equal(contextoDaPagina(oculto), null);
-});
 await teste('com a grade nova ativa o termo vai para o <html> e a tabela nativa fica intacta; sem ela, volta a filtrar', async () => {
   const d = lista();
   const c = iniciar(d, 'lista');
