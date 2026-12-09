@@ -179,13 +179,6 @@ function loadScriptProAll() {
         // roda (mesma armadilha documentada no init_arvore.js). O <script> ja no DOM evita pedir duas vezes.
         if (!document.querySelector('script[src*="/js/lib/purify.min.js"]')) sproGetScript("js/lib/purify.min.js");
         if (typeof moment === 'undefined') sproGetScript("js/lib/moment.min.js");
-        if (typeof $.tablesorter === 'undefined') sproGetScript("js/lib/jquery.tablesorter.combined.min.js");
-        if (typeof $().chosen === 'undefined') sproGetScript("js/lib/chosen.jquery.min.js");
-        // chosenImage (djgrant/chosen-image): antes vinha colado no fim do chosen.jquery.min.js; agora e arquivo proprio, e o
-        // chosen e o do fork hanoii sem alteracao (docs/bibliotecas-terceiros.md). O teste e pelo DOM, como o do purify: no mundo
-        // isolado o manifest ja o carregou e um "typeof" daria sempre falso. So precisa do jQuery; o chosen, so ao ser chamado.
-        if (!document.querySelector('script[src*="/js/lib/chosenImage.jquery.js"]')) sproGetScript("js/lib/chosenImage.jquery.js");
-        if (typeof Favico === 'undefined') sproGetScript("js/lib/favico-0.3.10.min.js");
     }
 }
 if (!sproCedeAoModulo()) {

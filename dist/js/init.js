@@ -64,10 +64,9 @@ Array.prototype.slice.call(document.querySelectorAll('script[src*="jquery"]')).s
     return false;
 });
 // Trava dos plugins do jQuery: liberada quando o jQuery da pagina pode receber plugins. Sem injecao (SEI 4 e 5, ou o modulo
-// do servidor assumindo) ja nasce liberada. Com injecao (SEI 3), so depois de o jQuery novo e a preservacao chegarem e de o
-// tablesorter ser recarregado sobre ele: pedidos em paralelo, os plugins as vezes executavam sobre o jQuery ANTIGO da pagina,
-// e o preservar so leva funcoes -- o $.fn.tablesorter passava e o objeto $.tablesorter se perdia (no Controle do SEI 3.1.7,
-// "Cannot set properties of undefined (setting 'characterEquivalents')" em ~6 de 10 cargas, tabela sem ordenacao/filtro).
+// do servidor assumindo) ja nasce liberada. Com injecao (SEI 3), so depois de o jQuery novo, a preservacao e a jQuery UI
+// chegarem: pedidos em paralelo faziam os plugins executarem as vezes sobre o jQuery ANTIGO da pagina (o plugin que
+// o SEI Pro usava, o tablesorter, saiu no plano 9 do item 4; a trava continua valendo para a jQuery UI).
 // Objeto simples, sem $.Deferred: abrir() libera a fila; depois(fn) roda ja (se aberta) ou quando abrir.
 var sproPortaoJqueryPro = (function () {
     var aberto = false, fila = [];
@@ -83,14 +82,10 @@ if (!sproCedeAoModulo()) {
         var liberarPortaoJqueryPro = function () { sproPortaoJqueryPro.abrir(); };
         // O preservar leva para o jQuery novo os plugins do jQuery da pagina (ex.: $.fn.collapse do
         // Bootstrap, usado pela pesquisa do menu lateral - #111) antes de a nossa jQuery UI chegar.
-        // O tablesorter e pedido de novo depois dele: o init_all.js o pede em paralelo e a copia pode ter
-        // executado sobre o jQuery antigo. Se um pedido falhar (o callback nao vem), a trava abre pelo tempo limite.
+        // Se um pedido falhar (o callback nao vem), a trava abre pelo tempo limite.
         sproGetScript("js/lib/jquery-3.7.1.min.js", function () {
             sproGetScript("js/lib/jquery-preservar-plugins-pro.js", function () {
-                var pendentesPortaoPro = 2;
-                var umProntoPortaoPro = function () { if (--pendentesPortaoPro === 0) liberarPortaoJqueryPro(); };
-                sproGetScript("js/lib/jquery-ui.min.js", umProntoPortaoPro);
-                sproGetScript("js/lib/jquery.tablesorter.combined.min.js", umProntoPortaoPro);
+                sproGetScript("js/lib/jquery-ui.min.js", liberarPortaoJqueryPro);
             });
         });
         setTimeout(liberarPortaoJqueryPro, 15000);
@@ -99,10 +94,7 @@ if (!sproCedeAoModulo()) {
     }
     sproGetScript("js/lib/jmespath.min.js");
     sproGetScript("js/lib/purify.min.js");
-    sproGetScript("js/lib/moment.min.js", function () {
-        sproGetScript("js/lib/moment-duration-format.min.js");
-    });
-    sproGetScript("js/lib/crypto-js.min.js");
+    sproGetScript("js/lib/moment.min.js");
 } else {
     sproPortaoJqueryPro.abrir();
 }
@@ -399,8 +391,6 @@ function loadScriptPro() {
 
         $(document).ready(function () {
             loadConfigPro();
-            if (typeof moment !== 'undefined' && typeof moment().isoAddWeekdaysFromSet === 'undefined') sproGetScript("js/lib/moment-weekday-calc.js");
-            // $.getScript(getUrlExtension("js/lib/moment-duration-format.min.js"));
             // Ferramentas de PDF: so o lado que atende os pedidos da pagina.
             // A ferramenta em si (pdf.js, Tesseract, os motores) vive na pagina
             // da extensao e NAO entra na pagina do SEI -- se entrasse, um
@@ -410,11 +400,6 @@ function loadScriptPro() {
             // ISOLADO (declarado no manifest) porque e o unico lado com acesso a
             // chrome.runtime. Os dois conversam por postMessage no documento.
             if (typeof window.loadFerramentasPdfPro === 'undefined') sproGetScript("js/sei-pro-ferramentaspdf.js");
-            if (typeof Gantt === 'undefined') sproGetScript("js/lib/frappe-gantt.js");
-            if (typeof jKanban === 'undefined') sproGetScript("js/lib/jkanban.min.js");
-            if (typeof $().toolbar === 'undefined') sproGetScript("js/lib/jquery.toolbar.min.js");
-            if (typeof $.tablesorter === 'undefined') sproGetScript("js/lib/jquery.tablesorter.combined.min.js");
-            if (typeof $().visible === 'undefined') sproGetScript("js/lib/jquery-visible.min.js");
         });
     }
 }

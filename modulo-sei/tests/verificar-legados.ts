@@ -346,7 +346,7 @@ const CENARIOS: Record<(typeof ARQUIVOS)[number], Omit<Cenario, "modo">[]> = {
  * Pedidos $.getScript esperados no modo extensao, na ordem, com a aridade (1 = so a URL, 2 = URL e callback).
  * Tirados da versao anterior a esta mudanca (a0226239) com este mesmo harness: o comportamento sem o modulo nao muda.
  * init.js: refeito do init.js da master com o jquery-preservar-plugins-pro.js (#111) e a trava dos plugins do jQuery
- * (sproPortaoJqueryPro, 04/12/2026: tablesorter recarregado depois da preservacao) (VERIFICAR_LEGADOS_DUMP=1).
+ * (sproPortaoJqueryPro, 04/12/2026; o tablesorter saiu da trava no plano 9 do item 4, 09/12/2026) (VERIFICAR_LEGADOS_DUMP=1).
  * Editor: sem o adapter legado e o monolito (apagados; o editor vem do pacote TS, js/init_editor.js).
  */
 const X = "chrome-extension://idext/";
@@ -358,10 +358,6 @@ const PEDIDOS_EXTENSAO: Record<string, string[][]> = {
       "1 js/lib/jmespath.min.js",
       "1 js/lib/purify.min.js",
       "1 js/lib/moment.min.js",
-      "1 js/lib/jquery.tablesorter.combined.min.js",
-      "1 js/lib/chosen.jquery.min.js",
-      "1 js/lib/chosenImage.jquery.js",
-      "1 js/lib/favico-0.3.10.min.js",
     ],
   ],
   "init.js": [
@@ -369,33 +365,22 @@ const PEDIDOS_EXTENSAO: Record<string, string[][]> = {
       "2 js/lib/jquery-3.7.1.min.js",
       "1 js/lib/jmespath.min.js",
       "1 js/lib/purify.min.js",
-      "2 js/lib/moment.min.js",
-      "1 js/lib/crypto-js.min.js",
+      "1 js/lib/moment.min.js",
       "1 js/sei-functions-pro.js",
       "2 js/lib/jquery-preservar-plugins-pro.js",
       "1 js/lib/jquery-ui.min.js",
       "1 js/sei-pro.js",
       "1 js/sei-pro-ferramentaspdf.js",
-      "1 js/lib/frappe-gantt.js",
-      "1 js/lib/jkanban.min.js",
-      "1 js/lib/jquery.toolbar.min.js",
-      "1 js/lib/jquery.tablesorter.combined.min.js",
-      "1 js/lib/jquery-visible.min.js",
-      "1 js/lib/moment-duration-format.min.js",
       "2 js/lib/jquery-ui.min.js",
-      "2 js/lib/jquery.tablesorter.combined.min.js",
     ],
     [
       "2 js/lib/jquery-3.7.1.min.js",
       "1 js/lib/jmespath.min.js",
       "1 js/lib/purify.min.js",
-      "2 js/lib/moment.min.js",
-      "1 js/lib/crypto-js.min.js",
+      "1 js/lib/moment.min.js",
       "1 js/sei-functions-pro.js",
       "2 js/lib/jquery-preservar-plugins-pro.js",
-      "1 js/lib/moment-duration-format.min.js",
       "2 js/lib/jquery-ui.min.js",
-      "2 js/lib/jquery.tablesorter.combined.min.js",
       "1 js/lib/moment.min.js",
       "1 js/lib/jquery-qrcode-0.18.0.min.js",
       "1 js/lib/jquery-ui.min.js",
@@ -403,7 +388,6 @@ const PEDIDOS_EXTENSAO: Record<string, string[][]> = {
   ],
   "init_arvore.js": [
     [
-      "1 js/lib/jquery.toolbar.min.js",
       "1 js/lib/jmespath.min.js",
       "1 js/lib/purify.min.js",
       "1 js/lib/moment.min.js",
@@ -502,10 +486,9 @@ for (const arq of ARQUIVOS) {
   for (const p of carregados) assert.ok(!lista.some((l) => l.endsWith(` ${p}`)), `modulo: ${p} ja carregado e foi pedido de novo`);
   const caminhos = lista.map((l) => l.slice(2));
   assert.deepEqual(caminhos, [...new Set(caminhos)], `modulo: pedido repetido entre init_all.js e init.js: ${caminhos.join(", ")}`);
-  // o callback de um arquivo ja carregado roda (moment -> moment-duration-format), e o que nao esta carregado e pedido
-  assert.ok(caminhos.includes("js/lib/moment-duration-format.min.js"), "modulo: callback de arquivo ja carregado nao rodou");
+  // o que nao esta carregado e pedido (o callback de arquivo ja carregado e conferido na secao 5)
   assert.ok(
-    caminhos.includes("js/sei-pro.js") && caminhos.includes("js/lib/favico-0.3.10.min.js"),
+    caminhos.includes("js/sei-pro.js") && caminhos.includes("js/sei-pro-ferramentaspdf.js"),
     "modulo: arquivos nao carregados deveriam ser pedidos",
   );
   // e a copia do modulo faz o resto do trabalho (nao cede)
