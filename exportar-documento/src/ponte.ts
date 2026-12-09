@@ -74,6 +74,9 @@ function documentoAlvo(doc: Document, alvo: string | undefined): Document | null
   try {
     const quadro = alvo ? (doc.getElementById(alvo) as HTMLIFrameElement | null) : null;
     const d = quadro?.contentDocument ?? null;
+    // No SEI 4.1+ o quadro mostrado e o `documento_visualizar`; o texto do documento fica no `#ifrArvoreHtml` dentro dele.
+    const interno = (d?.getElementById('ifrArvoreHtml') as HTMLIFrameElement | null)?.contentDocument ?? null;
+    if (interno?.body) return interno;
     return d?.body ? d : null;
   } catch {
     return null;

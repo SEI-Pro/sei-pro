@@ -129,7 +129,10 @@ export function quadroDoConteudo(doc: Document, win: Window): HTMLIFrameElement 
 
 export function documentoDoConteudo(doc: Document, win: Window): Document | null {
   try {
-    return quadroDoConteudo(doc, win)?.contentDocument ?? null;
+    const d = quadroDoConteudo(doc, win)?.contentDocument ?? null;
+    // O texto do documento interno fica no `#ifrArvoreHtml` (dentro do `documento_visualizar`, no SEI 4.1+).
+    const interno = (d?.getElementById("ifrArvoreHtml") as HTMLIFrameElement | null)?.contentDocument ?? null;
+    return interno?.body ? interno : d;
   } catch {
     return null;
   }
