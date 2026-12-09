@@ -24,15 +24,17 @@ const resposta = (url: string, html: string): Response => {
 };
 
 /** O SEI falso: a tela de alterar traz "obs antiga" nas observacoes; cada POST de gravacao entra em `atualizacoes`. */
-function seiFalso(registro: { atualizacoes: unknown[][]; falha: boolean }): typeof fetch {
-  const tela = fixture("p_procedimento_alterar.html").replace(
-    /(<textarea id="txaObservacoes"[^>]*>)(<\/textarea>)/,
-    "$1obs antiga$2",
-  );
+function seiFalso(registro: { atualizacoes: unknown[][]; falha: boolean; atual: string }): typeof fetch {
+  const base = fixture("p_procedimento_alterar.html");
+  // o SEI guarda o que foi gravado: cada GET traz as observacoes de agora
+  const telaAgora = (): string =>
+    base.replace(/(<textarea id="txaObservacoes"[^>]*>)(<\/textarea>)/, (_t, a: string, b: string) => `${a}${escapar(registro.atual)}${b}`);
   return (async (u: string, init?: RequestInit) => {
-    if (init?.method !== "POST") return resposta(u, tela);
-    if (registro.falha) return resposta(u, tela); // o SEI devolve o proprio formulario: nao gravou
-    registro.atualizacoes.push(["txaObservacoes", new URLSearchParams(String(init.body ?? "")).get("txaObservacoes")]);
+    if (init?.method !== "POST") return resposta(u, telaAgora());
+    if (registro.falha) return resposta(u, telaAgora()); // o SEI devolve o proprio formulario: nao gravou
+    const gravado = new URLSearchParams(String(init.body ?? "")).get("txaObservacoes");
+    registro.atual = gravado ?? "";
+    registro.atualizacoes.push(["txaObservacoes", gravado]);
     return resposta("controlador.php?acao=arvore_visualizar&acao_origem=gravou", "<html><body>ok</body></html>");
   }) as unknown as typeof fetch;
 }
@@ -83,7 +85,7 @@ export async function verificarDadosProcesso(): Promise<void> {
     usarDocumento(c.doc);
     const v = `[CK${c.versao}]`;
     const w = c.win as unknown as Record<string, unknown>;
-    const registro = { atualizacoes: [] as unknown[][], sigiloso: false, falha: false };
+    const registro = { atualizacoes: [] as unknown[][], sigiloso: false, falha: false, atual: "#gestor: Ana\nobs antiga" };
     definirAnalisador((html) => new DOMParserLinkedom().parseFromString(html, "text/html") as unknown as Document);
     comOrigem(c.win);
     w.dadosProcessoPro = {
@@ -248,9 +250,9 @@ export async function verificarDadosProcesso(): Promise<void> {
       ["prazoresposta", "gestor"],
     );
     igual(
-      `dados-processo ${v}: grava nas observacoes da unidade (campos novos antes da observacao existente)`,
+      `dados-processo ${v}: grava nas observacoes da unidade (campo novo depois das tags, antes da observacao existente)`,
       registro.atualizacoes.at(-1),
-      ["txaObservacoes", "#prazoresposta: 30 dias\n#gestor: Ana\nobs antiga"],
+      ["txaObservacoes", "#gestor: Ana\n#prazoresposta: 30 dias\nobs antiga"],
     );
     igual(
       `dados-processo ${v}: o dado novo aparece na aba 1`,
@@ -292,11 +294,117 @@ export async function verificarDadosProcesso(): Promise<void> {
     registro.falha = true;
     nome.value = "outro";
     valor.value = "z";
+    const memoriaAntes = JSON.stringify((w.dadosProcessoPro as { propProcesso: unknown }).propProcesso);
     clicar(e, "Salvar campo");
     await pausa();
     checar(`dados-processo ${v}: gravacao que falha mostra a mensagem, sem "salvo com sucesso"`, aviso() !== "" && !/salvo com sucesso/.test(aviso()), aviso());
+    igual(
+      `dados-processo ${v}: falha da gravacao nao altera a memoria`,
+      JSON.stringify((w.dadosProcessoPro as { propProcesso: unknown }).propProcesso),
+      memoriaAntes,
+    );
     registro.falha = false;
     (e.querySelector("button[aria-label='Fechar']") as HTMLElement).click();
+
+    // ---- I1: a gravacao e uma operacao sobre as Observacoes de agora, nao a lista da memoria do dialogo ----
+    {
+      const abrirAba3 = async (): Promise<HTMLElement> => {
+        await g.getDadosEditor(null);
+        const d3 = dialogoAberto(c.doc) as HTMLElement;
+        (d3.querySelector("#dadosTab_personalizados") as HTMLElement).click();
+        return d3;
+      };
+      const salvarCampo = async (d3: HTMLElement, nomeC: string, valorC: string): Promise<void> => {
+        (d3.querySelector("#dinNome") as HTMLInputElement).value = nomeC;
+        (d3.querySelector("#dinValor") as HTMLInputElement).value = valorC;
+        clicar(d3, "Salvar campo");
+        await pausa();
+      };
+      const fechar3 = (d3: HTMLElement): void => (d3.querySelector("button[aria-label='Fechar']") as HTMLElement).click();
+      const nomesDe = (d3: HTMLElement): Array<string | null> =>
+        [...d3.querySelectorAll("#tabNewDynamicField_result .spro-linha-campo")].map((l) => l.getAttribute("data-tag"));
+      const tagsMemoria = (): unknown =>
+        (w.dadosProcessoPro as { propProcesso: { txaTagsObservacoes: unknown } }).propProcesso.txaTagsObservacoes;
+
+      // primeiro Personalizado de uma unidade sem tags (txaTagsObservacoes null): aparece ao reabrir
+      registro.atual = "obs antiga";
+      w.dadosProcessoPro = {
+        propProcesso: { hdnIdProcedimento: "77", txtProtocoloExibir: "5030/2018", txaTagsObservacoes: null, txaObservacoes: [] },
+        listDocumentos: [],
+      };
+      let d3 = await abrirAba3();
+      (d3.querySelector("#dinNome") as HTMLInputElement).value = "a";
+      (d3.querySelector("#dinValor") as HTMLInputElement).value = "1";
+      clicar(d3, "Salvar campo");
+      checar(
+        `dados-processo ${v}: durante a gravacao salvar e excluir ficam desabilitados`,
+        d3.querySelector("#buttonNewDynamicField")?.hasAttribute("disabled") === true,
+      );
+      await pausa();
+      checar(`dados-processo ${v}: ... e voltam depois`, d3.querySelector("#buttonNewDynamicField")?.hasAttribute("disabled") === false);
+      fechar3(d3);
+      d3 = await abrirAba3();
+      igual(`dados-processo ${v}: primeiro Personalizado da unidade sem tags aparece ao reabrir`, nomesDe(d3), ["a"]);
+      igual(`dados-processo ${v}: ... e a memoria ganhou a entrada da unidade`, tagsMemoria(), [{ unidade: "GPF", tags: [{ name: "a", value: "1" }] }]);
+
+      // gravar #a, a reentrega traz o cache velho (sem #a), reabrir e gravar #b: o POST mantem #a e #b
+      (w.dadosProcessoPro as { propProcesso: unknown }).propProcesso = {
+        hdnIdProcedimento: "77",
+        txtProtocoloExibir: "5030/2018",
+        txaTagsObservacoes: null,
+        txaObservacoes: [],
+      };
+      fechar3(d3);
+      d3 = await abrirAba3();
+      igual(`dados-processo ${v}: com a memoria velha o dialogo nao mostra #a`, nomesDe(d3), []);
+      await salvarCampo(d3, "b", "2");
+      igual(
+        `dados-processo ${v}: gravar #a, reabrir com cache velho e gravar #b mantem #a nas Observacoes`,
+        registro.atualizacoes.at(-1),
+        ["txaObservacoes", "#a: 1\n#b: 2\nobs antiga"],
+      );
+      fechar3(d3);
+
+      // remover so tira a chave pedida e preserva tags que o dialogo nao conhecia
+      registro.atual = "#x: 1\n#gestor: Ana\nobs";
+      w.dadosProcessoPro = {
+        propProcesso: {
+          hdnIdProcedimento: "77",
+          txtProtocoloExibir: "5030/2018",
+          txaTagsObservacoes: [{ unidade: "GPF", tags: [{ name: "gestor", value: "Ana" }] }],
+          txaObservacoes: [],
+        },
+        listDocumentos: [],
+      };
+      d3 = await abrirAba3();
+      clicar(d3, "Remover #gestor");
+      await pausa();
+      igual(`dados-processo ${v}: remover so tira a chave pedida e preserva tags que o dialogo nao conhecia`, registro.atualizacoes.at(-1), [
+        "txaObservacoes",
+        "#x: 1\nobs",
+      ]);
+      fechar3(d3);
+
+      // editar com troca de nome: um POST so, o antigo sai e o novo entra
+      registro.atual = "#gestor: Ana\nobs";
+      w.dadosProcessoPro = {
+        propProcesso: {
+          hdnIdProcedimento: "77",
+          txtProtocoloExibir: "5030/2018",
+          txaTagsObservacoes: [{ unidade: "GPF", tags: [{ name: "gestor", value: "Ana" }] }],
+          txaObservacoes: [],
+        },
+        listDocumentos: [],
+      };
+      d3 = await abrirAba3();
+      const antes = registro.atualizacoes.length;
+      clicar(d3, "Editar #gestor");
+      await salvarCampo(d3, "responsavel", "Ana");
+      igual(`dados-processo ${v}: editar com troca de nome faz um POST so`, registro.atualizacoes.length - antes, 1);
+      igual(`dados-processo ${v}: ... trocando a chave antiga pela nova`, registro.atualizacoes.at(-1), ["txaObservacoes", "#responsavel: Ana\nobs"]);
+      igual(`dados-processo ${v}: ... e a lista do dialogo so tem a nova`, nomesDe(d3), ["responsavel"]);
+      fechar3(d3);
+    }
     definirAnalisador(null);
 
     // sem os dados prontos e sem entrega no prazo: nao abre e avisa

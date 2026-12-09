@@ -30,6 +30,8 @@ export interface CacheDoEditor {
   meta: MetadadosProcesso | null;
   protocolo?: string;
   unidade?: string;
+  /** Carimbo (ms) da fatia `dadosProcesso` do cache: quando as Observacoes foram lidas do SEI. */
+  em?: number;
 }
 
 /** O `dadosProcessoPro` do legado, so com o que o editor consome. */
@@ -38,5 +40,5 @@ export interface DadosProcessoLegado {
   listDocumentos: DocumentoLegado[];
   listAtribuicaoProcesso: UsuarioLegado[];
   listAndamento: { processo: string; id_procedimento: string; andamento: [] };
-  seiPro: { origem: boolean; listaParcial: boolean };
+  seiPro: { origem: boolean; listaParcial: boolean; emCache?: number };
 }

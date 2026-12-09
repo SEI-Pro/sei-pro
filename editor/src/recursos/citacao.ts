@@ -49,7 +49,14 @@ export const recurso: Recurso = {
     const documentos = (): DocumentoDoProcesso[] => w.dadosProcessoPro?.listDocumentos ?? [];
 
     /** Clique do botao: espera a entrega dos dados do processo (ate `prazoMs`) e abre o dialogo; sem dados, avisa. */
-    async function getCitacaoDocumento(this_: Element | null, prazoMs = 9000): Promise<void> {
+    function getCitacaoDocumento(this_: Element | null, prazoMs = 9000): Promise<void> {
+      return abrirCitacaoDocumento(this_, prazoMs).catch((e) => {
+        console.warn("[SEI Pro] citação de documento:", e);
+        avisar("Não foi possível abrir a citação de documento.");
+      });
+    }
+
+    async function abrirCitacaoDocumento(this_: Element | null, prazoMs: number): Promise<void> {
       if (w.checkProcessoSigiloso?.()) {
         avisar("Não disponível para processos sigilosos");
         A.getInstance(this_);

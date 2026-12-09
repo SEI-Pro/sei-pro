@@ -1,7 +1,7 @@
 import type { Area, Mudancas } from "@comum/armazenamento/area";
 import { parseHTML } from "linkedom";
 import { chaveDoProcesso } from "../../src/dados/origem";
-import { dadosDoProcesso, pedirDados, receberDados } from "../../src/pagina/dados";
+import { dadosDoProcesso, pedirDados, receberDados, registrarGravacao } from "../../src/pagina/dados";
 import { ligarFonteDeDados } from "../../src/ponte/dados";
 import type { Contexto } from "../../src/recursos/tipos";
 import { checar, igual, secao } from "../util";
@@ -190,6 +190,28 @@ export async function verificarEntrega(): Promise<void> {
     k.bus.enviar({ seiProEditorDados: "pedir" }, { source: {} });
     await pausa();
     igual("pedido de outra origem ou de outra janela nao le o storage", area2.leituras, 0);
+  }
+  {
+    // sobreposicao das Observacoes gravadas por este editor: o cache velho do processo/ nao as desfaz
+    const j = janela();
+    const chave = chaveDoProcesso(HOST, "ana", "900");
+    const area = areaFalsa({ [chave]: ENTRADA });
+    ligarFonteDeDados(j.win, area);
+    receberDados(j.c);
+    await pausa();
+    const tagsDe = (): unknown => (dados(j.win)?.propProcesso as { txaTagsObservacoes?: unknown } | undefined)?.txaTagsObservacoes;
+    igual("sem gravacao: sem tags (null do conversor)", tagsDe(), null);
+    registrarGravacao(j.win, "SEAD", [{ name: "a", value: "1" }]);
+    igual("registrar cria a entrada da unidade na hora", tagsDe(), [{ unidade: "SEAD", tags: [{ name: "a", value: "1" }] }]);
+    pedirDados(j.win);
+    await pausa();
+    igual("reentrega com o cache velho (carimbo anterior a gravacao) nao desfaz a gravacao", tagsDe(), [
+      { unidade: "SEAD", tags: [{ name: "a", value: "1" }] },
+    ]);
+    const novo = { ...ENTRADA, fatias: { dadosProcesso: { dado: { disponivel: true, valor: { ...META, observacoes: "#z: 9\nx" } }, em: Date.now() + 60000 } } };
+    await area.gravar({ [chave]: novo });
+    await pausa();
+    igual("cache mais novo que a gravacao vale (o SEI e a fonte)", tagsDe(), [{ unidade: "SEAD", tags: [{ name: "z", value: "9" }] }]);
   }
   {
     const j = janela({ login: "" });

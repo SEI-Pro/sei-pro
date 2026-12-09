@@ -19,7 +19,11 @@ export interface TagPersonalizada {
   value: string;
 }
 
-export type ResultadoGravacao = { ok: true } | { ok: false; mensagem: string };
+/** Uma mudanca nos Personalizados: a gravacao aplica operacoes ao texto lido na hora, nunca a lista inteira do dialogo. */
+export type OperacaoTag = { tipo: "definir"; name: string; value: string } | { tipo: "remover"; name: string };
+
+/** Em caso de ok, `tags` sao as tags da unidade como ficaram nas Observacoes gravadas. */
+export type ResultadoGravacao = { ok: true; tags: TagPersonalizada[] } | { ok: false; mensagem: string };
 
 const SEM_ORIGEM = "Para gravar, abra o editor a partir do processo.";
 
@@ -45,19 +49,63 @@ function seiDa(win: Window, fetchFn?: typeof fetch): SeiDaOrigem {
   return new SeiDaOrigem(base, () => arvoreDaOrigem(win), fetchFn);
 }
 
-/** As linhas `#nome: valor` dos tags, depois as linhas de `atual`, menos as `#` que o leitor reconhece como tag (as sem `:` sao texto do usuario e ficam), unidas por quebra de linha. */
-export function montarObservacoes(tags: TagPersonalizada[], atual: string): string {
-  const proprias = tags.map((t) => `#${t.name}: ${t.value}`);
-  const outras = atual.split(/\r?\n/).filter((l) => !(l.startsWith("#") && tagDaLinha(l)));
-  return [...proprias, ...outras].join("\n");
+/**
+ * Aplica as operacoes as tags de `atual` (as Observacoes lidas na hora) e devolve o texto novo e as tags que ficaram. So
+ * mexe nas chaves pedidas: as demais tags e as linhas que o leitor nao reconhece como tag (`#livre`, texto) ficam como estao.
+ * `definir` troca o valor no lugar (ou acrescenta depois da ultima tag; sem tags, no inicio); `remover` tira so a linha da chave.
+ */
+export function aplicarOperacoes(operacoes: OperacaoTag[], atual: string): { texto: string; tags: TagPersonalizada[] } {
+  let linhas = atual === "" ? [] : atual.split(/\r?\n/);
+  const nomeDe = (l: string): string | null => (l.startsWith("#") ? (tagDaLinha(l)?.name ?? null) : null);
+  for (const op of operacoes) {
+    if (op.tipo === "remover") {
+      linhas = linhas.filter((l) => nomeDe(l) !== op.name);
+      continue;
+    }
+    const nova = `#${op.name}: ${op.value}`;
+    const i = linhas.findIndex((l) => nomeDe(l) === op.name);
+    if (i >= 0) {
+      linhas = linhas.filter((l, j) => j <= i || nomeDe(l) !== op.name); // duplicatas da mesma chave saem
+      linhas[i] = nova;
+    } else {
+      let ultima = -1;
+      linhas.forEach((l, j) => {
+        if (nomeDe(l) !== null) ultima = j;
+      });
+      linhas.splice(ultima + 1, 0, nova);
+    }
+  }
+  const tags: TagPersonalizada[] = [];
+  for (const l of linhas) {
+    const t = l.startsWith("#") ? tagDaLinha(l) : null;
+    if (t) tags.push(t);
+  }
+  return { texto: linhas.join("\n"), tags };
 }
 
-/** Grava os Personalizados nas observacoes da unidade (1 GET + 1 POST) e pede nova entrega dos dados. */
-export async function gravarPersonalizados(win: Window, tags: TagPersonalizada[], fetchFn?: typeof fetch): Promise<ResultadoGravacao> {
+/** O texto das Observacoes depois das operacoes (ver `aplicarOperacoes`). */
+export function montarObservacoes(operacoes: OperacaoTag[], atual: string): string {
+  return aplicarOperacoes(operacoes, atual).texto;
+}
+
+/** Grava as operacoes nas observacoes da unidade (1 GET + 1 POST, sobre o texto lido na hora) e pede nova entrega dos dados. */
+export async function gravarPersonalizados(win: Window, operacoes: OperacaoTag[], fetchFn?: typeof fetch): Promise<ResultadoGravacao> {
+  let tags: TagPersonalizada[] = [];
   try {
     const sei = seiDa(win, fetchFn);
     const arv = await sei.arvore();
-    await alterarProcesso(sei, arv.protocolo, { observacoesDe: (a) => montarObservacoes(tags, a) }, { aplicar: true });
+    await alterarProcesso(
+      sei,
+      arv.protocolo,
+      {
+        observacoesDe: (a) => {
+          const r = aplicarOperacoes(operacoes, a);
+          tags = r.tags;
+          return r.texto;
+        },
+      },
+      { aplicar: true },
+    );
   } catch (e) {
     return { ok: false, mensagem: e instanceof Error ? e.message : String(e) };
   }
@@ -66,7 +114,7 @@ export async function gravarPersonalizados(win: Window, tags: TagPersonalizada[]
   } catch {
     /* gravou; so a recarga dos dados falhou, e nao e erro de gravacao */
   }
-  return { ok: true };
+  return { ok: true, tags };
 }
 
 // ---- Unidades do '@' (autocompletar da tela Enviar Processo) ----
@@ -97,7 +145,7 @@ async function linkDoAutocompletar(win: Window, fetchFn?: typeof fetch): Promise
   }
   const link = await busca;
   if (!link) {
-    if (!arvoreDaOrigem(win)) linksDoAutocompletar.delete(win); // sem origem agora: tenta de novo depois (nao custa requisicao)
+    linksDoAutocompletar.delete(win); // falha ou sem link: a proxima consulta tenta de novo (o legado tambem tentava)
     return null;
   }
   return { sei, link };
@@ -197,12 +245,22 @@ export function carregarTodasAsPastas(
     // disparo e o observador pega a proxima escrita da fila.
     const emAndamento = (raiz.getAttribute(ATRIBUTO_CONTAGEM) ?? "").startsWith("contando:");
     if (!emAndamento) raiz.removeAttribute(ATRIBUTO_CONTAGEM);
-    if (Observador) {
-      observador = new Observador(ler);
-      observador.observe(raiz, { attributes: true, attributeFilter: [ATRIBUTO_CONTAGEM] });
+    try {
+      if (Observador) {
+        observador = new Observador(ler);
+        observador.observe(raiz, { attributes: true, attributeFilter: [ATRIBUTO_CONTAGEM] });
+      }
+    } catch {
+      terminar(arvoreDaOrigem(win) ? "erro" : "sem-arvore");
+      return;
     }
     armar();
-    doc.dispatchEvent(new Ev(EVENTO_CONTAR));
+    try {
+      doc.dispatchEvent(new Ev(EVENTO_CONTAR));
+    } catch {
+      terminar(arvoreDaOrigem(win) ? "erro" : "sem-arvore"); // a arvore pode ter sido descartada no meio
+      return;
+    }
     if (!emAndamento) ler(); // o processo/ pode ter marcado "pronto" durante o disparo (nada a carregar)
   });
 }

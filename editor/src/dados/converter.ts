@@ -2,7 +2,7 @@ import type { CacheDoEditor, DadosProcessoLegado, LidoDaOrigem, UsuarioLegado } 
 
 type Tag = { name: string; value: string };
 
-// por RegExp(string): o esbuild expande o intervalo literal e o bundle sairia com byte nao-ASCII
+// o intervalo fica em escape \u (no literal) para o bundle sair so com ASCII
 const MARCAS_DE_ACENTO = /[\u0300-\u036f]/g;
 const semAcentos = (t: string): string => t.normalize("NFD").replace(MARCAS_DE_ACENTO, "");
 
@@ -121,6 +121,10 @@ export function paraLegado(e: EntradaParaLegado): DadosProcessoLegado | null {
     listDocumentos: origem?.documentos ?? [],
     listAtribuicaoProcesso: usuariosLegados(e.usuarios),
     listAndamento: { processo: protocolo ?? "", id_procedimento: e.idProcedimento, andamento: [] },
-    seiPro: { origem: origem !== null, listaParcial: origem?.listaParcial ?? false },
+    seiPro: {
+      origem: origem !== null,
+      listaParcial: origem?.listaParcial ?? false,
+      ...(meta && e.cache?.em !== undefined ? { emCache: e.cache.em } : {}),
+    },
   };
 }

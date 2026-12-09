@@ -13,19 +13,60 @@ export const SEM_DADOS = "Os dados do processo não estão disponíveis nesta ja
 /** Aviso quando o editor foi aberto fora do processo (Controle, Pesquisa, bloco etc.): nao ha arvore para listar documentos. */
 export const SEM_ORIGEM = "Abra o editor a partir do processo para listar os documentos.";
 
+/** As tags de uma unidade como este editor as gravou, com a hora (ms) da gravacao. */
+interface Gravada {
+  tags: Array<{ name: string; value: string }>;
+  em: number;
+}
+
 interface Estado {
   dados: DadosProcessoLegado | null;
   esperando: Array<(d: DadosProcessoLegado) => void>;
+  /** Sobreposicao das Observacoes gravadas por este editor, por unidade: o cache do `processo/` pode estar velho. */
+  gravadas: Map<string, Gravada>;
 }
 
 const estados = new WeakMap<object, Estado>();
 function estadoDe(win: Window): Estado {
   let e = estados.get(win);
   if (!e) {
-    e = { dados: null, esperando: [] };
+    e = { dados: null, esperando: [], gravadas: new Map() };
     estados.set(win, e);
   }
   return e;
+}
+
+/** Poe as tags gravadas da unidade em `propProcesso` (cria a entrada da unidade e a lista, se faltarem). */
+function poerTags(prop: DadosProcessoLegado["propProcesso"], unidade: string, g: Gravada): void {
+  const lista = prop.txaTagsObservacoes ?? [];
+  const entrada = lista.find((t) => t.unidade === unidade);
+  const tags = g.tags.map((t) => ({ ...t }));
+  if (entrada) entrada.tags = tags;
+  else lista.push({ unidade, tags });
+  prop.txaTagsObservacoes = lista;
+}
+
+/** Poe nos dados as tags gravadas por este editor, a menos que o cache entregue seja mais novo que a gravacao. */
+function sobrepor(dados: DadosProcessoLegado, gravadas: Map<string, Gravada>): void {
+  const emCache = dados.seiPro?.emCache;
+  for (const [unidade, g] of gravadas) {
+    if (emCache !== undefined && emCache > g.em) continue; // a entrega leu o SEI depois da gravacao
+    poerTags(dados.propProcesso, unidade, g);
+  }
+}
+
+/**
+ * Registra as tags da unidade como ficaram no SEI depois de uma gravacao ok: atualiza `window.dadosProcessoPro` na hora
+ * e guarda a sobreposicao para as proximas entregas (que podem vir do cache velho do `processo/`).
+ * O carimbo `em` do cache chega pela entrega (`seiPro.emCache`); sem ele a sobreposicao vale pela vida da janela.
+ */
+export function registrarGravacao(win: Window, unidade: string, tags: Array<{ name: string; value: string }>, em = Date.now()): void {
+  const estado = estadoDe(win);
+  const g: Gravada = { tags: tags.map((t) => ({ ...t })), em };
+  estado.gravadas.set(unidade, g);
+  const w = win as unknown as { dadosProcessoPro?: DadosProcessoLegado };
+  if (w.dadosProcessoPro?.propProcesso) poerTags(w.dadosProcessoPro.propProcesso, unidade, g);
+  if (estado.dados?.propProcesso && estado.dados !== w.dadosProcessoPro) poerTags(estado.dados.propProcesso, unidade, g);
 }
 
 /** Pede ao lado isolado que entregue os dados de novo (depois de gravar ou de carregar pastas). */
@@ -88,6 +129,7 @@ export function receberDados(c: Contexto): () => void {
     const msg = ev.data as { [CAMPO_MENSAGEM]?: unknown; dados?: DadosProcessoLegado } | null;
     if (msg?.[CAMPO_MENSAGEM] !== "dados" || !msg.dados) return;
     const primeira = estado.dados === null;
+    sobrepor(msg.dados, estado.gravadas);
     estado.dados = msg.dados;
     w.dadosProcessoPro = msg.dados;
     for (const f of estado.esperando.splice(0)) f(msg.dados);

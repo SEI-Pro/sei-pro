@@ -3,7 +3,15 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { definirAnalisador } from "@nucleo/sessao/dom";
 import { DOMParser as DOMParserLinkedom, parseHTML } from "linkedom";
-import { aquecerUnidadesEnvio, carregarTodasAsPastas, gravarPersonalizados, montarObservacoes, pesquisarUnidadesEnvio } from "../../src/dados/escritas";
+import {
+  aplicarOperacoes,
+  aquecerUnidadesEnvio,
+  carregarTodasAsPastas,
+  gravarPersonalizados,
+  montarObservacoes,
+  type OperacaoTag,
+  pesquisarUnidadesEnvio,
+} from "../../src/dados/escritas";
 import { CAMPO_MENSAGEM } from "../../src/dados/mensagens";
 import { checar, igual, secao } from "../util";
 
@@ -24,11 +32,16 @@ interface Registro {
 }
 
 /** fetch falso: a tela de alterar e a de enviar (GET) e as respostas dos POSTs. */
-export function fetchFalso(): { fetch: typeof fetch; reg: Registro } {
+export function fetchFalso(o: { enviarFalhaNas?: number } = {}): { fetch: typeof fetch; reg: Registro } {
   const reg: Registro = { gets: [], posts: [] };
+  let falhas = o.enviarFalhaNas ?? 0;
   const f = (async (u: string, init?: RequestInit) => {
     if (init?.method !== "POST") {
       reg.gets.push(u);
+      if (/acao=procedimento_enviar&/.test(u) && falhas > 0) {
+        falhas -= 1;
+        throw new Error("rede");
+      }
       if (/acao=procedimento_alterar&/.test(u)) return resp(u, semUrl(bruto("p_procedimento_alterar.html")));
       if (/acao=procedimento_enviar&/.test(u)) return resp(u, semUrl(bruto("p_procedimento_enviar.html")));
       return resp(u, "<html><body>?</body></html>");
@@ -144,37 +157,43 @@ export async function verificarEscritas(): Promise<void> {
   definirAnalisador((html) => new DOMParserLinkedom().parseFromString(html, "text/html") as unknown as Document);
   try {
     secao("escritas do editor: montarObservacoes");
+    const def = (name: string, value: string): OperacaoTag => ({ tipo: "definir", name, value });
+    const rem = (name: string): OperacaoTag => ({ tipo: "remover", name });
     igual(
-      "tags primeiro, depois as linhas sem #",
-      montarObservacoes(
-        [
-          { name: "prazo", value: "10" },
-          { name: "fase", value: "2" },
-        ],
-        "Texto A\n#velho: 1\nTexto B",
-      ),
-      "#prazo: 10\n#fase: 2\nTexto A\nTexto B",
+      "definir chave nova entra depois da ultima tag, antes do texto",
+      montarObservacoes([def("prazo", "10"), def("fase", "2")], "#velho: 1\nTexto A\nTexto B"),
+      "#velho: 1\n#prazo: 10\n#fase: 2\nTexto A\nTexto B",
     );
+    igual("sem tags na unidade, a nova abre o texto", montarObservacoes([def("a", "1")], "Texto"), "#a: 1\nTexto");
+    igual("atual vazio: so a tag, sem linha em branco", montarObservacoes([def("a", "1")], ""), "#a: 1");
+    igual("definir de chave que existe troca no lugar e mantem a ordem", montarObservacoes([def("b", "9")], "#a: 1\n#b: 2\n#c: 3\nTxt"), "#a: 1\n#b: 9\n#c: 3\nTxt");
     igual(
       "linhas # sem ':' sao texto do usuario e sobrevivem",
-      montarObservacoes([{ name: "a", value: "1" }], "#livre\n#velho: 1\n#123 verificar"),
-      "#a: 1\n#livre\n#123 verificar",
+      montarObservacoes([def("a", "1")], "#livre\n#velho: 1\n#123 verificar"),
+      "#livre\n#velho: 1\n#a: 1\n#123 verificar",
     );
-    igual("sem tags, as linhas # saem", montarObservacoes([], "#a: 1"), "");
+    igual("remover so tira a chave pedida e preserva tags que o dialogo nao conhecia", montarObservacoes([rem("y")], "#x: 1\n#y: 2\n#livre\nTxt"), "#x: 1\n#livre\nTxt");
+    igual("remover a unica tag", montarObservacoes([rem("a")], "#a: 1"), "");
+    igual("remover chave que nao existe nao muda nada", montarObservacoes([rem("z")], "#a: 1\nTxt"), "#a: 1\nTxt");
+    igual("troca de nome (remover + definir) na mesma operacao", montarObservacoes([rem("a"), def("b", "1")], "#a: 1\n#c: 3\nTxt"), "#c: 3\n#b: 1\nTxt");
+    igual("aplicarOperacoes devolve as tags que ficaram", aplicarOperacoes([def("b", "2")], "#a: 1\nTxt").tags, [
+      { name: "a", value: "1" },
+      { name: "b", value: "2" },
+    ]);
 
     secao("escritas do editor: gravarPersonalizados");
     {
       const { win, mensagens } = janela({ arvore: null });
       const { fetch, reg } = fetchFalso();
-      const r = await gravarPersonalizados(win, [{ name: "a", value: "1" }], fetch);
+      const r = await gravarPersonalizados(win, [def("a", "1")], fetch);
       igual("sem origem: mensagem do brief", r, { ok: false, mensagem: "Para gravar, abra o editor a partir do processo." });
       checar("sem origem: nenhuma requisicao e nenhum pedido de dados", reg.gets.length + reg.posts.length === 0 && mensagens.length === 0);
     }
     {
       const { win, mensagens } = janela({ arvore: bruto("arvore_completa.html") });
       const { fetch, reg } = fetchFalso();
-      const r = await gravarPersonalizados(win, [{ name: "prazo", value: "10" }], fetch);
-      igual("com origem: ok", r, { ok: true });
+      const r = await gravarPersonalizados(win, [def("prazo", "10")], fetch);
+      igual("com origem: ok, com as tags que ficaram", r, { ok: true, tags: [{ name: "prazo", value: "10" }] });
       checar("com origem: 1 GET + 1 POST", reg.gets.length === 1 && reg.posts.length === 1, reg);
       checar(
         "o POST leva as observacoes montadas",
@@ -186,6 +205,12 @@ export async function verificarEscritas(): Promise<void> {
         mensagens.some((m) => (m as Record<string, unknown>)[CAMPO_MENSAGEM] === "pedir"),
         mensagens,
       );
+    }
+    {
+      const { win } = janela({ arvore: bruto("arvore_completa.html") });
+      const { fetch, reg } = fetchFalso();
+      const r = await gravarPersonalizados(win, [rem("velho"), def("novo", "1")], fetch);
+      checar("editar com troca de nome faz um POST so (e um GET)", r.ok && reg.posts.length === 1 && reg.gets.length === 1, reg);
     }
 
     secao("escritas do editor: carregarTodasAsPastas");
@@ -247,6 +272,16 @@ export async function verificarEscritas(): Promise<void> {
       checar("... e pede os dados", pediu(mensagens));
     }
 
+    {
+      const a = arvoreDeContagem([]);
+      (a.doc as unknown as { dispatchEvent: () => never }).dispatchEvent = () => {
+        throw new Error("arvore descartada");
+      };
+      const { win, mensagens } = janelaComArvore(a.doc);
+      igual("carregar todos: dispatch que lanca resolve 'erro' (sem rejeitar)", await carregarTodasAsPastas(win, undefined, 5000), "erro");
+      checar("... e pede os dados", pediu(mensagens));
+    }
+
     secao("escritas do editor: unidades do @");
     {
       const { win } = janela({ arvore: bruto("arvore_completa.html") });
@@ -272,6 +307,13 @@ export async function verificarEscritas(): Promise<void> {
       checar("aquecer: so o GET", reg.gets.length === 1 && reg.posts.length === 0, reg);
       await pesquisarUnidadesEnvio(win, "sf", fetch);
       checar("depois do aquecimento, a consulta e so o POST", reg.gets.length === 1 && reg.posts.length === 1, reg);
+    }
+    {
+      const { win } = janela({ arvore: bruto("arvore_completa.html") });
+      const { fetch, reg } = fetchFalso({ enviarFalhaNas: 1 });
+      igual("GET que falha: [] na 1a consulta", await pesquisarUnidadesEnvio(win, "sf", fetch), []);
+      const b = await pesquisarUnidadesEnvio(win, "sf", fetch);
+      checar("a 2a consulta tenta de novo e acha", b.length === 2 && reg.gets.length === 2 && reg.posts.length === 1, { b, reg });
     }
     {
       const { win } = janela({ arvore: null });
