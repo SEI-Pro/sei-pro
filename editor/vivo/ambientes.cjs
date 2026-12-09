@@ -70,7 +70,7 @@ async function abrirEditorSp(browser) {
     }, processo);
     await esperar(8000);
   }
-  // Frame da arvore do documento principal (ha outra ifrArvore dentro do iframe oculto frmCheckerProcessoPro).
+  // Frame da arvore do documento principal (o iframe oculto frmCheckerProcessoPro foi apagado no plano 9).
   const arvore = p.mainFrame().childFrames().find((f) => f.name() === 'ifrArvore');
   if (!arvore) throw new Error('Arvore do processo nao abriu (a sessao do SP cai com facilidade: tente de novo).');
   // No SEI 4.1 o clique por DOM (`a.click()`) nao seleciona o documento: precisa do clique real do puppeteer.

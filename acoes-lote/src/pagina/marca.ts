@@ -1,7 +1,7 @@
 /**
- * Sinal para o legado: com este atributo no <html>, o `getDocumentosActions` (sei-functions-pro.js) so dispara o
- * evento de abrir e retorna, sem montar a janela antiga. O content script roda no document_start, entao o
- * atributo existe antes de qualquer clique no botao ou no menu.
+ * Sinal de que o pacote esta ativo no <html>. O legado nao le mais este atributo (a janela antiga foi apagada no
+ * plano 9); quem o le e o `barra-documento`. O content script roda no document_start, entao o atributo existe
+ * antes de qualquer clique no botao ou no menu.
  */
 import { ATRIBUTO_ATIVO } from "../modelo/constantes";
 

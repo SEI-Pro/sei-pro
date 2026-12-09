@@ -84,9 +84,12 @@ test("gaveta nao reaparece em janelas do SEI; dialogo largo por cima dela; Agent
     obs.gavetaContinuaNoControle = await temGaveta(page);
 
     // 2. Dialogo largo do SEI Pro (Icones, 800 px; centralizado na janela) com a gaveta de 400 px aberta.
-    await page.evaluate(() =>
-      (window as unknown as { openBoxIconsFA(a: string, b: string, c: string): void }).openBoxIconsFA("x", "y", "z"),
-    );
+    // (o openBoxIconsFA foi apagado no plano 9: abre-se o alerta do SEI Pro e alarga-se o dialogo a 800 px.)
+    await page.evaluate(() => {
+      const w = window as unknown as { alertaBoxPro(s: string, i: string, t: string): void; $(s: string): { dialog(a: string, b: object): void } };
+      w.alertaBoxPro("Info", "info-circle", "x");
+      w.$("#alertaBoxPro").dialog("option", { width: 800, position: { my: "center", at: "center", of: window } });
+    });
     await page.waitForSelector(".ui-dialog:visible");
     await espera(500);
     obs.dialogo = await page.evaluate(() => {

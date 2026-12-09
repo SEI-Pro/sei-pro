@@ -32,13 +32,9 @@ export async function irParaProcesso(page: Page, numero = PROCESSO): Promise<voi
   await Promise.all([page.waitForURL(/acao=procedimento_trabalhar/, { timeout: 30_000 }), page.press("#txtPesquisaRapida", "Enter")]);
 }
 
-/** Quadro pelo nome, fora do iframe oculto do SEI Pro (#frmCheckerProcessoPro repete a tela do processo). */
+/** Quadro pelo nome. */
 export function quadro(page: Page, nome: string): Frame | null {
-  const fora = (f: Frame): boolean => {
-    for (let p: Frame | null = f; p; p = p.parentFrame()) if (p.name() === "frmCheckerProcessoPro") return false;
-    return true;
-  };
-  return page.frames().find((f) => f.name() === nome && fora(f)) ?? null;
+  return page.frames().find((f) => f.name() === nome) ?? null;
 }
 
 /** Clica no 1o documento interno da arvore (o Oficio 0000015, se existir). */

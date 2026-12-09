@@ -94,7 +94,6 @@ function proprios(pasta = "js"): string[] {
 /** Funcoes do iframe oculto e das Acoes em lote legadas que o plano 9 apagou (nenhuma pode voltar). */
 const APAGADAS_PLANO_9 = [
   "getCheckerProcessoPro",
-  "getDocumentosActions",
   "getBatchActionsPro",
   "batchActionsPro",
   "batchActionsSinglePro",

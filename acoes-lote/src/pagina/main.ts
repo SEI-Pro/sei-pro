@@ -1,6 +1,5 @@
 /**
- * Content script das Acoes em Lote (mundo isolado, document_start). Marca o documento de forma sincrona (o
- * `getDocumentosActions` do legado passa a so disparar o evento) e, so na janela de topo, com a opcao `acoesemlote`
+ * Content script das Acoes em Lote (mundo isolado, document_start). Marca o documento de forma sincrona e, so na janela de topo, com a opcao `acoesemlote`
  * ligada e o login lido, liga o modal ao botao da barra do processo. Sem contexto ou com a opcao desligada, o
  * clique no botao (se o legado o desenhar) mostra um aviso em vez de sumir.
  */

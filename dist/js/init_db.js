@@ -238,7 +238,6 @@ function loadRepairPwdNewSei() {
 }
 function loadScriptProDB() {
     observeAcaoPro();
-    // getConfigHost(appendIconEntidadeLogin);
     getPathExtensionPro();
     // loadRepairPwdNewSei();
 }

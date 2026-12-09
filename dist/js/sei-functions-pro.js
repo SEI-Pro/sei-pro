@@ -1052,7 +1052,6 @@ function isJson(str) {
     }
     return true;
 }
-;
 if (!sproCedeAoModulo()) { String.prototype.repeat = function( num )
 {
     return new Array( num + 1 ).join( this );
@@ -1060,7 +1059,6 @@ if (!sproCedeAoModulo()) { String.prototype.repeat = function( num )
 function resizeArvoreMaxWidth() {
     if ($('#ifrArvore').length > 0 && verifyConfigValue('resizearvore')) { // verifica se a arvore existe e se a opcao da extensao esta ativa
         var indent = 60; // adiciona 40 pixel a largura da arvore para compensar as margens internas e externas
-        // resizeWinArvore(widthArvore+indent); // chama a funcao de redimensar as janelas da arvore e do visualizador de documentos, já com o valor da arvore menos o folga de 20pixels
         waitLoadPro($('#ifrArvore').contents(), 'form', "#divArvore", function(){
             setResizeArvoreMaxWidth(indent);
         });
@@ -1253,121 +1251,17 @@ function execArvorePro(func) {
     });
   });
 }
-// Coletas do historico completo em curso (mergeAllAndamentosProcesso). Enquanto a coleta percorre as paginas, a
-// sessao do SEI (compartilhada por todas as abas do usuario) fica no tipo completo, numa pagina do meio: o
-// "Consultar Andamento" aberto nesse intervalo saia no historico completo a partir dessa pagina (SEI 5.0.4:
-// "3388 registros - 1501 a 1600"), a remocao da paginacao juntava as paginas fora de ordem e "restaurava" a sessao
-// para o tipo completo, que ficava preso. O registro fica no localStorage, visivel as outras abas e aos dois mundos
-// da extensao: {token, inicio, ultima (pulso a cada pagina), fim (sessao ja restaurada)}.
-var CHAVE_COLETA_HISTORICO_PRO = 'seiProColetaHistorico';
-function lerColetasHistoricoPro() {
-    try {
-        var lista = JSON.parse(localStorage.getItem(CHAVE_COLETA_HISTORICO_PRO) || '[]');
-        return Array.isArray(lista) ? lista : [];
-    } catch (e) { return []; }
-}
-function coletaHistoricoAtivaPro(coleta) {
-    // Sem pulso ha 20 s a coleta parou (aba fechada, falha de rede) e deixa de segurar as outras.
-    return !!coleta && !coleta.fim && Date.now() - (coleta.ultima || 0) < 20000;
-}
-// Parou sem restaurar a sessao do SEI (sem fim nem pulso) e ainda nao foi restaurada por outra aba depois do ultimo pulso.
-function coletaHistoricoInterrompidaPro(coleta) {
-    return !!coleta && !coleta.fim && !!coleta.restauro && !coletaHistoricoAtivaPro(coleta) && !((coleta.restaurada || 0) >= (coleta.ultima || 0));
-}
-// Reenvia o estado de antes de cada coleta interrompida, da mais recente para a mais antiga (o ultimo POST e o estado
-// mais antigo, o de antes de todas elas). Enquanto restaura, o pulso no registro faz as outras abas esperarem.
-function restaurarColetasInterrompidasPro(aoTerminar, limite = 5) {
-    var terminar = function () { if (typeof aoTerminar === 'function') aoTerminar(); };
-    var pendentes = lerColetasHistoricoPro().filter(coletaHistoricoInterrompidaPro).sort(function (a, b) { return (b.inicio || 0) - (a.inicio || 0); });
-    if (!pendentes.length || limite <= 0) { terminar(); return; }
-    var coleta = pendentes[0];
-    registrarColetaHistoricoPro(coleta.token);
-    $.ajax({ method: 'POST', data: coleta.restauro.dados, url: coleta.restauro.url }).always(function () {
-        registrarColetaHistoricoPro(coleta.token, true, null, true);
-        restaurarColetasInterrompidasPro(aoTerminar, limite - 1);
-    });
-}
-function registrarColetaHistoricoPro(token, encerrada, restauro, restaurada) {
-    if (!token) return;
-    var agora = Date.now();
-    var lista = lerColetasHistoricoPro().filter(function (c) {
-        if (!c) return false;
-        // A interrompida fica ate alguem restaurar a sessao (limite de 12 h); as demais, 2 min depois do ultimo registro.
-        if (coletaHistoricoInterrompidaPro(c)) return agora - (c.ultima || 0) < 43200000;
-        return agora - Math.max(c.fim || 0, c.ultima || 0, c.restaurada || 0) < 120000;
-    });
-    var coleta = lista.filter(function (c) { return c.token === token; })[0];
-    if (!coleta) { coleta = {token: token, inicio: agora}; lista.push(coleta); }
-    if (restaurada) {
-        coleta.restaurada = agora;
-    } else {
-        // Pulso da propria coleta depois de outra aba te-la dado por interrompida (pagina que demorou mais de 20 s):
-        // ela continua, e volta a segurar as outras.
-        if (!encerrada && coleta.fim && coleta.fim === coleta.restaurada) delete coleta.fim;
-        coleta.ultima = agora;
-    }
-    if (restauro) coleta.restauro = restauro;
-    if (encerrada) coleta.fim = agora;
-    try { localStorage.setItem(CHAVE_COLETA_HISTORICO_PRO, JSON.stringify(lista)); } catch (e) {}
-}
-// A tela do historico (win) comecou a carregar durante uma coleta, ainda em curso ou encerrada depois disso?
-function historicoCarregadoDuranteColetaPro(win) {
-    var inicioNavegacao = 0;
-    // Relogio de parede, como o Date.now() gravado pelas outras abas: o performance.timeOrigin do Chromium vem do
-    // relogio monotonico, que nao anda com o computador suspenso e se descola do Date.now() numa aba aberta ha horas.
-    try { inicioNavegacao = Math.round(win.Date.now() - win.performance.now()); } catch (e) { return false; }
-    if (!inicioNavegacao) return false;
-    return lerColetasHistoricoPro().some(function (c) {
-        return inicioNavegacao >= (c.inicio || 0) - 1000 && (c.fim ? inicioNavegacao < c.fim : coletaHistoricoAtivaPro(c));
-    });
-}
-// Espera a coleta terminar com a tabela escondida e recarrega a tela pelo proprio link assinado (GET): o SEI
-// renderiza entao o tipo/pagina que a sessao tinha antes da coleta.
-function aguardarColetaHistoricoPro(ifrView, esperas = 180, restaurou = false) {
-    var win = ifrView[0] && ifrView[0].defaultView;
-    if (!win) return;
-    if (ifrView.find('#avisoColetaHistoricoPro').length == 0) {
-        ifrView.find('#tblHistorico, .infraAreaPaginacao, #ancTipoHistorico, #ancTipoHistoricoTotal').css('visibility', 'hidden');
-        htmlPro(ifrView.find('.infraAreaTabela').first(), '<div id="avisoColetaHistoricoPro" style="margin: 10px 0;font-size: 1em;"><i class="fas fa-sync fa-spin" style="margin-right: 5px;"></i> Aguarde... o '+NAMESPACE_SPRO+' est&aacute; consultando o hist&oacute;rico do processo.</div>', 'before');
-    }
-    if (esperas > 0 && lerColetasHistoricoPro().some(coletaHistoricoAtivaPro)) {
-        setTimeout(function () {
-            if (getContentsVisualizacaoPro()[0] === ifrView[0]) aguardarColetaHistoricoPro(ifrView, esperas - 1);
-        }, 500);
-        return;
-    }
-    if (!restaurou && lerColetasHistoricoPro().some(coletaHistoricoInterrompidaPro)) {
-        restaurarColetasInterrompidasPro(function () {
-            if (getContentsVisualizacaoPro()[0] === ifrView[0]) aguardarColetaHistoricoPro(ifrView, 0, true);
-        });
-        return;
-    }
-    var href = String(win.location.href || '');
-    // No maximo 2 recargas seguidas da mesma tela em 1 min: se ainda assim ela cair numa coleta, fica como veio.
-    var CHAVE_RECARGA = 'seiProRecargaHistorico', recarga = null;
-    try { recarga = JSON.parse(sessionStorage.getItem(CHAVE_RECARGA) || 'null'); } catch (e) {}
-    recarga = (recarga && recarga.href === href && Date.now() - (recarga.t || 0) < 60000) ? recarga : {href: href, t: Date.now(), n: 0};
-    if (/[?&]infra_hash=/.test(href) && recarga.n < 2) {
-        recarga.n++;
-        try { sessionStorage.setItem(CHAVE_RECARGA, JSON.stringify(recarga)); } catch (e) {}
-        win.location.replace(href);
-    } else {
-        ifrView.find('#avisoColetaHistoricoPro').remove();
-        ifrView.find('#tblHistorico, .infraAreaPaginacao, #ancTipoHistorico, #ancTipoHistoricoTotal').css('visibility', '');
-    }
-}
 function initTablePaginacaoHistorico() {
     // Cada copia anexaria as mesmas paginas na tabela (historico duplicado): so uma remove a paginacao.
+    // A coleta do historico completo (e o registro de coletas interrompidas) e do sei-nucleo.
     if (!isCopiaResponsavelVisualizacaoPro()) return;
-    var ifrView = getContentsVisualizacaoPro();
-    if (ifrView[0] && (historicoCarregadoDuranteColetaPro(ifrView[0].defaultView) || lerColetasHistoricoPro().some(coletaHistoricoInterrompidaPro))) {
-        aguardarColetaHistoricoPro(ifrView);
-        return;
-    }
     if (typeof verifyConfigValue !== 'undefined' && verifyConfigValue('removepaginacao')) {
-        getTablePaginacao(ifrView, '#frmProcedimentoHistorico', '#tblHistorico', 1);
+        getTablePaginacao(getContentsVisualizacaoPro(), '#frmProcedimentoHistorico', '#tblHistorico', 1);
     }
 }
+// Compatibilidade: a "sei-pro-arvore.js" de um pacote do modulo ja instalado ainda chama parent.getDocumentosActions()
+// pelo item "Acoes em lote" do menu rapido da arvore. As Acoes em lote agora sao do pacote acoes-lote/, que escuta o evento.
+function getDocumentosActions() { document.dispatchEvent(new CustomEvent('spro-acoes-lote-abrir')); }
 // "Cancelar" da remocao de paginacao: pela janela do processo, como o parent.getJanelaProcessoPro() de antes.
 function cancelarPaginacaoPro(el) {
     getJanelaProcessoPro().cancelTablePaginacao(el);
@@ -1743,7 +1637,6 @@ function checkConfigValue(name) {
         return true;
     }
 }
-;
 function uniqPro(a) {
     return a.sort().filter(function(item, pos, ary) {
         return !pos || item != ary[pos - 1];
@@ -1760,7 +1653,6 @@ function getParamsUrlPro(url) {
         return params;
     } else { return false; }
 }
-;
 
 
 // Prefixo da citacao de documento (opcao citacaodoc). Fica: o editor TS le window.getCitacaoDoc (editor/src/recursos/citacao.ts,
@@ -2250,7 +2142,6 @@ function centralizeDialogBox(el, resize = true) {
 // sendChecksumPro() -> barra-documento (plano 8)/ (extraido para modulo)
 // getChecksumPro() -> barra-documento (plano 8)/ (extraido para modulo)
 
-;
 
 function checkPageVisualizacao() {
     const ifrV = getContentsVisualizacaoPro();
