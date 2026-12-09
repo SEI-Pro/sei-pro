@@ -436,14 +436,6 @@ function loadScriptPro() {
             loadConfigPro();
             if (typeof moment !== 'undefined' && typeof moment().isoAddWeekdaysFromSet === 'undefined') sproGetScript("js/lib/moment-weekday-calc.js");
             // $.getScript(getUrlExtension("js/lib/moment-duration-format.min.js"));
-            if (typeof loadAtividadesPro === 'undefined') sproGetScript("js/sei-pro-atividades.js");
-            // Projetos novos (js/init_projetos.js, pacote Lab) marcam o <html>: o legado so carrega sem eles ou
-            // com servidor do Atividades configurado (os dois convivem; o legado vira "Projetos (Atividades)").
-            function servidorAtividadesConfiguradoPro() {
-                try { var c = JSON.parse(localStorage.getItem('configBasePro_atividades')); return !!(c && typeof c === 'object' && typeof c.URL_API === 'string' && c.URL_API !== ''); } catch (e) { return false; }
-            }
-            if (typeof loadProjetosPro === 'undefined' && (!document.documentElement.hasAttribute('data-seipro-projetos') || servidorAtividadesConfiguradoPro())) sproGetScript("js/sei-pro-projetos.js");
-            if (typeof loadPrescricoesPro === 'undefined') sproGetScript("js/sei-pro-prescricoes.js");
             // Ferramentas de PDF: so o lado que atende os pedidos da pagina.
             // A ferramenta em si (pdf.js, Tesseract, os motores) vive na pagina
             // da extensao e NAO entra na pagina do SEI -- se entrasse, um
