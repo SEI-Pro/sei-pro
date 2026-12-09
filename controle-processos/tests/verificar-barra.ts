@@ -70,6 +70,8 @@ export async function verificarBarra(): Promise<void> {
 
   secao("nao lido");
   const chamadas: string[] = [];
+  // O linkedom nao implementa click() de caixa: o navegador a desmarca e dispara o onclick do SEI.
+  caixas[1]!.click = () => { caixas[1]!.checked = false; };
   const seiFalso = { contexto: () => ({ unidade: { sigla: "TESTE" } }) } as unknown as Sei;
   const n = await marcarNaoLidos(
     { doc, win, config: configControle(undefined), urlExtensao: (c) => c, sei: () => seiFalso, reabertor: {} as never,
