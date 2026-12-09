@@ -82,6 +82,11 @@ export function criarBotao(a: Ambiente, def: DefBotao): HTMLAnchorElement {
     link.href = a.url(def.link);
     link.target = "_blank";
     link.rel = "noopener";
+    // O SEI reescreve o `target` dos links da barra para o quadro da visualização: o clique abre a aba de qualquer jeito.
+    link.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      a.win.open(link.href, "_blank", "noopener");
+    });
   } else {
     link.href = "#";
     link.addEventListener("click", (ev) => {

@@ -26,10 +26,18 @@ export function marcarParagrafos(doc: Document): number {
   return n;
 }
 
-/** Marca o documento do `#ifrArvoreHtml` (agora ou quando ele carregar). Devolve true se achou o quadro. */
+/**
+ * Marca o documento mostrado: o do `#ifrArvoreHtml` (SEI 3 e 4.1) ou, quando o quadro é o próprio `documento_visualizar`
+ * sem esse filho (SEI 5), ele mesmo. Devolve true se achou onde marcar.
+ */
 export function numerarLinhas(doc: Document, win: Window): boolean {
+  void win;
   const ifr = doc.getElementById("ifrArvoreHtml") as HTMLIFrameElement | null;
-  if (!ifr) return false;
+  if (!ifr) {
+    if (!/acao=documento_visualizar/.test(doc.location?.href ?? "") || !doc.body) return false;
+    marcarParagrafos(doc);
+    return true;
+  }
   const aplicar = (): void => {
     try {
       const interno = ifr.contentDocument;
@@ -40,7 +48,6 @@ export function numerarLinhas(doc: Document, win: Window): boolean {
   };
   aplicar();
   ifr.addEventListener("load", aplicar);
-  void win;
   return true;
 }
 

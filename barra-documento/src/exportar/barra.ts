@@ -134,6 +134,10 @@ export function recursoExportar(d: DepsExportar = {}): (c: Contexto) => void {
     nova.href = endereco;
     nova.target = "_blank";
     nova.rel = "noopener";
+    nova.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      win.open(nova.href, "_blank", "noopener");
+    });
     nova.append(icone(doc, "fas fa-external-link-square-alt"), doc.createTextNode(" Abrir documento em nova aba"));
 
     const conteudo = (): Document | null => {

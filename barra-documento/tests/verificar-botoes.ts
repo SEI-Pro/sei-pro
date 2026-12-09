@@ -70,6 +70,12 @@ export async function verificarBotoes(teste: Teste): Promise<void> {
       assert.equal(pdf.getAttribute("target"), "_blank");
       assert.equal(pdf.getAttribute("rel"), "noopener");
       assert.equal(a.quadro.doc.getElementById("iconEstudioFluxo")?.getAttribute("href"), url("html/fluxos.html"));
+      // O SEI reescreve o target dos links da barra para o quadro da visualizacao: o clique abre a aba mesmo assim.
+      pdf.setAttribute("target", "ifrVisualizacao");
+      const abertas: unknown[][] = [];
+      (a.win as unknown as { open: unknown }).open = (...args: unknown[]) => void abertas.push(args);
+      pdf.click();
+      assert.deepEqual(abertas, [[url("html/ferramentas-pdf.html"), "_blank", "noopener"]]);
     });
   }
 

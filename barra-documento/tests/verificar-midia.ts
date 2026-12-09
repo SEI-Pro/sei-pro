@@ -55,5 +55,13 @@ export async function verificarMidia(teste: Teste): Promise<void> {
     assert.equal(numerarLinhas(pai, {} as Window), true);
     assert.equal(conteudo.querySelectorAll("p.linhaNumerada").length, 1);
     assert.equal(numerarLinhas(novo("<p>x</p>"), {} as Window), false);
+    // SEI 5: o proprio documento_visualizar e o texto, sem o filho #ifrArvoreHtml.
+    const proprio = novo("<p>texto</p><p>outro</p>");
+    Object.defineProperty(proprio, "location", { value: { href: "http://h/controlador.php?acao=documento_visualizar&id_documento=1" } });
+    assert.equal(numerarLinhas(proprio, {} as Window), true);
+    assert.equal(proprio.querySelectorAll("p.linhaNumerada").length, 2);
+    const anexo = novo("<p>x</p>");
+    Object.defineProperty(anexo, "location", { value: { href: "http://h/controlador.php?acao=arvore_processar_html" } });
+    assert.equal(numerarLinhas(anexo, {} as Window), false, "o quadro do anexo nao e numerado");
   });
 }
