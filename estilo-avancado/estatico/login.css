@@ -1,12 +1,15 @@
 /*
- * Tela de login do SEI (sip/login.php) com o Estilo Avançado ligado. Só var(--spro-*): nenhuma cor literal
+ * Telas de login do SEI com o Estilo Avançado ligado: a do SIP (sip/login.php) e a do usuário externo
+ * (controlador_externo.php?acao=usuario_externo_logar). Só var(--spro-*): nenhuma cor literal
  * (há um teste que confere). Tudo sob :root[data-spro-tema-ativo][data-spro-login], marca posta pelo
- * init_estilo_login.js só nesta tela.
+ * init_estilo_login.js só nessas telas.
  *
  * Desenho: a cor da barra desce da barra superior como uma faixa sólida no terço de cima da tela e o cartão
  * de acesso fica no centro, cruzando a borda da faixa. Duas estruturas:
- *   - SEI 4.x e 5.x: cartão Bootstrap (#area-cards-login .card), campos .input-group, botão #sbmAcessar;
- *   - SEI 3.x: caixa #divAreaRestrita em posição absoluta, com #divSistema (logo do SEI), #divUsuario e #divOpcoes.
+ *   - SEI 4.x e 5.x: cartão Bootstrap (#area-cards-login .card), campos .input-group, botão #sbmAcessar; no login
+ *     do usuário externo, o mesmo cartão com os campos em #frmUsuario/#frmSenha e o botão #sbmLogin;
+ *   - SEI 3.x: caixa #divAreaRestrita em posição absoluta, com #divSistema (logo do SEI), #divUsuario e #divOpcoes; no
+ *     login do usuário externo, a caixa #divAutenticacao, com os botões e o link dentro de #divUsuario.
  *
  * O !important aqui só vence o que o próprio SEI marca com !important ou põe no atributo style
  * (cores do esquema .infraCor*, .text-white do Bootstrap, raio inline do cartão, fundos do SEI 3).
@@ -152,7 +155,7 @@
 }
 
 /* Campos: ícone e caixa formam uma peça só, com o anel do destaque no foco */
-:root[data-spro-tema-ativo][data-spro-login] #area-cards-login :is(#divUsuario, #divSenha, #divOrgao, #divContexto) {
+:root[data-spro-tema-ativo][data-spro-login] #area-cards-login :is(#divUsuario, #divSenha, #divOrgao, #divContexto, #frmUsuario, #frmSenha) {
   display: flex;
   flex-wrap: nowrap;
   align-items: stretch;
@@ -162,10 +165,10 @@
   background-color: var(--spro-fundo-2);
   transition: border-color var(--spro-dur) var(--spro-curva), box-shadow var(--spro-dur) var(--spro-curva);
 }
-:root[data-spro-tema-ativo][data-spro-login] #area-cards-login :is(#divUsuario, #divSenha, #divOrgao, #divContexto):hover {
+:root[data-spro-tema-ativo][data-spro-login] #area-cards-login :is(#divUsuario, #divSenha, #divOrgao, #divContexto, #frmUsuario, #frmSenha):hover {
   border-color: var(--spro-fraco);
 }
-:root[data-spro-tema-ativo][data-spro-login] #area-cards-login :is(#divUsuario, #divSenha, #divOrgao, #divContexto):focus-within {
+:root[data-spro-tema-ativo][data-spro-login] #area-cards-login :is(#divUsuario, #divSenha, #divOrgao, #divContexto, #frmUsuario, #frmSenha):focus-within {
   border-color: var(--spro-destaque);
   box-shadow: var(--spro-anel);
 }
@@ -298,15 +301,16 @@
   border-radius: var(--spro-raio);
 }
 
-/* ---------- SEI 3.x: caixa #divAreaRestrita ---------- */
+/* ---------- SEI 3.x: caixa #divAreaRestrita (SIP) e #divAutenticacao (login do usuário externo) ---------- */
 
 /* O SEI 3 emoldura a página (margem e borda na área global) e tem div { margin: auto } global */
-:root[data-spro-tema-ativo][data-spro-login] body:has(#divAreaRestrita) {
+:root[data-spro-tema-ativo][data-spro-login] body:has(:is(#divAreaRestrita, #frmLogin > #divAutenticacao)) {
   margin: 0;
 }
 :root[data-spro-tema-ativo][data-spro-login] div.infraAreaGlobal {
-  /* é display: table no SEI 3: largura automática encolheria ao conteúdo */
-  width: 100%;
+  /* é display: table no SEI 3: largura automática encolheria ao conteúdo; no login externo o infraProcessarResize
+     ainda grava a largura no atributo style */
+  width: 100% !important;
   margin: 0;
   border: 0;
 }
@@ -330,7 +334,7 @@
 :root[data-spro-tema-ativo][data-spro-login] #divInfraBarraLocalizacao {
   display: none;
 }
-:root[data-spro-tema-ativo][data-spro-login] #divAreaRestrita {
+:root[data-spro-tema-ativo][data-spro-login] :is(#divAreaRestrita, #frmLogin > #divAutenticacao) {
   position: absolute;
   top: calc(var(--spro-login-faixa) - 120px) !important;
   left: 50% !important;
@@ -350,11 +354,11 @@
   font-family: var(--spro-fonte);
   animation: spro-login-entrada-3 360ms var(--spro-curva) both;
 }
-:root[data-spro-tema-ativo][data-spro-login] #divAreaRestrita > * {
+:root[data-spro-tema-ativo][data-spro-login] :is(#divAreaRestrita, #frmLogin > #divAutenticacao) > * {
   margin: 0;
 }
 /* A logo do SEI 3 é uma imagem 150x200 com fundo azul próprio: vira um ladrilho arredondado sobre a coluna */
-:root[data-spro-tema-ativo][data-spro-login] #divAreaRestrita > #divSistema {
+:root[data-spro-tema-ativo][data-spro-login] :is(#divAreaRestrita, #frmLogin > #divAutenticacao) > #divSistema {
   grid-column: 1;
   grid-row: 1 / span 3;
   align-self: center;
@@ -363,11 +367,12 @@
   width: 150px;
   height: 200px;
   margin: 24px 0;
+  border: 0;
   background-color: transparent !important;
   border-radius: var(--spro-raio-g);
   box-shadow: var(--spro-sombra-2);
 }
-:root[data-spro-tema-ativo][data-spro-login] #divAreaRestrita > #divUsuario {
+:root[data-spro-tema-ativo][data-spro-login] :is(#divAreaRestrita, #frmLogin > #divAutenticacao) > #divUsuario {
   grid-column: 2;
   grid-row: 1;
   float: none;
@@ -375,14 +380,14 @@
   height: auto;
   padding: 28px 28px 8px;
 }
-:root[data-spro-tema-ativo][data-spro-login] #divAreaRestrita > #divCaptcha {
+:root[data-spro-tema-ativo][data-spro-login] :is(#divAreaRestrita, #frmLogin > #divAutenticacao) > #divCaptcha {
   grid-column: 2;
   float: none;
   width: auto;
   height: auto;
   padding: 0 28px;
 }
-:root[data-spro-tema-ativo][data-spro-login] #divAreaRestrita > #divOpcoes {
+:root[data-spro-tema-ativo][data-spro-login] :is(#divAreaRestrita, #frmLogin > #divAutenticacao) > #divOpcoes {
   grid-column: 2;
   float: none;
   width: auto;
@@ -403,19 +408,19 @@
 :root[data-spro-tema-ativo][data-spro-login] #divOpcoes > div {
   margin: 0;
 }
-:root[data-spro-tema-ativo][data-spro-login] #divAreaRestrita label {
+:root[data-spro-tema-ativo][data-spro-login] :is(#divAreaRestrita, #frmLogin > #divAutenticacao) label {
   color: var(--spro-suave);
   font-family: var(--spro-fonte);
   font-size: 0.82rem;
   font-weight: 600;
 }
-:root[data-spro-tema-ativo][data-spro-login] #divAreaRestrita .infraTeclaAtalho {
+:root[data-spro-tema-ativo][data-spro-login] :is(#divAreaRestrita, #frmLogin > #divAutenticacao) .infraTeclaAtalho {
   color: inherit;
 }
 :root[data-spro-tema-ativo][data-spro-login] #divUsuario label {
   padding: 0 0 6px;
 }
-:root[data-spro-tema-ativo][data-spro-login] #divAreaRestrita :is(#txtUsuario, #pwdSenha, input.infraText) {
+:root[data-spro-tema-ativo][data-spro-login] :is(#divAreaRestrita, #frmLogin > #divAutenticacao) :is(#txtUsuario, #pwdSenha, input.infraText) {
   width: 100% !important;
   box-sizing: border-box;
   height: var(--spro-login-campo);
@@ -430,11 +435,11 @@
   outline: none;
   transition: border-color var(--spro-dur) var(--spro-curva), box-shadow var(--spro-dur) var(--spro-curva);
 }
-:root[data-spro-tema-ativo][data-spro-login] #divAreaRestrita input.infraText:focus {
+:root[data-spro-tema-ativo][data-spro-login] :is(#divAreaRestrita, #frmLogin > #divAutenticacao) input.infraText:focus {
   border-color: var(--spro-destaque);
   box-shadow: var(--spro-anel);
 }
-:root[data-spro-tema-ativo][data-spro-login] #divAreaRestrita input[type="checkbox"] {
+:root[data-spro-tema-ativo][data-spro-login] :is(#divAreaRestrita, #frmLogin > #divAutenticacao) input[type="checkbox"] {
   accent-color: var(--spro-destaque);
 }
 :root[data-spro-tema-ativo][data-spro-login] #divLembrar {
@@ -476,17 +481,72 @@
   color: inherit;
 }
 
+/* Login do usuário externo no SEI 3: aviso, botões e link ficam dentro de #divUsuario (no SIP ficam em #divOpcoes) */
+/* a barra "conexão não segura" e a barra do sistema somam mais altura que no SIP: sem isto sobraria rolagem */
+:root[data-spro-tema-ativo][data-spro-login] body:has(#frmLogin > #divAutenticacao) #divInfraAreaDados {
+  height: calc(100vh - 110px) !important;
+}
+:root[data-spro-tema-ativo][data-spro-login] #frmLogin > #divAutenticacao #divAviso {
+  padding: 0 0 18px;
+  text-align: left;
+}
+:root[data-spro-tema-ativo][data-spro-login] #frmLogin > #divAutenticacao #spnAviso {
+  color: var(--spro-texto);
+  font-family: var(--spro-fonte);
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+:root[data-spro-tema-ativo][data-spro-login] #frmLogin > #divAutenticacao #divUsuario {
+  padding-bottom: 28px;
+}
+:root[data-spro-tema-ativo][data-spro-login] #frmLogin > #divAutenticacao #divUsuario button {
+  margin-top: 6px;
+}
+:root[data-spro-tema-ativo][data-spro-login] #btnEsqueci {
+  height: var(--spro-login-campo);
+  padding: 0 16px;
+  background: transparent;
+  color: var(--spro-texto);
+  border: 1px solid var(--spro-borda-forte);
+  border-radius: var(--spro-login-raio-campo);
+  font-family: var(--spro-fonte);
+  font-size: 0.88rem;
+  cursor: pointer;
+  transition: border-color var(--spro-dur) var(--spro-curva), background-color var(--spro-dur) var(--spro-curva);
+}
+:root[data-spro-tema-ativo][data-spro-login] #btnEsqueci:hover {
+  background: var(--spro-fundo-2);
+  border-color: var(--spro-fraco);
+}
+:root[data-spro-tema-ativo][data-spro-login] #btnEsqueci:focus-visible {
+  outline: none;
+  box-shadow: var(--spro-anel);
+}
+:root[data-spro-tema-ativo][data-spro-login] #btnEsqueci * {
+  color: inherit;
+}
+:root[data-spro-tema-ativo][data-spro-login] #lnkCadastro {
+  margin-top: 16px;
+  color: var(--spro-destaque);
+  font-family: var(--spro-fonte);
+  font-size: 0.86rem;
+  text-decoration: none;
+}
+:root[data-spro-tema-ativo][data-spro-login] #lnkCadastro:hover {
+  text-decoration: underline;
+}
+
 /* Telas estreitas (SEI 3): a logo vira uma faixa em cima do formulário */
 @media (max-width: 560px) {
-  :root[data-spro-tema-ativo][data-spro-login] #divAreaRestrita {
+  :root[data-spro-tema-ativo][data-spro-login] :is(#divAreaRestrita, #frmLogin > #divAutenticacao) {
     grid-template-columns: 1fr;
     background: linear-gradient(to bottom, var(--spro-fundo-2) 0, var(--spro-fundo-2) 248px, var(--spro-fundo) 248px) !important;
   }
-  :root[data-spro-tema-ativo][data-spro-login] #divAreaRestrita > #divSistema {
+  :root[data-spro-tema-ativo][data-spro-login] :is(#divAreaRestrita, #frmLogin > #divAutenticacao) > #divSistema {
     grid-column: 1;
     grid-row: auto;
   }
-  :root[data-spro-tema-ativo][data-spro-login] #divAreaRestrita > :is(#divUsuario, #divCaptcha, #divOpcoes) {
+  :root[data-spro-tema-ativo][data-spro-login] :is(#divAreaRestrita, #frmLogin > #divAutenticacao) > :is(#divUsuario, #divCaptcha, #divOpcoes) {
     grid-column: 1;
   }
 }
@@ -514,7 +574,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   :root[data-spro-tema-ativo][data-spro-login] #area-cards-login .card,
-  :root[data-spro-tema-ativo][data-spro-login] #divAreaRestrita {
+  :root[data-spro-tema-ativo][data-spro-login] :is(#divAreaRestrita, #frmLogin > #divAutenticacao) {
     animation: none;
   }
   :root[data-spro-tema-ativo][data-spro-login] #sbmAcessar,

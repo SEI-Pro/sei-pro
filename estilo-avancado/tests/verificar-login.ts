@@ -63,5 +63,42 @@ export function verificarLogin(): void {
     );
     checar(`${nome}: casa o login do SIP`, !!login[0]?.matches.some((p) => p.includes("login.php")));
     checar(`${nome}: o init_estilo.js continua fora do login`, !!interno?.exclude_matches?.includes("*://*.br/*login.php*"));
+
+    // Usuário externo: o login (cartão, como o do SIP) é do init_estilo_login.js; o resto da área externa
+    // (controle de acessos, peticionamento, intimações) é tela comum do SEI e fica com o init_estilo.js.
+    const loginExterno = "https://sei.sistemas.ro.gov.br/sei/controlador_externo.php?acao=usuario_externo_logar&id_orgao_acesso_externo=0";
+    const areaExterna = [
+      "https://sei.sistemas.ro.gov.br/sei/controlador_externo.php?acao=usuario_externo_controle_acessos&acao_origem=usuario_externo_logar&infra_hash=x",
+      "https://sei.orgao.gov.br/sei/controlador_externo.php?acao=md_pet_usu_ext_iniciar&infra_item_menu=5&infra_hash=x",
+      "https://sei.orgao.gov.br/sei/controlador_externo.php?acao=usuario_externo_gerar_senha&id_orgao_acesso_externo=0",
+    ];
+    checar(`${nome}: o login do usuário externo é do init_estilo_login.js`, !!login[0] && casa(login[0], loginExterno));
+    checar(`${nome}: o init_estilo.js fica fora do login do usuário externo`, !!interno && !casa(interno, loginExterno));
+    const semTema = areaExterna.filter((u) => !interno || !casa(interno, u));
+    checar(`${nome}: a área do usuário externo ganha o init_estilo.js`, semTema.length === 0, semTema);
+    const comLogin = areaExterna.filter((u) => !!login[0] && casa(login[0], u));
+    checar(`${nome}: o init_estilo_login.js não pega a área do usuário externo`, comLogin.length === 0, comLogin);
   }
+}
+
+/** Padrão de correspondência do manifesto (esquema *, host *.x ou exato, caminho+consulta com * curinga). */
+function casaPadrao(padrao: string, url: string): boolean {
+  const m = /^(\*|https?):\/\/([^/]+)(\/.*)$/.exec(padrao);
+  if (!m) return false;
+  const u = new URL(url);
+  if (m[1] !== "*" && `${m[1]}:` !== u.protocol) return false;
+  const host = m[2]!;
+  const hostOk = host.startsWith("*.") ? u.hostname === host.slice(2) || u.hostname.endsWith(host.slice(1)) : u.hostname === host;
+  if (!hostOk) return false;
+  const re = new RegExp(
+    `^${m[3]!
+      .split("*")
+      .map((p) => p.replace(/[.+?^${}()|[\]\\]/g, "\\$&"))
+      .join(".*")}$`,
+  );
+  return re.test(u.pathname + u.search);
+}
+
+function casa(c: { matches: string[]; exclude_matches?: string[] }, url: string): boolean {
+  return c.matches.some((p) => casaPadrao(p, url)) && !(c.exclude_matches ?? []).some((p) => casaPadrao(p, url));
 }

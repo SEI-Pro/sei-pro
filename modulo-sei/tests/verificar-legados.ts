@@ -319,6 +319,9 @@ function montar(c: Cenario): Caixa {
 const PROCESSO = "https://sei.exemplo.gov.br/sei/controlador.php?acao=procedimento_trabalhar&id_procedimento=1&infra_hash=x";
 const EDITOR = "https://sei.exemplo.gov.br/sei/controlador.php?acao=editor_montar&id_documento=1&infra_hash=x";
 const LOGIN = "https://sei.exemplo.gov.br/sip/login.php?sigla_orgao_sistema=X&sigla_sistema=SEI";
+const LOGIN_EXTERNO = "https://sei.exemplo.gov.br/sei/controlador_externo.php?acao=usuario_externo_logar&id_orgao_acesso_externo=0";
+/** Os dois campos que o MaskedPassword do SEI 4+ deixa na pagina (seletores do init_pwd.js). */
+const SENHA_MASCARADA = ['#pwdSenha:not([type="password"])', 'input[type="password"][name="pwdSenha"]:not(#pwdSenha)'];
 const SESSAO_LIGADA = {
   configBasePro: JSON.stringify([{ configGeral: [{ name: "protegersessao", value: true }] }]),
   seipro_sessaoInicio: "1",
@@ -336,7 +339,10 @@ const CENARIOS: Record<(typeof ARQUIVOS)[number], Omit<Cenario, "modo">[]> = {
   "init_visualizacao.js": [{ local: { seiSlim: "1" }, presentes: ["#ifrConteudoVisualizacao, #ifrVisualizacao"] }],
   "init_visualizacao_html.js": [{ local: { seiSlim: "1" } }],
   "init_db.js": [{}],
-  "init_pwd.js": [{ url: LOGIN, presentes: ["#divIdentificacaoSistema"], jmespathVerdadeiro: true }],
+  "init_pwd.js": [
+    { url: LOGIN, presentes: ["#divIdentificacaoSistema", ...SENHA_MASCARADA], jmespathVerdadeiro: true },
+    { url: LOGIN_EXTERNO, presentes: SENHA_MASCARADA, jmespathVerdadeiro: true },
+  ],
   "protecao-sessao.js": [{ url: PROCESSO, local: SESSAO_LIGADA, referrer: "https://sei.exemplo.gov.br/sip/login.php" }],
 };
 
@@ -419,7 +425,7 @@ const PEDIDOS_EXTENSAO: Record<string, string[][]> = {
   "init_visualizacao.js": [["1 js/sei-functions-pro.js", "1 js/sei-pro-visualizacao.js"]],
   "init_visualizacao_html.js": [[]],
   "init_db.js": [[]],
-  "init_pwd.js": [[]],
+  "init_pwd.js": [[], []],
   "protecao-sessao.js": [[]],
 };
 
