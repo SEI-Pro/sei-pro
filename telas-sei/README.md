@@ -36,7 +36,7 @@ O interruptor e a paleta do `initSlimPro` ficam em `estilo-avancado/src/pagina/i
 
 - Limpar as regras `.seiSlim` mortas de `sei-slim.css`.
 - A lista de unidades paginada (troca de unidade com muitas unidades).
-- O plano 6 liga o Shift no Controle.
+- O Shift também funciona no Controle de Processos (plano 6, 09/12/2026). A carga de todas as páginas do Controle ao abrir saiu com o legado: o Controle não está em `FORMULARIOS_DE_LISTA` e a grade (`grade-controle/`) carrega as páginas por clique.
 - `URIError` em `getParamsUrlPro` (`init_db.js`, legado) com URL de hash inválido.
 
 ## Testes

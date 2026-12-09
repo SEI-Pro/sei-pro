@@ -92,3 +92,13 @@ sei5-local e sei3-local (e o SP se der); mapa, READMEs, spec §10 e `pages/`.
 - Ruling: `data-spro-tip` (tooltip do legado) não é usado nos elementos novos: `title` — o legado sai no plano 9.
 - Ruling: o legado sai do Controle mesmo nos manifests sem o pacote (whitelabels, gerados) — o gerador de pacotes inclui o
   bundle novo — custo: whitelabel antigo perde os realces até o pacote ser refeito.
+
+## Rulings (decididos na execução)
+
+- Ruling: `sei-pro.js` fica como um arquivo de 96 linhas, e não apagado — o `init.js` deriva dele o endereço da extensão (`getUrlExtension("js/sei-pro.js")`) e o manifest e o módulo o listam; apagar pede mexer em ambos e nos testes do módulo — custo: um arquivo quase vazio carregado a mais.
+- Ruling: `setSelectAllTr`/`updateTipSelectAll` ficam no `sei-pro.js` (sem o ramo de grupo) — a tabela de Ações em Lote da árvore (`getDocumentosActions`, quando o pacote `acoes-lote` não cobre) ainda chama — custo: duas funções legadas até o plano 9.
+- Ruling: `optionsPro.usuarioSistema` passa a ser gravado pelo `controle-processos/` — a revisão do editor o lê e só o `initSeiPro` o gravava — custo: nenhum (mesma chave).
+- Ruling: a biblioteca Favico e as cargas de jkanban/tablesorter no `init.js` não são removidas aqui — tocam manifest, pacotes gerados e `tools/conferir-bibliotecas`; o inventário de bibliotecas é outro corte — custo: bibliotecas carregadas sem uso no Controle.
+- Ruling: a carga automática de todas as páginas do Controle (`removepaginacao`) não volta como botão nativo — o Controle fica fora de `FORMULARIOS_DE_LISTA` e a grade carrega as páginas por clique (decisão 9.2) — custo: quem usa a lista nativa com várias páginas só vê a primeira.
+- Ruling: o evento `spro-anotacao-colunas` e os testes de tablesorter de `anotacoes-controle/` saem — o tablesorter não roda mais no Controle — custo: nenhum.
+- Ruling: a checagem periódica da reabertura programada continua lendo `acompanhamento_listar` por período, só com a opção ligada (desligada por padrão) — custo: uma requisição por período para quem ligou.
