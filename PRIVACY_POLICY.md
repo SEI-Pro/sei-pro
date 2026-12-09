@@ -1,8 +1,8 @@
 # Política de Privacidade — SEI Pro ![SEI Pro](/img/icon-32.png)
 
-**Versão:** 3.7  
-**Data de Vigência:** 18 de novembro de 2026  
-**Última Atualização:** 18 de novembro de 2026
+**Versão:** 3.8  
+**Data de Vigência:** 9 de dezembro de 2026  
+**Última Atualização:** 9 de dezembro de 2026
 
 ---
 
@@ -115,7 +115,7 @@ Esses dados trafegam pela infraestrutura do fabricante do navegador, nunca por s
 | Demandas (título, descrição, responsável, prazo, etiquetas, lista de tarefas, tempos, avaliação, processos vinculados e histórico) | Distribuir e acompanhar o trabalho | Navegador; as da unidade, só se o usuário confirmar, também em Texto Padrão do SEI (seção 3.5); arquivo local opcional |
 | Prazos do Controle de Prazos | Acompanhar vencimentos de processos | No próprio SEI: controle de prazo do processo e marcador do processo (seção 3.5) |
 | Histórico de processos visitados | Navegação entre processos recentes | Navegador |
-| Endereço e chave do servidor de Atividades (seção 4.3) | Conectar ao servidor do órgão | Navegador; sincronizados pela conta do navegador, se ativado |
+| Endereço e chave do servidor de Atividades (seção 4.3) | Importar projetos do servidor do órgão | Navegador; sincronizados pela conta do navegador, se ativado |
 | Chave de API do serviço de IA | Usar o Agente de IA | Somente neste navegador (não é sincronizada); vai ao arquivo de backup do agente só se o usuário marcar a opção (seção 3.6) |
 | Conversas do Agente de IA | Reler conversas anteriores | Navegador, com prazo de guarda escolhido pelo usuário (7, 30 ou 90 dias, ou sem limite); o recurso pode ser desligado; arquivo de backup opcional (seção 3.6) |
 | Tabela de pseudônimos do Agente de IA | Restaurar os dados reais nas respostas | Memória temporária; apagada ao fechar o navegador |
@@ -223,19 +223,14 @@ O Agente de IA pode guardar uma cópia completa de si mesmo num arquivo `.json` 
 - **Retenção pelo servidor do conector:** regida pelos termos do serviço escolhido pelo usuário. O SEI Pro não tem como conhecê-los nem como garanti-los.
 - **O conector não altera o SEI:** ele oferece ferramentas externas. Qualquer alteração no SEI continua dependendo da aprovação do usuário.
 
-### 4.3. Gestão de Atividades, Projetos e Prescrições
+### 4.3. Importação do servidor do Atividades
 
-- **Escopo:** esta seção trata do gerenciador de **Atividades** (e de Prescrições) que usa servidor do órgão. Os gerenciadores novos de Projetos e de Demandas não usam servidor: veja a seção 3.5.
-- **Natureza:** o módulo não é um serviço público do SEI Pro. Ele depende de um **servidor mantido pelo órgão** que o adota. O endereço e a chave de acesso são fornecidos pela área responsável do órgão. Sem essa configuração, o módulo não envia dados.
-- **Destinatário:** exclusivamente o servidor do órgão, que é quem controla esses dados.
+- **Escopo:** os módulos **Atividades**, o painel antigo de projetos e as **Prescrições**, que usavam servidor do órgão, foram retirados da extensão em dezembro de 2026. O único uso que resta desse servidor é a importação de projetos para o gestor novo de Projetos (seção 3.5), por clique do usuário em **Importar do servidor do Atividades…**.
+- **Natureza:** o servidor não é um serviço do SEI Pro. Ele é **mantido pelo órgão** que o adotou, e o endereço e a chave de acesso são fornecidos pela área responsável. Sem essa configuração (**Configurações > Base de Dados**, tipo *Atividades*), nada é enviado.
+- **Destinatário:** exclusivamente o servidor do órgão, que controla esses dados.
 - **Onde ficam as credenciais:** o endereço, o identificador de cliente e a chave de API ficam no navegador e, com a sincronização ativada, **acompanham a conta do navegador do usuário**, como as demais opções do SEI Pro (seção 3.1).
-- **O que é enviado, depois de configurado:**
-  - em toda chamada: a chave de acesso do usuário e a sigla da unidade;
-  - ao abrir um processo: o número dele, para exibir as demandas vinculadas;
-  - ao salvar demandas, afastamentos, prescrições ou projetos: os dados preenchidos pelo usuário e os números dos documentos SEI relacionados;
-  - se o servidor do órgão habilitar: os processos favoritos (número, especificação, interessados e tipo) e relatórios de erro, que podem incluir captura de tela e registro técnico da página.
-- **O que não é enviado:** o conteúdo dos documentos e a senha.
-- **Integração com o PGD:** o envio de dados ao Programa de Gestão e Desempenho (API do PGD) é feito pelo servidor do órgão, não pelo navegador, e só quando o órgão ativa essa integração.
+- **O que é enviado, só quando o usuário pede a importação:** a chave de acesso, o perfil configurado e a versão do SEI Pro, para o servidor devolver os projetos do próprio usuário. Os projetos recebidos ficam no gestor de Projetos, no navegador.
+- **O que não é enviado:** processos, documentos, favoritos, capturas de tela e a senha.
 
 ### 4.4. Demais funções
 
@@ -399,6 +394,7 @@ As alterações relevantes são comunicadas:
 
 | Versão | Data | Principais alterações |
 |---|---|---|
+| 3.8 | 09/12/2026 | Retirada dos módulos Atividades, Projetos antigo e Prescrições: a seção 4.3 passa a tratar só da importação de projetos do servidor do órgão, feita por clique |
 | 3.7 | 18/11/2026 | Agente de IA: imagens de figuras dos documentos podem ser enviadas ao serviço de IA, só depois de o usuário ver a miniatura e permitir; nunca de documento sigiloso, por rotina ou pelo agente auxiliar; a imagem não passa pela anonimização e não fica guardada na conversa (seção 4.2) |
 | 3.6 | 25/10/2026 | A API de legislação passa a rodar em servidor do projeto no Brasil (Hostinger), no lugar do Railway (Estados Unidos); a seção 2.3 descreve o registro técnico mínimo que restou, sem endereço IP, sem identificação do navegador e sem os termos pesquisados |
 | 3.5 | 17/10/2026 | Nova seção 3.6: backup em arquivo do Agente de IA (o que vai, segredos só por opção do usuário, nada enviado a servidor do SEI Pro, proteção contra arquivo alterado); anexo de PDF no Agente lido no computador, com só o texto enviado (seção 4.2); inventário em 3.1 e 3.2 atualizado, inclusive o lote em andamento das Ações em Lote, guardado só no navegador |
