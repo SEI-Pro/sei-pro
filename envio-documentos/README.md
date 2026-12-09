@@ -28,7 +28,7 @@ pacote está ativo.
    que o SEI usa no anexo. Recusa antes de subir extensão ou tamanho que o órgão não aceita.
 5. Escolhe o tipo (nome do arquivo, `newdocname`, "Anexo", único) ou **pergunta ao usuário antes de subir**.
 6. Upload multipart (`Http.enviarArquivo`, XHR por causa do progresso), `hdnAnexos` em ISO-8859-1 e POST do formulário de
-   cadastro. Sucesso = URL final com `acao_origem=documento_receber` e `id_documento`.
+   cadastro. Sucesso = URL final com `acao_origem=documento_receber` e `acao=arvore_visualizar|procedimento_visualizar`; o `id_documento` da URL é lido quando existe, mas não é exigido.
 
 Controle: cada processo abre pelo `href` da própria linha (`abrirArvoreDoLink`: GET de `procedimento_trabalhar` e do `src`
 do `#ifrArvore`, o mesmo que o clique do usuário), um por vez e só depois da confirmação. Falha de um processo não para a
@@ -61,11 +61,12 @@ reordenar; senão começa ao soltar), `newdocname`, `newdocformat` (digitalizado
 SEI 5.0 local (`:8800`) e SEI 3.1 local (`:8310`), Chrome for Testing próprio, só a cópia local do `dist`, nenhum envio no
 SEI SP (ambiente compartilhado). Cada cenário enviou um PDF de 193 bytes e conferiu o resultado pelas telas do SEI:
 
-- **Árvore** (arrastar e soltar): 1 documento por envio. Requisições do envio: `documento_escolher_tipo` GET, `documento_receber`
-  GET, `documento_upload_anexo` POST, `documento_receber` POST e `arvore_visualizar` GET (5 no SEI 3 e no SEI 5).
-- **Controle de Processos** (2 processos marcados, botão, confirmação): 8 requisições por processo (`procedimento_trabalhar` e
-  `procedimento_visualizar` para abrir pelo link da linha, mais as 5 do envio e o `documento_escolher_tipo` POST no SEI 5); as duas caixas
-  saem desmarcadas; nada acontece antes do clique de confirmação.
+- **Árvore** (arrastar e soltar), 1 documento. SEI 5: 6 requisições (`documento_escolher_tipo` GET e POST, `documento_receber`
+  GET, `documento_upload_anexo` POST, `documento_receber` POST e `arvore_visualizar` GET). SEI 3: 5 (sem o POST de escolha de tipo).
+- **Controle de Processos** (2 processos marcados, botão, confirmação): por processo, 2 para abrir pelo link da linha
+  (`procedimento_trabalhar` e `procedimento_visualizar`) mais as do envio: 8 no SEI 5 e 7 no SEI 3. As duas caixas saem
+  desmarcadas; nada acontece antes do clique de confirmação.
+- A resposta real do upload no SEI 5 é `idhex32#nome#mime#tamanho#data#` (a validação aceita esse formato, medido ao vivo).
 - Documento criado: tipo "Ata", data de elaboração igual à data do arquivo (03/11/2026), nível 0 (público), nome do arquivo no
   anexo. Console sem `[SEIPro] ... falhou` e sem erro (`ruins: []`).
 - Os documentos de teste do SEI 5 foram excluídos e as árvores voltaram ao estado anterior. No SEI 3 a árvore só oferece
@@ -77,3 +78,13 @@ original cerca de 60 ms depois da carga, o que descarta os listeners nativos do 
 delegação no documento e busca o botão vivo a cada atualização (teste "o botao clonado pelo legado tambem aparece..."). O clique
 é tratado na fase de captura com `stopPropagation`, porque o `sei.js` liga a todo filho da barra um clique que lê o `title` de um
 `<img>` (o botão não tem) e registra o uso do botão no servidor.
+
+## Correções da revisão (09/12/2026)
+
+- Processo sigiloso do Controle (`#hdnIdSigilosos`): não é aberto (nenhuma requisição), a confirmação mostra "não será enviado" e o
+  resultado traz o motivo. A checagem da árvore continua como segunda barreira.
+- Falha depois do POST final do cadastro: o item fica "incerto" ("Conferir"), o cache da árvore é descartado, a árvore recarrega
+  ao fechar e o item não volta para a espera; no Controle o processo fica marcado e a confirmação seguinte avisa.
+- Resposta do upload validada (id, tamanho numérico, sem HTML); página de login vira sessão expirada.
+- Processo repetido no Controle (marcado em duas tabelas) é enviado uma vez e todas as caixas dele são desmarcadas.
+- Nota: "pular" um arquivo na pergunta de tipo não é lembrado; a pergunta volta em cada processo do Controle.

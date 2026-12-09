@@ -66,9 +66,12 @@ A função vem **ligada** de fábrica. Ela fica nas [Configurações do SEI Pro]
 
 ### Bom saber
 
-* Valem as **regras do seu órgão** para documentos externos: extensões aceitas e tamanho máximo. Um arquivo fora dessas regras é recusado com a mensagem do SEI.
+* Valem as **regras do seu órgão** para documentos externos: extensões aceitas e tamanho máximo. Um arquivo fora dessas regras é recusado **antes de subir**, com uma mensagem que lista as extensões aceitas e o tamanho máximo do seu órgão.
 * Muitos órgãos **não aceitam** arquivos do Word ou Excel (`.doc`, `.docx`, `.xls`, `.xlsx`). Converta para PDF antes.
 * Precisa reduzir, dividir ou tarjar o PDF antes de juntar? Use as [Ferramentas de PDF](../pages/FERRAMENTASPDF.md).
+* **Processo sigiloso não é suportado**: no Controle de Processos ele aparece na confirmação como "não será enviado" e nem chega a ser aberto; na árvore, o envio é recusado. Inclua o documento pelo SEI.
+* Se o nome do arquivo não indicar o tipo do documento, o SEI Pro usa o tipo configurado, o tipo "Anexo" ou o único tipo disponível para a sua unidade; não havendo nenhum, ele pergunta antes de subir (nunca escolhe o primeiro da lista). Ao pular um arquivo na pergunta, ela volta a aparecer a cada processo do Controle.
+* Se a resposta do SEI falhar **depois** do envio do arquivo, o item aparece como "Conferir" (e não "Falhou"): o documento pode ter sido criado. Confira a árvore do processo antes de enviar de novo. No Controle, o processo continua marcado e a confirmação seguinte avisa.
 * Acentos e caracteres especiais no nome do arquivo são simplificados no envio.
 * No **nome do documento na árvore**, os acentos são mantidos, mas os caracteres que o SEI não aceita, comuns em arquivos salvos pelo Word, são trocados pelo equivalente simples: o travessão (—) vira hífen (-) e as aspas curvas (“ ”) viram aspas retas (").
 
