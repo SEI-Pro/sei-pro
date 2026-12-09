@@ -149,3 +149,58 @@ export function documentoDoConteudo(doc: Document, win: Window): Document | null
     return null;
   }
 }
+
+export interface Anexo {
+  doc: Document;
+  link: HTMLAnchorElement;
+}
+
+function acharAnexo(doc: Document): Anexo | null {
+  const alvo = documentoDoAnexo(doc);
+  const link = alvo ? linkDoAnexo(alvo) : null;
+  return alvo && link ? { doc: alvo, link } : null;
+}
+
+/** O link é o do download do anexo (e não o de uma âncora qualquer da área de informação)? */
+export const ehDownloadDeAnexo = (link: Element): boolean => (link.getAttribute("href") ?? "").includes("acao=documento_download_anexo");
+
+/**
+ * Espera o link do anexo: mutações no quadro e o `load` do `#ifrVisualizacao` interno (o SEI 4.1+ ainda o está montando
+ * quando o script roda), por até `ms`. Resolve com o anexo ou null.
+ */
+export function esperarAnexo(doc: Document, win: Window, ms = 6000): Promise<Anexo | null> {
+  const ja = acharAnexo(doc);
+  if (ja) return Promise.resolve(ja);
+  return new Promise((resolve) => {
+    const Observador = (win as Window & { MutationObserver?: typeof MutationObserver }).MutationObserver ?? MutationObserver;
+    const interno = doc.getElementById("ifrVisualizacao");
+    let feito = false;
+    const concluir = (anexo: Anexo | null): void => {
+      if (feito) return;
+      feito = true;
+      observador.disconnect();
+      interno?.removeEventListener("load", verificar);
+      win.clearTimeout(relogio);
+      resolve(anexo);
+    };
+    const verificar = (): void => {
+      const anexo = acharAnexo(doc);
+      if (anexo) concluir(anexo);
+    };
+    const observador = new Observador(verificar);
+    observador.observe(doc.body ?? doc.documentElement, { childList: true, subtree: true });
+    interno?.addEventListener("load", verificar);
+    const relogio = win.setTimeout(() => concluir(null), ms);
+  });
+}
+
+/** Endereço absoluto do link do anexo (resolvido contra o documento em que ele está), só se for da origem do quadro. */
+export function enderecoDoAnexo(anexo: Anexo, win: Window): string | null {
+  try {
+    const base = anexo.doc.defaultView?.location?.href;
+    const abs = new URL(anexo.link.getAttribute("href") ?? "", base && base !== "about:blank" ? base : win.location.href);
+    return abs.origin === new URL(win.location.href).origin ? abs.href : null;
+  } catch {
+    return null;
+  }
+}
