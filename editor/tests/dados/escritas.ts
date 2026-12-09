@@ -77,18 +77,22 @@ export function origemNaJanela(win: Window, arvore: string): void {
 export function arvoreDeContagem(
   roteiro: string[],
   o: { sincrono?: boolean; inicial?: string } = {},
-): { doc: Document; eventos: string[]; atributos: Map<string, string> } {
+): { doc: Document; eventos: string[]; atributos: Map<string, string>; removidos: string[] } {
   const atributos = new Map<string, string>();
   if (o.inicial !== undefined) atributos.set("data-spro-capa-contagem", o.inicial);
   const avisos = new Set<() => void>();
   const eventos: string[] = [];
+  const removidos: string[] = [];
   const html = {
     getAttribute: (k: string) => atributos.get(k) ?? null,
     setAttribute: (k: string, v: string) => {
       atributos.set(k, v);
       for (const a of [...avisos]) a();
     },
-    removeAttribute: (k: string) => void atributos.delete(k),
+    removeAttribute: (k: string) => {
+      removidos.push(k);
+      atributos.delete(k);
+    },
   };
   class Evento {
     constructor(public type: string) {}
@@ -119,7 +123,7 @@ export function arvoreDeContagem(
       else setTimeout(() => html.setAttribute("data-spro-capa-contagem", passo), 5 * (i + 1));
     });
   });
-  return { doc: doc as unknown as Document, eventos, atributos };
+  return { doc: doc as unknown as Document, eventos, atributos, removidos };
 }
 
 /** Janela do editor cuja origem tem a arvore dada (qualquer objeto com `contentDocument`). */
@@ -209,6 +213,15 @@ export async function verificarEscritas(): Promise<void> {
       const a = arvoreDeContagem(["contando:1/2"], { inicial: "pronto" });
       const { win } = janelaComArvore(a.doc);
       igual("carregar todos: valor antigo 'pronto' e ignorado (sem resposta, erro)", await carregarTodasAsPastas(win, undefined, 40), "erro");
+    }
+    {
+      const a = arvoreDeContagem(["contando:2/3", "pronto"], { inicial: "contando:1/3" });
+      const { win } = janelaComArvore(a.doc);
+      const progresso: Array<[number, number]> = [];
+      const r = await carregarTodasAsPastas(win, (f, t) => progresso.push([f, t]));
+      igual("carregar todos: contagem em andamento, resultado pronto", r, "pronto");
+      igual("... o atributo nao foi removido", a.removidos, []);
+      igual("... e o progresso e so o da proxima escrita", progresso, [[2, 3]]);
     }
     {
       const a = arvoreDeContagem(["contando:1/3", "parou:2"], { inicial: "pronto" });

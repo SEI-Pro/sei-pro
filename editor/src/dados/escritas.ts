@@ -192,14 +192,17 @@ export function carregarTodasAsPastas(
       }
     };
 
-    // o valor de uma rodada anterior ("pronto", "parou:n") nao conta: sai antes de ligar o observador e de disparar
-    raiz.removeAttribute(ATRIBUTO_CONTAGEM);
+    // o valor de uma rodada anterior ("pronto", "parou:n", "erro:...") nao conta: sai antes de ligar o observador e de disparar.
+    // Com uma contagem em andamento ("contando:...") nada e mexido (a capa leria "parada"); o processo/ nao escreve no
+    // disparo e o observador pega a proxima escrita da fila.
+    const emAndamento = (raiz.getAttribute(ATRIBUTO_CONTAGEM) ?? "").startsWith("contando:");
+    if (!emAndamento) raiz.removeAttribute(ATRIBUTO_CONTAGEM);
     if (Observador) {
       observador = new Observador(ler);
       observador.observe(raiz, { attributes: true, attributeFilter: [ATRIBUTO_CONTAGEM] });
     }
     armar();
     doc.dispatchEvent(new Ev(EVENTO_CONTAR));
-    ler(); // o processo/ pode ter marcado "pronto" durante o disparo (nada a carregar)
+    if (!emAndamento) ler(); // o processo/ pode ter marcado "pronto" durante o disparo (nada a carregar)
   });
 }
