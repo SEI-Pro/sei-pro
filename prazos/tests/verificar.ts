@@ -11,6 +11,7 @@ import { lerPrazoDaLinha, idsSelecionados } from '../src/pagina/linha';
 import { ServicoPrazos, type DepsServico } from '../src/pagina/servico';
 import { desenharCelula, iniciarCelulas } from '../src/pagina/celulas';
 import { abrirModal } from '../src/pagina/modal';
+import { montarEsqueleto, removerEsqueleto } from '../src/pagina/esqueleto';
 definirAnalisador(html => parseHTML(html).document as unknown as Document);
 import { formatarMarcador, lerMarcador } from '../src/modelo/marcador';
 import { fundir } from '../src/modelo/fusao';
@@ -508,6 +509,17 @@ await teste('modal: preenche com o prazo atual, mostra o destino e só salva com
   assert.equal(salvos.length, 1);
   assert.deepEqual({ ...(salvos[0] as object), uteis: undefined }, { ids: ['150098'], vencimento: true, contagem: 'data', data: '2026-10-20', dias: undefined, uteis: undefined, hora: undefined, texto: 'Responder', marcador: '7' });
   assert.equal(doc.querySelector('.spro-prz-host'), null, 'fecha ao gravar sem falhas');
+});
+
+await teste('esqueleto: cabecalho e celula por linha de processo, incremental e removivel', () => {
+  const d = docDe('<table id="tblProcessosRecebidos"><tr><th>Processo</th></tr><tr id="P1"><td>a</td></tr><tr id="P2"><td>b</td></tr></table>');
+  assert.equal(montarEsqueleto(d), 3);
+  assert.equal(montarEsqueleto(d), 0, 'idempotente');
+  d.querySelector('tbody, table')!.insertAdjacentHTML('beforeend', '<tr id="P3"><td>c</td></tr>');
+  assert.equal(montarEsqueleto(d), 1);
+  assert.equal(d.querySelectorAll('td.prazoBoxDisplay').length, 3);
+  removerEsqueleto(d);
+  assert.equal(d.querySelectorAll('.prazoBoxDisplay').length, 0);
 });
 
 console.log(`\n${n} testes OK`);
