@@ -93,7 +93,6 @@ var divInformacao = isNewSEI ? '#divArvoreInformacao' : '#divInformacao';
 var mainMenu = isNewSEI ? '#infraMenu' : '#main-menu';
 var ancoraArvoreDownload = isNewSEI ? 'a.ancoraVisualizacaoArvore' : 'a.ancoraArvoreDownload';
 var infraBarraComandos = isNewSEI ? '.barraBotoesSEI' : '.infraBarraComandos';
-var idMenu = isNewSEI ? '#divInfraSidebarMenu '+mainMenu : '#divInfraAreaTelaE '+mainMenu;
 var infraBarraS = isNewSEI ? '#divInfraBarraSistemaPadraoE' : '#divInfraBarraSistemaE';
 var nameDocInterno = isNewSEI ? 'documento_interno.svg' : 'sei_documento_interno.gif';
 var nomeInstituicao = isNewSEI ? $('#divInfraBarraSistema h6.infraCorBarraSuperior').eq(0).text().trim() : $('#divInfraBarraSuperior label').text().trim();
@@ -1261,13 +1260,6 @@ function checkProcessoSigilosoId(idProcedimento) {
     var sigilosos = $('#hdnIdSigilosos').val();
     return (typeof sigilosos === 'string' && sigilosos != '' && $.inArray(id, sigilosos.split(',')) !== -1);
 }
-function filterTextExtractDate(elem, table, cellIndex) {
-    var text = $(elem).text();
-    if ($(table).find('tr.tablesorter-headerRow th.tablesorter-header[data-column="'+cellIndex+'"]').text().toLowerCase().indexOf('data') !== -1) {
-        text = (text.indexOf(':') !== -1) ? moment(text, 'DD/MM/YYYY HH:mm:ss').format('YYYY-MM-DD HH:mm:ss') : moment(text, 'DD/MM/YYYY').format('YYYY-MM-DD');
-    }
-    return text;
-}
 function insertFontIcon(elementTo, target = $('html')) {
     var iconBoxSlim = (localStorage.getItem('seiSlim') || localStorage.getItem('seiSlim_editor')) ? true : false;
     var pathExtension = URL_SPRO;
@@ -1356,16 +1348,6 @@ function loadStylePro(url, elementTo = $('head'), iframeTo = $('head')) {
             type: "text/css",
             href: url
         }).appendTo(elementTo);
-    }
-}
-function checkLoadJqueryUI(callback = false) {
-    if (typeof jQuery.ui === 'undefined')  {
-        $.getScript(URL_SPRO+"js/lib/jquery-ui.min.js", function(){
-            if (typeof callback === 'function') callback();
-        });
-        loadStylePro(URL_SPRO+'css/jquery-ui.css');
-    } else if (typeof callback === 'function') {
-        callback();
     }
 }
 function checkLoadFileRobot(callback = false) {
@@ -3063,15 +3045,6 @@ function zoomImagemPro(this_) {
 function getProtocoloSelecionadoArvorePro() {
     return getParamsUrlPro($('#ifrArvore').contents().find('.infraArvoreNoSelecionado').closest('a').attr('href')).id_documento;
 }
-function getScriptIframe(iframe, src, callback = false) {
-    var script = iframe.contentWindow.document.createElement('script');
-        script.type = 'text/javascript';
-        script.addEventListener("load", function(event) {
-            if (callback) callback();
-        });
-        script.src = src;    
-        iframe.contentWindow.document.head.appendChild(script);
-}
 function initDocVideoPro() {
     var ifrVisualizacao = getContentsVisualizacaoPro();
     var ifrArvore = $('#ifrArvore').contents();
@@ -3397,14 +3370,6 @@ function updateButtonConfirm(this_, check) {
     var _this = $(this_);
     var btnConfirm = _this.closest('.ui-dialog').find('.ui-dialog-buttonset .confirm');
     if (check) { btnConfirm.addClass('ui-state-active') } else { btnConfirm.removeClass('ui-state-active') }
-}
-function checkLoadingButtonConfirm() {
-    var btnConfirm = $('.ui-dialog:visible').find('.ui-dialog-buttonset .confirm');
-    if (btnConfirm.is(':visible') && btnConfirm.hasClass('loading')) {
-        return true;
-    } else {
-        return false;
-    }
 }
 function loadingButtonConfirm(check) {
     var i = 0;
@@ -4658,51 +4623,6 @@ function filterIconsFA() {
             $(this).hide();
         }
       });
-}
-function setOrderMenuSEISortable() {
-    let arrayOrder = getOptionsPro('orderMenuSEI')
-        arrayOrder = !!arrayOrder ? arrayOrder.reverse() : false;
-    if (arrayOrder) {
-        arrayOrder.forEach(function(v){
-            var elem = $(idMenu+' > li').map(function(t){ if ($(this).find('a').eq(0).text().trim() == v) return this });
-            elem.prependTo(idMenu);
-        });
-    }
-}
-function saveOrderMenuSEISortable() {
-    let arrayOrder = $(idMenu+' > li').map(function(){
-        return $(this).find('a').eq(0).text();
-    }).get();
-    setOptionsPro('orderMenuSEI', arrayOrder);
-}
-function initMenuSEISortable(TimeOut = 9000) {
-    if (TimeOut <= 0) { return; }
-    if (typeof $().sortable !== 'undefined') { 
-        menuSEISortable();
-    } else {
-        setTimeout(function(){ 
-            initMenuSEISortable(TimeOut - 100); 
-            if(typeof verifyConfigValue !== 'undefined' && verifyConfigValue('debugpage'))console.log('Reload initMenuSEISortable'); 
-        }, 500);
-    }
-}
-function menuSEISortable() {
-    if (typeof $().sortable !== 'undefined') {
-        $(idMenu).sortable({
-            items: '> li',
-            cursor: 'pointer',
-            axis: 'y',
-            dropOnEmpty: false,
-            start: function (e, ui) {
-                ui.item.addClass("selected");
-            },
-            stop: function (e, ui) {
-                ui.item.removeClass("selected");
-                saveOrderMenuSEISortable();
-            }
-        });
-        setOrderMenuSEISortable();
-    }
 }
 function configFlashMenuTrPro(value, color, state, mode) { 
     var index = randomString(4);
@@ -7775,51 +7695,6 @@ function getNrSei(nameDoc) {
         nr_sei = (nr_sei.indexOf('(') !== -1) ? nr_sei.replace(')','').replace('(','').trim() : nr_sei;
     return nr_sei;
 }
-function setMomentPtBr() {
-    moment.defineLocale('pt-br', {
-            months : 'janeiro_fevereiro_mar\u00E7o_abril_maio_junho_julho_agosto_setembro_outubro_novembro_dezembro'.split('_'),
-            monthsShort : 'jan_fev_mar_abr_mai_jun_jul_ago_set_out_nov_dez'.split('_'),
-            weekdays : 'domingo_segunda-feira_ter\u00E7a-feira_quarta-feira_quinta-feira_sexta-feira_s\u00E1bado'.split('_'),
-            weekdaysShort : 'dom_seg_ter_qua_qui_sex_s\u00E1b'.split('_'),
-            weekdaysMin : 'dom_2\u00AA_3\u00AA_4\u00AA_5\u00AA_6\u00AA_s\u00E1b'.split('_'),
-            longDateFormat : {
-                LT : 'HH:mm',
-                L : 'DD/MM/YYYY',
-                LL : 'D [de] MMMM [de] YYYY',
-                LLL : 'D [de] MMMM [de] YYYY [\u00E1s] LT',
-                LLLL : 'dddd, D [de] MMMM [de] YYYY [\u00E1s] LT'
-            },
-            calendar : {
-                sameDay: '[Hoje \u00E0s] LT',
-                nextDay: '[Amanh\u00E3 \u00E0s] LT',
-                nextWeek: 'dddd [\u00E0s] LT',
-                lastDay: '[Ontem \u00E0s] LT',
-                lastWeek: function () {
-                    return (this.day() === 0 || this.day() === 6) ?
-                        '[\u00DAltimo] dddd [\u00E1s] LT' : // Saturday + Sunday
-                        '[\u00DAltima] dddd [\u00E1s] LT'; // Monday - Friday
-                },
-                sameElse: 'L'
-            },
-            relativeTime : {
-                future : 'em %s',
-                past : '%s atr\u00E1s',
-                s : 'segundos',
-                m : 'um minuto',
-                mm : '%d minutos',
-                h : 'uma hora',
-                hh : '%d horas',
-                d : 'um dia',
-                dd : '%d dias',
-                M : 'um m\u00EAs',
-                MM : '%d meses',
-                y : 'um ano',
-                yy : '%d anos'
-            },
-            ordinal : '%dº'
-        });
-    moment.locale('pt-br');
-}
 
 // SINCRONIZA COM GOOGLE DOCS
 var CSSJSON=new function(){var e=this;e.init=function(){String.prototype.trim=function(){return this.replace(/^\s+|\s+$/g,"")},String.prototype.repeat=function(e){return new Array(1+e).join(this)}},sproCedeAoModulo()||e.init();var t=/\/\*[\s\S]*?\*\//g,r=/([^\:]+):([^\;]*);/,n=/(\/\*[\s\S]*?\*\/)|([^\s\;\{\}][^\;\{\}]*(?=\{))|(\})|([^\;\{\}]+\;(?!\s*\*\/))/gim,o=function(e){return void 0===e||0==e.length||null==e};e.toJSON=function(i,a){var s={children:{},attributes:{}},u=null,l=0;if(void 0===a)a={ordered:!1,comments:!1,stripComments:!1,split:!1};for(a.stripComments&&(a.comments=!1,i=i.replace(t,""));null!=(u=n.exec(i));)if(!o(u[1])&&a.comments){var f=u[1].trim();s[l++]=f}else if(o(u[2])){if(!o(u[3]))return s;if(!o(u[4])){var c=u[4].trim(),d=r.exec(c);if(d){p=d[1].trim();var m=d[2].trim();if(a.ordered)(S={}).name=p,S.value=m,S.type="attr",s[l++]=S;else if(p in s.attributes){var v=s.attributes[p];v instanceof Array||(s.attributes[p]=[v]),s.attributes[p].push(m)}else s.attributes[p]=m}else s[l++]=c}}else{var p=u[2].trim(),h=e.toJSON(i,a);if(a.ordered){var S;(S={}).name=p,S.value=h,S.type="rule",s[l++]=S}else{if(a.split)var y=p.split(",");else y=[p];for(var b=0;b<y.length;b++){var g=y[b].trim();if(g in s.children)for(var C in h.attributes)s.children[g].attributes[C]=h.attributes[C];else s.children[g]=h}}}return s},e.toCSS=function(e,t,r){var n="";if(void 0===t&&(t=0),void 0===r&&(r=!1),e.attributes)for(i in e.attributes){var o=e.attributes[i];if(o instanceof Array)for(var a=0;a<o.length;a++)n+=u(i,o[a],t);else n+=u(i,o,t)}if(e.children){var s=!0;for(i in e.children)r&&!s?n+="\n":s=!1,n+=l(i,e.children[i],t)}return n},e.toHEAD=function(t,r,i){var n=document.getElementsByTagName("head")[0],u=document.getElementById(r),l=null!==u&&u instanceof HTMLStyleElement;if(!o(t)&&n instanceof HTMLHeadElement){if(l){if(!0!==i&&!o(i))return;u.removeAttribute("id")}(function(e){return!o(e)&&e.attributes&&e.children})(t)&&(t=e.toCSS(t));var f=document.createElement("style");if(f.type="text/css",o(r)?f.id="cssjson_"+s():f.id=r,f.styleSheet?f.styleSheet.cssText=t:f.appendChild(document.createTextNode(t)),n.appendChild(f),a(f))l&&u.parentNode.removeChild(u);else{if(f.parentNode.removeChild(f),!l)return;u.setAttribute("id",r),f=u}return f}},"undefined"!=typeof window&&(window.createCSS=e.toHEAD);var a=function(e){return e instanceof HTMLStyleElement&&e.sheet.cssRules.length>0},s=function(){return Date.now()||+new Date},u=function(e,t,r){return"\t".repeat(r)+e+": "+t+";\n"},l=function(t,r,i){var n="\t".repeat(i)+t+" {\n";return n+=e.toCSS(r,i+1),n+="\t".repeat(i)+"}\n"}};if (!sproCedeAoModulo()) { "object"==typeof module&&(module.exports=CSSJSON); }
@@ -8170,50 +8045,6 @@ function openSEINrPro(this_, nrSEI){
             alertBoxPro();
         }
     );
-}
-function openDialogAnexo(this_) {
-    var _this = $(this_);
-    var data = _this.data();
-    var iconLoad = _this.find('i').attr('class');
-        _this.data('icon-load', iconLoad);
-        _this.find('i').attr('class', 'fas fa-spinner fa-spin');
-
-    var btnDialogBoxPro = [{
-        text: 'Baixar',
-        icon: 'ui-icon-disk',
-        click: function(event) {
-            var link = document.createElement('a');
-            link.href = data.url;
-            link.download = data.title;
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-        }
-    },{
-        text: 'Abrir',
-        icon: 'ui-icon-extlink',
-        click: function(event) {
-            var win = window.open(data.url, '_blank');
-            if (win) {
-                win.focus();
-            } else {
-                alert('Por favor, permita popups para essa p\u00E1gina');
-            }
-            resetDialogBoxPro('iframeBoxPro');
-        }
-    }];
-    resetDialogBoxPro('iframeBoxPro');
-    iframeBoxPro = htmlPro($('#iframeBoxPro'), '<div class="iframeBoxDiv" style="width: 100%; height: 100%; margin: 0;"></div>')
-        .find('.iframeBoxDiv').append(iframePro({ src: data.url, frameborder: 0, height: '100%', width: '100%' })).end()
-        .dialog({
-            width: 950,
-            height: $(window).height(),
-            title: data.title,
-            open: function(){
-                _this.find('i').attr('class', _this.data('icon-load'));
-            },
-            buttons: btnDialogBoxPro
-        });
 }
 function openDialogDoc(param, forceDownload = false, _this = false) {
     var href = url_host+'?acao=procedimento_trabalhar&id_procedimento='+param.id_procedimento+'&id_documento='+param.id_documento;
@@ -8635,8 +8466,6 @@ function checkPageVisualizacao() {
 
     waitLoadPro(ifrV, '#frmDocumentoCadastro', "label#lblPublico", setNewDocDefault);
     waitLoadPro(ifrV, '#frmProcedimentoHistorico[action*="acao=procedimento_consultar_historico"]', ".infraAreaTabela", initTablePaginacaoHistorico);
-    waitLoadPro(ifrV, 'form', "select", replaceSelectAllVisualizacao);
-    waitLoadPro(ifrV, 'form', "#optRestrito", insertActionHipoteseLegal);
     waitLoadPro(ifrV, 'form', ".infraImg, .InfraImg", function() { setInfraImg(ifrV) });
 }
 function setNewDocDefault() {
@@ -8684,57 +8513,6 @@ function setNewDocDefault() {
                             ifrVisualizacao.find('#selHipoteseLegal').val(valueNewDocSigilo[0]).trigger('chosen:updated');
                         });
                     }
-            }
-        }
-    }
-}
-function setNewProcDefault() {
-    var form = $('#frmProcedimentoCadastro');
-    var now = moment().format('DD/MM/YYYY');
-    if (form.length > 0 && typeof checkConfigValue !== 'undefined' && checkConfigValue('newdocdefault') ) {
-        if (form.attr('action').indexOf('controlador.php?acao=procedimento_gerar&acao_origem=procedimento_gerar') !== -1) { 
-            if (checkConfigValue('newdocnivel')) { $('#optPublico').trigger('click') }
-            if (getConfigValue('newdocobs')) { $('#txaObservacoes').val(getConfigValue('newdocobs')) }
-            if (getConfigValue('newdocespec')) { $('#txtDescricao').val(getConfigValue('newdocespec')) }
-            if (checkConfigValue('newdocsigilo')) { 
-                var valueNewDocSigilo = getConfigValue('newdocsigilo');
-                    valueNewDocSigilo = (valueNewDocSigilo != '' && valueNewDocSigilo.indexOf('|') !== -1) ? valueNewDocSigilo.split('|') : false;
-                    if (valueNewDocSigilo) {
-                        $('input[name="rdoNivelAcesso"][value="'+valueNewDocSigilo[1]+'"]').trigger('click');
-                        waitLoadPro(ifrVisualizacao, '#selHipoteseLegal', 'option[value="'+valueNewDocSigilo[0]+'"]', function(){
-                            $('#selHipoteseLegal').val(valueNewDocSigilo[0]).trigger('chosen:updated');
-                        });
-                    }
-            }
-            if (checkConfigValue('newproc_selfunidade')) {
-                var siglaUnidadePesquisa = siglaUnidadeAtual;
-                $('head script').each(function(){
-                    if (typeof $(this).attr('src') === 'undefined' && $(this).html().indexOf('acao_ajax') !== -1) { 
-                        var text = $(this).html();
-                        var link = $.map(text.split("'"), function(substr, i) {
-                        return (i % 2 && substr.indexOf('controlador_ajax.php?acao_ajax=contato_auto_completar') !== -1) ? substr : null;
-                        });
-                        if (link.length) {
-                            $.ajax({
-                                type: "POST",
-                                url: link[0],
-                                dataType: 'text',
-                                data: {
-                                    palavras_pesquisa: siglaUnidadePesquisa
-                                },
-                                success: function(result){
-                                    var html_result = lerHtmlPro(result.replace('<?xml version="1.0" encoding="iso-8859-1"?>','')).html();
-                                    var id_result = lerHtmlPro(html_result).map(function(){ if ($(this).attr('descricao').indexOf('('+siglaUnidadePesquisa+')') !== -1) return {id: $(this).attr('id'), descricao: $(this).attr('descricao')} }).get();
-                                    if (typeof id_result[0] !== 'undefined') {
-                                        var hdnInteressadosProcedimento = id_result[0].id+'\u00B1'+id_result[0].descricao;
-                                        $('#hdnInteressadosProcedimento').val(hdnInteressadosProcedimento);
-                                        htmlPro($('#selInteressadosProcedimento'), '<option value="'+id_result[0].id+'">'+id_result[0].descricao+'</option>', 'append');
-                                    }
-                                }
-                            });
-                        }
-                    }
-                });
             }
         }
     }
@@ -8973,411 +8751,6 @@ function appendIconIntegrity(loop = true) {
     }
     if (loop) { reagendarIconeBarraPro('appendIconIntegrity', appendIconIntegrity); }
 }
-// Largura para o Chosen: select dentro de bloco oculto mede 0 e a caixa fica travada
-// (ex.: Tipo de Intimacao, no #conteudoHide da Intimacao Eletronica). Ver sei-pro-visualizacao-chosen.js.
-function larguraChosenPro(sel) {
-    if (sel.offsetWidth > 0) { return sel.offsetWidth + 'px'; }
-    var larguraCss = (sel.ownerDocument.defaultView || window).getComputedStyle(sel).width;
-    if (sel.style.width) { return sel.style.width; }
-    return (larguraCss && larguraCss != 'auto' && parseFloat(larguraCss) > 0) ? larguraCss : '100%';
-}
-function aplicarChosenNoIframePro(ifr) {
-    if (!ifr || !ifr.contentWindow) { return; }
-    var w = ifr.contentWindow;
-    try { if (typeof w.$ === 'undefined' || typeof w.$().chosen !== 'undefined') { return; } } catch (e) { return; }
-    getScriptIframe(ifr, URL_SPRO+"js/lib/chosen.jquery.min.js", function(){
-        getScriptIframe(ifr, URL_SPRO+"js/sei-pro-visualizacao-chosen.js", function(){
-            if (typeof w.replaceSelectOnVisualizacao !== 'undefined') w.replaceSelectOnVisualizacao();
-        });
-    });
-}
-function replaceSelectAllVisualizacao(TimeOut = 9000) {
-    var ifrVisualizacao = $($ifrVisualizacao)[0];
-    aplicarChosenNoIframePro(ifrVisualizacao);
-    // As telas de formulario (Atribuir Processo, entre outras) abrem num iframe DENTRO do de
-    // visualizacao. O Chosen so era injetado no primeiro nivel, entao nessas telas o select
-    // ficava sem o campo de busca: era o caso do "pesquisar pelo nome em atribuir processos".
-    try {
-        aplicarChosenNoIframePro(ifrVisualizacao.contentWindow.document.getElementById(ifrArvoreHtml_));
-    } catch (e) {}
-    // console.log('replaceSelectAllVisualizacao');
-}
-// Semeia o Chosen no iframe de visualizacao assim que ele tem jQuery. E dali que o proprio
-// sei-pro-visualizacao-chosen.js passa a acompanhar as navegacoes do iframe interno, onde
-// abrem as telas de formulario. Sem esta semeadura o bootstrap so acontecia no SEI 5, porque
-// o loadScriptVisualizacaoPro observa niveis diferentes conforme a versao: no SEI 4 o
-// gatilho nunca disparava e selects como o de "Atribuir Processo" ficavam sem campo de busca.
-function initChosenVisualizacaoPro(TimeOut = 9000) {
-    if (TimeOut <= 0) { return; }
-    var pronto = false;
-    try {
-        var ifr = $($ifrVisualizacao)[0];
-        pronto = !!(ifr && ifr.contentWindow && typeof ifr.contentWindow.$ !== 'undefined');
-    } catch (e) {}
-    if (pronto) {
-        replaceSelectAllVisualizacao();
-    } else {
-        setTimeout(function () { initChosenVisualizacaoPro(TimeOut - 500); }, 500);
-    }
-}
-function insertActionHipoteseLegal() {
-    var target = getContentsVisualizacaoPro();
-    var ifrAlvo = getIframeVisualizacaoPro()[0];
-        target.find('input[name="rdoFormato"]').on('change',function(){
-            parent.replaceSelectAllVisualizacao();
-            if ($(this).attr('id') == 'optNato') {
-                setTimeout(() => {   
-                    target.find('#selTipoConferencia').hide();
-                    target.find('#selTipoConferencia_chosen').remove();
-                });
-            } else {
-                setTimeout(function(){ 
-                    if (typeof ifrAlvo.contentWindow.setReplaceSelectOnVisualizacao === 'function') ifrAlvo.contentWindow.setReplaceSelectOnVisualizacao(true);
-                }, 500);
-            }
-        });
-        target.find('input[name="rdoNivelAcesso"], input[name="rdoTextoInicial"]').on('change',function(){
-            parent.replaceSelectAllVisualizacao();
-            if ($(this).attr('id') == 'optPublico') {
-                target.find('#selHipoteseLegal').hide();
-                target.find('#selHipoteseLegal_chosen').remove();
-            } else {
-                setTimeout(function(){ 
-                    if (typeof ifrAlvo.contentWindow.setReplaceSelectOnVisualizacao === 'function') ifrAlvo.contentWindow.setReplaceSelectOnVisualizacao(true);
-                }, 500);
-            }
-        });
-        target.find('#fldNivelAcesso').css('height','110%');
-        target.find('#divInfraBarraComandosInferior').css('margin-top','20px');
-}
-function openStyleBoxSlimPro() {
-    checkLoadJqueryUI(openStyleBoxSlimPro_);
-}
-function openStyleBoxSlimPro_() {
-    if (localStorage.getItem('seiSlim')) {
-        sessionStorageRemovePro('seiSlim_openBox');
-        var oldColorPage = getOptionsPro('oldColorPage');
-        var colorSlim = (getOptionsPro('colorSlimPro')) 
-                        ? getOptionsPro('colorSlimPro') 
-                        : (oldColorPage) ? oldColorPage : '#0494c7';
-
-            if (!getOptionsPro('colorSlimPro') && oldColorPage) {
-                setColorSlimPro(oldColorPage);
-            }
-
-        var htmlBox =   '<table style="font-size: 10pt;width: 100%;" class="seiProForm tableInfo">'+
-                        '      <tr>'+
-                        '          <td style="vertical-align: bottom; text-align: left;" class="label">'+
-                        '               <label for="colorPalette"><i class="iconPopup iconSwitch fas fa-palette azulColor"></i>Cor personalizada:</label>'+
-                        '           </td>'+
-                        '           <td style="text-align: right;">'+
-                        '               <input type="color" id="colorPalette" value="'+colorSlim+'" onchange="_setColorSlimPro(this)">'+
-                        '           </td>'+
-                        '      </tr>'+
-                        '      <tr>'+
-                        '          <td style="vertical-align: bottom; text-align: left;" class="label">'+
-                        '               <label for="iconLabel"><i class="iconPopup iconSwitch fas fa-text-width azulColor"></i>\u00CDcones com legenda:</label>'+
-                        '           </td>'+
-                        '           <td style="text-align: right;">'+
-                        '              <div class="infraAncoraSigla" style="float: right;">'+
-                        '                  <input type="checkbox" onchange="setIconLabel(this)" name="infraAncoraSigla" class="infraLinkOrgao" id="iconLabel" '+(localStorage.getItem('iconLabel') ? 'checked' : '')+'>'+
-                        '                  <label class="infraAreaDados" for="iconLabel"></label>'+
-                        '              </div>'+
-                        '           </td>'+
-                        '      </tr>'+
-                        '      <tr>'+
-                        '          <td style="vertical-align: bottom; text-align: left;" class="label">'+
-                        '               <label for="darkModePro"><i class="iconPopup iconSwitch fas fa-moon azulColor"></i>Modo noturno:</label>'+
-                        '           </td>'+
-                        '           <td style="text-align: right;">'+
-                        '              <div class="infraAncoraSigla" style="float: right;">'+
-                        '                  <input type="checkbox" onchange="setDarkModePro(this)" name="infraAncoraSigla" class="infraLinkOrgao" id="darkModePro" '+(localStorage.getItem('darkModePro') ? 'checked' : '')+'>'+
-                        '                  <label class="infraAreaDados" for="darkModePro"></label>'+
-                        '              </div>'+
-                        '           </td>'+
-                        '      </tr>'+
-                        '      <tr>'+
-                        '          <td style="vertical-align: bottom; text-align: left;" class="label">'+
-                        '               <label for="seiBtnRight"><i class="iconPopup iconSwitch fas fa-grip-vertical azulColor"></i>Barra de Bot\u00F5es na Vertical:</label>'+
-                        '           </td>'+
-                        '           <td style="text-align: right;">'+
-                        '              <div class="infraAncoraSigla" style="float: right;">'+
-                        '                  <input type="checkbox" onchange="setBtnRight(this)" name="infraAncoraSigla" class="infraLinkOrgao" id="seiBtnRight" '+(localStorage.getItem('seiBtnRight') ? 'checked' : '')+'>'+
-                        '                  <label class="infraAreaDados" for="seiBtnRight"></label>'+
-                        '              </div>'+
-                        '           </td>'+
-                        '      </tr>'+
-                        '</table>'+ 
-                        '</div>';
-
-        dialogBoxPro = $('#dialogBoxPro')
-            .html('<div class="dialogBoxDiv">'+htmlBox+'</div>')
-            .dialog({
-                title: "Cor Principal do Layout",
-                width: 300
-            });
-    } else {
-        $('#changeSlimPro').trigger('click');
-    }
-}
-function changeSlimPro(this_) {
-    if ($(this_).is(':checked')) {
-        localStorageStorePro('seiSlim', true);
-        sessionStorageStorePro('seiSlim_openBox', true);
-        setOptionsPro('oldColorPage',rgbToHexString($('.infraAreaGlobal').css('border-left-color')));
-    } else {
-        localStorageRemovePro('seiSlim');
-        sessionStorageRemovePro('seiSlim_openBox');
-        removeOptionsPro('oldColorPage');
-        removeOptionsPro('colorSlimPro');
-        removeOptionsPro('iframeSizeSlimPro');
-        localStorage.removeItem('iconLabel');
-        localStorage.removeItem('darkModePro');
-        localStorage.removeItem('seiBtnRight');
-    }
-    window.location.reload();
-}
-function _setColorSlimPro(this_) {
-    var _this = $(this_)
-    var backgroundColor = _this.val();
-    setColorSlimPro(backgroundColor);
-}
-function setColorSlimPro(backgroundColor) {
-    var color = (getBrightnessColor(backgroundColor) > 125) ? '#515151' : '#ffffff';
-    $('head').find('style[data-style="seipro-colorpage"]').remove();
-    $('head').prepend(  "<style type='text/css' data-style='seipro-colorpage'> "
-                        +"  .seiSlim .infraAcaoBarraSistema a.iconBoxSlim i.fas {\n"
-                        +"      background: -webkit-gradient(linear, left top, left bottom, from("+color+"), to("+color+"));\n"
-                        +"      -webkit-background-clip: text;\n"
-                        +"  }\n"
-                        +"  .seiSlim.dark-mode .panelHome .iconBoxSlim:hover .newIconTitle, \n"
-                        +"  .seiSlim #divInfraAreaTelaE "+(isNewSEI ? '#infraMenu' : '#main-menu')+" li a:hover:before { \n"
-                        +"      color: "+color+" !important;\n"
-                        +"  }\n"
-                        +"  .seiSlim #divInfraAreaTelaE "+(isNewSEI ? '#infraMenu' : '#main-menu')+" li a:before { \n"
-                        +"      color: "+backgroundColor+" !important;\n"
-                        +"  }\n"
-                        +"  .seiSlim.seiSlim_parent div#divInfraBarraSistemaPadrao, \n"
-                        +"  .seiSlim.seiSlim_parent div#divInfraBarraSistema { \n"
-                        +"      box-shadow: "+addAlpha(color,0.5)+" 0px -5px 6px -3px inset;\n"
-                        +"  }\n"
-                        +"  .seiSlim.seiSlim_parent div#divInfraBarraSistemaPadrao, \n"
-                        +"  .seiSlim.seiSlim_parent div#divInfraBarraSistema, \n"
-                        +"  .seiSlim.seiSlim_parent div#divInfraBarraSuperior,\n"
-                        +"  .seiSlim .infraAreaDados a.ancoraPadraoPreta:hover, \n"
-                        +"  .seiSlim.dark-mode .infraAreaDados a.ancoraPadraoPreta:hover, \n"
-                        +"  .seiSlim.dark-mode a.newLink:hover, \n"
-                        +"  .seiSlim.dark-mode .panelHome .iconBoxSlim:hover, \n"
-                        +"  .seiSlim.dark-mode .iconBoxSlim.botaoSEI:hover, \n"
-                        +"  .seiSlim .iconBoxSlim.botaoSEI:hover {\n"
-                        +"      background: "+backgroundColor+" !important;\n"
-                        +"  }\n"
-                        +"  .seiSlim.dark-mode #divInfraAreaTelaE "+(isNewSEI ? '#infraMenu' : '#main-menu')+" li a:hover,\n"
-                        +"  .seiSlim "+divComandos+" a.botaoSEI:hover,\n"
-                        +"  .seiSlim #divInfraAreaTelaE "+(isNewSEI ? '#infraMenu' : '#main-menu')+" li a:hover {\n"
-                        +"      background: "+backgroundColor+" !important;\n"
-                        +"      color: "+color+" !important;\n"
-                        +"  }\n"
-                        +"  .seiSlim .infraAcaoBarraSistema a::before,\n"
-                        +"  .seiSlim #divComandos a.botaoSEI:hover:before,\n"
-                        +"  .seiSlim .infraAreaDados a.ancoraPadraoPreta:hover,\n"
-                        +"  .seiSlim .infraAreaDados a.ancoraPadraoPreta:hover:before,\n"
-                        +"  div"+infraBarraS+".barSuspenso::before {\n"
-                        +"      color: "+color+" !important;\n"
-                        +"      border-color: "+backgroundColor+" !important;\n"
-                        +"  }\n"
-                        +"  .seiSlim .iconBoxSlim:not(.newLink) .fas {\n"
-                        +"      color: "+backgroundColor+" !important;\n"
-                        +"      -webkit-background-clip: text;\n"
-                        +"  }\n"
-                        +"  .seiSlim .iconBoxSlim.botaoSEI:hover i.fas, \n"
-                        +"  .seiSlim #divInfraAreaTelaE "+(isNewSEI ? '#infraMenu' : '#main-menu')+" li a:hover i.fas, \n"
-                        +"  .seiSlim.dark-mode #divInfraAreaTelaE "+(isNewSEI ? '#infraMenu' : '#main-menu')+" li a:hover i.fas, \n"
-                        +"  .seiSlim.dark-mode .iconBoxSlim.botaoSEI:hover .newIconTitle, \n"
-                        +"  .seiSlim .iconBoxSlim.botaoSEI:hover .newIconTitle {\n"
-                        +"      color: "+color+" !important;\n"
-                        +"      background: -webkit-gradient(linear, left top, left bottom, from("+color+"), to("+color+"));\n"
-                        +"      -webkit-background-clip: text;\n"
-                        +"  }\n"
-                        +"  .seiSlim #divInfraAreaTelaE "+(isNewSEI ? '#infraMenu' : '#main-menu')+" li a i.fas {\n"
-                        +"      background: -webkit-gradient(linear, left top, left bottom, from("+backgroundColor+"), to("+backgroundColor+"));\n"
-                        +"      -webkit-background-clip: text;\n"
-                        +"  }\n"
-                        +"</style>");
-    if (getBrightnessColor(backgroundColor) > 125) {
-        $(infraBarraS).addClass('dark');
-    } else {
-        $(infraBarraS).removeClass('dark');
-    }
-    setOptionsPro('colorSlimPro',backgroundColor);
-}
-function setIconLabel(this_) {
-    if ($(this_).is(':checked')) {
-        localStorage.setItem('iconLabel',true);
-    } else {
-        localStorage.removeItem('iconLabel');
-    }
-    window.location.reload();
-}
-function setBtnRight(this_) {
-    if ($(this_).is(':checked')) {
-        localStorage.setItem('seiBtnRight',true);
-    } else {
-        localStorage.removeItem('seiBtnRight');
-    }
-    window.location.reload();
-}
-function initToolbarOnTop() {
-    var toolbar = $(divComandos);
-    if (toolbar.length) {
-        var topWindow = isNewSEI ? 80 : 200;
-        var topElement = toolbar.offset().top;
-            topElement = topElement-topWindow;
-        // SEI 4/5: a barra passa a fixa quando a posicao REAL dela dentro da area que rola chega ao topo (medida a cada
-        // rolagem: a visao nova do controle de processos e o legado mudam o espaco acima dela, e 80 fixo ficava
-        // errado). A barra que fica no fluxo e a original (sem .fixed) ou o clone que a substitui.
-        var limiteBarraPro = function (rolador) {
-            var naFila = $(divComandos).not('.fixed').first();
-            if (!isNewSEI || !naFila.length || !rolador || !rolador.getBoundingClientRect) return topWindow;
-            var distancia = naFila[0].getBoundingClientRect().top - rolador.getBoundingClientRect().top + rolador.scrollTop;
-            return Math.max(20, Math.round(distancia) - 6);
-        };
-        $(isNewSEI ? '#divInfraAreaTelaD' : window).scroll(function(){
-            topWindow = isNewSEI ? limiteBarraPro(this) : topWindow;
-            if ($(this).scrollTop() > topWindow) {
-                delayCrash = true;
-                setTimeout(function(){ delayCrash = false }, 300);
-                if ($(divComandos+'.fixed').length == 0) {
-                    $(divComandos).before($(divComandos).clone()).addClass('fixed');
-                    // No SEI 4.1 o .fixed fica em top: 0 (sei-slim.css) e cobre o cabecalho (logo, Menu, Pesquisar).
-                    // Aqui quem rola e o #divInfraAreaTelaD, que comeca logo abaixo do cabecalho: a barra passa a
-                    // ficar no topo dele. O SEI 5 (.isSEI_5, top: 59px) e o estilo avancado (.seiSlim, top: 116px)
-                    // ja tem o top no CSS e nao entram aqui; o SEI 3 rola a window e tambem nao.
-                    if (isNewSEI) {
-                        var fixaPro = $(divComandos+'.fixed');
-                        var versaoSeiPro = getSeiVersionPro();
-                        var seiCincoPro = isSEI_5 || (versaoSeiPro && compareVersionNumbers(versaoSeiPro, '5') >= 0);
-                        if (!seiCincoPro && parseFloat(fixaPro.css('top')) === 0) {
-                            fixaPro.css('top', Math.max(0, Math.round(this.getBoundingClientRect().top)));
-                        }
-                    }
-                }
-            } else {
-                if (!delayCrash || $(this).scrollTop() <= topWindow) {
-                    $(divComandos+'.fixed').remove();
-                }
-            }
-        });
-    }
-}
-function getUnidadesPermissaoSEI() {
-    if (isNewSEI) {
-        if (sessionStorageRestorePro('unidadesPermissaoSEIPro') !== null) {
-            setSelectUnidadePro();
-        } else {
-            let url = $('a#lnkInfraUnidade').attr('onclick');
-                url = typeof url !== 'undefined' ? url.split("'")[1] : false;
-            if (url) {
-                $.ajax({ 
-                    url: url
-                }).done(function (html) {
-                    var $html = lerHtmlPro(html);
-                    var param = [];
-                        $html.find('form#frmInfraSelecaoUnidade div#divInfraAreaTabela table tbody tr').each(function() {
-                            let _this = $(this);
-                            let id = _this.find('td').eq(0).find('a').attr('name');
-                                id = typeof id !== 'undefined' ? parseInt(id.replace('ID-','')) : false;
-                            let sigla = _this.find('td').eq(1).text();
-                            let descricao = _this.find('td').eq(2).text();
-                            let orgao = _this.find('td').eq(3).text();
-                            if (id) {
-                                param.push({
-                                    id: id,
-                                    sigla: sigla,
-                                    descricao: descricao,
-                                    orgao: orgao
-                                });
-                            }
-                        });
-                        sessionStorageStorePro('unidadesPermissaoSEIPro', param);
-                        setSelectUnidadePro();
-                });
-            }
-        }
-    }
-}
-function _changeUnidadeSEI(this_) {
-    changeUnidadeSEI($(this_).data('url'), $(this_).val());
-}
-function changeUnidadeSEI(url, idUnidade) {
-    if (typeof url !== 'undefined') {
-        $.ajax({ 
-            url: url
-        }).done(function (html) {
-            let $html = lerHtmlPro(html);
-            let param = {};
-            let form = $html.find('form#frmProcedimentoControlar');
-                form.find("input[type=hidden]").map(function () {
-                    if ( $(this).attr('name') && $(this).attr('id').indexOf('hdn') !== -1) {
-                        param[$(this).attr('name')] = $(this).val(); 
-                    }
-                });
-                param.selInfraUnidades = idUnidade;
-                $.ajax({ 
-                    method: 'POST',
-                    data: param,
-                    url: form.attr('action')
-                }).done(function (html) {
-                    window.location.reload();
-                });
-        });
-    }
-}
-function setSelectUnidadePro() {
-    if (isNewSEI) {
-        let url = $('a#lnkInfraUnidade').attr('onclick');
-            url = typeof url !== 'undefined' ? url.split("'")[1] : false;
-        let listUnidades = sessionStorageRestorePro('unidadesPermissaoSEIPro');
-        let htmlOptionsUnidades = $.map(listUnidades,function(v){
-                                let selected = $('#lnkInfraUnidade').text() == v.sigla ? 'selected' : '';
-                                return `<option value="${v.id}" ${selected}>${v.sigla} (${v.orgao})</option>`  
-                                }).join('');
-        let htmlSelect = `<select data-url="${url}" style="width: 200px;" data-spro-change="_changeUnidadeSEI" id="changeUnidadeSEIPro">${htmlOptionsUnidades}</select>`;
-        $('#changeUnidadeSEIPro').remove();
-        htmlPro($('#divInfraBarraSistemaPadraoD .input-group.align-self-center'), htmlSelect);
-        if (verifyConfigValue('substituiselecao') && typeof $().chosen === 'function') {
-            $('#changeUnidadeSEIPro').chosen({
-                placeholder_text_single: ' ', 
-                no_results_text: 'Nenhum resultado encontrado',
-                normalize_search_text: function(text) {
-                    return removeAcentos(text.toLowerCase());
-                }
-            });
-        }
-    }
-}
-function setDarkModePro(this_) {
-    var _ifrVisualizacao = $($ifrVisualizacao);
-    var _ifrArvore = $('#ifrArvore');
-    var _ifrArvoreHtml = _ifrVisualizacao.contents().find($ifrArvoreHtml);
-
-    if ($(this_).is(':checked') || $(this_).hasClass('fa-house-night')) {
-        $('body').addClass('dark-mode');
-        localStorage.setItem('darkModePro',true);
-        if (_ifrVisualizacao.length > 0) _ifrVisualizacao.contents().find('body').addClass('dark-mode');
-        if (_ifrArvore.length > 0) _ifrArvore.contents().find('body').addClass('dark-mode');
-        if (_ifrArvoreHtml.length > 0) _ifrArvoreHtml.contents().find('body').addClass('dark-mode');
-        $('#iconDarkMode').attr('class','fas fa-house-day brancoColor').attr('onmouseover','return infraTooltipMostrar(\'Desativar modo noturno\')');
-    } else {
-        $('body').removeClass('dark-mode');
-        localStorage.removeItem('darkModePro');
-        
-        if (_ifrVisualizacao.length > 0) _ifrVisualizacao.contents().find('body').removeClass('dark-mode');
-        if (_ifrArvore.length > 0) _ifrArvore.contents().find('body').removeClass('dark-mode');
-        if (_ifrArvoreHtml.length > 0) _ifrArvoreHtml.contents().find('body').removeClass('dark-mode');
-        $('#iconDarkMode').attr('class','fas fa-house-night brancoColor').attr('onmouseover','return infraTooltipMostrar(\'Ativar modo noturno\')');
-    }
-}
 function insertNewIcons() {
     if (localStorage.getItem('seiSlim')) {
         waitLoadPro($($ifrVisualizacao).contents(), '#divArvoreAcoes', 'a[href*="controlador.php?acao="]', appendNewIcons);
@@ -9469,138 +8842,6 @@ function replaceColorsIcons(element) {
     })
 }
 
-// PESQUISA PROCESSOS POR LISTA
-var arrayProtocoloSEI = [];
-function loopIDProtocoloSEI(protocoloSEI, index, TimeOut = 200) {
-    if (TimeOut <= 0) { 
-        var next = index+1;
-        var htmlTr =    '<tr>'+
-                        '    <td style="font-size: 9pt; text-align: center;">'+arrayProtocoloSEI[index]+'</td>'+
-                        '    <td style="font-size: 9pt; text-align: center;">ERROR</td>'+
-                        '    <td style="font-size: 9pt; word-break: break-all;">-</td>'+
-                        '</tr>';
-        $('.tableResultProtocoloSEI').find('tbody').append(htmlTr);
-        loopIDProtocoloSEI(arrayProtocoloSEI[next], next);
-        return;
-    }
-    if (index < arrayProtocoloSEI.length) { 
-        getIDProtocoloSEI(protocoloSEI,  
-            function(html){
-                let $html = $(html);
-                var params = getParamsUrlPro($html.find('#ifrArvore').attr('src'));
-                var next = index+1;
-                loopIDProtocoloSEI(arrayProtocoloSEI[next], next);
-                appendSearchProtocoloSEI(params, index);
-            }, 
-            function(){
-                setTimeout(function(){ 
-                    loopIDProtocoloSEI(arrayProtocoloSEI[index], index, TimeOut - 100); 
-                    console.log('ERROR', 'Reload loopIDProtocoloSEI => '+TimeOut); 
-                }, 500);
-            });
-    } else {
-        setTimeout(function(){ 
-            alertaBoxPro('Sucess', 'check-circle', 'Protocolos pesquisados com sucesso!', function(){ loadingButtonConfirm(false) });
-            loadingButtonConfirm(false);
-            $('.ui-dialog .ui-dialog-buttonset .confirm.ui-button').addClass('ui-state-active');
-        }, 500);
-    }
-
-}
-function initBoxSearchProtocoloSEI() {
-    // Link Permanente novo (js/init_link_permanente.js, SEI Pro Lab): o modal e dele.
-    if (document.documentElement.hasAttribute('data-seipro-link-permanente')) {
-        document.dispatchEvent(new CustomEvent('spro-link-permanente-abrir'));
-        return;
-    }
-    resetDialogBoxPro();
-    var htmlBox =   '<div class="searchProtocoloSEI" style="width: 100%; float: left;"><textarea placeholder="Insira os n\u00FAmeros de processo ou n\u00FAmeros SEI, um em cada linha..." id="searchProtocoloSEI" style="width: 90%; border: 2px solid #c5c5c5; height: 330px; border-radius: 5px;"></textarea></div>'+
-                    '<div id="resultProtocoloSEI" class="resultProtocoloSEI" style="float: right; display: none;">'+
-                    '    <div id="divResulProtocoloSEI" style="overflow-y: scroll; height: 300px;">'+
-                    '       <table style="font-size: 9pt !important; width: 100%;" class="tableInfo tableZebra tableFollow seiProForm tableResultProtocoloSEI resultProtocoloSEI">'+
-                    '           <thead>'+
-                    '               <tr>'+
-                    '                   <th class="tituloControle" style="width: 140px; padding: 5px 0px;">Protocolo</th>'+
-                    '                   <th class="tituloControle" style="width: 90px; padding: 5px 0px;">Tipo</th>'+
-                    '                   <th class="tituloControle" style="padding: 5px 0px;">Link Permanente</th>'+
-                    '               </tr>'+
-                    '           </thead>'+
-                    '           <tbody>'+
-                    '           </thead>'+
-                    '       </table>'+
-                    '    </div>'+
-                    '    <div class="ui-dialog-buttonpane actionsResultProtocoloSEI">'+
-                    '        <button type="button" class="ui-button ui-corner-all ui-widget" data-spro-click="copyTableResultProtocoloSEI" data-spro-args="'+argsPro()+'">Copiar Tabela</button>'+
-                    '        <button type="button" class="ui-button ui-corner-all ui-widget" data-spro-click="downloadTableResultProtocoloSEI" data-spro-args="'+argsPro()+'">Baixar CSV</button>'+
-                    '    </div>'+
-                    '</div>';
-    dialogBoxPro = htmlPro($('#dialogBoxPro'), '<div class="dialogBoxDiv">'+htmlBox+'</div>')
-        .dialog({
-            title: "Pesquisar Link Permanente",
-            width: 300,
-            open: function( event, ui ) {
-                var processosTela = getProcessoUnidadePro();
-                    processosTela = (processosTela.length > 0) ? processosTela.join('\n') : '';
-                if (processosTela != '') { 
-                    $('#searchProtocoloSEI').val(processosTela);
-                }
-            },
-            close: function() { $('#configDatesBox').remove() },
-            buttons: [{
-                text: 'Limpar',
-                click: function() {
-                        cleanSearchProtocoloSEI();
-                    }
-                },{
-                text: 'Pesquisar',
-                class: 'confirm ui-state-active',
-                click: function() {
-                        initSearchProtocoloSEI();
-                    }
-                }]
-        });
-}
-function initSearchProtocoloSEI() {
-    var lines = $('#searchProtocoloSEI').val().split(/\n/);
-        arrayProtocoloSEI = [];
-    for (var i=0; i < lines.length; i++) {
-      if (/\S/.test(lines[i])) {
-        arrayProtocoloSEI.push($.trim(lines[i]));
-      }
-    }
-    if(arrayProtocoloSEI !== null && arrayProtocoloSEI.length > 0 && !checkLoadingButtonConfirm()) {
-        loopIDProtocoloSEI(arrayProtocoloSEI[0], 0);
-        $('.resultProtocoloSEI').show();
-        $('.searchProtocoloSEI').css('width', '30%');
-        $('#resultProtocoloSEI').css('width', '70%');
-        dialogBoxPro.dialog( "option", "width", 900 );
-        loadingButtonConfirm(true);
-    }
-}
-function cleanSearchProtocoloSEI() {
-    $('.tableResultProtocoloSEI').find('tbody').html('');
-    $('.resultProtocoloSEI').hide();
-    $('.searchProtocoloSEI').css('width', '100%');
-    $('#resultProtocoloSEI').css('width', '');
-    dialogBoxPro.dialog( "option", "width", 300 );
-    $('#searchProtocoloSEI').val('');
-    loadingButtonConfirm(false);
-    $('.ui-dialog .ui-dialog-buttonset .confirm.ui-button').addClass('ui-state-active');
-}
-function appendSearchProtocoloSEI(params, index) {
-    // var url_host = window.location.href.split('?')[0];
-    var documento = (params.id_documento != '') ? '&id_documento='+String(params.id_documento) : '';
-    var tipo = (params.id_documento != '') ? '<i class="far fa-file"></i> Documento' : '<i class="far fa-folder-open"></i> Protocolo';
-    var href = url_host+'?acao=procedimento_trabalhar&id_procedimento='+String(params.id_procedimento)+documento;
-    var htmlTr =    '<tr>'+
-                    '    <td style="font-size: 9pt; text-align: center;">'+arrayProtocoloSEI[index]+'</td>'+
-                    '    <td style="font-size: 9pt; text-align: center;">'+tipo+'</td>'+
-                    '    <td style="font-size: 9pt; word-break: break-all;"><a style="text-decoration: underline; font-size: 9pt;" class="bLink" target="_blank" href="'+href+'">'+href+'</a></td>'+
-                    '</tr>';
-    $('.tableResultProtocoloSEI').find('tbody').append(htmlTr);
-    var d = $('#divResulProtocoloSEI');
-        d.scrollTop(d.prop("scrollHeight"));
-}
 
 function setNewDoc(id_procedimento, id_tipo_documento, insertHtml = false, openProc = true) {
     if (!checkProcessoSigiloso()) {
@@ -9992,7 +9233,6 @@ function loadScriptVisualizacaoPro() {
     if ( $($ifrVisualizacao).length ) {
         if (!isCopiaIsoladaPro()) document.documentElement.setAttribute('data-spro-visualizacao', 'pagina');
         $($ifrVisualizacao).on("load", function() {
-            initChosenVisualizacaoPro();
             // SEI 4.1+ (inclusive o 5): os formularios abrem no iframe interno, que navega sem
             // recarregar a barra; e o load dele que precisa ser observado.
             var ifrInterno = getIframeVisualizacaoPro();

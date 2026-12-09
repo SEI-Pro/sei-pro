@@ -366,7 +366,6 @@ const PEDIDOS_EXTENSAO: Record<string, string[][]> = {
       "1 js/lib/chosen.jquery.min.js",
       "1 js/lib/chosenImage.jquery.js",
       "1 js/lib/favico-0.3.10.min.js",
-      "1 js/sei-pro-all.js",
     ],
   ],
   "init.js": [
@@ -512,7 +511,7 @@ for (const arq of ARQUIVOS) {
   // o callback de um arquivo ja carregado roda (moment -> moment-duration-format), e o que nao esta carregado e pedido
   assert.ok(caminhos.includes("js/lib/moment-duration-format.min.js"), "modulo: callback de arquivo ja carregado nao rodou");
   assert.ok(
-    caminhos.includes("js/sei-pro.js") && caminhos.includes("js/sei-pro-all.js"),
+    caminhos.includes("js/sei-pro.js") && caminhos.includes("js/lib/favico-0.3.10.min.js"),
     "modulo: arquivos nao carregados deveriam ser pedidos",
   );
   // e a copia do modulo faz o resto do trabalho (nao cede)

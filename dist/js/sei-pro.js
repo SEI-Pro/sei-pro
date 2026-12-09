@@ -1474,13 +1474,6 @@ function getTableProcessosCSV() {
     downloadTableCSV($(htmlTable), 'ListaProcessos_SEIPro');
 }
 
-function copyTableResultProtocoloSEI() {
-    var htmlTable = $('.tableResultProtocoloSEI')[0].outerHTML;
-        copyToClipboardHTML(htmlTable);
-}
-function downloadTableResultProtocoloSEI() {
-    downloadTableCSV($('.tableResultProtocoloSEI'), 'PesquisaProtocolo_SEIPro');
-}
 function initFilterTableProcessos(this_, TimeOut = 9000) {
     if (TimeOut <= 0) { return; }
     if (checkLoadedTableSorter()) { 

@@ -175,8 +175,8 @@ function loadScriptProAll() {
         loadFontIcons('head');
         if (typeof jmespath === 'undefined') sproGetScript("js/lib/jmespath.min.js");
         // Sem "typeof DOMPurify": aqui e o mundo ISOLADO, onde o manifest ja carregou o purify, e a guarda
-        // dava sempre falso -- o purify nunca chegava ao mundo da PAGINA, onde o sei-pro-all.js e o htmlPro
-        // rodam (mesma armadilha documentada no init_arvore.js). O <script> ja no DOM evita pedir duas vezes.
+        // dava sempre falso -- o purify nunca chegava ao mundo da PAGINA, onde o htmlPro
+        // roda (mesma armadilha documentada no init_arvore.js). O <script> ja no DOM evita pedir duas vezes.
         if (!document.querySelector('script[src*="/js/lib/purify.min.js"]')) sproGetScript("js/lib/purify.min.js");
         if (typeof moment === 'undefined') sproGetScript("js/lib/moment.min.js");
         if (typeof $.tablesorter === 'undefined') sproGetScript("js/lib/jquery.tablesorter.combined.min.js");
@@ -186,7 +186,6 @@ function loadScriptProAll() {
         // isolado o manifest ja o carregou e um "typeof" daria sempre falso. So precisa do jQuery; o chosen, so ao ser chamado.
         if (!document.querySelector('script[src*="/js/lib/chosenImage.jquery.js"]')) sproGetScript("js/lib/chosenImage.jquery.js");
         if (typeof Favico === 'undefined') sproGetScript("js/lib/favico-0.3.10.min.js");
-        if (typeof loadSEIProAll === 'undefined') sproGetScript("js/sei-pro-all.js");
     }
 }
 if (!sproCedeAoModulo()) {

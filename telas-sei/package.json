@@ -1,0 +1,21 @@
+{
+  "name": "sei-pro-telas-sei",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Todas as telas do SEI Pro (tabelas, Pesquisa, menu, marcadores, caixas de selecao), sobre o sei-nucleo, sem o sei-pro-all.js legado",
+  "scripts": {
+    "build": "npm run verificar && node build.mjs",
+    "build:rapido": "node build.mjs",
+    "tipos": "tsc --noEmit",
+    "verificar": "tsx tests/verificar.ts"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.0.300",
+    "@types/node": "^22.20.4",
+    "esbuild": "^0.25.0",
+    "linkedom": "^0.18.13",
+    "tsx": "^4.19.2",
+    "typescript": "^5.9.3"
+  }
+}

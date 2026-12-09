@@ -1,0 +1,55 @@
+<!-- SEI 5.0.0 local (sei5-local), infra_trocar_unidade: so o formulario; hashes zerados -->
+<html><body><div id="divInfraAreaTelaD">
+    <form id="frmInfraSelecaoUnidade" method="post" onsubmit="return validarForm();"
+          action="controlador.php?acao=infra_trocar_unidade&acao_origem=infra_trocar_unidade&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000">
+        <input type="hidden" id="hdnInfraTipoPagina" name="hdnInfraTipoPagina" value="1"/>
+<div id="divInfraBarraComandosSuperior" class="infraBarraComandos">
+<a id="ancVoltarArvoreSuperior" href="javascript:seiVoltarArvoreProcesso()" class="btn" style="display:none;" title="Voltar para a Árvore do Processo" tabindex="451">
+          <img src="/infra_css/svg/voltar.svg?5.0.0-2.30.0-628251196">
+        </a>
+<button tabindex="451" type="submit" accesskey="P" id="sbmPesquisar" name="sbmPesquisar" value="Pesquisar" class="infraButton"><span class="infraTeclaAtalho">P</span>esquisar</button>
+</div>
+<div id="divInfraAreaDados" class="infraAreaDados" style="height:5em;">
+        <label id="lblInfraSiglaUnidade" for="txtInfraSiglaUnidade" class="infraLabelOpcional">Sigla:</label>
+        <input type="text" id="txtInfraSiglaUnidade" name="txtInfraSiglaUnidade" class="infraText"
+               value=""
+               tabindex="501"/>
+
+        <label id="lblInfraDescricaoUnidade" for="txtInfraDescricaoUnidade"
+               class="infraLabelOpcional">Descrição:</label>
+        <input type="text" id="txtInfraDescricaoUnidade" name="txtInfraDescricaoUnidade" class="infraText"
+               value=""
+               tabindex="502"/>
+
+        <label id="lblInfraOrgaoUnidade" for="selInfraOrgaoUnidade" accesskey=""
+               class="infraLabelObrigatorio">Órgão:</label>
+        <select id="selInfraOrgaoUnidade" name="selInfraOrgaoUnidade" class="infraSelect" onchange="this.form.submit()"
+                tabindex="503">
+            <option value="null" selected="selected">&nbsp;</option>
+<option value="" selected="selected">Todos</option>
+<option value="0"   >ANTAQ</option>
+        </select>
+
+        </div>
+<div id="divInfraAreaTabela" class="infraAreaTabela" >
+<table  width="99%" class="infraTableResponsiva infraTable" summary="Tabela de Unidades com Permissão.">
+<caption class="infraCaption">Lista de Unidades com Permissão (1 registro):</caption><tr><th class="infraTh" width="1%">&nbsp;</th>
+<th class="infraTh" width="15%">Sigla</th>
+<th class="infraTh">Descrição</th>
+<th class="infraTh" width="15%">Órgão</th>
+</tr>
+<tr class="infraTrClara"><td  align="center" data-label="&nbsp;"><a id="lnkInfraID-110000834" name="ID-110000834"></a><input checked="checked" class="infraRadio" id="chkInfraItem0" name="chkInfraItem" tabindex="1001" title="TESTE" type="radio" value="110000834" onclick="infraSelecionarItens(this,'Infra'); selecionarUnidade(110000834)"/></td><td  align="center" data-label="Sigla">TESTE</td><td  data-label="Descrição">Unidade de Teste</td><td  align="center" data-label="Órgão"><a alt="Agência Nacional de Transportes Aquaviários" title="Agência Nacional de Transportes Aquaviários" class="ancoraOrgao">ANTAQ</a></td></tr>
+</table>
+</div>
+
+<input type="hidden" id="hdnInfraNroItens" name="hdnInfraNroItens" value="1"/>
+<input type="hidden" id="hdnInfraItemId" name="hdnInfraItemId" value=""/>
+<input type="hidden" id="hdnInfraItens" name="hdnInfraItens" value="110000834"/>
+<input type="hidden" id="hdnInfraItensHash" name="hdnInfraItensHash" value="0000"/>
+<input type="hidden" id="hdnInfraItensSelecionados" name="hdnInfraItensSelecionados" value="110000834"/>
+
+<input type="hidden" id="hdnInfraSelecoes" name="hdnInfraSelecoes" value="Infra"/>
+
+<input type="hidden" id="hdnInfraPaginaSelecao" name="hdnInfraPaginaSelecao" value="Sim"/>
+<br /><br />    </form>
+</div></body></html>

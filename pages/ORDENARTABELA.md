@@ -26,7 +26,7 @@ A função vem **ligada** de fábrica. Ela fica nas [Configurações do SEI Pro]
 ### Bom saber
 
 * **A ordenação e os filtros ficam gravados**: ao voltar à tela, a tabela aparece como você deixou. Para ver tudo de novo, limpe os campos de filtro.
-* Com a paginação do SEI ligada, ordenação e filtro valem só para a página atual. Veja [Remover paginação](../pages/REMOVEPAGINACAO.md).
+* Com a paginação do SEI ligada, ordenação e filtro valem só para a página atual. Use o botão Carregar todas as páginas: veja [Remover paginação](../pages/REMOVEPAGINACAO.md).
 * Para agrupar e filtrar por marcador, tipo ou responsável, veja também [Agrupar lista de processos](../pages/AGRUPAR.md).
 
 ## Próximo item
