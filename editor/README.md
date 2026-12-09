@@ -36,10 +36,10 @@ entregues ao mundo da pagina por `postMessage`:
 
 - o cache do `processo/` (`chrome.storage.local`, chave `processo/<host|login>/<idProcedimento>`, com protocolo e unidade),
   mais `optionsPro.arrayListUsersSEI` e `configDataRecebimentoPro`, que o `processo/` renova ao ler a atribuicao e ao guardar o
-  historico completo;
+  historico completo (a gravacao de `configDataRecebimentoPro` pela grade e do plano 6);
 - a arvore da janela de origem (`window.opener`), lida na hora: documentos, links e o link de envio do `@`.
 
-Codigo: `src/dados/` (converter, origem, cache, titulo, escritas, mensagens), `src/ponte/dados.ts` (lado isolado) e
+Codigo: `src/dados/` (converter, origem, cache, titulo, escritas, mensagens, tipos), `src/ponte/dados.ts` (lado isolado) e
 `src/pagina/dados.ts` (mundo da pagina). Processo sigiloso nao entrega nada, como na cadeia legada.
 
 - Gravar os Personalizados: `alterarProcesso` do nucleo (1 GET + 1 POST por clique), com `observacoesDe` (observacoes lidas
@@ -56,6 +56,10 @@ Codigo: `src/dados/` (converter, origem, cache, titulo, escritas, mensagens), `s
 origem) e nao foi conferido la. Conferir a mao: abrir "Editar conteudo" a partir do processo e ver se os dados, o `@` e o
 "Carregar todos" funcionam. Se o Xray barrar, a alternativa do plano e mover `lerOrigem` para o mundo da pagina e mandar ao
 isolado so o pedido da chave.
+
+**Limitacao conhecida (validacao ao vivo, 09/12/2026):** recarregar a aba do processo com o editor aberto invalida o
+`window.opener`; o editor deixa de receber novas entregas (lista de documentos, "Carregar todos", `@`) ate ser reaberto a
+partir do processo.
 
 ## Comandos
 
