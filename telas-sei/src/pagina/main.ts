@@ -7,7 +7,9 @@ import estiloCss from "./estilo.css";
 import { iniciar } from "./iniciar";
 import { recursoMarcadores } from "./marcadores";
 import { recursoMenu } from "./menu";
+import { recursoPaginacao } from "./paginacao";
 import { recursoPesquisa } from "./pesquisa";
+import { recursoRolagem } from "./rolagem";
 import { recursoShift } from "./shift";
 import { recursoTabelas } from "./tabelas";
 
@@ -22,5 +24,5 @@ void iniciar(
     versao: manifesto.version,
     nomeDaExtensao: manifesto.short_name ?? manifesto.name,
   },
-  [recursoMenu, recursoMarcadores, recursoTabelas, recursoShift, recursoPesquisa],
+  [recursoMenu, recursoMarcadores, recursoTabelas, recursoShift, recursoPesquisa, recursoRolagem, recursoPaginacao],
 ).catch((e) => console.warn("[SEI Pro] telas do SEI:", e));

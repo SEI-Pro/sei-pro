@@ -64,12 +64,12 @@ export function ordenarFiltrar(doc: Document, win: Window, tabela: HTMLTableElem
   const textos = e.corpo.map((tr) => [...tr.children].map(textoDaCelula));
   const original = [...e.corpo];
   const ordenavel = e.titulos.map((t, i) => !colunaDeSelecao(t, e.corpo, i));
-  const tipos: TipoColuna[] = e.titulos.map((t, i) => detectarTipo(textoDaCelula(t), textos.map((l) => l[i] ?? "")));
+  let tipos: TipoColuna[] = e.titulos.map((t, i) => detectarTipo(textoDaCelula(t), textos.map((l) => l[i] ?? "")));
   const filtros: string[] = e.titulos.map(() => "");
   let coluna: number | null = null;
   let sentido: Sentido | null = null;
   const legenda = tabela.querySelector("caption");
-  const legendaOriginal = legenda?.textContent ?? "";
+  let legendaOriginal = legenda?.textContent ?? "";
 
   // Linha de filtros (escondida até "Pesquisar").
   const linhaFiltro = doc.createElement("tr");
@@ -106,12 +106,12 @@ export function ordenarFiltrar(doc: Document, win: Window, tabela: HTMLTableElem
       e.pai.append(tr);
       const passa = passaNosFiltros(textos[i]!, filtros);
       tr.hidden = !passa;
-      for (const c of tr.querySelectorAll<HTMLInputElement>("input[type=checkbox]")) c.disabled = !passa;
+      for (const c of tr.querySelectorAll<HTMLInputElement>("input[type=checkbox]")) c.disabled = !passa || c.hasAttribute("data-spro-desligada");
       if (passa) {
         visiveis += 1;
         if (tr.classList.contains("infraTrClara") || tr.classList.contains("infraTrEscura")) {
-          tr.classList.toggle("infraTrClara", zebra % 2 === 1);
-          tr.classList.toggle("infraTrEscura", zebra % 2 === 0);
+          tr.classList.toggle("infraTrClara", zebra % 2 === 0);
+          tr.classList.toggle("infraTrEscura", zebra % 2 === 1);
         }
         zebra += 1;
       }
@@ -141,6 +141,21 @@ export function ordenarFiltrar(doc: Document, win: Window, tabela: HTMLTableElem
     salvar();
   };
   e.cabecalho.addEventListener("click", aoClicarCabecalho);
+  // "Carregar todas as p\u00E1ginas" (paginacao.ts) acrescenta linhas: entram na ordena\u00E7\u00E3o e no filtro.
+  const aoAcrescentar = () => {
+    const conhecidas = new Set(original);
+    const novas = [...tabela.querySelectorAll<HTMLTableRowElement>("tr")].filter(
+      (tr) => tr.closest("table") === tabela && !conhecidas.has(tr) && tr !== e.cabecalho && !tr.classList.contains("spro-filtro") && [...tr.children].some((c) => c.tagName === "TD"),
+    );
+    for (const tr of novas) {
+      original.push(tr);
+      textos.push([...tr.children].map(textoDaCelula));
+    }
+    tipos = e.titulos.map((t, i) => detectarTipo(textoDaCelula(t), textos.map((l) => l[i] ?? "")));
+    legendaOriginal = legenda?.textContent ?? "";
+    aplicar();
+  };
+  tabela.addEventListener("spro-linhas-acrescentadas", aoAcrescentar);
   e.titulos.forEach((t, i) => {
     if (!ordenavel[i]) return;
     t.classList.add("spro-ordenavel");
@@ -211,6 +226,7 @@ export function ordenarFiltrar(doc: Document, win: Window, tabela: HTMLTableElem
 
   return () => {
     e.cabecalho.removeEventListener("click", aoClicarCabecalho);
+    tabela.removeEventListener("spro-linhas-acrescentadas", aoAcrescentar);
     linhaFiltro.remove();
     barra.remove();
     for (const tr of original) {
