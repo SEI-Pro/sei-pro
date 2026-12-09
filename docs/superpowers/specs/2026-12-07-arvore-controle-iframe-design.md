@@ -196,7 +196,7 @@ crescer); a data de recebimento passa a ser gravada pela grade TS e pelo histór
 | 4 | Corte da carga (H1) | H1 | 2, 3 e 3b (a remoção, decisão 9.8, já feita) | a cadeia automática; ao vivo nos 3 SEIs. **Feito em 09/12/2026, validado ao vivo nos três SEIs** (plano `docs/superpowers/plans/2026-12-09-arvore-controle-p4-corte-carga.md`; ver `docs/mapa-do-legado.md` 2.4) |
 | 5 | Envio de documentos | C | 1 | o upload sem iframe; sai o Dropzone. **Feito em 09/12/2026, validado ao vivo** (plano `docs/superpowers/plans/2026-12-09-arvore-controle-p5-envio-documentos.md`; pacote `envio-documentos/`; ver `docs/mapa-do-legado.md` 2.4) |
 | 6 | Controle de Processos | D | 9.1, 9.2 | `sei-pro.js` sem uso do Controle |
-| 7 | Todas as telas | E | — | `sei-pro-all.js` |
+| 7 | Todas as telas | E | — | `sei-pro-all.js` apagado. **Feito em 09/12/2026, validado ao vivo no SEI 5 e no SEI 3** (plano `docs/superpowers/plans/2026-12-09-arvore-controle-p7-telas-sei.md`; pacote `telas-sei/`; ver `docs/mapa-do-legado.md` 2.5) |
 | 8 | Barra da visualização | F | decisão da outra sessão | despachante e `init_visualizacao*.js` |
 | 9 | Apagar o elemento e os arquivos (H2) | H2 | 4–8 e a remoção do Atividades | `getCheckerProcessoPro`, os arquivos legados inteiros, cargas e manifest |
 
