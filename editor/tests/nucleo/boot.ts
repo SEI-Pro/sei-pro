@@ -361,11 +361,10 @@ function verificarBoot(): void {
   ]);
   const b = paraBoot();
   const ditos = avisos(() => iniciarNucleo(b.c));
-  igual("ordem: inicializadores, insertFontIcon('head'), reparo do Salvar, dados do processo", b.ordem, [
+  igual("ordem: inicializadores, insertFontIcon('head'), reparo do Salvar (sem a cadeia do iframe oculto)", b.ordem, [
     ...INICIALIZADORES_LEGADOS,
     "insertFontIcon:head",
     "redimensionar",
-    "getDadosIframeProcessoPro:123,editor",
   ]);
   igual("um inicializador que lanca avisa como o tryRun e nao para os seguintes", ditos, [
     "[SEIPro] getDialogPageImageBackground falhou: quebrou",
@@ -410,28 +409,17 @@ function verificarBoot(): void {
     [false, 0],
   );
 
-  secao("nucleo/boot: dados do processo");
-  for (const [rotulo, o, esperado] of [
-    ["URL com id_procedimento", {}, true],
-    ["URL sem id_procedimento", { url: URL_SEM_PROCESSO }, false],
-    ["checkHostLimit() verdadeiro", { limite: true }, false],
+  secao("nucleo/boot: sem getDadosIframeProcessoPro");
+  for (const [rotulo, o] of [
+    ["URL com id_procedimento", {}],
+    ["URL sem id_procedimento", { url: URL_SEM_PROCESSO }],
+    ["checkHostLimit() falso", { limite: false }],
+    ["checkHostLimit() verdadeiro", { limite: true }],
   ] as const) {
     const p = paraBoot(o);
     avisos(() => iniciarNucleo(p.c));
-    igual(
-      `${rotulo}: getDadosIframeProcessoPro ${esperado ? "chamado" : "nao chamado"}`,
-      p.ordem.some((x) => x.startsWith("getDados")),
-      esperado,
-    );
+    igual(`${rotulo}: o boot nao chama mais a global do iframe oculto`, p.ordem.some((x) => x.startsWith("getDados")), false);
   }
-  const semLimite = paraBoot();
-  delete semLimite.w.checkHostLimit;
-  avisos(() => iniciarNucleo(semLimite.c));
-  igual(
-    "sem checkHostLimit (legado ausente): nao chamado",
-    semLimite.ordem.some((x) => x.startsWith("getDados")),
-    false,
-  );
 
   secao("nucleo/boot: boot repetido");
   const rep = paraBoot();
@@ -473,12 +461,12 @@ function verificarBoot(): void {
   (f5.instancia() as unknown as { setKeystroke(): void }).setKeystroke = () => {
     teclas5 += 1;
   };
-  const reg5 = espioes(f5.win, [...INICIALIZADORES_LEGADOS, "getDadosIframeProcessoPro"]);
+  const reg5 = espioes(f5.win, INICIALIZADORES_LEGADOS);
   w5.checkHostLimit = () => false;
   avisos(() => iniciarNucleo(ctxDe(f5.doc, f5.win)));
   esvaziar(r5);
   igual("CK5: nada de CK4 (nenhum setKeystroke)", teclas5, 0);
-  igual("CK5: inicializadores na ordem e dados do processo", nomes(reg5), [...INICIALIZADORES_LEGADOS, "getDadosIframeProcessoPro"]);
+  igual("CK5: inicializadores na ordem", nomes(reg5), [...INICIALIZADORES_LEGADOS]);
 }
 
 function verificarDialogosNoBoot(): void {

@@ -7,6 +7,7 @@
 import { criarAdaptador } from "../adaptador";
 import { ATRIBUTO_BASE } from "../contrato";
 import { iniciarNucleo } from "../nucleo/boot";
+import { receberDados } from "./dados";
 import { instalarCompat } from "../nucleo/compat";
 import { checkOpcao, verifyOpcao } from "../opcoes";
 import { RECURSOS } from "../recursos/indice";
@@ -36,5 +37,6 @@ if (!janela[marca]) {
   // a fachada precisa existir antes: o `registerFeature` dos recursos a procura
   instalarCompat(c);
   for (const f of instalarRecursos(window, RECURSOS, c).falhas) console.warn(`[SEIPro] recurso ${f.id} nao instalado:`, f.erro);
+  receberDados(c); // pede os dados do processo ao lado isolado; sem iframe oculto
   void iniciarQuandoPronto(c, { recursos: () => iniciarRecursos(RECURSOS, c), nucleo: () => iniciarNucleo(c) });
 }

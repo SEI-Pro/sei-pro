@@ -1,5 +1,6 @@
 import { h } from "@comum/ui/dom";
 import { htmlLinksProtocolo } from "../nucleo/campos-dinamicos";
+import { dadosDoProcesso, SEM_DADOS } from "../pagina/dados";
 import { abrirDialogo } from "../ui/abrir";
 import { avisarEditor } from "../ui/avisar";
 import { atualizarValor, caixa, dica, formulario, grupo } from "../ui/formulario";
@@ -47,20 +48,19 @@ export const recurso: Recurso = {
     const avisar = (t: string) => avisarEditor(c.doc, t);
     const documentos = (): DocumentoDoProcesso[] => w.dadosProcessoPro?.listDocumentos ?? [];
 
-    /** Clique do botao: espera a lista de documentos do processo carregar (consulta de 500 ms) e abre o dialogo. */
-    function getCitacaoDocumento(this_: Element | null, TimeOut = 9000): void {
+    /** Clique do botao: espera a entrega dos dados do processo (ate `prazoMs`) e abre o dialogo; sem dados, avisa. */
+    async function getCitacaoDocumento(this_: Element | null, prazoMs = 9000): Promise<void> {
       if (w.checkProcessoSigiloso?.()) {
         avisar("Não disponível para processos sigilosos");
         A.getInstance(this_);
         return;
       }
-      if (TimeOut <= 0) return;
-      if (w.dadosProcessoPro?.listDocumentos !== undefined) {
-        A.getInstance(this_);
-        getDialogCitacaoDocumento(this_);
+      if (w.dadosProcessoPro?.listDocumentos === undefined && (await dadosDoProcesso(c.win, prazoMs)) === null) {
+        avisar(SEM_DADOS);
         return;
       }
-      setTimeout(() => getCitacaoDocumento(this_, TimeOut - 100), 500);
+      A.getInstance(this_);
+      getDialogCitacaoDocumento(this_);
     }
 
     function getDialogCitacaoDocumento(this_: Element | null): void {

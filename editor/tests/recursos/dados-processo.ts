@@ -36,7 +36,7 @@ export async function verificarDadosProcesso(): Promise<void> {
       !NOMES_RESERVADOS.has("gestor"),
   );
 
-  await nosDoisEditores("dados-processo", (c: CasoEditor) => {
+  await nosDoisEditores("dados-processo", async (c: CasoEditor) => {
     usarDocumento(c.doc);
     const v = `[CK${c.versao}]`;
     const w = c.win as unknown as Record<string, unknown>;
@@ -88,7 +88,7 @@ export async function verificarDadosProcesso(): Promise<void> {
 
     // processo sigiloso: avisa e nao abre
     registro.sigiloso = true;
-    g.getDadosEditor(null);
+    await g.getDadosEditor(null);
     checar(
       `dados-processo ${v}: processo sigiloso avisa e nao abre`,
       !dialogoAberto(c.doc) && /sigilosos/.test(c.doc.body.textContent ?? ""),
@@ -97,7 +97,7 @@ export async function verificarDadosProcesso(): Promise<void> {
     registro.sigiloso = false;
 
     // com os dados prontos o clique abre o dialogo
-    g.getDadosEditor(null);
+    await g.getDadosEditor(null);
     const d = dialogoAberto(c.doc) as HTMLElement;
     checar(
       `dados-processo ${v}: clique abre o dialogo com 4 abas e sem Cancelar`,
@@ -239,9 +239,12 @@ export async function verificarDadosProcesso(): Promise<void> {
     igual(`dados-processo ${v}: os dados em memoria acompanham`, memoria, [{ name: "gestor", value: "Beto" }]);
     (e.querySelector("button[aria-label='Fechar']") as HTMLElement).click();
 
-    // sem os dados prontos o clique espera (nao abre ainda)
+    // sem os dados prontos e sem entrega no prazo: nao abre e avisa
     w.dadosProcessoPro = {};
-    g.getDadosEditor(null, 100);
-    checar(`dados-processo ${v}: sem os dados do processo o clique nao abre dialogo`, !dialogoAberto(c.doc));
+    await g.getDadosEditor(null, 30);
+    checar(
+      `dados-processo ${v}: sem os dados do processo o clique nao abre dialogo e avisa`,
+      !dialogoAberto(c.doc) && /Os dados do processo não estão disponíveis nesta janela\./.test(c.doc.body.textContent ?? ""),
+    );
   });
 }

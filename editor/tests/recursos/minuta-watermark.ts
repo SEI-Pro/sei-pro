@@ -204,6 +204,14 @@ export async function verificarMinutaWatermark(): Promise<void> {
     igual("insert com nome 'modelo': MODELO", ancoras(c)[0]?.textContent?.includes("* MODELO DE DOCUMENTO"), true);
   });
 
+  await nosDoisEditores("minuta-watermark: nome pelo titulo da aba quando a lista nao tem o documento", (c) => {
+    const g = minuta.globais(ctxDe(c)) as Record<string, Fn>;
+    documentoAtual(c, null);
+    c.doc.title = "SEI - 0000005 - Modelo de Ofício";
+    g.insertMinutaWatermark(null, "manual");
+    igual("minuta: nome pelo titulo da aba (sem listDocumentos): MODELO", ancoras(c)[0]?.textContent?.includes("* MODELO DE DOCUMENTO"), true);
+  });
+
   await nosDoisEditores("minuta-watermark: insercao direta usa o modo pedido", (c) => {
     const g = minuta.globais(ctxDe(c)) as Record<string, Fn>;
     documentoAtual(c, "Oficio");

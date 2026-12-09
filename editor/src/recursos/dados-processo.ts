@@ -7,6 +7,7 @@ import {
   substituirCampos,
   textoDosCampos,
 } from "../nucleo/campos-dinamicos";
+import { dadosDoProcesso, SEM_DADOS } from "../pagina/dados";
 import { abrirDialogo } from "../ui/abrir";
 import { avisarEditor } from "../ui/avisar";
 import { campoComPrefixo, criarAbas, dica, formulario, grupo } from "../ui/formulario";
@@ -147,26 +148,23 @@ export const recurso: Recurso = {
       return lista.find((t) => t.unidade === sigla()) ?? lista.find((t) => t.unidade === "");
     };
 
-    /** Clique do botao: espera os dados do processo carregarem (consulta de 500 ms) e abre o dialogo. */
-    function getDadosEditor(this_: Element | null, TimeOut = 9000): void {
+    /** Clique do botao: espera a entrega dos dados do processo (ate `prazoMs`) e abre o dialogo; sem dados, avisa. */
+    async function getDadosEditor(this_: Element | null, prazoMs = 9000): Promise<void> {
       if (w.checkProcessoSigiloso?.()) {
         A.getInstance(this_);
         avisar("Não disponível para processos sigilosos");
         return;
       }
-      if (TimeOut <= 0) return;
       const d = w.dadosProcessoPro;
       if (d?.propProcesso !== undefined && d.listDocumentos !== undefined) {
         getDialogDadosEditor(this_);
         return;
       }
-      setTimeout(() => {
-        if (w.dadosProcessoPro?.propProcesso === undefined) {
-          const sessao = w.getDadosProcessoSession?.();
-          if (sessao) w.dadosProcessoPro = sessao;
-        }
-        getDadosEditor(this_, TimeOut - 100);
-      }, 500);
+      if ((await dadosDoProcesso(c.win, prazoMs)) === null) {
+        avisar(SEM_DADOS);
+        return;
+      }
+      getDialogDadosEditor(this_);
     }
 
     function getDialogDadosEditor(this_?: Element | null): void {

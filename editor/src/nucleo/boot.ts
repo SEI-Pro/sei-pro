@@ -56,16 +56,7 @@ function tentar(c: Contexto, nome: string, fn: () => void): void {
   }
 }
 
-/** `id_procedimento` da URL do editor (nao ha nas telas de texto padrao e de modelo). */
-function idProcedimento(c: Contexto): string | null {
-  try {
-    return new URL(String(c.win.location?.href ?? "")).searchParams.get("id_procedimento") || null;
-  } catch {
-    return null;
-  }
-}
-
-/** Inicializadores, fonte de icones da pagina, reparo do Salvar (CK4) e dados do processo: o fim do `initFunctions`. */
+/** Inicializadores, fonte de icones da pagina, reparo do Salvar (CK4): o fim do `initFunctions`. */
 function iniciarLegados(c: Contexto): void {
   for (const nome of INICIALIZADORES_LEGADOS) tentar(c, nome, () => chamarGlobal(c, nome));
   tentar(c, "insertFontIcon", () => chamarGlobal(c, "insertFontIcon", "head"));
@@ -73,11 +64,6 @@ function iniciarLegados(c: Contexto): void {
     tentar(c, "insertFontIcon", () => inserirIconesNasSecoes(c));
     tentar(c, "repairSaveButtonBug", () => repararBotaoSalvar(c));
   }
-  tentar(c, "getDadosIframeProcessoPro", () => {
-    const id = idProcedimento(c);
-    const limite = (c.win as unknown as { checkHostLimit?: () => unknown }).checkHostLimit;
-    if (id && typeof limite === "function" && !limite()) chamarGlobal(c, "getDadosIframeProcessoPro", id, "editor");
-  });
   // o antigo `setDocCertidao`/`setDocAutomatico`: depois dos inicializadores, ja com o `sei-functions-pro.js`
   tentar(c, "setDocCertidao", () => void executarAutomaticos(c, String(c.win.location?.href ?? ""), c.win.sessionStorage));
 }
