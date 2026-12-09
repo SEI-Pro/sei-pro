@@ -3,7 +3,7 @@ import type { CacheDoEditor, DadosProcessoLegado, LidoDaOrigem, UsuarioLegado } 
 type Tag = { name: string; value: string };
 
 // por RegExp(string): o esbuild expande o intervalo literal e o bundle sairia com byte nao-ASCII
-const MARCAS_DE_ACENTO = new RegExp("[\\u0300-\\u036f]", "g");
+const MARCAS_DE_ACENTO = /[\u0300-\u036f]/g;
 const semAcentos = (t: string): string => t.normalize("NFD").replace(MARCAS_DE_ACENTO, "");
 
 /** Observacao sem as linhas de tag (`#nome: valor`). Regra do legado: as demais linhas sao aparadas e unidas por espaco. */
@@ -16,7 +16,7 @@ export function observacaoSemTags(texto: string): string {
     .join(" ");
 }
 
-function tagDaLinha(linha: string): Tag | null {
+export function tagDaLinha(linha: string): Tag | null {
   const i = linha.indexOf(":");
   if (i === -1) return null;
   const name = semAcentos(linha.slice(0, i).replace("#", "")).replace(/ /g, "").toLowerCase().trim();

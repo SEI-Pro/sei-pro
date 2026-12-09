@@ -85,6 +85,11 @@ export async function verificarEscritas(): Promise<void> {
       ),
       "#prazo: 10\n#fase: 2\nTexto A\nTexto B",
     );
+    igual(
+      "linhas # sem ':' sao texto do usuario e sobrevivem",
+      montarObservacoes([{ name: "a", value: "1" }], "#livre\n#velho: 1\n#123 verificar"),
+      "#a: 1\n#livre\n#123 verificar",
+    );
     igual("sem tags, as linhas # saem", montarObservacoes([], "#a: 1"), "");
 
     secao("escritas do editor: gravarPersonalizados");

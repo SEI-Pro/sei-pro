@@ -464,8 +464,10 @@ async function acompanhamentoSei3(): Promise<void> {
 
 async function observacoesDe(): Promise<void> {
   secao("alterarProcesso com observacoesDe");
-  const rota = (_u: string, post: Post | null) => (post ? SAIDA : htmlDe("sei41/p_procedimento_alterar.html"));
-  const valorDaFixture = "";
+  const valorDaFixture = "Obs lida do formul\u00E1rio";
+  const tela = htmlDe("sei41/p_procedimento_alterar.html").replace(/(<textarea id="txaObservacoes"[^>]*>)(<\/textarea>)/, `$1${valorDaFixture}$2`);
+  checar("a tela do teste traz o texto nas observacoes", tela.includes(`>${valorDaFixture}</textarea>`));
+  const rota = (_u: string, post: Post | null) => (post ? SAIDA : tela);
   {
     const { sei, estado } = seiDaArvore(rota);
     const r = await alterarProcesso(sei, "148265", { observacoesDe: (a) => `[${a}]|novo` }, APLICAR);

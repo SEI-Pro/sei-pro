@@ -11,6 +11,7 @@ import { decodificarEntidades } from "@nucleo/sessao/dom";
 import { ErroSei } from "@nucleo/sessao/erros";
 import { paginaDe } from "@nucleo/sessao/pagina";
 import { pedirDados } from "../pagina/dados";
+import { tagDaLinha } from "./converter";
 import { arvoreDaOrigem } from "./origem";
 
 export interface TagPersonalizada {
@@ -44,10 +45,10 @@ function seiDa(win: Window, fetchFn?: typeof fetch): SeiDaOrigem {
   return new SeiDaOrigem(base, () => arvoreDaOrigem(win), fetchFn);
 }
 
-/** As linhas `#nome: valor` dos tags, depois as linhas de `atual` que nao comecam com `#`, unidas por quebra de linha. */
+/** As linhas `#nome: valor` dos tags, depois as linhas de `atual`, menos as `#` que o leitor reconhece como tag (as sem `:` sao texto do usuario e ficam), unidas por quebra de linha. */
 export function montarObservacoes(tags: TagPersonalizada[], atual: string): string {
   const proprias = tags.map((t) => `#${t.name}: ${t.value}`);
-  const outras = atual.split(/\r?\n/).filter((l) => !l.startsWith("#"));
+  const outras = atual.split(/\r?\n/).filter((l) => !(l.startsWith("#") && tagDaLinha(l)));
   return [...proprias, ...outras].join("\n");
 }
 
