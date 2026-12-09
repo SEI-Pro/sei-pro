@@ -90,6 +90,8 @@ export async function verificarPonte(teste: Teste): Promise<void> {
 
   await teste('ponte: Google Docs sem resultado anterior nao copia', async () => {
     const { doc } = tela();
+    const sig = await tratarPedido(doc, {}, { ultimo: null }, { id: 's', acao: 'gdocs', alvo: 'x', nivel: 'sigiloso' });
+    assert.equal(sig.erro, 'sigiloso');
     const r = await tratarPedido(doc, {}, { ultimo: null }, { id: 'g', acao: 'gdocs-copiar' });
     assert.deepEqual(r, { id: 'g', ok: false, erro: 'sem-pedido' });
   });

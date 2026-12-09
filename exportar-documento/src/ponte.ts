@@ -25,6 +25,8 @@ export interface PedidoExportar {
   alvo?: string;
   /** Nome do arquivo sem extensão (DOCX). */
   nome?: string;
+  /** Nível de acesso do documento, informado pelo script isolado: em sigiloso o Google Docs é recusado. */
+  nivel?: string;
 }
 
 export interface RespostaExportar {
@@ -53,6 +55,7 @@ export function lerPedido(doc: Document): PedidoExportar | null {
       acao: p.acao as AcaoExportar,
       alvo: typeof p.alvo === 'string' ? p.alvo : undefined,
       nome: typeof p.nome === 'string' ? p.nome : undefined,
+      ...(typeof p.nivel === 'string' ? { nivel: p.nivel } : {}),
     };
   } catch {
     return null;
@@ -98,6 +101,7 @@ export async function tratarPedido(doc: Document, janela: JanelaDaPonte, estado:
       const copiado = copiarRichTextSincrono(estado.ultimo.htmlCompleto, estado.ultimo.textoPlano);
       return { ...base, ok: copiado, copiado, aberto: copiado ? abrirGoogleDocs() : false };
     }
+    if (pedido.acao === 'gdocs' && pedido.nivel === 'sigiloso') return { ...base, ok: false, erro: 'sigiloso' };
     const origDoc = documentoAlvo(doc, pedido.alvo);
     if (!origDoc) return { ...base, ok: false, erro: 'sem-documento' };
     if (pedido.acao === 'docx') {

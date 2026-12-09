@@ -29,6 +29,8 @@ seções 10 e 11. Inventário: `...-inventario.md`. Plano anterior (formato): `.
 
 ## Do legado ao novo
 
+> Tabela de partida: superada pelos Rulings de execução abaixo. Não existem `dicas.ts`, `nomes.ts` nem `linha-numerada.ts`; o código está em `barra-documento/src/{pagina,hash,exportar,midia,linha,certidao}` (ver `barra-documento/README.md`).
+
 | Legado | Destino |
 |---|---|
 | `insertIconBatchActions`, `insertIconBatchDocs`, `insertIconCompareDocs`, `insertIconFerramentasPdf`, `insertIconAIActions`, `insertIconEstudioFluxo`, `insertIconHistoricoProcessos` (e os `appendIcon*`, o `reagendarIconeBarraPro` e os `timersIconesBarraPro`) | `barra-documento/` (`botoes`): mesmos ids e classes; o clique dispara o evento do pacote dono (`spro-acoes-lote-abrir`, `spro-documentos-lote-abrir`, `spro-comparador-abrir`, `spro-historico-abrir`), a mensagem do agente ou abre a página da extensão |

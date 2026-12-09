@@ -72,7 +72,10 @@ function esperarPor<T>(win: Window, ler: () => T | null, ms = 9000, passo = 500)
 }
 
 export function inserirVideo(doc: Document, referencia: Element, endereco: string): void {
-  doc.getElementById(ID_VIDEO)?.remove();
+  const ja = doc.getElementById(ID_VIDEO);
+  // Já está no lugar com a mesma mídia (a barra redesenhada chama de novo): não recria, senão o vídeo reinicia.
+  if (ja?.querySelector("source")?.getAttribute("src") === endereco && ja.previousElementSibling === referencia) return;
+  ja?.remove();
   const caixa = doc.createElement("div");
   caixa.id = ID_VIDEO;
   caixa.setAttribute("style", "width:100%;margin-top: 10px;display: inline-block;clear: both;background: #505050;height: inherit;");

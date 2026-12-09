@@ -3592,39 +3592,6 @@ div#divInfraBarraAcesso a {
 .seiSlim div#divRedimensionar.dragme:hover {
     background: #f9efad;
 }
-/* Paragrafos numerados: o contador so pode ser incrementado num lugar. Incrementar no p E
-   no :after contava de 2 em 2. O incremento fica no :after porque os estilos numerados do
-   proprio SEI (p.Paragrafo_Numerado_Nivel1, p.Item_Nivel1, p.Item_Alinea_Letra...) ja
-   declaram counter-increment no p e, por especificidade, anulariam o nosso ali. Sem o
-   counter-reset num ancestral, cada :after criaria um contador proprio e mostraria sempre 1. */
-html {
-    counter-reset: seipro_counter;
-}
-.linhaNumerada {
-    position: relative;
-    top: 0;
-    margin-left: 40px !important;
-    line-height: initial !important;
-}
-.linhaNumerada:after {
-    counter-increment: seipro_counter !important;
-    content: counter(seipro_counter) ".";
-    position: absolute;
-    top: 0;
-    left: -38px;
-    color: #ccc;
-    font-family: MONOSPACE;
-    font-size: 0.8em;
-    margin: 0 !important;
-    margin-block-end: 0 !important;
-    margin-block-start: 0 !important;
-    text-indent: 0;
-}
-td .linhaNumerada, 
-td .linhaNumerada:after {
-    counter-increment: none !important;
-    content: none !important;
-}
 .seiSlim.seiSlim_parent.seiSlim_view div[id*="cke_txaEditor_"],
 .seiSlim.seiSlim_parent.seiSlim_view .cke_inner,
 .seiSlim.seiSlim_parent.seiSlim_view .cke_toolgroup,

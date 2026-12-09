@@ -204,7 +204,7 @@ export function recursoExportar(d: DepsExportar = {}): (c: Contexto) => void {
         if (!conteudo()) return c.avisar(TEXTO_NAO_LEU);
         i.className = "fas fa-spinner fa-spin";
         // Sem await antes do pedido: a cópia para a área de transferência precisa do gesto do clique.
-        void pedir(doc, win, { acao: "gdocs", alvo: alvoId })
+        void pedir(doc, win, { acao: "gdocs", alvo: alvoId, nivel: nivelParaExportar(sel) })
           .then(async (r) => {
             i.className = original;
             if (!r.ok) return c.avisar(r.erro === "sem-documento" ? TEXTO_NAO_LEU : "Erro ao preparar o documento para o Google Docs.");

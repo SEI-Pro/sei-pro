@@ -47,7 +47,10 @@ export function numerarLinhas(doc: Document, win: Window): boolean {
     }
   };
   aplicar();
-  ifr.addEventListener("load", aplicar);
+  if (!ifr.hasAttribute("data-spro-linha")) {
+    ifr.setAttribute("data-spro-linha", "");
+    ifr.addEventListener("load", aplicar);
+  }
   return true;
 }
 

@@ -15,8 +15,12 @@ export async function verificarMidia(teste: Teste): Promise<void> {
     assert.ok(v);
     assert.equal(v.querySelector("source")!.getAttribute("src"), "http://h/controlador.php?acao=documento_download_anexo&id_anexo=1");
     assert.equal(d.getElementById("divArvoreInformacao")!.nextElementSibling!.id, ID_VIDEO);
+    const antes = d.getElementById(ID_VIDEO);
+    inserirVideo(d, d.getElementById("divArvoreInformacao")!, "http://h/controlador.php?acao=documento_download_anexo&id_anexo=1");
+    assert.equal(d.getElementById(ID_VIDEO), antes, "mesma midia, no mesmo lugar: nao recria (o video nao reinicia)");
     inserirVideo(d, d.getElementById("divArvoreInformacao")!, "http://h/y");
     assert.equal(d.querySelectorAll(`#${ID_VIDEO}`).length, 1, "nao duplica");
+    assert.equal(d.querySelector(`#${ID_VIDEO} source`)!.getAttribute("src"), "http://h/y", "outra midia troca");
   });
 
   await teste("imagem: zoom ajustado a largura e alternado pelo clique, sem onclick inline", () => {
@@ -54,6 +58,8 @@ export async function verificarMidia(teste: Teste): Promise<void> {
     definirConteudo(pai.getElementById("ifrArvoreHtml"), conteudo);
     assert.equal(numerarLinhas(pai, {} as Window), true);
     assert.equal(conteudo.querySelectorAll("p.linhaNumerada").length, 1);
+    assert.equal(numerarLinhas(pai, {} as Window), true);
+    assert.equal(pai.getElementById("ifrArvoreHtml")!.hasAttribute("data-spro-linha"), true, "um unico ouvinte de load");
     assert.equal(numerarLinhas(novo("<p>x</p>"), {} as Window), false);
     // SEI 5: o proprio documento_visualizar e o texto, sem o filho #ifrArvoreHtml.
     const proprio = novo("<p>texto</p><p>outro</p>");

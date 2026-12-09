@@ -1,8 +1,7 @@
 /**
  * Content script da capa do processo (mundo isolado, todos os quadros, document_idle). Só age no quadro do
  * visualizador que traz a capa (`#divArvoreHtml`) e nunca na cópia oculta (`#frmCheckerProcessoPro`) que o legado
- * mantém. A capa legada cede por `data-seipro-processo-capa` (posto em `document_start` pelo script da árvore, na janela
- * de topo, e reafirmado aqui).
+ * mantém.
  */
 import { areaChrome } from "@comum/armazenamento/area";
 import { valorOpcaoLegada } from "@comum/opcoes/legadas";
@@ -16,7 +15,7 @@ import { OPCAO_PROCESSO_PARADO } from "../modelo/constantes";
 import { copiarTexto } from "../pagina/comum";
 import { escopoDoUsuario, lerUsuarioEUnidade } from "../pagina/contexto";
 import { aoMudarTema, definirCss, garantirEstilo, temaEscuro } from "../pagina/estilo";
-import { dentroDoVerificadorOculto, marcarCapa } from "../pagina/marca";
+import { dentroDoVerificadorOculto } from "../pagina/marca";
 import { linkPermanente } from "../pagina/menuDoc/copiar";
 import { type Capa, montarCapa } from "./controle";
 import { limiteDeParado } from "./parado";
@@ -32,7 +31,6 @@ async function principal(): Promise<void> {
   if (window === window.top || !document.getElementById("divArvoreHtml") || dentroDoVerificadorOculto(window)) return;
   estado("iniciando");
   const topo = documentoTopo();
-  marcarCapa(topo);
   const { dataValues } = (await chrome.storage.sync.get("dataValues")) as { dataValues?: unknown };
   definirCss(`${base}\n${capaCss}`);
   garantirEstilo(document);

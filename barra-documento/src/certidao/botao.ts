@@ -34,10 +34,22 @@ function abrirEditor(win: Window, url: string, usuario: string | null, idDocumen
   janela.focus();
 }
 
+/** Endereço absoluto, só http(s) e da origem do quadro (os links vêm de JavaScript escrito pelo SEI na resposta). */
+export function enderecoDaMesmaOrigem(link: string, win: Window): string | null {
+  try {
+    const base = new URL(win.location.href);
+    const u = new URL(link, base);
+    return /^https?:$/.test(u.protocol) && u.origin === base.origin ? u.href : null;
+  } catch {
+    return null;
+  }
+}
+
 function recarregarArvore(win: Window, recarregar: string | null): void {
   const ifr = janelaDoProcesso(win)?.document.getElementById("ifrArvore") as HTMLIFrameElement | null;
   if (!ifr) return;
-  if (recarregar) ifr.setAttribute("src", new URL(recarregar, win.location.href).href);
+  const url = recarregar ? enderecoDaMesmaOrigem(recarregar, win) : null;
+  if (url) ifr.setAttribute("src", url);
   else ifr.contentWindow?.location.reload();
 }
 
@@ -57,13 +69,16 @@ export function recursoCertidao(d: DepsCertidao = {}): (c: Contexto) => void {
       imagem: ICONE_CERTIDAO,
       ao: () => {
         if (gerando) return;
+        // A árvore muda (a própria certidão a recarrega): o estado e os links são os de agora, não os da montagem.
+        const atual = lerSelecionado(win);
+        if (!atual || !podeGerar(atual) || atual.doc?.id !== idDoc) return c.avisar("Não foi possível ler a árvore do processo. Aguarde e tente de novo.");
         const conteudo = documentoDoConteudo(doc, win);
         const html = conteudo ? conteudoDaCertidao(conteudo) : null;
         if (!html) return c.avisar("Não foi possível ler o documento. Aguarde ele carregar e tente de novo.");
         gerando = true;
         c.avisar("Aguarde... Gerando Certidão de Documento Oficial com Sigilo");
         const criar = d.criar ?? criarCertidao;
-        void criar({ base: win.location.href, viva: null, arvore: sel.arvore, tipo: c.config.nomeCertidao, fetch: (u, i) => fetch(u, { credentials: "include", ...i }) })
+        void criar({ base: win.location.href, viva: null, arvore: atual.arvore, tipo: c.config.nomeCertidao, fetch: (u, i) => fetch(u, { credentials: "include", ...i }) })
           .then((r) => {
             if (!r.ok) {
               c.avisar(`Erro ao gerar o documento do tipo "${c.config.nomeCertidao}". ${r.erro}`);
@@ -73,9 +88,10 @@ export function recursoCertidao(d: DepsCertidao = {}): (c: Contexto) => void {
             if (r.editor) {
               guardarParaEditor(win.sessionStorage, html, titulo);
               const idNovo = /[?&]id_documento=(\d+)/.exec(r.editor.url)?.[1] ?? idDoc;
-              const url = new URL(r.editor.url, win.location.href).href + ACAO_NO_EDITOR;
-              if (d.abrir) d.abrir(url, `janelaEditor_${r.editor.usuario || "pro"}_${idNovo}`);
-              else abrirEditor(win, url, r.editor.usuario, idNovo);
+              const base = enderecoDaMesmaOrigem(r.editor.url, win);
+              if (!base) c.avisar("A certidão foi criada, mas o link do editor não é do SEI. Abra o documento pela árvore.");
+              else if (d.abrir) d.abrir(base + ACAO_NO_EDITOR, `janelaEditor_${r.editor.usuario || "pro"}_${idNovo}`);
+              else abrirEditor(win, base + ACAO_NO_EDITOR, r.editor.usuario, idNovo);
             }
             recarregarArvore(win, r.editor?.recarregar ?? null);
           })

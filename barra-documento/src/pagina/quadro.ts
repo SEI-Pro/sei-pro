@@ -8,6 +8,7 @@
 
 import { type Arvore, type DocumentoArvore, lerArvore } from "@nucleo/dominio/arvore";
 import { paginaDe } from "@nucleo/sessao/pagina";
+import { documentosDaPasta } from "./pasta";
 
 const SELETOR_LINK = "#divArvoreInformacao a.ancoraVisualizacaoArvore, #divInformacao a.ancoraArvoreDownload";
 /** Até quantos níveis acima do quadro procurar a janela com a árvore. */
@@ -81,7 +82,7 @@ export interface Selecionado {
   arvore: Arvore;
   /** Id do documento mostrado, ou null na tela do processo. */
   id: string | null;
-  /** O documento na árvore (null se está numa pasta que o SEI ainda não abriu). */
+  /** O documento na árvore (null se está numa pasta que o SEI ainda não abriu; os de pasta aberta vêm do `#ifrPasta`). */
   doc: DocumentoArvore | null;
 }
 
@@ -95,7 +96,10 @@ export function lerSelecionado(win: Window): Selecionado | null {
   try {
     const arvore = lerArvore(paginaDe(docArvore));
     const id = idDocumento(win, docArvore);
-    return { docArvore, arvore, id, doc: id ? (arvore.documentos.find((d) => d.id === id) ?? null) : null };
+    let doc = id ? (arvore.documentos.find((d) => d.id === id) ?? null) : null;
+    // Documento de pasta aberta depois: os `Nos[n]` dele estão no `#ifrPasta`, não nos scripts da árvore.
+    if (id && !doc) doc = documentosDaPasta(docArvore).find((d) => d.id === id) ?? null;
+    return { docArvore, arvore, id, doc };
   } catch {
     return null;
   }

@@ -27,6 +27,8 @@ export interface PedidoPonte {
   acao: "docx" | "gdocs" | "gdocs-copiar" | "gdocs-abrir";
   alvo?: string;
   nome?: string;
+  /** Nível de acesso do documento (a página recusa o Google Docs em sigiloso). */
+  nivel?: string;
 }
 
 const MARCA_LIB = "data-spro-lib";

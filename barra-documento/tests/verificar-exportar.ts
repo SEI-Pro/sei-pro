@@ -59,6 +59,30 @@ export async function verificarExportar(teste: Teste): Promise<void> {
     });
   }
 
+  await teste("documento de pasta aberta depois: os Nos do #ifrPasta valem (nova aba e exportar), sem requisicao", async () => {
+    const a = ambiente("sei5");
+    const id = /id_documento=(\d+)/.exec(a.quadro.url)![1]!;
+    const s = a.arvore.doc.createElement("script");
+    s.textContent = `Nos[0] = new infraArvoreNo("PROCESSO","1","","controlador.php?acao=arvore_visualizar&id_procedimento=1","ifrVisualizacao","00000.000001/2026-00","Processo","svg/processo.svg","","","","","","","","");\n`;
+    a.arvore.doc.body.append(s);
+    const pasta = a.arvore.doc.createElement("iframe");
+    pasta.id = "ifrPasta";
+    a.arvore.doc.body.append(pasta);
+    const { document: dp } = parseHTML("<html><body></body></html>") as unknown as { document: Document };
+    // A resposta da pasta e JavaScript que o navegador mostra como texto; nos comentarios do documento do quadro.
+    dp.body.append(
+      dp.createComment(
+        `Nos[3] = new infraArvoreNo("DOCUMENTO","${id}","PASTA1","controlador.php?acao=arvore_visualizar&id_documento=${id}","ifrVisualizacao","Despacho 12 (0000${id})","Despacho","svg/documento_interno.svg","","","","","","","","0000${id}");\nNos[3].src = 'controlador.php?acao=documento_visualizar&amp;id_documento=${id}';`,
+      ),
+    );
+    definirConteudo(pasta, dp);
+    const { document: conteudo } = parseHTML("<html><body><p>texto</p></body></html>") as unknown as { document: Document };
+    definirConteudo(a.quadro.doc.getElementById("ifrVisualizacao"), conteudo);
+    const { botoes } = await montar(a, undefined);
+    assert.equal(botoes.length, 3);
+    assert.match(botoes[0]!.getAttribute("href") ?? "", /documento_visualizar/);
+  });
+
   await teste("Google Docs: so com a opcao ligada; documento sigiloso nao exporta", async () => {
     const a = ambiente("sei5");
     comDocumentoInterno(a, "sei5");

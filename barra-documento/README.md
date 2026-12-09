@@ -31,11 +31,11 @@ sem requisição. O SEI reescreve o `target` dos links da barra: os botões de l
 
 ## Pendências
 
-- Documento dentro de pasta fechada não tem `src` na árvore: sem os botões de nova aba/exportar (o legado tinha a mesma limitação).
-- Vídeo, zoom de imagem e o botão Google Docs não foram validados ao vivo (os SEIs locais não têm esses documentos; o Google Docs
+- Documento de pasta fechada: só tem botões depois de a pasta ser aberta (o SEI só traz os documentos da pasta ao abri-la); aberta, o `lerSelecionado` os lê do `#ifrPasta`, sem requisição.
+- Vídeo (também a idempotência com a barra redesenhada, só por teste), zoom de imagem e o botão Google Docs não foram validados ao vivo (os SEIs locais não têm esses documentos; o Google Docs
   abre site externo); estão cobertos pelos testes.
 - SEI SP (treinamento) não validado ao vivo.
 
 ## Testes e build
 
-`npm run tipos`, `npm run verificar` (39 testes, fixtures reais de `visualizacao-zip` mais árvore montada com os `Nos[n]`), `npm run build`.
+`npm run tipos`, `npm run verificar` (41 testes, fixtures reais de `visualizacao-zip` mais árvore montada com os `Nos[n]`), `npm run build`.

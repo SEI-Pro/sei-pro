@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { parseHTML } from "linkedom";
 import { conteudoDaCertidao, fetchCapturando, guardarParaEditor, lerEditor } from "../src/certidao/certidao";
-import { ID_BOTAO, recursoCertidao } from "../src/certidao/botao";
+import { enderecoDaMesmaOrigem, ID_BOTAO, recursoCertidao } from "../src/certidao/botao";
 import { iniciar } from "../src/pagina/iniciar";
 import { ambiente, definirConteudo, tique, type Ambiente } from "./ambiente";
 
@@ -104,5 +104,13 @@ export async function verificarCertidao(teste: Teste): Promise<void> {
     assert.equal(abertas[0]!.nome, "janelaEditor_42_77");
     assert.ok(JSON.parse(sessao.dadosDocCertidao!).includes("Texto sigiloso"));
     assert.match(JSON.parse(sessao.nomeDocCertidao!), /^Despacho 12 \(/);
+  });
+
+  await teste("certidao: link do editor ou da arvore que nao e http(s) da mesma origem nao e aberto nem atribuido", () => {
+    const win = { location: { href: "http://localhost:8800/sei/controlador.php?acao=arvore_visualizar" } } as unknown as Window;
+    assert.equal(enderecoDaMesmaOrigem("controlador.php?acao=editor_montar&id=1", win), "http://localhost:8800/sei/controlador.php?acao=editor_montar&id=1");
+    assert.equal(enderecoDaMesmaOrigem("javascript:alert(1)", win), null);
+    assert.equal(enderecoDaMesmaOrigem("http://outro.exemplo/x", win), null);
+    assert.equal(enderecoDaMesmaOrigem("data:text/html,x", win), null);
   });
 }
