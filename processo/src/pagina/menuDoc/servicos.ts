@@ -13,11 +13,25 @@ import type { ContextoProcesso } from "../contexto";
 import { abrirDialogo, botaoPrimario, rodape } from "../modais/comum";
 import { alternarMarcaDoProcesso } from "../paineis/dadosProcesso";
 import type { Servicos } from "./acoes";
-import { abrirCopiarPara } from "./copiarPara";
 import type { Copia } from "./copiar";
+import { abrirCopiarPara } from "./copiarPara";
 
 export const EVENTO_LEGADO = "seipro-processo-menu";
 export const ATRIBUTO_PEDIDO = "data-spro-pm-pedido";
+/** O pacote `envio-documentos/` ouve este evento (mundo isolado, mesmo documento) e abre o seletor de arquivos. */
+export const EVENTO_ENVIO = "seipro-envio-abrir";
+/** Marca que o pacote `envio-documentos/` põe no <html> do quadro quando está ativo. */
+export const MARCA_ENVIO = "data-seipro-envio-documentos";
+
+/** "Enviar Documento Externo": pede ao pacote `envio-documentos/` (sem ele no quadro, avisa que ainda carrega). */
+export function pedirEnvioExterno(doc: Document, avisar: (texto: string, ms?: number) => void): void {
+  if (!doc.documentElement.hasAttribute(MARCA_ENVIO)) {
+    avisar("Esta função ainda está carregando. Tente de novo em instantes.", 5000);
+    return;
+  }
+  const Ev = (doc.defaultView as (Window & { Event: typeof Event }) | null)?.Event ?? Event;
+  doc.dispatchEvent(new Ev(EVENTO_ENVIO));
+}
 
 /** O texto vai como `text/plain` e o hiperlink como `text/html` (para colar num documento do SEI). */
 async function copiarComLink(doc: Document, c: Copia): Promise<boolean> {
@@ -184,6 +198,10 @@ export function criarServicos(d: DepsServicos): Servicos {
     },
 
     legado(pedido, idDocumento) {
+      if (pedido === "enviar-externo") {
+        pedirEnvioExterno(doc, avisar);
+        return;
+      }
       doc.documentElement.setAttribute(ATRIBUTO_PEDIDO, `${pedido}|${idDocumento ?? ""}`);
       const Ev = (doc.defaultView as (Window & { Event: typeof Event }) | null)?.Event ?? Event;
       doc.dispatchEvent(new Ev(EVENTO_LEGADO));
