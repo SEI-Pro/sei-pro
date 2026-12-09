@@ -112,6 +112,11 @@ Outros sinais entre peças (diagnóstico e ponte): `data-spro-capa-estado`, `dat
 
 ## O que sobra no legado
 
+> **Atualização de 09/12/2026 (plano 9, apagar o elemento):** `getCheckerProcessoPro` e o `#frmCheckerProcessoPro` foram apagados, junto com as
+> funções que só ele alimentava (168 no total) e os arquivos legados sem uso. As Ações em lote legadas saíram: o menu da árvore agora só dispara o
+> evento `spro-acoes-lote-abrir`, que o pacote `acoes-lote/` escuta. As menções ao elemento nas atualizações e nos históricos abaixo descrevem o que
+> existia antes. Lista do que ficou e por quê: `docs/mapa-do-legado.md` 2.4.
+
 > **Atualização de 09/12/2026 (plano 4, corte da carga, H1):** a cadeia automática do iframe oculto saiu. `initDadosProcesso` e as 17 funções que
 > só ela chamava (`getDadosIframeProcessoPro`, `checkDadosIframeProcessoPro`, `getDadosProcessoPro`, `getLinksProcessoPro`, `getLinksArvorePro`,
 > `getDadosPesquisaPro`, `getListaAtribuicaoProcesso`, `marcarProcessoSigilosoPro`, `ajaxDadosProcessoPro`, `ajaxDadosDocumentosPro`,

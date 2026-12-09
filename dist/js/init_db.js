@@ -36,31 +36,6 @@ function getUrlExtension(url) {
 }
 // Dominios de SEI com tratamento proprio (antes em config_hosts.json). A mesma lista esta em sei-functions-pro.js.
 var CONFIG_HOSTS_PRO = { matches: ['.sp.gov.br', '.antt.gov.br'] };
-function getConfigHost(callback = false, callback_else = false) {
-    setConfigHost(CONFIG_HOSTS_PRO, callback, callback_else);
-}
-function setConfigHost(host, callback, callback_else){
-    var set_host = false;
-    if (typeof host !== 'undefined' && host !== null &&typeof host.matches !== 'undefined' && host.matches !== null && host.matches.length > 0) {
-        for (i = 0; i < host.matches.length; i++) {
-            if (window.location.host.indexOf(host.matches[i]) !== -1) set_host = true;
-        }
-    }
-    if (set_host && typeof callback === 'function') {
-        sessionStorage.setItem('configHost_Pro', JSON.stringify(host));
-        callback();
-    } else if (!set_host && typeof callback_else === 'function') {
-        callback_else();
-    }
-}
-/* function appendIconEntidadeLogin() {
-    if ($('#divAreaRestrita').length > 0 && $('#iconEntidade').length == 0) {
-        $.getScript(getUrlExtension("js/lib/jquery-3.7.1.min.js"));
-        if (typeof loadFunctionsPro === 'undefined') $.getScript(getUrlExtension("js/sei-functions-pro.js"));
-        $.getScript(getUrlExtension("js/sei-pro-icons.js"));
-
-    }
-} */
 function getParamsUrlPro(url) {
     var params = {};
     if (typeof url !== 'undefined' && url.indexOf('?') !== -1 && url.indexOf('&') !== -1) {
@@ -263,7 +238,6 @@ function loadRepairPwdNewSei() {
 }
 function loadScriptProDB() {
     observeAcaoPro();
-    // getConfigHost(appendIconEntidadeLogin);
     getPathExtensionPro();
     // loadRepairPwdNewSei();
 }

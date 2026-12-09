@@ -33,10 +33,6 @@ function documentos(raiz: Document, nivel = 3): Document[] {
   const achados = [raiz];
   if (nivel <= 0) return achados;
   for (const f of raiz.querySelectorAll("iframe")) {
-    // `frmCheckerProcessoPro` e um iframe OCULTO do proprio SEI Pro, que
-    // duplica os nomes da tela: desenhar nele e trabalho perdido, e o cartao
-    // fica num lugar onde ninguem clica.
-    if (f.id === "frmCheckerProcessoPro" || (f as HTMLIFrameElement).name === "frmCheckerProcessoPro") continue;
     let dentro: Document | null = null;
     try {
       dentro = (f as HTMLIFrameElement).contentDocument;

@@ -34,7 +34,6 @@ import { mostrarProtocoloEAutuacao } from "./formularios/protocolo";
 import { ganchoDeHipoteses } from "./hipoteses";
 import { criarLeituras } from "./leituras";
 import {
-  dentroDoVerificadorOculto,
   ehQuadroDaArvore,
   ehTopoDoProcesso,
   marcarAtivo,
@@ -78,7 +77,7 @@ if (ehQuadroDaArvore(window)) {
 /** Os ouvintes e as montagens deste quadro; só rodam se a extensão não cedeu ao módulo SEI Pro. */
 function iniciarQuadro(): void {
   const global = window as unknown as { __seiProProcessoPaineis?: boolean };
-  if (!global.__seiProProcessoPaineis && ehQuadroDaArvore(window) && !dentroDoVerificadorOculto(window)) {
+  if (!global.__seiProProcessoPaineis && ehQuadroDaArvore(window)) {
     global.__seiProProcessoPaineis = true;
     // O Gantt abre por pedido (o link da capa legada), com ou sem os painéis e o menu ligados: o ouvinte vale sempre que
     // o atributo `data-seipro-processo-gantt` foi posto, senão o link ficaria morto.
@@ -110,14 +109,14 @@ function iniciarQuadro(): void {
   }
 
   // A lista de blocos internos que o usuário abre ensina os nomes ao painel, sem requisição.
-  if (new URLSearchParams(window.location.search).get("acao") === "bloco_interno_listar" && !dentroDoVerificadorOculto(window)) {
+  if (new URLSearchParams(window.location.search).get("acao") === "bloco_interno_listar") {
     const capturar = () => void capturarNomes().catch((e) => console.warn("[SEI Pro] nomes dos blocos internos:", e));
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", capturar, { once: true });
     else capturar();
   }
 
   // O aviso de documentos não assinados mora no quadro do Enviar Processo (outro quadro, sem painéis nem loja de escrita).
-  if (ehEnviarProcesso(window) && !dentroDoVerificadorOculto(window)) {
+  if (ehEnviarProcesso(window)) {
     const iniciarAviso = () => void ligarAviso().catch((e) => console.warn("[SEI Pro] aviso de não assinados:", e));
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciarAviso, { once: true });
     else iniciarAviso();
@@ -147,7 +146,7 @@ function iniciarQuadro(): void {
 
   // Os formulários do visualizador (documento e Alterar Processo): marcas de urgência/trancado e o bloco Protocolo. Detecção
   // pelo DOM, como o legado (cada função confere o seu formulário); o quadro não é o topo nem o verificador oculto.
-  if (window !== window.top && !dentroDoVerificadorOculto(window)) {
+  if (window !== window.top) {
     const ligarFormularios = () => {
       try {
         ligarMarcasDoDocumento(document);
@@ -164,7 +163,7 @@ function iniciarQuadro(): void {
   // O quadro do documento (visualizador) guarda as unidades do `@` no clique do ícone Enviar. O clique é ouvido na captura,
   // no documento: a barra pode ser montada depois da carga. A detecção é pelo DOM (o quadro do documento é achado no clique).
   const capturaGlobal = window as unknown as { __seiProEnviarArroba?: boolean };
-  if (!capturaGlobal.__seiProEnviarArroba && window !== window.top && !dentroDoVerificadorOculto(window) && !ehEnviarProcesso(window)) {
+  if (!capturaGlobal.__seiProEnviarArroba && window !== window.top && !ehEnviarProcesso(window)) {
     capturaGlobal.__seiProEnviarArroba = true;
     // Sem condição de DOM: o filtro do link do Enviar roda no clique e o quadro do documento é achado nesse momento.
     ligarCapturaArroba(document);

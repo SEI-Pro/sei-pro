@@ -101,7 +101,6 @@ function loadStyleDesign() {
 if (!sproCedeAoModulo()) {
     loadStyleDesign();
     loadFontIcons('head');
-    if (typeof $().toolbar === 'undefined') sproGetScript("js/lib/jquery.toolbar.min.js");
     // Sem guard, de proposito. O bloco "*/sei/*" do manifest injeta jmespath.min.js e purify.min.js
     // como content script com all_frames, ou seja, no mundo ISOLADO de TODO frame do SEI - inclusive
     // deste. Logo `typeof jmespath === 'undefined'` avaliado aqui da sempre FALSO e as bibliotecas

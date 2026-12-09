@@ -850,7 +850,7 @@ async function escritaInterativa(p, { unidade = 'TES' } = {}) {
       }
       return ler();
     };
-    // os dados do processo vem do iframe oculto (frmCheckerProcessoPro), que leva alguns segundos depois do boot
+    // os dados do processo vem do nucleo, que leva alguns segundos depois do boot
     await p.waitForFunction(() => window.dadosProcessoPro && window.dadosProcessoPro.propProcesso, { timeout: 60000 }).catch(() => {});
     let cerca = await digitar(' #', 2000);
     // logo depois de carregar, a 1a digitacao no corpo pode nao abrir a lista (o legado faz igual): mais uma tentativa

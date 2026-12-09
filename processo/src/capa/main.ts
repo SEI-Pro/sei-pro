@@ -1,7 +1,6 @@
 /**
  * Content script da capa do processo (mundo isolado, todos os quadros, document_idle). Só age no quadro do
- * visualizador que traz a capa (`#divArvoreHtml`) e nunca na cópia oculta (`#frmCheckerProcessoPro`) que o legado
- * mantém.
+ * visualizador que traz a capa (`#divArvoreHtml`).
  */
 import { areaChrome } from "@comum/armazenamento/area";
 import { valorOpcaoLegada } from "@comum/opcoes/legadas";
@@ -15,7 +14,6 @@ import { OPCAO_PROCESSO_PARADO } from "../modelo/constantes";
 import { copiarTexto } from "../pagina/comum";
 import { escopoDoUsuario, lerUsuarioEUnidade } from "../pagina/contexto";
 import { aoMudarTema, definirCss, garantirEstilo, temaEscuro } from "../pagina/estilo";
-import { dentroDoVerificadorOculto } from "../pagina/marca";
 import { linkPermanente } from "../pagina/menuDoc/copiar";
 import { type Capa, montarCapa } from "./controle";
 import { limiteDeParado } from "./parado";
@@ -28,7 +26,7 @@ const estado = (texto: string): void => document.documentElement?.setAttribute("
 
 async function principal(): Promise<void> {
   if (extensaoDeveCeder(document, window)) return;
-  if (window === window.top || !document.getElementById("divArvoreHtml") || dentroDoVerificadorOculto(window)) return;
+  if (window === window.top || !document.getElementById("divArvoreHtml")) return;
   estado("iniciando");
   const topo = documentoTopo();
   const { dataValues } = (await chrome.storage.sync.get("dataValues")) as { dataValues?: unknown };

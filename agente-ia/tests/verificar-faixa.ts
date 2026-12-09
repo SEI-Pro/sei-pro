@@ -63,14 +63,6 @@ export function verificarFaixaDeFluxo(): void {
   mostrarFaixaNaBarra(semBarra, cartaoDaCapa(SUG));
   checar("nao inventa lugar onde nao ha barra", semBarra.querySelectorAll("#spro-faixa-fluxo").length === 0);
 
-  secao("faixa: o iframe oculto do SEI Pro fica de fora");
-  const comChecker = pagina(`${BARRA}<iframe id="frmCheckerProcessoPro"></iframe>`);
-  const oculto = comChecker.querySelector<HTMLIFrameElement>("#frmCheckerProcessoPro");
-  // linkedom nao monta contentDocument; o teste garante o desvio pelo id.
-  checar("o iframe oculto existe na pagina de teste", Boolean(oculto));
-  mostrarFaixaNaBarra(comChecker, cartaoDaCapa(SUG));
-  checar("desenhou uma vez so, na barra visivel", comChecker.querySelectorAll("#spro-faixa-fluxo").length === 1);
-
   secao("faixa: quem manda quando a capa esta aberta");
   const comCapa = pagina(`${BARRA}<div id="capaProcessoPro"></div>`);
   const desenhouNaCapa = mostrarCartaoNaCapa(comCapa, cartaoDaCapa(SUG));
