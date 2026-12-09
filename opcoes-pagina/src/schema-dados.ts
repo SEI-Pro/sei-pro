@@ -188,14 +188,6 @@ export const SECOES_GERAL: Secao[] = [
         padrao: true,
       },
       {
-        nome: "agruparlista",
-        rotulo: "Agrupar lista de processos por marcadores, tipo, responsável ou ponto de controle",
-        tipo: "chave",
-        icone: "fa fa-layer-group",
-        manual: "AGRUPAR",
-        padrao: true,
-      },
-      {
         nome: "menurapido",
         rotulo: "Menu rápido na árvore de documentos",
         tipo: "chave",
@@ -205,7 +197,7 @@ export const SECOES_GERAL: Secao[] = [
       },
       {
         nome: "removepaginacao",
-        rotulo: "Mostrar o botão Carregar todas as páginas (por clique) nas listas e tabelas",
+        rotulo: "Mostrar o botão Carregar todas as páginas (por clique) nas listas e tabelas (no Controle de Processos, use o Novo Controle)",
         tipo: "chave",
         icone: "fa fa-angle-double-right",
         manual: "REMOVEPAGINACAO",
@@ -237,7 +229,7 @@ export const SECOES_GERAL: Secao[] = [
       },
       {
         nome: "ordernartabela",
-        rotulo: "Ordenar tabelas ao clicar no seu cabeçalho",
+        rotulo: "Ordenar tabelas ao clicar no seu cabeçalho (no Controle de Processos, só no Novo Controle)",
         tipo: "chave",
         icone: "fa fa-sort-alpha-down",
         manual: "ORDENARTABELA",

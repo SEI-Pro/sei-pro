@@ -9,11 +9,12 @@ import { ErroSei } from '../../../sei-nucleo/src/sessao/erros';
 import type { Sei } from '../../../sei-nucleo/src/sei';
 import { extrairDados, type UnidadeAtual } from '../modelo/andamentos';
 import type { Processo } from '../modelo/tipos';
+import { gravarRecebimento, registroDeRecebimento } from '../../../processo/src/pagina/recebimento';
 import { ErroSessaoColeta, type DadosColeta } from './coletar';
 
 const LIMITE_ANDAMENTOS = 500;
 
-export async function consultarAndamento(sei: Sei, p: Pick<Processo, 'link'>, minhaUnidade: UnidadeAtual, sinal: AbortSignal): Promise<DadosColeta | null> {
+export async function consultarAndamento(sei: Sei, p: Pick<Processo, 'link' | 'id' | 'protocolo'>, minhaUnidade: UnidadeAtual, sinal: AbortSignal): Promise<DadosColeta | null> {
   if (!p.link) return null;
   try {
     let pagina = await sei.http.obter(p.link, { sinal });
@@ -25,6 +26,11 @@ export async function consultarAndamento(sei: Sei, p: Pick<Processo, 'link'>, mi
     const historico = linkDaAcao(pagina.html, 'procedimento_consultar_historico');
     if (!historico) return null;
     const { andamentos } = await andamentosDoLink(sei, historico, { tipo: 'resumido', limite: LIMITE_ANDAMENTOS, sinal });
+    // A data de recebimento que o editor e a grade leem (`configDataRecebimentoPro`, §8.1): sai do mesmo historico, sem requisicao nova.
+    try {
+      const reg = registroDeRecebimento(andamentos, { idProcedimento: p.id, protocolo: p.protocolo, sigla: minhaUnidade.sigla, agora: new Date() });
+      if (reg && typeof localStorage !== 'undefined') gravarRecebimento(localStorage, reg);
+    } catch { /* a grade segue sem lembrar o recebimento */ }
     const dados = extrairDados(andamentos, minhaUnidade);
     return Object.keys(dados).length ? dados : null;
   } catch (e) {

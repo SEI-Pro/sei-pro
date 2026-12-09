@@ -16,9 +16,10 @@ Ao marcar um ou mais processos na tela **Controle de Processos**, o SEI mostra a
 | **Enviar documentos em processos** | Envia os mesmos arquivos para todos os processos marcados — veja abaixo | Enviar Múltiplos Documentos Externos |
 | **Ferramentas de PDF** | Abre as [Ferramentas de PDF](../pages/FERRAMENTASPDF.md) | Ferramentas de PDF |
 | **Marcar como não visualizado** | Faz os processos voltarem a aparecer em vermelho — veja [Marcar como não visualizado](../pages/NAOLIDO.md) | Permitir marcar processos como "Não Visualizado" |
+| **Atualizar acompanhamentos** | Relê a lista de Acompanhamento Especial da unidade (um clique, uma consulta) e atualiza o ícone e o grupo nos processos; o texto do botão mostra a data da última leitura. Nada é relido sozinho | Sempre disponível |
 | **Reabertura Programada de Processos** | Verifica os processos agendados para reabrir — veja [Reabertura programada](../pages/REABRIRPROCESSOS.md) | Reabertura programada de processos |
 
-Os botões que agem sobre processos só aparecem **depois que você marca pelo menos um processo**. Ferramentas de PDF e Reabertura ficam sempre visíveis.
+Os botões que agem sobre processos só aparecem **depois que você marca pelo menos um processo**. Ferramentas de PDF, Atualizar acompanhamentos e Reabertura ficam sempre visíveis.
 
 ### Enviar os mesmos arquivos para vários processos
 

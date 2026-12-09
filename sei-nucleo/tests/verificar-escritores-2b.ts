@@ -232,6 +232,7 @@ function montarCopia(o: OpcoesCopia = {}) {
     const idUrl = /id_procedimento=(\d+)/.exec(u)?.[1] ?? "";
     if (init?.method !== "POST") {
       estado.reqs.push(`GET ${/acao=(\w+)/.exec(u)?.[1]}${idUrl ? ` ${idUrl}` : ""}`);
+      if (/acao=procedimento_trabalhar&/.test(u)) return trabalhar(idUrl, idUrl);
       if (/acao=procedimento_visualizar&/.test(u)) {
         let h = idUrl === ID_DESTINO ? arvoreDestino : arvoreOrigem;
         return resp(u, h);
@@ -397,6 +398,11 @@ async function copia(): Promise<void> {
     const l = await sei.localizar(DESTINO);
     checar("linkProcesso = URL final assinada da pesquisa rapida", /acao=procedimento_trabalhar&/.test(l.linkProcesso ?? "") && (l.linkProcesso ?? "").includes("a".repeat(64)), l);
     checar("linkProcesso e absoluto e nao e o da arvore", (l.linkProcesso ?? "").startsWith(RAIZ) && l.linkProcesso !== l.linkArvore, l);
+    const outra = montarCopia().sei;
+    const porLink = await outra.localizarPorLink(DESTINO, l.linkProcesso ?? "");
+    checar("localizarPorLink abre pelo link assinado e acha o mesmo processo", porLink.idProcedimento === l.idProcedimento && porLink.linkArvore === l.linkArvore, porLink);
+    const semAssinatura = await montarCopia().sei.localizarPorLink(DESTINO, "controlador.php?acao=procedimento_trabalhar&id_procedimento=1");
+    checar("link sem assinatura cai na pesquisa rapida", semAssinatura.idProcedimento === l.idProcedimento, semAssinatura);
   }
 }
 

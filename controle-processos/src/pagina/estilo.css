@@ -1,0 +1,29 @@
+/* Controle de Processos: tokens --spro-* de sei-comum/src/ui/base.css (anexado antes deste arquivo). */
+.acompanhamentoesp_icon {
+  display: inline-flex;
+  vertical-align: middle;
+  margin-left: 4px;
+  color: #2f6fb5;
+}
+.spro-reab-tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.spro-reab-tabela th,
+.spro-reab-tabela td {
+  padding: 6px 8px;
+  text-align: left;
+  border-bottom: 1px solid var(--spro-borda);
+}
+.spro-reab-aviso {
+  margin: 10px 0 0;
+  font-weight: 600;
+}
+.spro-controle-botao {
+  cursor: pointer;
+  color: #2f6fb5;
+}
+.spro-controle-botao[hidden] {
+  display: none;
+}

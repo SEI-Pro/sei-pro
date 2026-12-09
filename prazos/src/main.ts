@@ -2,10 +2,9 @@
  * Content script isolado: o prazo do Controle de Processos. Só age em `procedimento_controlar` e com a
  * opção "Controlar Prazos" (`gerenciarprazos`, ligada por padrão) marcada, ao vivo.
  *
- * Ponte com o legado (que roda no mundo da página): o módulo marca `<html data-spro-prazos="1">`; com a marca,
- * `setControlePrazo` deixa as células vazias e `addControlePrazo` delega por `spro-prazos-abrir`
- * (`data-spro-prazos-alvo` = id da linha, ou vazio para as linhas marcadas). Só strings atravessam o
- * limite dos mundos. Sem a marca (oficial, Firefox) o legado age como sempre.
+ * O módulo monta a coluna inteira (esqueleto e células) e marca `<html data-spro-prazos="1">`. A barra de ações do
+ * Controle (`controle-processos/`) pede o modal por `spro-prazos-abrir` (`data-spro-prazos-alvo` = id da linha, ou
+ * vazio para as linhas marcadas). Só strings atravessam o limite dos mundos.
  */
 import { hojeISO } from '../../sei-comum/src/datas/dias';
 import { conjuntoDeFeriados } from '../../sei-comum/src/datas/feriados';
@@ -83,8 +82,6 @@ function montar() {
       raiz.removeAttribute(MARCA);
       estilo?.remove();
       estilo = null;
-      // O legado volta a preencher a coluna.
-      document.dispatchEvent(new CustomEvent('spro-prazos-desligado'));
     }
   }
 
@@ -94,9 +91,6 @@ function montar() {
     raiz.removeAttribute(ALVO);
     abrir(alvo ? [alvo] : []);
   });
-  // O legado reconstrói a tabela (tablesorter) depois que o prazo muda.
-  servico.aoMudar(() => document.dispatchEvent(new CustomEvent('spro-prazos-alterado')));
-
   let mudou = false;
   chrome.storage.onChanged.addListener((mudancas, area) => {
     if (area !== 'sync' || !('dataValues' in mudancas)) return;

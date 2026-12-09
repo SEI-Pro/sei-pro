@@ -9,8 +9,8 @@ const FIXTURE = join(dirname(fileURLToPath(import.meta.url)), "fixtures", "optio
 const norm = (s: string) => s.replace(/\s+/g, " ").trim();
 const nomeDe = (el: Element) => el.getAttribute("data-name") ?? "";
 
-/** Opcoes que existiam na pagina legada e foram removidas de proposito (pedido do usuario em 10/10/2026). */
-export const REMOVIDAS = ["gerenciarformularios", "natjus", "sincronizarprocessos", "gerenciaratividades", "gerenciarprescricoes"];
+/** Opcoes que existiam na pagina legada e foram removidas de proposito (pedido do usuario em 10/10/2026; `agruparlista` em 09/12/2026, plano 6: o agrupamento e da grade). */
+export const REMOVIDAS = ["gerenciarformularios", "natjus", "sincronizarprocessos", "gerenciaratividades", "gerenciarprescricoes", "agruparlista"];
 /** Opcoes novas, que nao existiam na pagina legada (Demandas, versao 2.8; alerta de processo parado da capa nova; Modelo limpo; mini barra e estilos frequentes do editor; Exportar para Google Docs). */
 export const ADICIONADAS = [
   "gerenciardemandas",
@@ -42,8 +42,8 @@ export function verificarSchema(): void {
   const schema = new Map(todasAsOpcoes().map((o) => [o.nome, o]));
 
   checar(
-    "73 no legado; 87 no schema (menos as 5 removidas, mais as 19 adicionadas)",
-    todosLegados.length === 73 && legados.length === 68 && schema.size === 87 && todasAsOpcoes().length === 87,
+    "73 no legado; 86 no schema (menos as 6 removidas, mais as 19 adicionadas)",
+    todosLegados.length === 73 && legados.length === 67 && schema.size === 86 && todasAsOpcoes().length === 86,
     {
       legado: todosLegados.length,
       schema: schema.size,
@@ -122,7 +122,10 @@ export function verificarSchema(): void {
     checar(`${nome}: id`, el.getAttribute("id") === `itemConfigGeral_${nome}`);
     checar(`${nome}: tipo`, o.tipo === tipo, { schema: o.tipo, legado: tipo });
     checar(`${nome}: padrao`, o.padrao === padrao, { schema: o.padrao, legado: padrao });
-    checar(`${nome}: rotulo`, o.rotulo === norm(linha.querySelector(".info")?.textContent ?? ""), o.rotulo);
+    // Rotulos que dizem, de proposito, que no Controle a opcao vale so no Novo Controle (plano 6, decisao 9.1).
+    const rotuloLegado = norm(linha.querySelector(".info")?.textContent ?? "");
+    const aumentado = o.rotulo.startsWith(rotuloLegado) && /\(no Controle de Processos, [^)]*Novo Controle\)$/.test(o.rotulo);
+    checar(`${nome}: rotulo`, o.rotulo === rotuloLegado || (["removepaginacao", "ordernartabela"].includes(nome) && aumentado), o.rotulo);
     checar(`${nome}: icone`, o.icone === icone, { schema: o.icone, legado: icone });
     checar(`${nome}: manual`, o.manual === manual, { schema: o.manual, legado: manual });
     checar(
@@ -134,7 +137,7 @@ export function verificarSchema(): void {
   }
 
   const secoesLegado = [...doc.querySelectorAll("#accordion > div")].map((d) =>
-    [...d.querySelectorAll('[id^="itemConfigGeral_"]')].map(nomeDe),
+    [...d.querySelectorAll('[id^="itemConfigGeral_"]')].map(nomeDe).filter((n) => !REMOVIDAS.includes(n)),
   );
   for (const [i, s] of SECOES_GERAL.entries())
     checar(

@@ -3,6 +3,7 @@
  * no `chrome.storage.sync` (valem em todos os SEIs e computadores) e mudam ao vivo, também em outras
  * abas. Quem nunca configurou parte da ordem que o arrastar antigo do legado deixou (`optionsPro`).
  */
+import { montarContainer } from './container';
 import { iniciar } from './controle';
 import { extensaoDeveCeder } from '../../sei-comum/src/pagina/moduloSei';
 import { CHAVE, type Config, configVazia, deLegado, normalizar } from './modelo';
@@ -21,6 +22,11 @@ function inicial(): Config {
 function montar() {
   if (extensaoDeveCeder(document, window)) return;
   if (new URL(location.href).searchParams.get('acao') !== 'procedimento_controlar') return;
+  try {
+    montarContainer({ doc: document, armazenamento: localStorage });
+  } catch (e) {
+    console.warn('[SEI Pro] ordem dos paineis: contentor do Controle:', e);
+  }
   const estilo = document.createElement('style');
   estilo.textContent = css;
   document.head.append(estilo);

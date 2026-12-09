@@ -2,7 +2,7 @@
 
 ## ![SEI Pro Ordenar Tabelas](../img/icon-ordernartabela.png) Ordenar e filtrar tabelas ao clicar no cabeçalho
 
-Em quase todas as tabelas do SEI — Controle de Processos, blocos, acompanhamento especial, marcadores, estatísticas — o SEI Pro permite **ordenar as linhas clicando no título da coluna** e **filtrar** o conteúdo digitando.
+Em quase todas as tabelas do SEI — blocos, acompanhamento especial, marcadores, estatísticas — o SEI Pro permite **ordenar as linhas clicando no título da coluna** e **filtrar** o conteúdo digitando.
 
 > ![Ordenar Tabelas](../img/tela-ordernartabela.gif)
 
@@ -17,7 +17,7 @@ Em quase todas as tabelas do SEI — Controle de Processos, blocos, acompanhamen
 2. Aparece uma linha de campos sob os títulos das colunas;
 3. Digite no campo da coluna desejada: a tabela mostra só as linhas que combinam.
 
-Na tela Controle de Processos, a busca também procura dentro das **anotações** e dos **marcadores** dos processos.
+**No Controle de Processos esta opção não age na lista nativa**: ordenar e buscar lá é com o [Novo Controle de Processos](../pages/GRADECONTROLE.md), que tem busca por operadores (inclusive anotações e marcadores).
 
 ### Como ativar
 
@@ -27,7 +27,7 @@ A função vem **ligada** de fábrica. Ela fica nas [Configurações do SEI Pro]
 
 * **A ordenação e os filtros ficam gravados**: ao voltar à tela, a tabela aparece como você deixou. Para ver tudo de novo, limpe os campos de filtro.
 * Com a paginação do SEI ligada, ordenação e filtro valem só para a página atual. Use o botão Carregar todas as páginas: veja [Remover paginação](../pages/REMOVEPAGINACAO.md).
-* Para agrupar e filtrar por marcador, tipo ou responsável, veja também [Agrupar lista de processos](../pages/AGRUPAR.md).
+* Para agrupar e filtrar por marcador, tipo ou responsável no Controle, veja o [Novo Controle de Processos](../pages/AGRUPAR.md).
 
 ## Próximo item
 

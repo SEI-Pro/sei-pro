@@ -1,6 +1,6 @@
 /**
- * O conteúdo da coluna "Prazos" do Controle de Processos. O esqueleto (th/td `.prazoBoxDisplay`,
- * tablesorter, agrupamento) continua do legado: aqui só se preenche a célula e se atende ao clique.
+ * O conteúdo da coluna "Prazos" do Controle de Processos. O esqueleto (th/td `.prazoBoxDisplay`) é de `esqueleto.ts` (era do
+ * `setControlePrazo` do legado); aqui se preenche a célula e se atende ao clique.
  * O contrato com o legado é o DOM de `getDatesPreview`: `.dateboxDisplay[data-time-sorter]` (o
  * tablesorter e o "agrupar por prazo" leem essa data) e as classes `infraTrAtrasada`/`infraTrAlerta`
  * na linha.
@@ -9,6 +9,7 @@ import { icone, type NomeIcone } from '../../../sei-comum/src/ui/dom';
 import { type DataISO } from '../../../sei-comum/src/datas/dias';
 import { resumir } from '../modelo/situacao';
 import type { Situacao } from '../modelo/tipos';
+import { montarEsqueleto, removerEsqueleto } from './esqueleto';
 import { TABELAS } from './linha';
 import type { ServicoPrazos } from './servico';
 
@@ -108,6 +109,7 @@ export function iniciarCelulas(doc: Document, servico: ServicoPrazos, hoje: () =
     timer = undefined;
     if (!ligado) return;
     observador?.disconnect();
+    montarEsqueleto(doc);
     const dia = hoje();
     for (const tr of linhas(doc)) desenharCelula(doc, tr, servico, dia);
     observar();
@@ -169,6 +171,7 @@ export function iniciarCelulas(doc: Document, servico: ServicoPrazos, hoje: () =
         celula.removeAttribute('data-spro-prazo');
         celula.replaceChildren();
       }
+      removerEsqueleto(doc);
     },
     redesenhar: desenhar,
     encerrar() {

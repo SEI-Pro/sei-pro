@@ -9,7 +9,7 @@ Baixa a lista da tela **Controle de Processos** numa planilha (arquivo `.csv`), 
 ### Como usar
 
 1. Na tela **Controle de Processos**, marque os processos que deseja exportar. **Se nenhum estiver marcado, todos os processos da tela são exportados**;
-2. Clique no ícone ![Exportar](../img/icon-listaprocessos.png) ao lado da caixa **Agrupar processos...**;
+2. No [Novo Controle de Processos](../pages/GRADECONTROLE.md), use o botão de exportar da grade;
 3. O arquivo é baixado para o computador.
 
 ### O que vem na planilha
@@ -33,12 +33,12 @@ Baixa a lista da tela **Controle de Processos** numa planilha (arquivo `.csv`), 
 
 ### Como ativar
 
-O ícone de exportação faz parte do [agrupamento de processos](../pages/AGRUPAR.md): ele aparece quando a opção **Agrupar lista de processos por marcadores, tipo, responsável ou ponto de controle** está ligada nas [Configurações do SEI Pro](../pages/DESATIVARFUNCOES.md) (ela vem ligada de fábrica).
+Ative o [Novo Controle de Processos](../pages/GRADECONTROLE.md): a exportação é um botão dele. A lista nativa do SEI não tem mais o ícone de exportar.
 
 ### Bom saber
 
 * São exportados os processos **recebidos** e, se a tabela estiver visível, os **gerados**.
-* Com a paginação do SEI ligada, só a página atual entra na planilha. Para exportar a unidade inteira, use o botão [Carregar todas as páginas](../pages/REMOVEPAGINACAO.md).
+* Com a paginação do SEI, entram as linhas carregadas; o Novo Controle carrega as demais páginas por clique.
 * As datas de recebimento, envio e autuação são as mesmas usadas pelo agrupamento. Se ainda não tiverem sido consultadas, algumas colunas podem sair em branco; escolha um agrupamento por data antes de exportar.
 * No SEI 4.1 e no SEI 5, o grupo da coluna **Acompanhamento_Especial** vem da lista **Acompanhamento Especial** da sua unidade. O SEI Pro relê essa lista ao abrir a tela quando a última leitura tem mais de 24 horas ou foi feita em outra unidade, e também sempre que você agrupa por acompanhamento especial. Enquanto a lista não chega, grupos lidos em outra unidade não aparecem. Processo acompanhado sem grupo sai sem valor nessa coluna.
 * O arquivo separa as colunas com ponto e vírgula (`;`). Por isso esse caractere é retirado dos textos exportados (marcadores, anotações, especificação, observações, grupo de acompanhamento etc.), para nenhuma linha ficar com as colunas deslocadas.

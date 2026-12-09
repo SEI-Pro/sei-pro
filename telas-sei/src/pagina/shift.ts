@@ -31,8 +31,8 @@ export function ligarShift(doc: Document): () => void {
   return () => doc.removeEventListener("click", aoClicar);
 }
 
-/** Em todas as telas, menos a Pesquisa (tem o próprio formulário) e o Controle (o `sei-pro.js` ainda o liga lá). */
+/** Em todas as telas, inclusive o Controle de Processos (o legado o ligava no `sei-pro.js`), menos a Pesquisa (tem o próprio formulário). */
 export function recursoShift({ doc }: { doc: Document }): void | (() => void) {
-  if (doc.querySelector("#frmPesquisaProtocolo, #seiSearch, #frmProcedimentoControlar")) return;
+  if (doc.querySelector("#frmPesquisaProtocolo, #seiSearch")) return;
   return ligarShift(doc);
 }
