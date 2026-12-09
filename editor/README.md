@@ -43,7 +43,12 @@ Codigo: `src/dados/` (converter, origem, cache, titulo, escritas, mensagens, tip
 `src/pagina/dados.ts` (mundo da pagina). Processo sigiloso nao entrega nada, como na cadeia legada.
 
 - Gravar os Personalizados: `alterarProcesso` do nucleo (1 GET + 1 POST por clique), com `observacoesDe` (observacoes lidas
-  na hora, nao as do cache). Sem origem, o aviso e "Para gravar, abra o editor a partir do processo.".
+  na hora, nao as do cache). A gravacao e uma OPERACAO (`definir`/`remover`, uma lista delas para a troca de nome, um POST so)
+  aplicada as tags lidas na hora: as tags que o dialogo nao conhece e as linhas que nao sao tag ficam como estao. So depois do
+  ok a memoria da pagina (`window.dadosProcessoPro`) recebe as tags que ficaram, e a pagina guarda uma sobreposicao por unidade
+  (`registrarGravacao`, em `src/pagina/dados.ts`) que as proximas entregas respeitam, a menos que o carimbo do cache
+  (`seiPro.emCache`, vindo da fatia `dadosProcesso` do `processo/`) seja mais novo que a gravacao. Salvar e excluir ficam
+  desligados durante a gravacao. Sem origem, o aviso e "Para gravar, abra o editor a partir do processo.".
 - `@` da escrita interativa: 1 GET de `procedimento_enviar` na primeira vez e 1 POST por consulta, pelo link da arvore de origem.
 - Dialogo "Dados do processo": lista parcial mostra "A lista de documentos esta incompleta: ha pastas fechadas na arvore." e o
   botao "Carregar todos" (a fila do "Contar tudo" do `processo/`, que abre uma pasta por vez pelo clique do SEI e a fecha no fim,

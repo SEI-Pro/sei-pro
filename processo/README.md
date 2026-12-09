@@ -854,9 +854,9 @@ QR code e o aviso do SEI ("Processo aberto somente na unidade X") do lado.
 - Cards do histórico: unidades por onde passou, tramitações (passagens encerradas por remessa), tempo total, "Na unidade atual" e, se o
   histórico diz, "Gerado por" e "Última assinatura".
 - Alerta de parado: o card "Na unidade atual" ganha destaque quando `dias > limite`. Fonte: a passagem em curso da unidade; sem
-  histórico, a data de recebimento que o próprio legado guarda em `localStorage.configDataRecebimentoPro` (só leitura; formato real
-  medido ao vivo: `datahora: "aaaa-mm-dd hh:mm:ss"`, o do andamento "Processo recebido na unidade" da unidade do usuário; o legado a
-  grava ao abrir o processo). Com essa data o card sai pronto na hora, sem "Calcular". Opção nova `processoparado` (número de dias,
+  histórico, a data de recebimento guardada em `localStorage.configDataRecebimentoPro` (o legado a gravava ao abrir o processo; desde o
+  plano 3 o `processo/` a grava ao guardar o histórico completo, e a gravação pela grade é do plano 6; formato real medido ao vivo:
+  `datahora: "aaaa-mm-dd hh:mm:ss"`, o do andamento "Processo recebido na unidade" da unidade do usuário). Com essa data o card sai pronto na hora, sem "Calcular". Opção nova `processoparado` (número de dias,
   padrão 15, 0 desliga; ausente = 15): `opcoes-pagina/src/schema-dados.ts` (a mão, `gerar-schema.mjs` não rodou) e a página rebuildada.
 - Copiar resumo: `resumoDoProcesso` (número, tipo, interessados, situação com a frase do SEI de onde está aberto, unidade atual com dias
   na unidade, contagem de documentos). Sigiloso: só o número.
