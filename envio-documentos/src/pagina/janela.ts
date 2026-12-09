@@ -36,6 +36,7 @@ const TEXTO_ESTADO: Record<ItemFila["estado"], string> = {
   ok: "Enviado",
   erro: "Falhou",
   cancelado: "Cancelado",
+  incerto: "Conferir",
 };
 
 export function abrirJanela(p: PedidoJanela): Janela {
@@ -81,9 +82,16 @@ export function abrirJanela(p: PedidoJanela): Janela {
       h(
         "p",
         {},
-        `${p.processos.length === 1 ? "O processo abaixo será aberto" : `Os ${p.processos.length} processos abaixo serão abertos`}, um por vez, e os documentos serão incluídos em cada um:`,
+        `${p.processos.length === 1 ? "O processo abaixo será aberto" : `Os ${p.processos.filter((x) => !x.recusa).length} processos sem restrição abaixo serão abertos`}, um por vez, e os documentos serão incluídos em cada um:`,
       ),
-      h("ul", { class: "spro-env-numeros" }, ...p.processos.map((proc) => h("li", {}, proc.numero))),
+      h(
+        "ul",
+        { class: "spro-env-numeros" },
+        ...p.processos.map((proc) => {
+          const nota = proc.recusa ? `não será enviado: ${proc.recusa}` : proc.aviso;
+          return h("li", { class: proc.recusa ? "pendente" : undefined }, nota ? `${proc.numero} (${nota})` : proc.numero);
+        }),
+      ),
     );
   } else {
     cabecalhoProcessos.hidden = true;
@@ -102,7 +110,7 @@ export function abrirJanela(p: PedidoJanela): Janela {
     if (item.estado === "enviando") {
       li.append(h("progress", { class: "spro-env-progresso", max: "100", value: String(Math.round(item.progresso * 100)) }));
     }
-    if (item.mensagem && (item.estado === "erro" || item.estado === "ok" || item.estado === "cancelado")) {
+    if (item.mensagem && (item.estado === "erro" || item.estado === "ok" || item.estado === "cancelado" || item.estado === "incerto")) {
       li.append(h("span", { class: "spro-env-mensagem", title: item.mensagem }, item.mensagem));
     }
     if (aberta) {

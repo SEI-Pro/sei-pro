@@ -24,9 +24,11 @@ export function resumoDoProcesso(r: ResultadoProcesso): string {
   const ok = r.arquivos.filter((a) => a.estado === "ok").length;
   const falhas = r.arquivos.filter((a) => a.estado === "erro").length;
   const cancelados = r.arquivos.filter((a) => a.estado === "cancelado").length;
+  const incertos = r.arquivos.filter((a) => a.estado === "incerto").length;
   const partes = [`${plural(ok, "documento enviado", "documentos enviados")} de ${r.arquivos.length}`];
   if (falhas) partes.push(plural(falhas, "falhou", "falharam"));
   if (cancelados) partes.push(plural(cancelados, "cancelado", "cancelados"));
+  if (incertos) partes.push(`${plural(incertos, "pode ter sido criado", "podem ter sido criados")}: confira a árvore antes de reenviar`);
   return `${partes.join("; ")}.`;
 }
 

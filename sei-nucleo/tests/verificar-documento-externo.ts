@@ -71,6 +71,8 @@ interface Opcoes {
   receber?: (html: string) => string;
   /** Tela de escolha sem permissão de externo. */
   semExterno?: boolean;
+  /** O POST final do cadastro falha na rede (o servidor pode ter gravado). */
+  falhaFinal?: boolean;
 }
 
 function montar(versao: Versao, o: Opcoes = {}) {
@@ -96,6 +98,7 @@ function montar(versao: Versao, o: Opcoes = {}) {
     }
     if (acao === "documento_receber") {
       if (!post) return resp(url, receberHtml);
+      if (o.falhaFinal) throw new TypeError("Failed to fetch");
       const id = /id_procedimento=(\d+)/.exec(url)?.[1] ?? "0";
       return resp(o.final ?? `controlador.php?acao=arvore_visualizar&acao_origem=documento_receber&id_procedimento=${id}&id_documento=777&infra_sistema=100000100&infra_hash=${"0".repeat(64)}`, "<html><body>arvore</body></html>");
     }
@@ -154,7 +157,8 @@ export async function verificarDocumentoExterno(): Promise<void> {
     nomes.every((n) => escolherSerie(series, n, undefined, "Ofício")?.valor === escolherFerr(series, n, undefined, "Ofício")?.valor),
   );
   checar("nome na arvore igual nas duas", nomes.every((n) => montarNomeDoDocumento(n, "Ofício") === nomeFerr(n, "Ofício") && montarNomeDoDocumento(n, "Anexo") === nomeFerr(n, "Anexo")));
-  checar("nome do upload igual nas duas", nomes.every((n) => nomeParaUpload(n) === upFerr(n)));
+  // Fora de Latin-1 (aspas curvas, CJK) e `±`/`¥` o upload do núcleo troca por `_` (a das Ferramentas de PDF segue como estava).
+  checar("nome do upload igual nas duas (nomes em Latin-1)", nomes.filter((n) => !/[^\u0000-\u00FF]/.test(n)).every((n) => nomeParaUpload(n) === upFerr(n)));
   checar("latin1 igual nas duas", nomes.every((n) => paraLatin1(n) === latinFerr(n)));
   const resposta = ["20261209_abc123.pdf", "Relatorio.pdf", "x", "14336", "09/12/2026 10:00:00"];
   const deles = hdnFerr(resposta, "usuario.teste", "UNID SEI", (b) => `${Math.round((b / 1024) * 100) / 100} Kb`);
@@ -274,7 +278,47 @@ export async function verificarDocumentoExterno(): Promise<void> {
   {
     const ctx = montar("sei3", { final: "controlador.php?acao=documento_receber&acao_origem=documento_receber&id_procedimento=3" });
     const e = await lanca(() => receberDocumentoExterno(ctx.sei, ctx.arvore, pdf("Relatório.pdf"), { aplicar: true }));
-    checar("sem a prova da URL final, nao diz que enviou", e?.codigo === "SEI_RESPOSTA_INESPERADA", e);
+    checar("sem a prova da URL final, nao diz que enviou nem que falhou: incerto", e?.codigo === "SEI_RESULTADO_INCERTO" && /confira a árvore/.test(e.message ?? ""), e);
+    checar("incerto descarta o cache da arvore", ctx.invalidados.includes(ctx.arvore.idProcedimento), ctx.invalidados);
+  }
+  {
+    const ctx = montar("sei5", { falhaFinal: true });
+    const e = await lanca(() => receberDocumentoExterno(ctx.sei, ctx.arvore, pdf("Relatório.pdf"), { aplicar: true }));
+    checar("rede cai depois do POST final: incerto e cache descartado", e?.codigo === "SEI_RESULTADO_INCERTO" && ctx.invalidados.includes(ctx.arvore.idProcedimento), [e?.codigo, ctx.invalidados]);
+  }
+  {
+    const login = `<!DOCTYPE html><html><head><style>a{color:#fff}b{x:#fff}c{x:#fff}</style></head><body><form action="login.php"><input name="txtUsuario"><input name="pwdSenha"></form></body></html>`;
+    const ctx = montar("sei5", { upload: login });
+    const e = await lanca(() => receberDocumentoExterno(ctx.sei, ctx.arvore, pdf("Relatório.pdf"), { aplicar: true }));
+    checar("pagina de login como resposta do upload: sessao expirada, sem POST de cadastro", e?.codigo === "SEI_SESSAO_EXPIRADA" && ctx.chamadas.every((c) => c.acao !== "documento_receber" || c.metodo === "GET"), e);
+  }
+  for (const [rot, upload] of [
+    ["pagina de erro HTML com muitos #", "<html><body><h1>Erro</h1><div style='c:#fff'>#a#b#c#d#e</div></body></html>"],
+    ["id fora do formato", "abc#Relatorio.pdf#x#14#09/12/2026 10:00:00"],
+    ["id com marcacao", "<b>x</b>abcdef#Relatorio.pdf#x#14#09/12/2026 10:00:00"],
+    ["tamanho nao numerico", "20261209_abc123.pdf#Relatorio.pdf#x#NaN#09/12/2026 10:00:00"],
+  ] as const) {
+    const ctx = montar("sei5", { upload });
+    const e = await lanca(() => receberDocumentoExterno(ctx.sei, ctx.arvore, pdf("Relatório.pdf"), { aplicar: true }));
+    checar(`resposta do upload recusada (${rot}), sem POST de cadastro`, e?.codigo === "SEI_RESPOSTA_INESPERADA" && ctx.chamadas.every((c) => c.acao !== "documento_receber" || c.metodo === "GET"), e);
+  }
+  {
+    // Resposta real do SEI 5.0 (medida ao vivo): id hexadecimal, tipo MIME e um # no fim.
+    const ctx = montar("sei5", { upload: "fda0a2fb997bf3f5003939211ca55a8c#Relatorio.pdf#application/pdf#14#09/12/2026 16:30:50#" });
+    const r = await receberDocumentoExterno(ctx.sei, ctx.arvore, pdf("Relatório.pdf"), { aplicar: true });
+    const anexos = campo(ctx.chamadas[ctx.chamadas.length - 1], "hdnAnexos") ?? "";
+    checar("resposta real do SEI 5 (id hexadecimal, # final) e aceita", r.aplicado && anexos.startsWith("fda0a2fb997bf3f5003939211ca55a8c±Relatorio.pdf±09/12/2026 16:30:50±14±"), anexos);
+  }
+  {
+    const ctx = montar("sei5");
+    await receberDocumentoExterno(ctx.sei, ctx.arvore, pdf("Anexo a±b¥c 日本.pdf"), { aplicar: true });
+    checar("± e ¥ e fora de Latin-1 saem do nome do upload", ctx.uploads[0]?.nome === "Anexo a_b_c __.pdf", ctx.uploads[0]?.nome);
+  }
+  {
+    const ctx = montar("sei5");
+    await receberDocumentoExterno(ctx.sei, ctx.arvore, { ...pdf("Anexo Laudo.pdf"), opcoes: { hipoteseLegal: "12", nivelAcesso: "1", nivelPublico: true } }, { aplicar: true });
+    const post = ctx.chamadas[ctx.chamadas.length - 1];
+    checar("nivel publico nao leva hipotese legal", campo(post, "rdoNivelAcesso") === "0" && (campo(post, "hdnIdHipoteseLegal") ?? "") === "" && (campo(post, "selHipoteseLegal") ?? "") === "", post.pares.filter(([n]) => /Hipotese/.test(n)));
   }
   {
     const ctx = montar("sei3");

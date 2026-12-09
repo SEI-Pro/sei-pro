@@ -103,7 +103,7 @@ export function ligarArvore(d: DepsArvore): void {
       ],
       aoFechar: (resultados) => {
         janelaAberta = false;
-        if (resultados.some((r) => r.arquivos.some((a) => a.estado === "ok"))) d.recarregar();
+        if (resultados.some((r) => r.arquivos.some((a) => a.estado === "ok" || a.estado === "incerto"))) d.recarregar();
       },
     });
   };

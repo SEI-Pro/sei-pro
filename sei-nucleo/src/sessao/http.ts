@@ -189,7 +189,8 @@ export function criarHttp(base: string | URL, deps: DependenciasHttp = {}): Http
       });
       xhr.addEventListener("load", () => {
         fim();
-        if (xhr.status >= 200 && xhr.status < 300) resolver(xhr.responseText);
+        if (/login\.php/.test(xhr.responseURL ?? "")) rejeitar(new ErroSei("SEI_SESSAO_EXPIRADA", "A sess\u00E3o do SEI acabou durante o envio do arquivo."));
+        else if (xhr.status >= 200 && xhr.status < 300) resolver(xhr.responseText);
         else rejeitar(new ErroSei("SEI_REDE", `O SEI respondeu ao upload com o c\u00F3digo ${xhr.status}.`));
       });
       xhr.addEventListener("error", () => {

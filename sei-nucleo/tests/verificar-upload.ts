@@ -12,11 +12,12 @@ interface Chamada {
 }
 
 /** XHR mínimo: guarda o que recebeu e responde como o SEI responde ao upload. */
-function instalarXhrFalso(roteiro: { status: number; texto: string; falha?: "error" | "timeout" }): Chamada {
+function instalarXhrFalso(roteiro: { status: number; texto: string; falha?: "error" | "timeout"; responseURL?: string }): Chamada {
   const chamada: Chamada = { metodo: "", url: "", comCredenciais: false };
   class XhrFalso {
     status = 0;
     responseText = "";
+    responseURL = "";
     withCredentials = false;
     timeout = 0;
     upload = new EventTarget() as EventTarget & { addEventListener: EventTarget["addEventListener"] };
@@ -43,6 +44,7 @@ function instalarXhrFalso(roteiro: { status: number; texto: string; falha?: "err
         if (roteiro.falha) return void (this.ouvintes.get(roteiro.falha) ?? []).forEach((f) => f());
         this.status = roteiro.status;
         this.responseText = roteiro.texto;
+        this.responseURL = roteiro.responseURL ?? "";
         for (const f of this.ouvintes.get("load") ?? []) f();
       });
     }
@@ -70,6 +72,10 @@ export async function verificarUpload(): Promise<void> {
   instalarXhrFalso({ status: 504, texto: "<html>Gateway</html>" });
   const e504 = await lanca(() => http.enviarArquivo?.("controlador.php?x", arquivo, "a.pdf"));
   checar("codigo HTTP de erro vira SEI_REDE com o numero", e504?.codigo === "SEI_REDE" && /504/.test(e504.message ?? ""), e504);
+
+  instalarXhrFalso({ status: 200, texto: "<html>login</html>", responseURL: "https://sei.exemplo.gov.br/sip/login.php?x=1" });
+  const eLogin = await lanca(() => http.enviarArquivo?.("controlador.php?x", arquivo, "a.pdf"));
+  checar("redirecionado para o login: sessao expirada", eLogin?.codigo === "SEI_SESSAO_EXPIRADA", eLogin);
 
   instalarXhrFalso({ status: 0, texto: "", falha: "error" });
   const eRede = await lanca(() => http.enviarArquivo?.("controlador.php?x", arquivo, "a.pdf"));

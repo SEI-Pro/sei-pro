@@ -142,7 +142,57 @@ export async function verificarEnvio(): Promise<void> {
     checar("sinal abortado nao envia nada", chamadas === 0 && r.arquivos[0]?.estado === "cancelado");
   }
 
+  secao("executor: resultado incerto");
+  {
+    const f = new Fila();
+    f.adicionar([arq("a.pdf"), arq("b.pdf")]);
+    const r = await enviarParaProcesso({
+      sei,
+      arvore: arvore("p"),
+      fila: f,
+      opcoes: {},
+      callbacks: callbacks(),
+      receber: async (_s, _a, pedido) => {
+        if (pedido.nome === "a.pdf")
+          throw new ErroSei("SEI_RESULTADO_INCERTO", "O SEI pode ter criado o documento a.pdf: confira a árvore antes de reenviar.");
+        return ok(pedido.nome);
+      },
+    });
+    checar(
+      "falha depois do POST final vira incerto, nao erro, e a fila segue",
+      r.arquivos.map((a) => a.estado).join() === "incerto,ok",
+      r.arquivos.map((a) => a.estado),
+    );
+    f.reiniciar();
+    checar("reiniciar nao devolve o incerto a espera (nada de reenvio sem conferir)", f.itens[0]?.estado === "incerto");
+  }
+
   secao("controle: varios processos");
+  {
+    const abertos: string[] = [];
+    const f = new Fila();
+    f.adicionar([arq("a.pdf")]);
+    const r = await enviarParaProcessos({
+      sei,
+      processos: [
+        { numero: "S", link: "ls", recusa: "processo sigiloso" },
+        { numero: "N", link: "ln" },
+      ],
+      fila: f,
+      opcoes: {},
+      callbacks: callbacks(),
+      abrir: async (_s, link) => {
+        abertos.push(link);
+        return arvore(link);
+      },
+      receber: async (_s, _a, pedido) => ok(pedido.nome),
+    });
+    checar(
+      "processo recusado (sigiloso) nao e aberto: nenhuma requisicao",
+      abertos.join() === "ln" && r[0]?.erro === "processo sigiloso" && r[1]?.arquivos[0]?.estado === "ok",
+      [abertos, r[0]],
+    );
+  }
   {
     const procs: ProcessoDoControle[] = [
       { numero: "00000.000001/2026-01", link: "l1" },

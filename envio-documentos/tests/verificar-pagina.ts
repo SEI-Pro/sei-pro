@@ -51,6 +51,7 @@ export async function verificarPagina(): Promise<void> {
     const pedidos: PedidoDeEnvio[] = [];
     let recargas = 0;
     let falhar = false;
+    let incerto = false;
     ligarArvore({
       doc,
       win: { innerWidth: 400, innerHeight: 600 } as unknown as Window,
@@ -64,9 +65,9 @@ export async function verificarPagina(): Promise<void> {
       },
       executor: async (p) => {
         pedidos.push({ ...p, fila: p.fila });
-        if (falhar) {
+        if (falhar || incerto) {
           for (const i of p.fila.itens) {
-            i.estado = "erro";
+            i.estado = incerto ? "incerto" : "erro";
             i.mensagem = "O SEI recusou.";
           }
           return { processo: p.arvore.protocolo, arquivos: p.fila.itens.map((i) => ({ nome: i.arquivo.name, estado: i.estado })) };
@@ -74,7 +75,7 @@ export async function verificarPagina(): Promise<void> {
         return resultadoOk(p.arvore.protocolo, p);
       },
     });
-    return { doc, avisos, pedidos, recargas: () => recargas, falhar: () => (falhar = true) };
+    return { doc, avisos, pedidos, recargas: () => recargas, falhar: () => (falhar = true), incerto: () => (incerto = true) };
   };
   {
     const t = montarArvore();
@@ -127,6 +128,21 @@ export async function verificarPagina(): Promise<void> {
     botao(dlg, "Fechar")?.click();
     await tique();
     checar("envio que so falhou nao recarrega a arvore", t.recargas() === 0);
+  }
+  {
+    const t = montarArvore();
+    t.incerto();
+    arrastar(t.doc, t.doc.body, "drop", dtArquivos(arquivo("a.pdf")));
+    await tique();
+    const dlg = t.doc.querySelector("dialog") as Element;
+    checar(
+      "item incerto aparece como Conferir, nao como Falhou",
+      (dlg.textContent ?? "").includes("Conferir") && !(dlg.textContent ?? "").includes("Falhou"),
+    );
+    checar("o resumo manda conferir a arvore antes de reenviar", (dlg.textContent ?? "").includes("confira a árvore antes de reenviar"));
+    botao(dlg, "Fechar")?.click();
+    await tique();
+    checar("envio incerto recarrega a arvore (o documento pode existir)", t.recargas() === 1);
   }
   {
     const t = montarArvore();
@@ -253,6 +269,58 @@ export async function verificarPagina(): Promise<void> {
     botao(dlg, "Fechar")?.click();
     await tique();
     checar("fechar mantem o botao para o que sobrou", t.botaoEnviar?.hidden === false && !t.doc.querySelector("dialog"));
+  }
+  {
+    // Sigiloso: o link nem e aberto, a confirmacao mostra o motivo e o executor recusa sem abrir nada.
+    const t = montarControle();
+    const caixas = [...t.doc.querySelectorAll<HTMLInputElement>("#tblProcessosGerados tr input[type=checkbox]")];
+    const idSig = caixas[0]!.value;
+    t.doc.querySelector<HTMLInputElement>("#hdnIdSigilosos")!.value = `999,${idSig}`;
+    caixas[0]!.checked = true;
+    caixas[1]!.checked = true;
+    const m = processosMarcados(t.doc);
+    checar(
+      "o sigiloso da tela vem com a recusa e o outro sem",
+      m.length === 2 && !!m[0]?.recusa && /sigiloso/.test(m[0].recusa) && !m[1]?.recusa,
+      m.map((x) => x.recusa),
+    );
+    t.doc.body.dispatchEvent(new (t.doc.defaultView as unknown as { Event: typeof Event }).Event("click", { bubbles: true }));
+    await tique();
+    t.botaoEnviar?.click();
+    const dlg = t.doc.querySelector("dialog.spro-env-dialogo") as Element;
+    checar(
+      "a confirmacao diz que o sigiloso nao sera enviado",
+      (dlg.textContent ?? "").includes(`${m[0]!.numero} (não será enviado: processo sigiloso`),
+      dlg.textContent,
+    );
+  }
+  {
+    // O mesmo processo marcado em duas tabelas: um envio so, e as duas caixas saem desmarcadas.
+    const t = montarControle();
+    const gerados = t.doc.querySelector("#tblProcessosGerados") as Element;
+    const linha = gerados.querySelector("tr input[type=checkbox]")!.closest("tr") as HTMLElement;
+    const copia = linha.cloneNode(true) as HTMLElement;
+    copia.querySelector("input")?.setAttribute("id", "chkCopia");
+    linha.parentElement?.append(copia);
+    const caixas = [...gerados.querySelectorAll<HTMLInputElement>("tr input[type=checkbox]")];
+    const iguais = caixas.filter((c) => c.value === caixas[0]!.value);
+    for (const c of iguais) c.checked = true;
+    const m = processosMarcados(t.doc);
+    checar("processo repetido conta uma vez, com as duas caixas", iguais.length === 2 && m.length === 1 && m[0]?.caixas.length === 2, [
+      iguais.length,
+      m.length,
+    ]);
+    t.doc.body.dispatchEvent(new (t.doc.defaultView as unknown as { Event: typeof Event }).Event("click", { bubbles: true }));
+    await tique();
+    t.botaoEnviar?.click();
+    const dlg = t.doc.querySelector("dialog.spro-env-dialogo") as Element;
+    arrastar(t.doc, dlg, "drop", dtArquivos(arquivo("a.pdf")));
+    botao(dlg, "Enviar documentos")?.click();
+    await tique();
+    checar(
+      "o executor recebe o processo uma vez e as duas caixas ficam desmarcadas",
+      t.pedidos[0]?.processos.length === 1 && iguais.every((c) => !c.checked),
+    );
   }
   {
     // O legado (`moveTo`) troca o botao por um clone sem listeners; o botao da tela precisa continuar funcionando.

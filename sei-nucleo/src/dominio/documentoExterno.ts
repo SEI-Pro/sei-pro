@@ -103,7 +103,10 @@ export function lerTelaExterna(pagina: Pick<Pagina, "html" | "doc">): TelaExtern
 
 /** Tira acento e pontuação que o endpoint de upload recusa no nome do arquivo (`renameFile` do Dropzone). */
 export function nomeParaUpload(nome: string): string {
-  return semAcento(nome).replace(/[&/\\#+()$~%'":*?<>{}]/g, "_");
+  // `\u00B1` (o separador do `hdnAnexos`) e `\u00A5` não passam; o que sobra fora de Latin-1 (CJK, emoji) o servidor não lê.
+  return semAcento(nome)
+    .replace(/[&/\\#+()$~%'":*?<>{}\u00B1\u00A5]/g, "_")
+    .replace(/[^\u0000-\u00FF]/g, "_");
 }
 
 function semAcento(s: string): string {
@@ -202,6 +205,25 @@ const SEPARADOR_ANEXO = "±";
 export function montarHdnAnexos(resposta: string[], usuario: string, unidade: string): string {
   const [id, nome, , tamanho, dthora] = resposta;
   return [id, nome, dthora, tamanho, formatarTamanhoBytes(parseInt(tamanho, 10)), usuario, unidade].join(SEPARADOR_ANEXO);
+}
+
+// O id é o nome do arquivo guardado pelo SEI (hex de 32 caracteres no 5.0; `data_sufixo.ext` em outras versões). Medido ao vivo.
+const ID_UPLOAD = /^[\w.-]{6,}$/;
+
+/**
+ * Confere a resposta do upload (`id#nome#?#tamanho#data`) antes de usá-la no `hdnAnexos`: a página de login ou de erro
+ * (HTML com muitos `#`) também teria 5 partes.
+ */
+export function lerRespostaUpload(texto: string, nomeDoArquivo: string): string[] {
+  const resposta = texto.trim().split("#");
+  if (/<(?:html|!doctype|body|form|script)\b/i.test(texto) && /(?:login\.php|pwdSenha|txtUsuario)/i.test(texto)) {
+    throw new ErroSei("SEI_SESSAO_EXPIRADA", "A sessão do SEI acabou durante o envio do arquivo.");
+  }
+  const [id = "", , , tamanho = "", dthora = ""] = resposta;
+  if (resposta.length < 5 || !ID_UPLOAD.test(id) || !/^\d+$/.test(tamanho) || /</.test(dthora)) {
+    throw new ErroSei("SEI_RESPOSTA_INESPERADA", `O SEI recusou o arquivo ${nomeDoArquivo}.`, texto.replace(/<[^>]*>/g, " ").trim().slice(0, 160));
+  }
+  return resposta;
 }
 
 /** Data no formato do SEI (`DD/MM/AAAA`). */
@@ -347,6 +369,7 @@ export async function receberDocumentoExterno(sei: Sei, arv: Arvore, pedido: Ped
   const nomeNaArvore = montarNomeDoDocumento(pedido.nome, serie.nome);
   const sigilo = cfg.hipoteseLegal !== undefined && cfg.nivelAcesso !== undefined ? [cfg.hipoteseLegal, cfg.nivelAcesso] : null;
   const nivelConfigurado = cfg.nivelPublico ? "0" : (sigilo?.[1] ?? "0");
+  // Intencional: um nível já marcado na tela (padrão do órgão) vale mais que a configuração do usuário.
   const nivel = form.valor("rdoNivelAcesso") ?? nivelConfigurado;
   const data = dataDoSei(pedido.dataDoArquivo ?? new Date());
   const base: ResultadoExterno = {
@@ -365,12 +388,11 @@ export async function receberDocumentoExterno(sei: Sei, arv: Arvore, pedido: Ped
     sinal: op.sinal,
     aoProgredir: pedido.aoProgredir,
   });
-  const resposta = enviado.split("#");
-  if (resposta.length < 5) {
-    throw new ErroSei("SEI_RESPOSTA_INESPERADA", `O SEI recusou o arquivo ${pedido.nome}.`, enviado.replace(/<[^>]*>/g, " ").trim().slice(0, 160));
-  }
+  const resposta = lerRespostaUpload(enviado, pedido.nome);
 
   const hipotese = sigilo ? sigilo[0] : (form.valor("selHipoteseLegal") ?? "");
+  // Nível público não leva hipótese legal (o fluxo manual não a envia).
+  const hipoteseDoNivel = nivel === "0" ? "" : hipotese;
   const digitalizado = cfg.digitalizado === true;
   const conferencia = digitalizado ? (cfg.tipoConferencia ?? "") : "";
   form.definir({
@@ -380,8 +402,8 @@ export async function receberDocumentoExterno(sei: Sei, arv: Arvore, pedido: Ped
     hdnStaNivelAcessoLocal: nivel,
     rdoFormato: digitalizado ? "D" : "N",
     hdnFlagDocumentoCadastro: "2",
-    hdnIdHipoteseLegal: hipotese,
-    selHipoteseLegal: hipotese,
+    hdnIdHipoteseLegal: hipoteseDoNivel,
+    selHipoteseLegal: hipoteseDoNivel,
     selTipoConferencia: conferencia,
     hdnIdTipoConferencia: conferencia,
     txaObservacoes: "",
@@ -392,11 +414,25 @@ export async function receberDocumentoExterno(sei: Sei, arv: Arvore, pedido: Ped
   if (form.tem("txtNomeArvore")) form.definir({ txtNomeArvore: nomeNaArvore, txtNumero: "" });
   else form.definir({ txtNumero: nomeNaArvore });
 
-  const final = await form.enviar({
-    sinal: op.sinal,
-    operacao: `a inclusão do documento externo em ${arv.protocolo}`,
-    sucesso: (p) => envioConcluido(p.url),
-  });
+  let final: Pagina;
+  try {
+    final = await form.enviar({
+      sinal: op.sinal,
+      operacao: `a inclusão do documento externo em ${arv.protocolo}`,
+      sucesso: (p) => envioConcluido(p.url),
+    });
+  } catch (e) {
+    // O arquivo já subiu e o POST final pode ter gravado o documento mesmo sem resposta boa: a árvore em cache está velha.
+    sei.invalidar(arv.idProcedimento);
+    if (e instanceof ErroSei && !["SEI_SESSAO_EXPIRADA", "SEI_VALIDACAO", "SEI_EXCECAO", "CANCELADO"].includes(e.codigo)) {
+      throw new ErroSei(
+        "SEI_RESULTADO_INCERTO",
+        `O SEI pode ter criado o documento ${pedido.nome} em ${arv.protocolo}: confira a árvore do processo antes de reenviar.`,
+        e.message,
+      );
+    }
+    throw e;
+  }
   sei.invalidar(arv.idProcedimento);
   const idDocumento = idDoDocumento(final.url) ?? "";
   return { ...base, aplicado: true, resumo: `${serie.nome}${nomeNaArvore ? ` ${nomeNaArvore}` : ""} juntado ao processo ${arv.protocolo}.`, dados: { idDocumento } };

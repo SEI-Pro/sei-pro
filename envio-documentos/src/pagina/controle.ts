@@ -31,20 +31,50 @@ export interface DepsControle {
 const BASE_PADRAO = "https://sei.invalido/sei/controlador.php";
 
 interface Marcado extends ProcessoDoControle {
-  caixa: HTMLInputElement;
+  /** Todas as caixas do mesmo processo (ele pode estar marcado em mais de uma tabela). */
+  caixas: HTMLInputElement[];
+  /** Id do processo (`id_procedimento` do link ou valor da caixa). */
+  id: string;
+}
+
+const MOTIVO_SIGILOSO = "processo sigiloso: o SEI Pro não o abre nem envia documentos nele";
+
+/** Ids dos processos sigilosos que a própria tela do Controle lista (`#hdnIdSigilosos`). */
+function idsSigilosos(doc: Document): Set<string> {
+  const v = doc.querySelector<HTMLInputElement>("#hdnIdSigilosos")?.value ?? "";
+  return new Set(
+    v
+      .split(",")
+      .map((x) => x.trim())
+      .filter(Boolean),
+  );
 }
 
 export function processosMarcados(doc: Document): Marcado[] {
-  const saida: Marcado[] = [];
+  const sigilosos = idsSigilosos(doc);
+  const porId = new Map<string, Marcado>();
   for (const caixa of Array.from(doc.querySelectorAll<HTMLInputElement>(CAIXAS))) {
     if (!caixa.checked) continue;
     const linha = caixa.closest("tr");
     const link = linha?.querySelector<HTMLAnchorElement>(LINK);
     const href = link?.getAttribute("href");
     if (!link || !href) continue;
-    saida.push({ numero: (link.textContent ?? "").trim() || caixa.getAttribute("title") || href, link: href, caixa });
+    const id = /[?&]id_procedimento=(\d+)/.exec(href)?.[1] ?? caixa.value;
+    const ja = porId.get(id || href);
+    if (ja) {
+      ja.caixas.push(caixa);
+      continue;
+    }
+    const recusa = sigilosos.has(id) || sigilosos.has(caixa.value) ? MOTIVO_SIGILOSO : undefined;
+    porId.set(id || href, {
+      numero: (link.textContent ?? "").trim() || caixa.getAttribute("title") || href,
+      link: href,
+      caixas: [caixa],
+      id,
+      recusa,
+    });
   }
-  return saida;
+  return [...porId.values()];
 }
 
 export function ligarControle(d: DepsControle): HTMLElement | null {
@@ -58,6 +88,8 @@ export function ligarControle(d: DepsControle): HTMLElement | null {
     icone("subir", 24),
   );
   let janelaAberta = false;
+  /** Processos em que o último envio ficou incerto: a confirmação seguinte avisa. */
+  const incertos = new Set<string>();
 
   // O legado (`moveTo`) clona o formulário do Controle e remove o original logo após a carga: o botão da tela passa a ser
   // uma cópia sem listeners. Por isso tudo é por delegação no documento e o botão é sempre buscado vivo.
@@ -78,7 +110,9 @@ export function ligarControle(d: DepsControle): HTMLElement | null {
       // O sei.js liga a todo filho da barra um clique que le o `title` de um <img> (e registra o uso do botao no servidor): o
       // botao nao tem <img>, entao o clique nao deve chegar la.
       ev.stopPropagation();
-      const marcados = processosMarcados(doc);
+      const marcados = processosMarcados(doc).map((m) =>
+        incertos.has(m.id) ? { ...m, aviso: "o envio anterior ficou incerto: confira a árvore antes de reenviar" } : m,
+      );
       if (marcados.length === 0 || janelaAberta) return;
       garantirEstilo(doc, d.estilo);
       const fila = new Fila();
@@ -104,7 +138,10 @@ export function ligarControle(d: DepsControle): HTMLElement | null {
                 callbacks.aoTerminarProcesso(proc, r);
                 const tudoCerto = !r.erro && r.arquivos.length > 0 && r.arquivos.every((a) => a.estado === "ok");
                 const m = marcados.find((x) => x.link === proc.link);
-                if (tudoCerto && m) m.caixa.checked = false;
+                if (!m) return;
+                if (tudoCerto) for (const c of m.caixas) c.checked = false;
+                if (r.arquivos.some((x) => x.estado === "incerto")) incertos.add(m.id);
+                else incertos.delete(m.id);
               },
             },
           }),

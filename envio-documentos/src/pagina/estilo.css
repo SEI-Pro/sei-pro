@@ -37,6 +37,13 @@
 .spro-env-estado.ok {
   color: var(--spro-ok);
 }
+.spro-env-estado.incerto,
+.spro-env-item[data-estado="incerto"] .spro-env-mensagem {
+  color: var(--spro-aviso, #b45309);
+}
+.spro-env-item[data-estado="incerto"] .spro-env-mensagem {
+  white-space: normal;
+}
 .spro-env-estado.erro {
   color: var(--spro-perigo);
 }

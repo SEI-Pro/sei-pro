@@ -24,6 +24,8 @@ export type CodigoErro =
   /** A tela não tem a forma esperada nesta versão do SEI. */
   | "SEI_VERSAO_NAO_SUPORTADA"
   | "SEI_REDE"
+  /** A escrita final falhou sem resposta clara: o SEI pode ter gravado. Conferir antes de repetir. */
+  | "SEI_RESULTADO_INCERTO"
   | "ARGUMENTO_INVALIDO"
   | "CANCELADO";
 

@@ -3,7 +3,7 @@
  * a janela só desenha o que está aqui, e o executor só atualiza o estado.
  */
 
-export type EstadoItem = "espera" | "enviando" | "ok" | "erro" | "cancelado";
+export type EstadoItem = "espera" | "enviando" | "ok" | "erro" | "cancelado" | "incerto";
 
 export interface ItemFila {
   id: number;
@@ -65,7 +65,8 @@ export class Fila {
   /** Volta os que falharam ou foram cancelados para a espera (novo processo da fila ou nova tentativa). */
   reiniciar(): void {
     for (const i of this.lista) {
-      if (i.estado !== "ok") {
+      // "incerto": o documento pode já existir; só o usuário, depois de conferir a árvore, decide reenviar (remove e adiciona).
+      if (i.estado !== "ok" && i.estado !== "incerto") {
         i.estado = "espera";
         i.progresso = 0;
         i.mensagem = undefined;

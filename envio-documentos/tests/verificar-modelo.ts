@@ -55,6 +55,11 @@ export async function verificarModelo(): Promise<void> {
   f.reiniciar();
   const estado = (i: { estado: string }) => i.estado;
   checar("reiniciar mantem os enviados e devolve os demais", estado(x) === "ok" && estado(y) === "espera" && y.mensagem === undefined);
+  const inc = f.adicionar([arq("d.pdf")])[0]!;
+  inc.estado = "incerto";
+  f.reiniciar();
+  checar("reiniciar nao devolve o incerto a espera", estado(inc) === "incerto");
+  inc.estado = "ok";
   f.reiniciarTodos();
   checar("reiniciarTodos lembra o tipo", estado(x) === "espera" && x.tipoId === "7");
   checar("tamanhos", formatarBytes(12) === "12 B" && formatarBytes(2048) === "2 KB" && formatarBytes(1572864) === "1,5 MB");
@@ -75,6 +80,12 @@ export async function verificarModelo(): Promise<void> {
       { nome: "c", estado: "cancelado" as const },
     ],
   };
+  checar(
+    "incerto no resumo manda conferir a arvore",
+    resumoDoProcesso({ processo: "3", arquivos: [{ nome: "a", estado: "incerto" }] }) ===
+      "0 documentos enviados de 1; 1 pode ter sido criado: confira a árvore antes de reenviar.",
+    resumoDoProcesso({ processo: "3", arquivos: [{ nome: "a", estado: "incerto" }] }),
+  );
   checar("processo todo certo", resumoDoProcesso(ok) === "2 documentos enviados de 2.");
   checar("processo com falha e cancelado", resumoDoProcesso(mista) === "1 documento enviado de 3; 1 falhou; 1 cancelado.");
   checar(

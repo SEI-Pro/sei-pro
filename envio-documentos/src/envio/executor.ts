@@ -86,7 +86,7 @@ export async function enviarParaProcesso(p: PedidoDeEnvio): Promise<ResultadoPro
       item.progresso = r.cancelado ? 0 : 1;
       item.mensagem = r.resumo;
     } catch (e) {
-      item.estado = "erro";
+      item.estado = e instanceof ErroSei && e.codigo === "SEI_RESULTADO_INCERTO" ? "incerto" : "erro";
       item.mensagem = mensagemDe(e);
       if (paraTudo(e) || p.sinal?.aborted) parar = true;
     }

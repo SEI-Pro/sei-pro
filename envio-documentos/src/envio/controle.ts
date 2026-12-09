@@ -16,6 +16,10 @@ export interface ProcessoDoControle {
   numero: string;
   /** `href` assinado do link da linha (`procedimento_trabalhar`). */
   link: string;
+  /** Motivo de não enviar neste processo (sigiloso): o link não é aberto. */
+  recusa?: string;
+  /** Aviso mostrado na confirmação (ex.: o envio anterior ficou incerto). */
+  aviso?: string;
 }
 
 export interface CallbacksControle extends CallbacksEnvio {
@@ -42,7 +46,9 @@ export async function enviarParaProcessos(p: PedidoParaProcessos): Promise<Resul
   for (const [i, proc] of p.processos.entries()) {
     p.callbacks.aoIniciarProcesso(proc, i, p.processos.length);
     let r: ResultadoProcesso;
-    if (motivoParada || p.sinal?.aborted) {
+    if (proc.recusa) {
+      r = { processo: proc.numero, arquivos: [], erro: proc.recusa };
+    } else if (motivoParada || p.sinal?.aborted) {
       r = { processo: proc.numero, arquivos: [], erro: motivoParada ?? "envio interrompido." };
     } else {
       p.fila.reiniciarTodos();
