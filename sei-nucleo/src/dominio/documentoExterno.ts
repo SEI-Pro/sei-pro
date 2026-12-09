@@ -107,7 +107,7 @@ export function nomeParaUpload(nome: string): string {
 }
 
 function semAcento(s: string): string {
-  return s.normalize("NFD").replace(/[̀-ͯ]/g, "");
+  return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 }
 
 function normalizar(s: string): string {
