@@ -22,9 +22,6 @@ function initSeiProVisualizacao() {
     if (typeof parent.insertIconDocCertidao === 'function' && typeof parent.linksArvore !== 'undefined') {
         parent.insertIconDocCertidao();
     }
-    if (typeof parent.setTipoPrescricaoProcesso === 'function' && parent.checkTipoPrescricaoProcesso()) {
-        parent.appendIconCtrPrescricao();
-    }
     if (typeof parent.checkHostLimit !== 'undefined' && !parent.checkHostLimit() && typeof parent.insertIconBatchActions === 'function' && parent.checkConfigValue('acoesemlote')) {
         parent.insertIconBatchActions();
     }
@@ -48,12 +45,6 @@ function initSeiProVisualizacao() {
     }
     if (typeof parent.insertNewIcons === 'function' && typeof parent.insertNewIcons !== 'undefined') {
         parent.insertNewIcons();
-    }
-    if (
-        (typeof parent.insertIconAtividade === 'function' || typeof parent.insertIconAtividade !== 'undefined' ) && 
-        parent.checkConfigValue('gerenciaratividades') && localStorage.getItem('configBasePro_atividades') !== null
-        ) {
-        parent.insertIconAtividade();
     }
     if (typeof parent.insertIconNewTab === 'function') {
         parent.insertIconNewTab();

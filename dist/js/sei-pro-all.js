@@ -1,6 +1,4 @@
 const loadSEIProAll = true;
-var logBackup = console.log;
-var logMessages = [];
 var pagesInfiniteSearch = [];
 var frmPesquisaProtocolo = ($('#seiSearch').length) ? '#seiSearch' : '#frmPesquisaProtocolo';
 
@@ -885,25 +883,6 @@ function initSeiProAll() {
     // nosso jQuery por cima do da pagina apagava; desde a 1.6.23 o jQuery so e injetado quando a pagina tem um anterior a
     // 3.4.1 (SEI 3), e a copia saiu em 04/12/2026 (testado no SEI 5.0.0 com e sem ela: mesmos modais, abrindo e fechando).
 
-    if (typeof NAMESPACE_SPRO !== 'undefined' && NAMESPACE_SPRO != 'SEI Pro Lab') {
-        console.log = function() { 
-            logMessages.push.apply(logMessages, arguments);
-            logBackup.apply(console, arguments);
-        };
-        
-        window.onerror = function(a, b, c, d, e) {
-            debugScreen = true;
-            appendDebugReport();
-            console.log({
-                message: a,
-                source: b,
-                lineno: c,
-                colno: d,
-                error: e.message,
-                stack: e.stack.replace(/(?:\r\n|\r|\n)/g, "<br>"+"&emsp;".repeat(24))
-            });
-        };
-    }
 }
 // Mesma corrida do initSeiPro (ver initSeiProAposFunctions, no sei-pro.js): este arquivo e o
 // sei-functions-pro.js entram por $.getScript e executam na ordem em que terminam de carregar. Medido no
