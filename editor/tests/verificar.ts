@@ -1,6 +1,7 @@
 import { IDS_RECURSOS } from "../src/recursos/ids";
 import { verificarCache } from "./dados/cache";
 import { verificarEntrega } from "./dados/entrega";
+import { verificarEscritas } from "./dados/escritas";
 import { verificarTitulo } from "./dados/titulo";
 import { verificarConversor } from "./dados/converter";
 import { verificarOrigem } from "./dados/origem";
@@ -130,5 +131,6 @@ verificarOrigem();
 await verificarCache();
 verificarTitulo();
 await verificarEntrega();
+await verificarEscritas();
 
 resumo();

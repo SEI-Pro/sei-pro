@@ -1,3 +1,8 @@
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { definirAnalisador } from "@nucleo/sessao/dom";
+import { DOMParser as DOMParserLinkedom, parseHTML } from "linkedom";
 import { criarAdaptador } from "../../src/adaptador";
 import { recurso as dadosProcesso, entidadesParaTexto, NOMES_RESERVADOS } from "../../src/recursos/dados-processo";
 import type { Contexto } from "../../src/recursos/tipos";
@@ -7,7 +12,42 @@ import { checar, igual, secao } from "../util";
 
 type Fn = (...a: unknown[]) => unknown;
 
-const ctxDe = (c: { win: Window; doc: Document }): Contexto => ({
+const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "sei-nucleo", "tests", "fixtures", "sei41");
+const fixture = (n: string): string => readFileSync(join(FIXTURES, n), "latin1").replace(/^<!-- url: .*? -->\n/, "");
+const RAIZ = "https://treinamento.sei.sp.gov.br/sei/";
+const resposta = (url: string, html: string): Response => {
+  const bytes = new Uint8Array([...html].map((ch) => ch.charCodeAt(0) & 0xff));
+  return { url: new URL(url, RAIZ).href, status: 200, arrayBuffer: async () => bytes.buffer } as unknown as Response;
+};
+
+/** O SEI falso: a tela de alterar traz "obs antiga" nas observacoes; cada POST de gravacao entra em `atualizacoes`. */
+function seiFalso(registro: { atualizacoes: unknown[][]; falha: boolean }): typeof fetch {
+  const tela = fixture("p_procedimento_alterar.html").replace(
+    /(<textarea id="txaObservacoes"[^>]*>)(<\/textarea>)/,
+    "$1obs antiga$2",
+  );
+  return (async (u: string, init?: RequestInit) => {
+    if (init?.method !== "POST") return resposta(u, tela);
+    if (registro.falha) return resposta(u, tela); // o SEI devolve o proprio formulario: nao gravou
+    registro.atualizacoes.push(["txaObservacoes", new URLSearchParams(String(init.body ?? "")).get("txaObservacoes")]);
+    return resposta("controlador.php?acao=arvore_visualizar&acao_origem=gravou", "<html><body>ok</body></html>");
+  }) as unknown as typeof fetch;
+}
+
+/** Janela de origem com a arvore real do SP (de onde vem o link de alterar). */
+function comOrigem(win: Window): void {
+  const arv = parseHTML(fixture("arvore_completa.html")).document;
+  const topo = parseHTML('<html><body><iframe id="ifrArvore"></iframe></body></html>').document;
+  Object.defineProperty(topo.getElementById("ifrArvore"), "contentDocument", { get: () => arv });
+  const w = win as unknown as Record<string, unknown>;
+  w.opener = { top: { document: topo } };
+  w.location = { href: `${RAIZ}controlador.php?acao=editor_montar`, origin: "https://treinamento.sei.sp.gov.br" };
+  w.postMessage = () => {};
+}
+const pausa = (ms = 20): Promise<void> => new Promise((r) => setTimeout(r, ms));
+
+const ctxDe = (c: { win: Window; doc: Document }, fetchFn?: typeof fetch): Contexto => ({
+  fetch: fetchFn,
   adaptador: criarAdaptador(c.win),
   doc: c.doc,
   win: c.win,
@@ -40,7 +80,9 @@ export async function verificarDadosProcesso(): Promise<void> {
     usarDocumento(c.doc);
     const v = `[CK${c.versao}]`;
     const w = c.win as unknown as Record<string, unknown>;
-    const registro = { atualizacoes: [] as unknown[][], sigiloso: false };
+    const registro = { atualizacoes: [] as unknown[][], sigiloso: false, falha: false };
+    definirAnalisador((html) => new DOMParserLinkedom().parseFromString(html, "text/html") as unknown as Document);
+    comOrigem(c.win);
     w.dadosProcessoPro = {
       propProcesso: {
         hdnIdProcedimento: "77",
@@ -55,7 +97,8 @@ export async function verificarDadosProcesso(): Promise<void> {
     w.checkProcessoSigiloso = () => registro.sigiloso;
     w.getHashTagsPro = (t: string) => (t.match(/#\w+/g) ?? []).map((x) => x.slice(1));
     w.textoParaHtmlPro = escapar;
-    w.updateDadosProcesso = (...a: unknown[]) => registro.atualizacoes.push(a);
+    let chamouLegado = 0;
+    w.updateDadosProcesso = () => (chamouLegado += 1);
     // o corpo do documento com dois campos: um com valor e um sem
     const CORPO = "<p>Processo #processo e #semvalor</p>";
     if (c.versao === 4) {
@@ -75,7 +118,7 @@ export async function verificarDadosProcesso(): Promise<void> {
       );
     }
 
-    const g = dadosProcesso.globais(ctxDe(c)) as Record<string, Fn>;
+    const g = dadosProcesso.globais(ctxDe(c, seiFalso(registro))) as Record<string, Fn>;
     igual(`dados-processo ${v}: globais do contrato`, Object.keys(g).sort(), [
       "getDadosEditor",
       "getDialogDadosEditor",
@@ -195,6 +238,7 @@ export async function verificarDadosProcesso(): Promise<void> {
     nome.value = "#Prazo Respostá: lixo";
     valor.value = "30 dias";
     clicar(e, "Salvar campo");
+    await pausa();
     igual(
       `dados-processo ${v}: nome normalizado (sem #, acento, espaco, maiuscula, depois dos dois pontos)`,
       linhas().map((l) => l.getAttribute("data-tag")),
@@ -219,6 +263,7 @@ export async function verificarDadosProcesso(): Promise<void> {
     igual(`dados-processo ${v}: Editar devolve nome e valor aos campos`, [nome.value, valor.value], ["gestor", "Ana"]);
     valor.value = "Beto";
     clicar(e, "Salvar campo");
+    await pausa();
     igual(
       `dados-processo ${v}: salvar o mesmo nome atualiza a linha (sem duplicar)`,
       linhas().map((l) => [l.getAttribute("data-tag"), l.getAttribute("data-valor")]),
@@ -229,6 +274,7 @@ export async function verificarDadosProcesso(): Promise<void> {
     );
 
     clicar(e, "Remover #prazoresposta");
+    await pausa();
     igual(
       `dados-processo ${v}: Remover tira a linha e regrava`,
       [linhas().length, registro.atualizacoes.at(-1)],
@@ -237,7 +283,18 @@ export async function verificarDadosProcesso(): Promise<void> {
     const memoria = (w.dadosProcessoPro as { propProcesso: { txaTagsObservacoes: Array<{ tags: unknown[] }> } }).propProcesso
       .txaTagsObservacoes[0]?.tags;
     igual(`dados-processo ${v}: os dados em memoria acompanham`, memoria, [{ name: "gestor", value: "Beto" }]);
+    igual(`dados-processo ${v}: nao usa mais o updateDadosProcesso legado`, chamouLegado, 0);
+
+    // a gravacao que falha mostra a mensagem no dialogo
+    registro.falha = true;
+    nome.value = "outro";
+    valor.value = "z";
+    clicar(e, "Salvar campo");
+    await pausa();
+    checar(`dados-processo ${v}: gravacao que falha mostra a mensagem, sem "salvo com sucesso"`, aviso() !== "" && !/salvo com sucesso/.test(aviso()), aviso());
+    registro.falha = false;
     (e.querySelector("button[aria-label='Fechar']") as HTMLElement).click();
+    definirAnalisador(null);
 
     // sem os dados prontos e sem entrega no prazo: nao abre e avisa
     w.dadosProcessoPro = {};

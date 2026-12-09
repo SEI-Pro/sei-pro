@@ -1,5 +1,6 @@
 import { htmlParaNos } from "../adaptador/html";
 import type { Editor } from "../adaptador/tipos";
+import { aquecerUnidadesEnvio, pesquisarUnidadesEnvio } from "../dados/escritas";
 import { type DadosProcesso, htmlLinksProtocolo, listaDadosEditor, qrDoProcesso } from "../nucleo/campos-dinamicos";
 import type { Contexto, Recurso } from "./tipos";
 
@@ -74,8 +75,6 @@ interface Monolito {
   getConfigValue?(chave: string): string | undefined;
   textoParaHtmlPro?(texto: string): string;
   DOMParser?: typeof DOMParser;
-  getInteressadosProcesso?(consulta: string, aoTerminar: (lista: UnidadeAjax[]) => void): void;
-  linkPesquisaInteressado?: unknown;
 }
 
 // ---------- API crua do CK4 (o adaptador nao a expoe) ----------
@@ -161,9 +160,17 @@ export function consultaValida(consulta: unknown): consulta is string {
 
 // ================================================================
 
+/** De onde vem a lista de unidades do `@`; o padrao le pelo link de envio da arvore de origem. Injetavel nos testes. */
+export interface FonteDeUnidades {
+  aquecer(win: Window): Promise<void>;
+  pesquisar(win: Window, consulta: string): Promise<UnidadeAjax[]>;
+}
+
 interface OpcoesCriar {
   /** Tempo maximo da consulta de unidades (padrao 10 s); injetavel nos testes. */
   tempoLimiteUnidadesMs?: number;
+  /** Fonte das unidades do `@`; injetavel nos testes. */
+  fonteUnidades?: FonteDeUnidades;
 }
 
 interface EstadoCk4 {
@@ -290,12 +297,16 @@ function montar(c: Contexto, opcoes: OpcoesCriar): Instancia {
   const cacheUnidades: Record<string, UnidadeAjax[]> = {};
   let aquecido = false;
 
+  const fonte: FonteDeUnidades = opcoes.fonteUnidades ?? {
+    aquecer: (win) => aquecerUnidadesEnvio(win, c.fetch),
+    pesquisar: (win, q) => pesquisarUnidadesEnvio(win, q, c.fetch),
+  };
+
   function pesquisarUnidades(consulta: string): Promise<UnidadeAjax[]> {
     const chave = normalizar(consulta);
     const emCache = cacheUnidades[chave];
     if (emCache) return Promise.resolve(emCache);
     return new Promise<UnidadeAjax[]>((resolve) => {
-      if (typeof w.getInteressadosProcesso !== "function") return resolve([]);
       let feito = false;
       const fim = (r?: unknown): void => {
         if (feito) return;
@@ -304,7 +315,7 @@ function montar(c: Contexto, opcoes: OpcoesCriar): Instancia {
       };
       setTimeout(() => fim([]), tempoLimite);
       try {
-        w.getInteressadosProcesso(consulta, fim);
+        fonte.pesquisar(c.win, consulta).then(fim, () => fim([]));
       } catch {
         fim([]);
       }
@@ -317,12 +328,12 @@ function montar(c: Contexto, opcoes: OpcoesCriar): Instancia {
   const provedorUnidades: Provedor = {
     marcador: "@",
     buscar(consulta) {
-      // Na 1a vez `getInteressadosProcesso` ainda descobre o link do autocompletar (arvore -> Enviar Processo), o que leva
-      // segundos: comeca ja no "@", antes de haver consulta.
-      if (consulta === "" && w.linkPesquisaInteressado === undefined && !aquecido && typeof w.getInteressadosProcesso === "function") {
+      // Na 1a vez ainda e preciso descobrir o link do autocompletar (1 GET do Enviar Processo, pelo link da arvore de
+      // origem): comeca ja no "@", antes de haver consulta.
+      if (consulta === "" && !aquecido) {
         aquecido = true;
         try {
-          w.getInteressadosProcesso("", () => {});
+          fonte.aquecer(c.win).catch(() => {});
         } catch {
           // o aquecimento e so uma antecipacao
         }

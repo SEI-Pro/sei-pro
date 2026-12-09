@@ -68,6 +68,11 @@ export async function resolverUnidade(sei: Sei, ajax: string, termo: string, sin
   return { id: escolhido.id, texto: escolhido.texto };
 }
 
+/** O link do autocompletar de unidades da tela "Enviar Processo", como vem no HTML (entidades ainda codificadas). */
+export function linkAutocompletarEnvio(html: string): string | undefined {
+  return /controlador_ajax\.php\?acao_ajax=unidade_auto_completar_envio_processo[^'"]*/.exec(html)?.[0];
+}
+
 export async function enviarProcesso(sei: Sei, referencia: string, e: Envio, op: OpcoesEscrita): Promise<ResultadoEscrita> {
   if (!e.unidades?.length) throw new ErroSei("ARGUMENTO_INVALIDO", "Informe ao menos uma unidade de destino.");
   const arv = await sei.arvore(referencia, { sinal: op.sinal, forcar: true });
@@ -75,7 +80,7 @@ export async function enviarProcesso(sei: Sei, referencia: string, e: Envio, op:
   const link = acaoNaArvore(arv, "procedimento_enviar");
   if (!link) throw new ErroSei("SEI_ACAO_INDISPONIVEL", `O processo ${arv.protocolo} n\u00E3o pode ser enviado pela sua unidade (fechado ou sem permiss\u00E3o).`);
   const form = await Formulario.abrir(sei.http, link, "#frmAtividadeListar", { sinal: op.sinal });
-  const ajax = /controlador_ajax\.php\?acao_ajax=unidade_auto_completar_envio_processo[^'"]*/.exec(form.pagina.html)?.[0];
+  const ajax = linkAutocompletarEnvio(form.pagina.html);
   if (!ajax) throw new ErroSei("SEI_VERSAO_NAO_SUPORTADA", "A tela de envio n\u00E3o tem a busca de unidades esperada.");
   const destinos: ItemLupa[] = [];
   for (const u of e.unidades) destinos.push(await resolverUnidade(sei, decodificarEntidades(ajax), u, op.sinal));

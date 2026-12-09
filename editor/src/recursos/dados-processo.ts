@@ -1,4 +1,5 @@
 import { h, icone } from "@comum/ui/dom";
+import { gravarPersonalizados } from "../dados/escritas";
 import {
   type DadosProcesso,
   htmlLinksProtocolo,
@@ -97,7 +98,6 @@ interface Monolito {
   DOMParser?: typeof DOMParser;
   removeAcentos?(texto: string): string;
   textoParaHtmlPro?(texto: string): string;
-  updateDadosProcesso?(chave: string, valor: string): void;
 }
 
 const ENTIDADES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
@@ -262,7 +262,7 @@ export const recurso: Recurso = {
                 class: "spro-botao-icone pequeno",
                 title: "Remover",
                 "aria-label": `Remover #${nomeCampo}`,
-                onclick: () => removeDynamicField(l),
+                onclick: () => void removeDynamicField(l),
               },
               icone("lixeira", 15),
             ),
@@ -272,30 +272,34 @@ export const recurso: Recurso = {
       };
       for (const t of tagsDaUnidade()?.tags ?? []) lista.append(linha(t.name, t.value));
 
-      /** Grava a lista atual: atualiza as opcoes da aba 1, os dados em memoria e as observacoes da unidade. */
-      function updateDynamicField(): void {
+      /**
+       * Grava a lista atual: atualiza as opcoes da aba 1 e os dados em memoria e grava nas observacoes da unidade pelo nucleo
+       * (a recarga vem pela nova entrega dos dados). Mostra a falha no dialogo; devolve se gravou.
+       */
+      async function updateDynamicField(): Promise<boolean> {
         for (const o of [...listaDados.querySelectorAll("option")])
           if ((o.textContent ?? "").trim().startsWith("Personalizado")) o.remove();
         const campos: TagPersonalizada[] = [...lista.querySelectorAll<HTMLElement>(".spro-linha-campo")].map((l) => ({
           name: l.getAttribute("data-tag") ?? "",
           value: l.getAttribute("data-valor") ?? "",
         }));
-        let obsTexto = "";
         for (const { name, value } of campos) {
           const html = w.textoParaHtmlPro ? w.textoParaHtmlPro(value) : value;
           listaDados.append(h("option", { value: html }, `Personalizado (${sigla()}) #${name}: ${value}`));
-          obsTexto += `#${name}: ${value}\n`;
         }
         const prop = w.dadosProcessoPro?.propProcesso;
         for (const t of prop?.txaTagsObservacoes ?? []) if (t.unidade === sigla()) t.tags = campos;
-        const obs = prop?.txaObservacoes?.find((o) => o.unidade === sigla())?.observacao;
-        w.updateDadosProcesso?.("txaObservacoes", obs !== undefined && obs !== null ? obsTexto + obs : obsTexto);
+        const r = await gravarPersonalizados(c.win, campos, c.fetch).catch((e): { ok: false; mensagem: string } => ({
+          ok: false,
+          mensagem: e instanceof Error ? e.message : String(e),
+        }));
+        if (!r.ok) mostrar(r.mensagem);
+        return r.ok;
       }
 
-      function removeDynamicField(l: HTMLElement): void {
+      async function removeDynamicField(l: HTMLElement): Promise<void> {
         l.remove();
-        updateDynamicField();
-        mostrar("Campo dinâmico excluído com sucesso.");
+        if (await updateDynamicField()) mostrar("Campo dinâmico excluído com sucesso.");
       }
 
       function editDynamicField(l: HTMLElement): void {
@@ -304,7 +308,7 @@ export const recurso: Recurso = {
         valor.focus();
       }
 
-      function newDynamicField(): void {
+      async function newDynamicField(): Promise<void> {
         aviso.setAttribute("hidden", "");
         const limpar = (t: string) => (w.removeAcentos ? w.removeAcentos(t) : semAcentos(t));
         const bruto = nome.value.trim();
@@ -329,13 +333,12 @@ export const recurso: Recurso = {
         else lista.prepend(linha(campo, texto2));
         nome.value = "";
         valor.value = "";
-        updateDynamicField();
-        mostrar("Campo dinâmico salvo com sucesso.");
+        if (await updateDynamicField()) mostrar("Campo dinâmico salvo com sucesso.");
       }
 
       const salvar = h(
         "button",
-        { type: "button", id: "buttonNewDynamicField", class: "spro-botao", onclick: newDynamicField },
+        { type: "button", id: "buttonNewDynamicField", class: "spro-botao", onclick: () => void newDynamicField() },
         "Salvar campo",
       );
       const aba3 = formulario(

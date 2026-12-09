@@ -1,0 +1,155 @@
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { definirAnalisador } from "@nucleo/sessao/dom";
+import { DOMParser as DOMParserLinkedom, parseHTML } from "linkedom";
+import { aquecerUnidadesEnvio, gravarPersonalizados, montarObservacoes, pesquisarUnidadesEnvio } from "../../src/dados/escritas";
+import { CAMPO_MENSAGEM } from "../../src/dados/mensagens";
+import { checar, igual, secao } from "../util";
+
+const AQUI = dirname(fileURLToPath(import.meta.url));
+const FIXTURES = join(AQUI, "..", "..", "..", "sei-nucleo", "tests", "fixtures", "sei41");
+export const bruto = (n: string): string => readFileSync(join(FIXTURES, n), "latin1");
+const semUrl = (h: string): string => h.replace(/^<!-- url: .*? -->\n/, "");
+const RAIZ = "https://treinamento.sei.sp.gov.br/sei/";
+
+function resp(url: string, html: string): Response {
+  const bytes = new Uint8Array([...html].map((c) => c.charCodeAt(0) & 0xff));
+  return { url: new URL(url, RAIZ).href, status: 200, arrayBuffer: async () => bytes.buffer } as unknown as Response;
+}
+
+interface Registro {
+  gets: string[];
+  posts: Array<{ url: string; corpo: string }>;
+}
+
+/** fetch falso: a tela de alterar e a de enviar (GET) e as respostas dos POSTs. */
+export function fetchFalso(): { fetch: typeof fetch; reg: Registro } {
+  const reg: Registro = { gets: [], posts: [] };
+  const f = (async (u: string, init?: RequestInit) => {
+    if (init?.method !== "POST") {
+      reg.gets.push(u);
+      if (/acao=procedimento_alterar&/.test(u)) return resp(u, semUrl(bruto("p_procedimento_alterar.html")));
+      if (/acao=procedimento_enviar&/.test(u)) return resp(u, semUrl(bruto("p_procedimento_enviar.html")));
+      return resp(u, "<html><body>?</body></html>");
+    }
+    reg.posts.push({ url: u, corpo: String(init.body ?? "") });
+    if (/controlador_ajax/.test(u))
+      return resp(
+        u,
+        '<?xml version="1.0"?><itens><item id="10" descricao="SFIS - Superintendencia"/><item id="11" descricao="GAB - Gabinete"/></itens>',
+      );
+    return resp("controlador.php?acao=arvore_visualizar&acao_origem=gravou", "<html><body>ok</body></html>");
+  }) as unknown as typeof fetch;
+  return { fetch: f, reg };
+}
+
+/** Janela do editor com a arvore de origem (a real do SP, por fixture) ou sem ela. */
+function janela(opts: { arvore?: string | null }): { win: Window; mensagens: unknown[] } {
+  const mensagens: unknown[] = [];
+  const editor = parseHTML("<html><body></body></html>").document;
+  const arv = opts.arvore ? (parseHTML(semUrl(opts.arvore)).document as unknown as Document) : null;
+  const topo = parseHTML('<html><body><iframe id="ifrArvore"></iframe></body></html>').document;
+  Object.defineProperty(topo.getElementById("ifrArvore"), "contentDocument", { get: () => arv });
+  const win = {
+    document: editor,
+    opener: arv ? { top: { document: topo } } : null,
+    location: { href: `${RAIZ}controlador.php?acao=editor_montar`, origin: "https://treinamento.sei.sp.gov.br" },
+    postMessage: (m: unknown) => mensagens.push(m),
+  };
+  return { win: win as unknown as Window, mensagens };
+}
+
+/** Poe a arvore de origem (e o endereco do SEI) numa janela falsa ja existente. */
+export function origemNaJanela(win: Window, arvore: string): void {
+  const arv = parseHTML(semUrl(arvore)).document as unknown as Document;
+  const topo = parseHTML('<html><body><iframe id="ifrArvore"></iframe></body></html>').document;
+  Object.defineProperty(topo.getElementById("ifrArvore"), "contentDocument", { get: () => arv });
+  const w = win as unknown as Record<string, unknown>;
+  w.opener = { top: { document: topo } };
+  w.location = { href: `${RAIZ}controlador.php?acao=editor_montar`, origin: "https://treinamento.sei.sp.gov.br" };
+}
+
+export async function verificarEscritas(): Promise<void> {
+  definirAnalisador((html) => new DOMParserLinkedom().parseFromString(html, "text/html") as unknown as Document);
+  try {
+    secao("escritas do editor: montarObservacoes");
+    igual(
+      "tags primeiro, depois as linhas sem #",
+      montarObservacoes(
+        [
+          { name: "prazo", value: "10" },
+          { name: "fase", value: "2" },
+        ],
+        "Texto A\n#velho: 1\nTexto B",
+      ),
+      "#prazo: 10\n#fase: 2\nTexto A\nTexto B",
+    );
+    igual("sem tags, as linhas # saem", montarObservacoes([], "#a: 1"), "");
+
+    secao("escritas do editor: gravarPersonalizados");
+    {
+      const { win, mensagens } = janela({ arvore: null });
+      const { fetch, reg } = fetchFalso();
+      const r = await gravarPersonalizados(win, [{ name: "a", value: "1" }], fetch);
+      igual("sem origem: mensagem do brief", r, { ok: false, mensagem: "Para gravar, abra o editor a partir do processo." });
+      checar("sem origem: nenhuma requisicao e nenhum pedido de dados", reg.gets.length + reg.posts.length === 0 && mensagens.length === 0);
+    }
+    {
+      const { win, mensagens } = janela({ arvore: bruto("arvore_completa.html") });
+      const { fetch, reg } = fetchFalso();
+      const r = await gravarPersonalizados(win, [{ name: "prazo", value: "10" }], fetch);
+      igual("com origem: ok", r, { ok: true });
+      checar("com origem: 1 GET + 1 POST", reg.gets.length === 1 && reg.posts.length === 1, reg);
+      checar(
+        "o POST leva as observacoes montadas",
+        new URLSearchParams(reg.posts[0]?.corpo ?? "").get("txaObservacoes")?.startsWith("#prazo: 10") === true,
+        reg.posts[0]?.corpo,
+      );
+      checar(
+        "pede nova entrega dos dados",
+        mensagens.some((m) => (m as Record<string, unknown>)[CAMPO_MENSAGEM] === "pedir"),
+        mensagens,
+      );
+    }
+
+    secao("escritas do editor: unidades do @");
+    {
+      const { win } = janela({ arvore: bruto("arvore_completa.html") });
+      const { fetch, reg } = fetchFalso();
+      const a = await pesquisarUnidadesEnvio(win, "sfis", fetch);
+      igual("itens do XML viram {id, descricao}", a, [
+        { id: "10", descricao: "SFIS - Superintendencia" },
+        { id: "11", descricao: "GAB - Gabinete" },
+      ]);
+      checar(
+        "1a consulta: 1 GET de procedimento_enviar e 1 POST",
+        reg.gets.length === 1 && /acao=procedimento_enviar&/.test(reg.gets[0] ?? "") && reg.posts.length === 1,
+        reg,
+      );
+      checar("o POST leva palavras_pesquisa", /palavras_pesquisa=sfis/.test(reg.posts[0]?.corpo ?? ""), reg.posts[0]?.corpo);
+      await pesquisarUnidadesEnvio(win, "gab", fetch);
+      checar("2a consulta: so mais 1 POST", reg.gets.length === 1 && reg.posts.length === 2, reg);
+    }
+    {
+      const { win } = janela({ arvore: bruto("arvore_completa.html") });
+      const { fetch, reg } = fetchFalso();
+      await aquecerUnidadesEnvio(win, fetch);
+      checar("aquecer: so o GET", reg.gets.length === 1 && reg.posts.length === 0, reg);
+      await pesquisarUnidadesEnvio(win, "sf", fetch);
+      checar("depois do aquecimento, a consulta e so o POST", reg.gets.length === 1 && reg.posts.length === 1, reg);
+    }
+    {
+      const { win } = janela({ arvore: null });
+      const { fetch, reg } = fetchFalso();
+      igual("sem origem: []", await pesquisarUnidadesEnvio(win, "sf", fetch), []);
+      checar("sem origem: 0 requisicoes", reg.gets.length + reg.posts.length === 0);
+      const sem = janela({ arvore: bruto("arvore_completa.html").replace(/procedimento_enviar/g, "procedimento_xx") });
+      const f2 = fetchFalso();
+      igual("sem link de envio na arvore: []", await pesquisarUnidadesEnvio(sem.win, "sf", f2.fetch), []);
+      checar("sem link de envio: 0 requisicoes", f2.reg.gets.length + f2.reg.posts.length === 0);
+    }
+  } finally {
+    definirAnalisador(null);
+  }
+}
