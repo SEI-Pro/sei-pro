@@ -28,6 +28,35 @@ legado ficam so `dist/js/modules/editor/tabela-colunas.js` (gerado de `tabela-co
   monolito e das funcoes de D6 do `sei-functions-pro.js`. Os geradores (`tests/gerar-legado-*.ts`) leem esses arquivos
   apagados do commit da master em que ainda existiam, pelo `git show` (`tests/fonte-legado.ts`, `SPRO_LEGADO_REF`).
 
+## Dados do processo (plano 3, 09/12/2026)
+
+O editor nao carrega mais o iframe oculto (`#frmCheckerProcessoPro`) nem chama `getDadosIframeProcessoPro` no boot: abrir
+o editor faz zero requisicao ao SEI. Os dados chegam por duas fontes, montadas no lado isolado (`init_editor.js`) e
+entregues ao mundo da pagina por `postMessage`:
+
+- o cache do `processo/` (`chrome.storage.local`, chave `processo/<host|login>/<idProcedimento>`, com protocolo e unidade),
+  mais `optionsPro.arrayListUsersSEI` e `configDataRecebimentoPro`, que o `processo/` renova ao ler a atribuicao e ao guardar o
+  historico completo;
+- a arvore da janela de origem (`window.opener`), lida na hora: documentos, links e o link de envio do `@`.
+
+Codigo: `src/dados/` (converter, origem, cache, titulo, escritas, mensagens), `src/ponte/dados.ts` (lado isolado) e
+`src/pagina/dados.ts` (mundo da pagina). Processo sigiloso nao entrega nada, como na cadeia legada.
+
+- Gravar os Personalizados: `alterarProcesso` do nucleo (1 GET + 1 POST por clique), com `observacoesDe` (observacoes lidas
+  na hora, nao as do cache). Sem origem, o aviso e "Para gravar, abra o editor a partir do processo.".
+- `@` da escrita interativa: 1 GET de `procedimento_enviar` na primeira vez e 1 POST por consulta, pelo link da arvore de origem.
+- Dialogo "Dados do processo": lista parcial mostra "A lista de documentos esta incompleta: ha pastas fechadas na arvore." e o
+  botao "Carregar todos" (a fila do "Contar tudo" do `processo/`, que abre uma pasta por vez pelo clique do SEI e a fecha no fim,
+  sem requisicao da extensao). Sem a arvore: "Abra o editor a partir do processo para listar os documentos.". Sem entrega em 9 s,
+  os botoes avisam "Os dados do processo nao estao disponiveis nesta janela.". Aberto pelo Controle de Processos (sem arvore), nao
+  ha lista de documentos.
+- Cessao ao Modulo SEI Pro: o codigo novo so roda depois de `extensaoDeveCeder` (`src/ponte/init.ts`).
+
+**Pendencia manual no Firefox:** o acesso do mundo isolado a `window.opener` passa por Xray (visao filtrada da janela de
+origem) e nao foi conferido la. Conferir a mao: abrir "Editar conteudo" a partir do processo e ver se os dados, o `@` e o
+"Carregar todos" funcionam. Se o Xray barrar, a alternativa do plano e mover `lerOrigem` para o mundo da pagina e mandar ao
+isolado so o pedido da chave.
+
 ## Comandos
 
     npm install && npm run tipos && npm run verificar && npm run checar

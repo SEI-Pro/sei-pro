@@ -87,6 +87,8 @@ O botão aparece sempre no editor do SEI quando o SEI Pro está instalado, em do
 
 ### Bom saber
 
+* Abra o editor **a partir do processo** ("Editar conteúdo" na árvore): é assim que o SEI Pro enxerga os documentos do processo. Se o editor for aberto sem o processo (por exemplo, pelo Controle de Processos), a janela avisa: "Abra o editor a partir do processo para listar os documentos.", e para gravar campos personalizados avisa: "Para gravar, abra o editor a partir do processo.".
+* Se houver pastas fechadas na árvore, a lista de documentos fica parcial e a janela mostra "A lista de documentos está incompleta: há pastas fechadas na árvore." com o botão **Carregar todos**, que abre as pastas, uma por vez, e as fecha de novo.
 * Os campos personalizados são gravados nas **observações da sua unidade** para aquele processo. Outras unidades conseguem usá-los na substituição, mas não podem editá-los.
 * Os dados vêm do processo no momento da inserção. Se o processo mudar depois (um novo interessado, por exemplo), substitua ou insira de novo.
 * A mesma lista aparece ao digitar `#` no texto, com a [escrita interativa](../pages/ESCRITAINTERATIVA.md).

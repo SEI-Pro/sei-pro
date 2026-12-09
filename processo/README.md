@@ -82,13 +82,14 @@ A personalização do menu e dos painéis é a do legado (mesmas chaves do `loca
 
 | Onde | Chave | Quem |
 | --- | --- | --- |
-| `chrome.storage.local` | `processo/<host\|login>/<idProcedimento>` | cache das fatias do processo (teto de 200 processos e 2 MB; entrada acima de 64 KB só em memória; sigiloso nunca grava) |
+| `chrome.storage.local` | `processo/<host\|login>/<idProcedimento>` | cache das fatias do processo, agora com `protocolo` e `unidade` (plano 3; o editor lê dali) (teto de 200 processos e 2 MB; entrada acima de 64 KB só em memória; sigiloso nunca grava) |
 | `chrome.storage.local` | `processo-historico/<host\|login>/<idProcedimento>` | histórico completo coletado por clique (30 min; até 900 KB por entrada, 12 processos, 24 h) |
 | `localStorage` do SEI | `seiProHistoricoRestauro` | pendência de restauro da paginação do histórico (10 min) |
 | `localStorage` do SEI | `configViewFlashPanelArvorePro`, `optionsPro` (`panelDadosArvorePro_<tipo>`, `optionsFlashMenu_*`), `configViewFlashMenuPro`, `configViewFlashDocMenuPro`, `configViewFlashDocArvorePro` | personalização do legado: lida pelo menu e pelos painéis e GRAVADA pela tela "Personalizar menu rápido" (mesmos formatos; ver a seção própria) e pelos painéis recolhidos |
 | `localStorage` do SEI | `processo/pasta-tamanho/<host>` | quantos protocolos cabem numa pasta da árvore (inteiro, aprendido das pastas carregadas; a capa estima o total de documentos com ele) |
 | `localStorage` do SEI | `optionsPro.sumDocsPasta` | SÓ LEITURA: o tamanho que o contador de documentos do legado guarda (só quando passa de 20); último recurso do tamanho da pasta |
-| `localStorage` do SEI | `configDataRecebimentoPro` | SÓ LEITURA: data de recebimento que o legado guarda; alimenta o alerta de parado quando não há histórico |
+| `localStorage` do SEI | `configDataRecebimentoPro` | data de recebimento: o legado a guardava; desde o plano 3 (09/12/2026) o `processo/` a GRAVA ao guardar o histórico completo (`src/pagina/recebimento.ts`, mesmo formato). Alimenta o alerta de parado, a grade e o editor |
+| `localStorage` do SEI | `optionsPro.arrayListUsersSEI` | lista de usuários da unidade; o `processo/` a renova ao ler a atribuição (plano 3), para o editor ("Responsável:") |
 
 O filtro da árvore NÃO persiste nada (o estado vive na tela; recarregar a árvore volta ao filtro limpo e à barra fechada).
 
@@ -906,7 +907,7 @@ Ao vivo (SEI SP, tema `#0494c7`, trocado para verde, vermelho e amarelo, claro e
   - (Favoritos legado, `sei-pro-favoritos.js`: removido em 20/11/2026, não é mais consumidor);
   - Editor: o núcleo TS (`editor/src/nucleo/campos-dinamicos.ts`) e os recursos TS do editor leem `dadosProcessoPro` (o
     monólito `sei-pro-editor.js` e `camposDinamicosProcesso` foram apagados em 06/12/2026); no legado ficam
-    `openCamposDinamicosForm`, `getInteressadosProcesso` e `getListaAtribuicaoProcesso`;
+    `openCamposDinamicosForm` e `getListaAtribuicaoProcesso` (`getInteressadosProcesso` saiu no plano 3, 09/12/2026);
   - Edição legada de dados do processo: `editDadosArvorePro_`, `addUrgenteProcessoPro`, `getIsProcUrgente`,
     `confirmaDadosUrgencia`, `updateDadosArvore*`, `updateDadosProcesso`, `formControlerAlterarProcesso`,
     `getSelectHipoteseLegal`, `getHipoteseLegal`;
