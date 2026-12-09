@@ -39,3 +39,44 @@ export function tooltipDe(el: Element): string[] {
 export function semPrefixoNaoVisualizado(t: string): string {
   return t.replace(/^\(N.o Visualizado\)\s*/, "");
 }
+
+export interface ProcessoMarcado {
+  /** `id_procedimento` do link da linha. */
+  id: string;
+  /** Número do processo, como a linha o mostra. */
+  numero: string;
+  /** `href` do link da linha (assinado pelo SEI). */
+  href: string;
+  /** Todas as caixas do processo (pode estar marcado em mais de uma tabela). */
+  caixas: HTMLInputElement[];
+  sigiloso: boolean;
+}
+
+const CAIXAS = TABELAS.split(", ")
+  .map((t) => `${t} tr input[type="checkbox"]`)
+  .join(", ");
+
+/** Processos com a caixa marcada nas tabelas do Controle, um por processo. */
+export function processosMarcados(doc: Document): ProcessoMarcado[] {
+  const sigilosos = new Set(
+    (doc.querySelector<HTMLInputElement>("#hdnIdSigilosos")?.value ?? "")
+      .split(",")
+      .map((x) => x.trim())
+      .filter(Boolean),
+  );
+  const porId = new Map<string, ProcessoMarcado>();
+  for (const caixa of Array.from(doc.querySelectorAll<HTMLInputElement>(CAIXAS))) {
+    if (!caixa.checked) continue;
+    const link = caixa.closest("tr")?.querySelector<HTMLAnchorElement>(LINK_PROCESSO);
+    const href = link?.getAttribute("href") ?? "";
+    if (!link || !href) continue;
+    const id = idDoLink(href) || caixa.value;
+    const ja = porId.get(id);
+    if (ja) {
+      ja.caixas.push(caixa);
+      continue;
+    }
+    porId.set(id, { id, numero: (link.textContent ?? "").replace(/\s+/g, "").trim(), href: href.replace(/&amp;/g, "&"), caixas: [caixa], sigiloso: sigilosos.has(id) });
+  }
+  return [...porId.values()];
+}

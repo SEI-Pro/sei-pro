@@ -9,5 +9,6 @@ import { iniciar } from "./iniciar";
 void iniciar(document, window, {
   lerDataValues: async () => ((await chrome.storage.sync.get("dataValues")) as { dataValues?: unknown }).dataValues,
   produto: chrome.runtime.getManifest().short_name ?? "",
+  urlExtensao: (caminho) => chrome.runtime.getURL(caminho),
   estilo: `${base}\n${estiloCss}`,
 }).catch((e) => console.warn("[SEI Pro] controle de processos:", e));

@@ -5,6 +5,9 @@
 import { extensaoDeveCeder } from "@comum/pagina/moduloSei";
 import { configControle, type ConfigControle } from "../modelo/opcoes";
 import { temControle } from "../modelo/linhas";
+import { Sei } from "@nucleo/sei";
+import { paginaDe } from "@nucleo/sessao/pagina";
+import { ligarBarra } from "./barra";
 import { aplicarContador } from "./contador";
 import { garantirEstilo } from "./estilo";
 import { criarReabertor, type Reabertor } from "./reabertura";
@@ -16,6 +19,8 @@ export interface Dependencias {
   lerDataValues(): Promise<unknown>;
   /** Nome do produto (`short_name` do manifest). */
   produto: string;
+  /** `chrome.runtime.getURL`. */
+  urlExtensao?: (caminho: string) => string;
   /** Texto do CSS (base + próprio). */
   estilo: string;
 }
@@ -51,6 +56,14 @@ export async function iniciar(doc: Document, win: Window, deps: Dependencias): P
     reabertor.icones();
   };
   reaplicar();
+  ligarBarra({
+    doc,
+    win,
+    config,
+    urlExtensao: deps.urlExtensao ?? ((c) => c),
+    sei: () => new Sei(doc.location?.href ?? "https://sei.invalido/sei/controlador.php", () => paginaDe(doc)),
+    reabertor,
+  });
   if (config.contador) void aplicarContador(doc);
   if (config.reabertura) void reabertor.checagemPeriodica().catch((e) => console.warn("[SEI Pro] reabertura programada:", e));
 
