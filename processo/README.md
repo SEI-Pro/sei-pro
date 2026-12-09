@@ -1548,7 +1548,7 @@ estava na stack TypeScript. A resposta da auditoria vem primeiro; depois, o que 
 
 | Peça do menu rápido | Antes | Agora | O que sobra no legado e por quê |
 | --- | --- | --- | --- |
-| Menu do processo (número do processo na árvore) | TS (`menuDoc/acoes.ts` `itensDoProcesso`, `menuDoc/ligar.ts`) | TS | "Enviar Documento Externo" (`openModalDropzone`), "Ações em Lote" (`getDocumentosActions`) e "Copiar para..." (`dialogCopyNewDoc`) seguem por EVENTO ao legado (`seipro-processo-menu`, `data-spro-pm-pedido`): são outras ferramentas, não o menu |
+| Menu do processo (número do processo na árvore) | TS (`menuDoc/acoes.ts` `itensDoProcesso`, `menuDoc/ligar.ts`) | TS | "Ações em Lote" (`getDocumentosActions`) e "Copiar para..." (`dialogCopyNewDoc`) seguem por EVENTO ao legado (`seipro-processo-menu`, `data-spro-pm-pedido`): são outras ferramentas, não o menu. "Enviar Documento Externo" dispara `seipro-envio-abrir` para o pacote `envio-documentos/` (plano 5, 09/12/2026; `menuDoc/servicos.ts` `pedirEnvioExterno`: sem o pacote ativo no quadro, avisa que a função ainda carrega) |
 | Menu do documento (ícone do documento) | TS (`acoes.ts` `itensDoDocumento`, `menu.ts`) | TS | idem (Copiar para) |
 | Ícones fixos ao lado do documento | TS (`menuDoc/icones.ts`), mas ligados só no carregamento | TS, **ao vivo** (liga, desliga e refaz ao mudar a personalização) | nada: `addIconActionsArvore`/`getActionsArvore` foram apagadas em 07/12/2026 (plano 1) |
 | Painel da árvore (quais painéis aparecem) | TS (`modelo/paineis.ts`, `arvore.ts`), lido uma vez na carga | TS, **ao vivo** (`paineisVivos.ts`) | `loadSelectedItensPanelArvorePro` (só a leitura da seleção; o estilo dos Processos Relacionados passou para `pagina/nativos.ts` no plano 2) |

@@ -56,6 +56,17 @@ export interface Http {
   absoluta(url: string): string;
   /** Bytes crus (anexos, PDFs). Não passa por `verificarPagina`, salvo se a resposta for HTML. */
   baixar(url: string, op?: OpcoesHttp): Promise<Arquivo>;
+  /**
+   * Sobe um arquivo (multipart, campo `filArquivo`) para o endereço de upload que o SEI publica na tela de documento
+   * externo. Devolve o texto da resposta (a linha `id#nome#...` do SEI). Por XHR, porque o `fetch` não informa o
+   * progresso do envio. Opcional na interface para os transportes falsos dos testes; `criarHttp` sempre o traz.
+   */
+  enviarArquivo?(url: string, arquivo: Blob, nome: string, op?: OpcoesUpload): Promise<string>;
+}
+
+export interface OpcoesUpload {
+  sinal?: AbortSignal;
+  aoProgredir?: (feito: number, total: number) => void;
 }
 
 export interface Arquivo {
@@ -68,6 +79,8 @@ export interface Arquivo {
 
 export interface DependenciasHttp {
   fetch?: typeof fetch;
+  /** Troca o XHR do upload (testes). Recebe a URL já absoluta. */
+  enviarArquivo?: (url: string, arquivo: Blob, nome: string, op: OpcoesUpload) => Promise<string>;
   /** Máximo de requisições simultâneas. O PHP serializa a sessão; mais que isso só enfileira no servidor. */
   concorrencia?: number;
 }
@@ -159,10 +172,59 @@ export function criarHttp(base: string | URL, deps: DependenciasHttp = {}): Http
     });
   }
 
+  /** O mesmo teto do upload nativo: documento digitalizado grande, em rede de órgão, leva minutos. */
+  const TEMPO_UPLOAD_MS = 900_000;
+
+  function enviarArquivoPorXhr(url: string, arquivo: Blob, nome: string, op: OpcoesUpload): Promise<string> {
+    return new Promise((resolver, rejeitar) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", url, true);
+      xhr.withCredentials = true;
+      xhr.timeout = TEMPO_UPLOAD_MS;
+      const cancelar = () => xhr.abort();
+      op.sinal?.addEventListener("abort", cancelar, { once: true });
+      const fim = () => op.sinal?.removeEventListener("abort", cancelar);
+      xhr.upload.addEventListener("progress", (ev) => {
+        if (ev.lengthComputable) op.aoProgredir?.(ev.loaded, ev.total);
+      });
+      xhr.addEventListener("load", () => {
+        fim();
+        if (/login\.php/.test(xhr.responseURL ?? "")) rejeitar(new ErroSei("SEI_SESSAO_EXPIRADA", "A sess\u00E3o do SEI acabou durante o envio do arquivo."));
+        else if (xhr.status >= 200 && xhr.status < 300) resolver(xhr.responseText);
+        else rejeitar(new ErroSei("SEI_REDE", `O SEI respondeu ao upload com o c\u00F3digo ${xhr.status}.`));
+      });
+      xhr.addEventListener("error", () => {
+        fim();
+        rejeitar(new ErroSei("SEI_REDE", "N\u00E3o foi poss\u00EDvel enviar o arquivo ao SEI."));
+      });
+      xhr.addEventListener("timeout", () => {
+        fim();
+        rejeitar(new ErroSei("SEI_REDE", "O envio do arquivo demorou demais e foi interrompido."));
+      });
+      xhr.addEventListener("abort", () => {
+        fim();
+        rejeitar(new ErroSei("CANCELADO", "Envio cancelado."));
+      });
+      const dados = new FormData();
+      dados.append("filArquivo", arquivo, nome);
+      xhr.send(dados);
+    });
+  }
+
+  async function enviarArquivo(url: string, arquivo: Blob, nome: string, op: OpcoesUpload = {}): Promise<string> {
+    if (op.sinal?.aborted) throw new ErroSei("CANCELADO", "Envio cancelado.");
+    try {
+      return await (deps.enviarArquivo ?? enviarArquivoPorXhr)(absoluta(url), arquivo, nome, op);
+    } catch (e) {
+      throw comoErroSei(e);
+    }
+  }
+
   return {
     base: raiz,
     absoluta,
     baixar,
+    enviarArquivo,
     obter: (url, op = {}) => requisitar(url, { method: "GET" }, op),
     enviar: (url, campos, op = {}) =>
       requisitar(

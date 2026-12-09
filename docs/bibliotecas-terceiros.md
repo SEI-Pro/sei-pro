@@ -45,7 +45,6 @@ SHA-256 abreviado (16 caracteres) do arquivo como está no pacote.
 | `purify.min.js` | DOMPurify 3.2.5 | MPL-2.0 ou Apache-2.0 | idêntico | `48298679f9e308f0` | declarar |
 | `jquery.tablesorter.combined.min.js` | tablesorter 2.31.3 (fork do Mottie, com versões próprias) | MIT ou GPL-2.0 | idêntico (trocado em 04/12/2026; antes tinha cabeçalho acrescentado) | `a2e9c2df05b067d8` | declarar |
 | `crypto-js.min.js` | crypto-js 4.0.0 (cdnjs) | MIT | idêntico (trocado em 04/12/2026; antes tinha cabeçalho acrescentado) | `eab5d90a71736f26` | declarar |
-| `dropzone.min.js` | Dropzone 5.8.1 (`dist/min/dropzone.min.js`) | MIT | idêntico (trocado em 04/12/2026; antes tinha cabeçalho acrescentado) | `fc4734a05c8fef24` | declarar |
 | `jmespath.min.js` | jmespath 0.16.0 (`artifacts/jmespath.min.js`) | Apache-2.0 | idêntico (trocado em 04/12/2026; antes tinha cabeçalho acrescentado) | `6be8c5840031c00e` | declarar |
 | `jquery-visible.min.js` | jquery-visible 1.2.0 | MIT | idêntico (trocado em 04/12/2026; antes tinha cabeçalho acrescentado) | `5735dc0f41e6575b` | declarar |
 | `jquery.maskedinput.min.js` | jQuery Masked Input 1.4.1 (GitHub `digitalBush/jquery.maskedinput`, tag `1.4.1`, `dist/`) | MIT | idêntico (trocado em 04/12/2026; antes tinha cabeçalho acrescentado) | `fb82877818fa23c8` | declarar |
@@ -112,7 +111,7 @@ como manter o efeito sem mexer na biblioteca:
 ## Folhas de estilo e fontes
 
 Não foram conferidas byte a byte nesta rodada (o item da Mozilla era sobre `js/lib/*`), mas entram na declaração:
-`chosen.min.css`, `dropzone.min.css`, `frappe-gantt.css`, `jkanban.min.css` e `_jkanban.min.css` (duas cópias),
+`chosen.min.css`, `frappe-gantt.css`, `jkanban.min.css` e `_jkanban.min.css` (duas cópias),
 `jquery-ui.css`, `jquery.toolbar.css`, `leaflet.css` (com `images/`),
 `fontawesome.min.css` (Font Awesome Free 5.15.0) e `fontawesome.pro.min.css`.
 

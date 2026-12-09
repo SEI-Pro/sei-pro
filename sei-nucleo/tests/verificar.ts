@@ -15,6 +15,8 @@ import { verificarPesquisaInteressado } from "./verificar-pesquisa-interessado";
 import { verificarPrivacidade } from "./verificar-privacidade";
 import { verificarTextoPadrao } from "./verificar-texto-padrao";
 import { verificarTextoPadraoConferencia } from "./verificar-texto-padrao-conferencia";
+import { verificarDocumentoExterno } from "./verificar-documento-externo";
+import { verificarUpload } from "./verificar-upload";
 import { resumo } from "./util";
 
 await verificarBase();
@@ -34,4 +36,6 @@ await verificarAcoesLote();
 await verificarEscritores2b();
 await verificarLocksFirefox();
 await verificarCaixaSei40();
+await verificarUpload();
+await verificarDocumentoExterno();
 resumo();

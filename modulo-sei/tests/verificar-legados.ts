@@ -411,7 +411,6 @@ const PEDIDOS_EXTENSAO: Record<string, string[][]> = {
       "1 js/lib/jquery.toolbar.min.js",
       "1 js/lib/jmespath.min.js",
       "1 js/lib/purify.min.js",
-      "1 js/lib/dropzone.min.js",
       "1 js/lib/moment.min.js",
       "1 js/sei-functions-pro.js",
       "1 js/sei-pro-arvore.js",

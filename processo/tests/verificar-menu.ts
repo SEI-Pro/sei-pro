@@ -42,6 +42,7 @@ import {
 import { DocumentosDaTela, idDoNo, textoDosComentarios } from "../src/pagina/menuDoc/documentos";
 import { colocarIcones } from "../src/pagina/menuDoc/icones";
 import { ligarMenuDaArvore } from "../src/pagina/menuDoc/ligar";
+import { pedirEnvioExterno } from "../src/pagina/menuDoc/servicos";
 import { checar, disparar, instalarDom, secao, tique } from "./util";
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
@@ -917,6 +918,17 @@ export async function verificarMenu(): Promise<void> {
   }
 
   secao("menu: cessao do legado");
+  {
+    const doc = instalarDom("<html><body></body></html>");
+    const avisos: string[] = [];
+    let pedidos = 0;
+    doc.addEventListener("seipro-envio-abrir", () => pedidos++);
+    pedirEnvioExterno(doc, (t) => avisos.push(t));
+    checar("sem o pacote de envio no quadro: avisa que carrega e nao dispara", pedidos === 0 && avisos.length === 1);
+    doc.documentElement.setAttribute("data-seipro-envio-documentos", "1");
+    pedirEnvioExterno(doc, (t) => avisos.push(t));
+    checar("com o pacote de envio: dispara o evento dele, sem aviso", pedidos === 1 && avisos.length === 1);
+  }
   {
     const doc = instalarDom("<html><body></body></html>");
     marcarMenu(doc);

@@ -1,0 +1,145 @@
+<!-- url: https://sei.exemplo.gov.br/sei/controlador.php?acao=documento_escolher_tipo&acao_origem=arvore_visualizar&acao_retorno=arvore_visualizar&id_procedimento=2&arvore=1&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000 -->
+<!DOCTYPE html>
+<html lang="pt-br" >
+<head >
+<link rel="shortcut icon" sizes="any" href="favicon/favicon.ico"/>         
+<link rel="icon" type="image/svg+xml" href="favicon/favicon.svg"/>         
+<link rel="apple-touch-icon" href="favicon/apple-touch-icon.png"/>
+<link rel="manifest" href="favicon/site.webmanifest"/>
+<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1"/>
+<meta name="robots" content="noindex"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"> 
+<title>SEI - Gerar Documento</title>
+<link href="/infra_css/infra-tooltip.css?5.0.0-2.30.0-613390522" rel="stylesheet" type="text/css" media="all"/>
+<link href="/infra_css/infra-barra-progresso.css?5.0.0-2.30.0-613390522" rel="stylesheet" type="text/css" media="all"/>
+<link href="/infra_css/infra-impressao-global.css?5.0.0-2.30.0-613390522" rel="stylesheet" type="text/css" media="print"/>
+<link href="/infra_css/infra-ajax.css?5.0.0-2.30.0-613390522" rel="stylesheet" type="text/css" media="all"/>
+<link href="/infra_js/calendario/v2/infra-calendario.css?5.0.0-2.30.0-613390522" rel="stylesheet" type="text/css" media="all"/>
+<link href="/infra_js/arvore/infra-arvore.css?5.0.0-2.30.0-613390522" rel="stylesheet" type="text/css" media="all"/>
+<link href="/infra_js/mapa/infra-mapa.css?5.0.0-2.30.0-613390522" rel="stylesheet" type="text/css" media="all"/>
+<link href="/infra_js/jquery/jquery-ui-1.13.2/jquery-ui.min.css?1.13.2" rel="stylesheet" type="text/css" media="all"/>
+<link href="/infra_js/jquery/jquery-ui-1.13.2/jquery-ui.structure.min.css?1.13.2" rel="stylesheet" type="text/css" media="all"/>
+<link href="/infra_js/jquery/jquery-ui-1.13.2/jquery-ui.theme.min.css?1.13.2" rel="stylesheet" type="text/css" media="all"/>
+<link href="/infra_js/multiple-select/multiple-select.min.css?5.0.0-2.30.0-613390522" rel="stylesheet" type="text/css" media="all"/>
+<link href="/infra_js/modal/jquery.modalLink-1.0.0.css?5.0.0-2.30.0-613390522" rel="stylesheet" type="text/css" media="all"/>
+<link href="/infra_css/bootstrap/bootstrap-5.3.1.min.css?5.0.0-2.30.0-613390522" rel="stylesheet" type="text/css" media="all"/>
+<link href="/infra_css/bootstrap/menu-bootstrap.css?5.0.0-2.30.0-613390522" rel="stylesheet" type="text/css" media="all"/>
+<link href="/infra_css/infra-global-esquema-3.css?5.0.0-2.30.0-613390522" rel="stylesheet" type="text/css" media="all"/>
+<link href="/infra_css/esquemas/azul_celeste/infra-esquema-3.css?5.0.0-2.30.0-613390522" rel="stylesheet" type="text/css" media="all"/>      
+<link href="css/infra-local-esquema-3.css?5.0.0-2.30.0-613390522" rel="stylesheet" type="text/css" media="all"/>
+<link href="/infra_css/bootstrap/bootstrap-migracao-4-5.css?5.0.0-2.30.0-613390522" rel="stylesheet" type="text/css" media="all"/>
+<style></style><style type="text/css" >
+<!--/*--><![CDATA[/*><!--*/
+  #ancExibirSeries{
+    position: relative;
+     top: 5px;
+  }
+/*]]>*/-->
+</style>
+<script type="text/javascript">var INFRA_PATH_CSS="/infra_css",INFRA_PATH_IMAGENS="/infra_css/imagens",INFRA_PATH_JS="/infra_js",INFRA_PATH_SVG="/infra_css/svg",INFRA_LUPA_TIPO_JANELA=2,INFRA_BARRA_TIPO_JANELA=2,INFRA_TIPO_ALERTA=1;</script>
+<script type="text/javascript" charset="utf-8" src="/infra_js/jquery/jquery-3.7.0.min.js?3.7.0"></script>
+<script type="text/javascript" charset="utf-8" src="/infra_js/jquery/jquery-ui-1.13.2/jquery-ui.min.js?1.13.2"></script>
+<script type="text/javascript" charset="utf-8" src="/infra_js/multiple-select/multiple-select.min.js?5.0.0-2.30.0-613390522"></script>
+<script type="text/javascript" charset="utf-8" src="/infra_js/ddslick/jquery.ddslick.min.js?5.0.0-2.30.0-613390522"></script>
+<script type="text/javascript" charset="utf-8" src="/infra_js/modal/jquery.modalLink-1.0.0.js?5.0.0-2.30.0-613390522"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraPaginaEsquema3.js?5.0.0-2.30.0-613390522"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraBotaoMenu.js?5.0.0-2.30.0-613390522"></script>    
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraUtil.js?5.0.0-2.30.0-613390522"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraCookie.js?5.0.0-2.30.0-613390522"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraUpload.js?5.0.0-2.30.0-613390522"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraTabelaDinamica.js?5.0.0-2.30.0-613390522"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraLupas.js?5.0.0-2.30.0-613390522"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraSelectEditavel.js?5.0.0-2.30.0-613390522"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraAjax.js?5.0.0-2.30.0-613390522"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraTooltip.js?5.0.0-2.30.0-613390522"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/calendario/v2/InfraCalendario.js?5.0.0-2.30.0-613390522"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/arvore/InfraArvore.js?5.0.0-2.30.0-613390522"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/maskedpwd/MaskedPassword.min.js?5.0.0-2.30.0-613390522"></script>
+<script type="text/javascript" charset="utf-8" src="/infra_js/bootstrap/bootstrap-5.3.1.min.js?5.0.0-2.30.0-613390522"></script>
+<script type="text/javascript" charset="utf-8" src="/infra_js/bootstrap/bootstrap-migracao-4-5.js?5.0.0-2.30.0-613390522"></script>
+<script type="text/javascript" charset="utf-8" src="/infra_js/bootstrap/infra-menu-bootstrap.js?5.0.0-2.30.0-613390522"></script>
+<script type="text/javascript" charset="utf-8" src="/infra_js/touch/jquery.ui.touch-punch.min.js?5.0.0-2.30.0-613390522"></script>
+<script type="text/javascript" charset="utf-8" src="/infra_js/hotkeys/jquery.hotkeys.js?5.0.0-2.30.0-613390522"></script>
+<script type="text/javascript" charset="iso-8859-1" src="js/sei.js?5.0.0-2.30.0-613390522"></script>
+
+<script type="text/javascript" charset="iso-8859-1" >
+<!--//--><![CDATA[//><!--
+
+//<script>
+function inicializar(){
+  infraEfeitoTabelas();
+  seiPrepararFiltroTabela(document.getElementById('tblSeries'),document.getElementById('txtFiltro'));
+}  
+
+function exibirSeries(tipo){
+  document.getElementById('hdnFiltroSerie').value = tipo;
+  document.getElementById('frmDocumentoEscolherTipo').submit();
+}
+
+function escolher(idSerie){
+  document.getElementById('hdnIdSerie').value = idSerie;
+  document.getElementById('frmDocumentoEscolherTipo').submit();
+}
+
+//</script>
+
+//--><!]]>
+</script>
+</head>
+<body onload="inicializar();"  >
+<button onclick="infraMoverParaTopo()" id="btnInfraTopo" class="infraButton infraCorBarraSistema" ><img src="/infra_css/svg/topo.svg?2.30.0" title="Voltar ao Topo" alt="Voltar ao Topo" tabindex="32767"></button>
+<div id="divInfraAreaGlobal" class="vh-100 vw-100 d-flex flex-column m-0 border-0" >
+<div id="divInfraAreaTela" style="min-height:0;"  class="w-100  flex-grow-1 d-flex flex-row  divInfraAreaTelaSimples">
+<div id="divInfraAreaTelaD"  class=" flex-grow-1 px-3" >
+<div id="divInfraBarraLocalizacao" class="infraBarraLocalizacao" tabindex="450">Gerar Documento</div>
+<form id="frmDocumentoEscolherTipo" method="post" onsubmit="return false;" action="controlador.php?acao=documento_escolher_tipo&acao_origem=documento_escolher_tipo&arvore=1&id_procedimento=2&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000">
+
+  <input type="hidden" id="hdnInfraTipoPagina" name="hdnInfraTipoPagina" value="2"/>
+<div id="divInfraBarraComandosSuperior" class="infraBarraComandos">
+<a id="ancVoltarArvoreSuperior" href="javascript:seiVoltarArvoreProcesso()" class="btn" style="display:none;" title="Voltar para a Árvore do Processo" tabindex="451">
+          <img src="/infra_css/svg/voltar.svg?5.0.0-2.30.0-613390522">
+        </a>
+</div>
+
+  <div class="mx-auto w-md-50 w-100">
+    <br />
+    <br />
+  <label id="lblExibirSeries" class="infraLabelObrigatorio" style="font-size:1.6em;">Escolha o Tipo do Documento: </label> <a id="ancExibirSeries" href="javascript:void(0);" onclick="exibirSeries('T');" tabindex="501"><img src="/infra_css/svg/mais.svg" title="Exibir todos os tipos" alt="Exibir todos os tipos" class="infraImg" /></a>  <br />
+  <br />
+  <input type="text" id="txtFiltro" class="infraAutoCompletar infraText " autocomplete="off"  style="position:relative;width:100%;" value="" tabindex="502">
+  <br />
+  </div>
+  <div class="mx-auto w-md-50 w-100">
+<div id="divInfraAreaTabela" class="infraAreaTabela" >
+<table id="tblSeries" class="tabelaOpcoes infraTable" summary="Tabela de Tipos de Documento.">
+<thead><tr style="display:none"><th class="infraTh"><a href="javascript:void(0);" id="lnkInfraCheck" onclick="infraSelecaoMultipla('Infra');" tabindex="1001"><img src="/infra_css/svg/check.svg" id="imgInfraCheck" title="Selecionar Tudo" alt="Selecionar Tudo" class="infraImg"/></a></th>
+</tr></thead><tbody><tr  data-desc=" externo"><td style="padding-left:0;padding-right:0;"><a id="lnkInfraID--1" name="ID--1"></a><input class="infraCheckbox" id="chkInfraItem0" name="chkInfraItem0" tabindex="1002" title=" Externo" type="checkbox" value="-1" style="display:none;" onclick="infraSelecionarItens(this,'Infra');"/><a href="#" onclick="escolher(-1)" tabindex="1003" class="ancoraOpcao"> Externo</a>
+</td></tr><tr  data-desc="certidao"><td style="padding-left:0;padding-right:0;"><a id="lnkInfraID-344" name="ID-344"></a><input class="infraCheckbox" id="chkInfraItem1" name="chkInfraItem1" tabindex="1004" title="Certidão" type="checkbox" value="344" style="display:none;" onclick="infraSelecionarItens(this,'Infra');"/><a href="#" onclick="escolher(344)" tabindex="1005" class="ancoraOpcao">Certidão</a>
+</td></tr><tr  data-desc="oficio"><td style="padding-left:0;padding-right:0;"><a id="lnkInfraID-290" name="ID-290"></a><input class="infraCheckbox" id="chkInfraItem2" name="chkInfraItem2" tabindex="1006" title="Ofício" type="checkbox" value="290" style="display:none;" onclick="infraSelecionarItens(this,'Infra');"/><a href="#" onclick="escolher(290)" tabindex="1007" class="ancoraOpcao">Ofício</a>
+</td></tr></tbody></table>
+</div>
+
+<input type="hidden" id="hdnInfraNroItens" name="hdnInfraNroItens" value="3"/>
+<input type="hidden" id="hdnInfraItemId" name="hdnInfraItemId" value=""/>
+<input type="hidden" id="hdnInfraItens" name="hdnInfraItens" value="-1,344,290"/>
+<input type="hidden" id="hdnInfraItensHash" name="hdnInfraItensHash" value="0000000000000000000000000000000000000000000000000000000000000000"/>
+<input type="hidden" id="hdnInfraItensSelecionados" name="hdnInfraItensSelecionados" value=""/>
+
+<input type="hidden" id="hdnInfraSelecoes" name="hdnInfraSelecoes" value="Infra"/>
+  </div>
+
+  <br /><br />
+  <input type="hidden" id="hdnFiltroSerie" name="hdnFiltroSerie" value="U" />
+  <input type="hidden" id="hdnIdSerie" name="hdnIdSerie" value="" />
+</form>
+</div>
+</div>
+</div>
+<input type="hidden" id="hdnInfraPrefixoCookie" name="hdnInfraPrefixoCookie" value="ANTAQ_SEI_teste"/>
+<div id="infraDivImpressao" class="infraImpressao"></div>
+<div id="infraBs-xs" class="d-none d-xs-block"></div>
+<div id="infraBs-sm" class="d-none d-sm-block"></div>
+<div id="infraBs-md" class="d-none d-md-block"></div>
+<div id="infraBs-lg" class="d-none d-lg-block"></div>
+</body>
+</html>

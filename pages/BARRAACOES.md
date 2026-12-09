@@ -26,12 +26,13 @@ Os botões que agem sobre processos só aparecem **depois que você marca pelo m
 
 1. Marque os processos de destino;
 2. Clique em **Enviar documentos em processos**;
-3. Arraste os arquivos para a área que aparece acima da tabela (ou clique nela para escolher);
-4. Os arquivos são enviados ao primeiro processo marcado; ao terminar, esse processo é desmarcado e o envio recomeça no seguinte, até acabar a lista.
+3. Uma janela abre com a **lista dos processos marcados**, para você conferir. Nada é enviado nem aberto até você confirmar;
+4. Clique em **Adicionar arquivos** (ou solte os arquivos na janela), ordene se quiser e clique em **Enviar documentos**;
+5. Cada processo é aberto, um por vez, e recebe os arquivos, um por vez. Ao terminar, o processo que deu certo é **desmarcado** e o envio segue no próximo; um processo que falhar **continua marcado** e aparece no resumo no fim, sem parar os demais.
 
 Cada arquivo entra como **documento externo**, com as mesmas regras de [Enviar múltiplos documentos externos](../pages/UPLOADDOCS.md): o tipo é deduzido do nome do arquivo e os demais campos seguem os [valores padronizados](../pages/VALDEFAULT.md).
 
-Para desistir antes de começar, clique em **Cancelar**.
+Para desistir antes de começar, feche a janela (**X** ou **Esc**). Durante o envio, o botão **Interromper** termina o arquivo em andamento e não envia os demais.
 
 ### Trocar o tipo de vários processos
 

@@ -1,0 +1,1524 @@
+<!-- url: https://sei.exemplo.gov.br/sei/controlador.php?acao=documento_receber&acao_origem=documento_escolher_tipo&acao_retorno=documento_escolher_tipo&id_procedimento=3&id_serie=-1&arvore=1&id_procedimento=3&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000 -->
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
+<html lang="pt-br" >
+<head >
+<link rel="shortcut icon" href="favicon.ico" type="image/x-icon" />
+<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1" />
+<meta name="robots" content="noindex" />
+<title>SEI - Registrar Documento Externo</title>
+<link href="/infra_css/infra-global-esquema.css?3.1.7-1.532.3-1373416714" rel="stylesheet" type="text/css" media="all" />
+<link href="/infra_css/infra-global-esquema-2.css?3.1.7-1.532.3-1373416714" rel="stylesheet" type="text/css" media="all" />
+<link href="/infra_css/esquemas/azul_celeste/infra-esquema.css?3.1.7-1.532.3-1373416714" rel="stylesheet" type="text/css" media="all" />
+<link href="/infra_css/esquemas/azul_celeste/infra-esquema-2.css?3.1.7-1.532.3-1373416714" rel="stylesheet" type="text/css" media="all" />
+<link href="/infra_css/infra-tooltip.css?3.1.7-1.532.3-1373416714" rel="stylesheet" type="text/css" media="all" />
+<link href="/infra_css/infra-barra-progresso.css?3.1.7-1.532.3-1373416714" rel="stylesheet" type="text/css" media="all" />
+<link href="css/infra-esquema-local.css?3.1.7-1.532.3-1373416714" rel="stylesheet" type="text/css" media="all" />
+<link href="/infra_css/infra-impressao-global.css?3.1.7-1.532.3-1373416714" rel="stylesheet" type="text/css" media="print" />
+<link href="/infra_css/infra-ajax.css?3.1.7-1.532.3-1373416714" rel="stylesheet" type="text/css" media="all" />
+<link href="/infra_js/calendario/infra-calendario.css?3.1.7-1.532.3-1373416714" rel="stylesheet" type="text/css" media="all" />
+<link href="/infra_js/arvore/infra-arvore.css?3.1.7-1.532.3-1373416714" rel="stylesheet" type="text/css" media="all" />
+<link href="/infra_js/mapa/infra-mapa.css?3.1.7-1.532.3-1373416714" rel="stylesheet" type="text/css" media="all" />
+<link href="/infra_js/jquery/jquery-ui-1.11.1/jquery-ui.min.css?1.11.1" rel="stylesheet" type="text/css" media="all" />
+<link href="/infra_js/jquery/jquery-ui-1.11.1/jquery-ui.structure.min.css?1.11.1" rel="stylesheet" type="text/css" media="all" />
+<link href="/infra_js/jquery/jquery-ui-1.11.1/jquery-ui.theme.min.css?1.11.1" rel="stylesheet" type="text/css" media="all" />
+<link href="/infra_js/multiple-select/multiple-select.css?3.1.7-1.532.3-1373416714" rel="stylesheet" type="text/css" media="all" />
+<link href="/infra_js/modal/jquery.modalLink-1.0.0.css?3.1.7-1.532.3-1373416714" rel="stylesheet" type="text/css" media="all" />
+<style type="text/css" >
+<!--/*--><![CDATA[/*><!--*/
+
+  #divSerieTitulo {display:none;}
+
+  #lblDescricao {position:absolute;left:0;top:0;width:50%;}
+  #txtDescricao {position:absolute;left:0;top:40%;width:89.5%;}
+
+  #divUnidadesReabertura {display:none}
+  #lblUnidadesReabertura {position:absolute;left:0;top:0;}
+  #selUnidadesReabertura {position:absolute;left:0;top:25%;width:90%;}
+  #divOpcoesUnidadesReabertura {position:absolute;left:91%;top:25%;}
+
+  #divSerieDataElaboracao {display:block;}
+  #lblSerie {position:absolute;left:0;top:0;}
+  #selSerie {position:absolute;left:0;top:40%;width:50%;}
+
+  #lblDataElaboracao {position:absolute;left:53%;top:0;}
+  #txtDataElaboracao {position:absolute;left:53%;top:40%;width:13%;}
+  #imgDataElaboracao {position:absolute;left:67%;top:45%;}
+
+  #divTextoInicial {display:none}
+  #fldTextoInicial {position:absolute;left:0;top:0;height:85%;width:88%;}
+
+  #divOptProtocoloDocumentoTextoBase {position:absolute;left:13%;top:22%;}
+  #txtProtocoloDocumentoTextoBase {position:absolute;left:40%;top:22%;width:15%}
+  #lblOuModeloFavorito {position:absolute;left:57%;top:23%;}
+  #btnEscolherDocumentoTextoBase {position:absolute;left:60.5%;top:23%;}
+
+  #divOptTextoPadrao {position:absolute;left:13%;top:47%;}
+  #selTextoPadrao {position:absolute;left:40%;top:47%;width:55%}
+
+  #divOptNenhum   {position:absolute;left:13%;top:72%;}
+
+  #divNumero {display:block;}
+  #lblNumero {position:absolute;left:0;top:0;}
+  #txtNumero {position:absolute;left:0;top:40%;width:50%;}
+
+  #divFormato {display:block;;}
+  #fldFormato {position:absolute;left:0%;top:0%;height:80%;width:48.5%;}
+  #ancAjudaFormato > img {height:16px;width:16px;padding:.1em 0;vertical-align:middle;}
+  #divOptNato {position:absolute;left:15%;top:35%}
+  #divOptDigitalizado {position:absolute;left:15%;top:65%}
+
+  #lblTipoConferencia {position:absolute;left:53%;top:19%;width:37%;display:block;}
+  #selTipoConferencia {position:absolute;left:53%;top:40%;width:37%;display:block;}
+
+  #divDescricao {display:none;}
+
+  #lblRemetente {position:absolute;left:0;top:0;}
+  #txtRemetente {position:absolute;left:0;top:40%;width:89.5%;}
+  #divOpcoesRemetente {position:absolute;left:91%;top:40%;}
+
+  #divInteressados {display:block}
+  #lblInteressados {position:absolute;left:0;top:0;}
+  #txtInteressado {position:absolute;left:0;top:18%;width:50%;}
+  #selInteressados {position:absolute;left:0;top:38%;width:90%;height:56%;}
+  #divOpcoesInteressados {position:absolute;left:91%;top:38%;}
+
+  #divDestinatarios {display:block}
+  #lblDestinatarios {position:absolute;left:0;top:0;}
+  #txtDestinatario {position:absolute;left:0;top:18%;width:50%;}
+  #selDestinatarios {position:absolute;left:0;top:38%;width:90%;height:56%;}
+  #divOpcoesDestinatarios {position:absolute;left:91%;top:38%;}
+
+  #divAssuntos {display:block}
+  #lblAssuntos {position:absolute;left:0;top:0;}
+  #txtAssunto {position:absolute;left:0;top:18%;width:50%;}
+  #selAssuntos {position:absolute;left:0;top:38%;width:90%;height:56%;}
+  #divOpcoesAssuntos {position:absolute;left:91%;top:38%;}
+
+  #lblObservacoes {position:absolute;left:0;top:0;width:50%;}
+  #txaObservacoes {position:absolute;left:0;top:25%;width:89.5%;}
+
+  /* #divObservacoesOutras {display:none;} */
+
+#divNivelAcesso {height:7em;}
+#fldNivelAcesso {position:absolute;left:0%;top:0%;height:80%;width:88%;}
+#divOptSigiloso  {position:absolute;left:13%;top:45%;width:30%;}
+#selGrauSigilo {display:none}
+#divOptRestrito {position:absolute;left:43%;top:45%;}
+#divOptPublico   {position:absolute;left:73%;top:45%;}
+#lblHipoteseLegal {position:absolute;left:5%;width:90%;top:;display:none}
+#selHipoteseLegal {position:absolute;left:5%;width:90%;top:;display:none}
+  #frmAnexos {margin: .5em 0 0 0;border:0;padding:0;display:block}
+  #divArquivo {height:5em;}
+  #lblArquivo {position:absolute;left:0;top:0;width:70%;}
+  #filArquivo {position:absolute;left:0;top:40%;width:70%;}
+  #imgAdicionarArquivo {position:absolute;left:50%;top:40%;}
+
+/*]]>*/-->
+</style>
+<script type="text/javascript">var INFRA_PATH_IMAGENS='/infra_css/imagens',INFRA_PATH_JS='/infra_js',INFRA_PATH_CSS='/infra_css';</script>
+
+<script type="text/javascript" charset="utf-8" src="/infra_js/jquery/jquery-1.12.4.min.js?1.12.4"></script>
+<script type="text/javascript" charset="utf-8" src="/infra_js/jquery/jquery-ui-1.11.1/jquery-ui.min.js?1.11.1"></script>
+<script type="text/javascript" charset="utf-8" src="/infra_js/multiple-select/jquery.multiple.select.js?3.1.7-1.532.3-1373416714"></script>
+<script type="text/javascript" charset="utf-8" src="/infra_js/ddslick/jquery.ddslick.min.js?3.1.7-1.532.3-1373416714"></script>
+<script type="text/javascript" charset="utf-8" src="/infra_js/modal/jquery.modalLink-1.0.0.js?3.1.7-1.532.3-1373416714"></script>
+
+
+<script type="text/javascript" charset="utf-8" src="/infra_js/smartmenu/jquery.smartmenus.js"></script>
+<script type="text/javascript" charset="utf-8" src="/infra_js/smartmenu/addons/keyboard/jquery.smartmenus.keyboard.js"></script>
+			
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraUtil.js?3.1.7-1.532.3-1373416714"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraCookie.js?3.1.7-1.532.3-1373416714"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraUpload.js?3.1.7-1.532.3-1373416714"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraMenu.js?3.1.7-1.532.3-1373416714"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraBotaoMenu.js?3.1.7-1.532.3-1373416714"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraAcaoMenu.js?3.1.7-1.532.3-1373416714"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraTabelaDinamica.js?3.1.7-1.532.3-1373416714"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraLupas.js?3.1.7-1.532.3-1373416714"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraSelectEditavel.js?3.1.7-1.532.3-1373416714"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraAjax.js?3.1.7-1.532.3-1373416714"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/InfraTooltip.js?3.1.7-1.532.3-1373416714"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/calendario/InfraCalendario.js?3.1.7-1.532.3-1373416714"></script>
+<script type="text/javascript" charset="iso-8859-1" src="/infra_js/arvore/InfraArvore.js?3.1.7-1.532.3-1373416714"></script>
+<script type="text/javascript">
+$(function() {
+	$('#main-menu').smartmenus({
+    subMenusSubOffsetX: 1,
+    subMenusSubOffsetY: -8
+  });
+
+  //MENU CTRL+ALT+F9 
+  $('#main-menu').smartmenus('keyboardSetHotkey', 120, ['ctrlKey', 'altKey']);
+});
+</script>
+<script type="text/javascript" charset="iso-8859-1" src="js/sei.js?3.1.7-1.532.3-1373416714"></script>
+
+<script type="text/javascript" charset="iso-8859-1" >
+<!--//--><![CDATA[//><!--
+
+
+  var objLupaUnidadesReabertura = null;
+  var objTabelaAnexos = null;
+  var objAjaxTextoPadrao = null;
+  var objLupaDocumentoTextoBase = null;
+  var objAutoCompletarAssuntoRI1223 = null;
+  var objLupaAssuntos = null;
+  var objLupaInteressados = null;
+  var objAutoCompletarInteressadoRI1225 = null;
+  var objLupaRemetente = null;
+  var objAutoCompletarRemetenteRI1226 = null;
+  var objLupaDestinatarios = null;
+  var objAutoCompletarDestinatarioRI1226 = null;
+  var objContatoCadastroAutomatico = null;
+  var objUpload = null;
+
+
+  var objAjaxHipoteseLegal = null;
+var objAjaxTipoProcedimentoSugestoes = null;
+
+function alterarNivelAcesso(){
+  infraSelectSelecionarItem('selGrauSigilo','null');
+  infraSelectSelecionarItem('selHipoteseLegal','null');
+
+  if (document.getElementById('optPublico').checked){
+    document.getElementById('divNivelAcesso').style.height = '7em';
+    document.getElementById('divOptSigiloso').style.top = '45%';
+    document.getElementById('divOptRestrito').style.top = '45%';
+    document.getElementById('divOptPublico').style.top = '45%';
+    document.getElementById('lblHipoteseLegal').style.display = 'none';
+    document.getElementById('selHipoteseLegal').style.display = 'none';
+    document.getElementById('selGrauSigilo').style.display = 'none';
+  }else if (document.getElementById('optRestrito').checked || document.getElementById('optSigiloso').checked){
+  }
+}
+
+
+  var arrAssuntosNegados = Array();
+
+  var arrInteressadosNegados = Array();
+
+  var arrDestinatariosNegados = Array();
+
+  function inicializar(){
+
+    objLupaUnidadesReabertura = new infraLupaSelect('selUnidadesReabertura','hdnUnidadesReabertura','controlador.php?acao=unidade_selecionar_reabertura_processo&tipo_selecao=2&id_object=objLupaUnidadesReabertura&id_procedimento=3&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000');
+
+    if ('documento_receber'=='documento_gerar'){
+      objAjaxTextoPadrao = new infraAjaxMontarSelect('selTextoPadrao','controlador_ajax.php?acao_ajax=texto_padrao_editor_listar&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000');
+      configurarTextoInicial();
+      objLupaDocumentoTextoBase = new infraLupaText('txtProtocoloDocumentoTextoBase','hdnIdDocumentoTextoBase','controlador.php?acao=documento_modelo_selecionar&tipo_selecao=1&id_object=objLupaDocumentoTextoBase&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000');
+    }
+
+    if ('documento_receber'=='documento_gerar' || 'documento_receber'=='documento_alterar' || 'documento_receber'=='publicacao_gerar_relacionada' ||	'documento_receber'=='documento_consultar'){
+      document.getElementById('divRemetente').style.display='none';
+      document.getElementById('divDestinatarios').style.display='';
+    }else{
+      document.getElementById('divRemetente').style.display='';
+      document.getElementById('divDestinatarios').style.display='none';
+    }
+
+    //Monta tabela de anexos
+    objTabelaAnexos = new infraTabelaDinamica('tblAnexos','hdnAnexos',false,false);
+    objTabelaAnexos.gerarEfeitoTabela=true;
+
+    //Monta ações de download
+    
+    //Monta ações para remover anexos
+    
+    //Se consultando desabilita campos e não monta ações para remover anexos
+    if ('documento_receber'=='documento_consultar' || 'documento_receber'=='documento_consultar_recebido'){
+      infraDesabilitarCamposDiv(document.getElementById('divSerieDataElaboracao'));
+      infraDesabilitarCamposDiv(document.getElementById('divDescricao'));
+      infraDesabilitarCamposDiv(document.getElementById('divNumero'));
+      infraDesabilitarCamposDiv(document.getElementById('divFormato'));
+      document.getElementById('ancAjudaFormato').style.display = 'none';
+      infraDesabilitarCamposDiv(document.getElementById('divAssuntos'));
+      infraDesabilitarCamposDiv(document.getElementById('divRemetente'));
+      infraDesabilitarCamposDiv(document.getElementById('divInteressados'));
+      infraDesabilitarCamposDiv(document.getElementById('divDestinatarios'));
+      infraDesabilitarCamposDiv(document.getElementById('divObservacoes'));
+      infraDesabilitarCamposDiv(document.getElementById('divNivelAcesso'));
+      document.getElementById('divArquivo').style.display = 'none';
+      return;
+    }
+
+    objAutoCompletarAssuntoRI1223 = new infraAjaxAutoCompletar('hdnIdAssunto','txtAssunto','controlador_ajax.php?acao_ajax=assunto_auto_completar_RI1223&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000');
+    //objAutoCompletarAssuntoRI1223.maiusculas = true;
+    //objAutoCompletarAssuntoRI1223.mostrarAviso = true;
+    //objAutoCompletarAssuntoRI1223.tempoAviso = 1000;
+    //objAutoCompletarAssuntoRI1223.tamanhoMinimo = 3;
+    objAutoCompletarAssuntoRI1223.limparCampo = true;
+    //objAutoCompletarAssuntoRI1223.bolExecucaoAutomatica = false;
+
+    objAutoCompletarAssuntoRI1223.prepararExecucao = function(){
+      return 'palavras_pesquisa='+document.getElementById('txtAssunto').value;
+    };
+
+
+    objAutoCompletarAssuntoRI1223.processarResultado = function(id,descricao,complemento){
+      if (id!=''){
+        objLupaAssuntos.adicionar(id,descricao,document.getElementById('txtAssunto'));
+      }
+    };
+
+
+    //Inicializa campos hidden com valores das listas
+    objLupaAssuntos = new infraLupaSelect('selAssuntos','hdnAssuntos','controlador.php?acao=assunto_selecionar&tipo_selecao=2&id_object=objLupaAssuntos&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000');
+
+    
+    objLupaAssuntos.processarAlteracao = function (pos, texto, valor){
+      seiConsultarAssunto(valor, 'selAssuntos','frmDocumentoCadastro','controlador.php?acao=assunto_consultar&acao_origem=documento_receber&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000');
+    }
+
+
+    document.getElementById('selAssuntos').ondblclick = function(e){
+      objLupaAssuntos.alterar();
+    };
+
+    objAutoCompletarInteressadoRI1225 = new infraAjaxAutoCompletar('hdnIdInteressado','txtInteressado','controlador_ajax.php?acao_ajax=contato_auto_completar_contexto_RI1225&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000');
+    //objAutoCompletarInteressadoRI1225.maiusculas = true;
+    //objAutoCompletarInteressadoRI1225.mostrarAviso = true;
+    //objAutoCompletarInteressadoRI1225.tempoAviso = 1000;
+    //objAutoCompletarInteressadoRI1225.tamanhoMinimo = 3;
+    objAutoCompletarInteressadoRI1225.limparCampo = false;
+    //objAutoCompletarInteressadoRI1225.bolExecucaoAutomatica = false;
+
+    objAutoCompletarInteressadoRI1225.prepararExecucao = function(){
+      return 'palavras_pesquisa='+encodeURIComponent(document.getElementById('txtInteressado').value);
+    };
+
+    objAutoCompletarInteressadoRI1225.processarResultado = function(id,descricao,complemento){
+      if (id!=''){
+        objLupaInteressados.adicionar(id,descricao,document.getElementById('txtInteressado'));
+      }
+    };
+
+    infraAdicionarEvento(document.getElementById('txtInteressado'),'keyup',tratarEnterInteressado);
+
+    objLupaInteressados = new infraLupaSelect('selInteressados','hdnInteressados','controlador.php?acao=contato_selecionar&tipo_selecao=2&id_object=objLupaInteressados&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000');
+
+    objLupaInteressados.processarAlteracao = function (pos, texto, valor){
+      seiAlterarContato(valor, 'selInteressados','frmDocumentoCadastro','controlador.php?acao=contato_alterar&acao_origem=documento_receber&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000');
+    }
+
+    objLupaInteressados.processarRemocao = function(itens){
+      for(var i=0;i < itens.length;i++){
+        for(var j=0;j < arrInteressadosNegados.length; j++){
+          if (itens[i].value == arrInteressadosNegados[j].id_contato) {
+            alert('Interessado \"' + itens[i].text + '\" não pode ser removido porque foi adicionado pela unidade ' + arrInteressadosNegados[j].sigla_unidade + '.');
+            return false;
+          }
+        }
+      }
+      return true;
+    }
+
+    document.getElementById('selInteressados').ondblclick = function(e){
+      objLupaInteressados.alterar();
+    };
+
+    objLupaRemetente = new infraLupaText('txtRemetente','hdnIdRemetente','controlador.php?acao=contato_selecionar&tipo_selecao=1&id_object=objLupaRemetente&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000');
+
+    objLupaRemetente.finalizarSelecao = function(){
+      objAutoCompletarRemetenteRI1226.selecionar(document.getElementById('hdnIdRemetente').value,document.getElementById('txtRemetente').value);
+    }
+
+    objLupaRemetente.processarAlteracao = function (id, texto){
+      seiAlterarContato(id, 'txtRemetente', 'frmDocumentoCadastro','controlador.php?acao=contato_alterar&acao_origem=documento_receber&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000');
+    }
+
+    objAutoCompletarRemetenteRI1226 = new infraAjaxAutoCompletar('hdnIdRemetente','txtRemetente','controlador_ajax.php?acao_ajax=contato_auto_completar_contexto_RI1225&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000');
+    //objAutoCompletarRemetenteRI1226.maiusculas = true;
+    //objAutoCompletarRemetenteRI1226.mostrarAviso = true;
+    //objAutoCompletarRemetenteRI1226.tempoAviso = 1000;
+    //objAutoCompletarRemetenteRI1226.tamanhoMinimo = 3;
+    objAutoCompletarRemetenteRI1226.limparCampo = false;
+    //objAutoCompletarRemetenteRI1226.bolExecucaoAutomatica = false;
+
+    objAutoCompletarRemetenteRI1226.prepararExecucao = function(){
+      return 'palavras_pesquisa='+encodeURIComponent(document.getElementById('txtRemetente').value);
+    };
+
+    objAutoCompletarRemetenteRI1226.processarResultado = function(id,descricao,complemento){
+      if (id!=''){
+        document.getElementById('hdnIdRemetente').value = id;
+        document.getElementById('txtRemetente').value = descricao;
+      }
+    }
+    objAutoCompletarRemetenteRI1226.selecionar('','');
+
+    infraAdicionarEvento(document.getElementById('txtRemetente'),'keyup',tratarEnterRemetente);
+
+    objAutoCompletarDestinatarioRI1226 = new infraAjaxAutoCompletar('hdnIdDestinatario','txtDestinatario','controlador_ajax.php?acao_ajax=contato_auto_completar_contexto_RI1225&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000');
+    //objAutoCompletarDestinatarioRI1226.maiusculas = true;
+    //objAutoCompletarDestinatarioRI1226.mostrarAviso = true;
+    //objAutoCompletarDestinatarioRI1226.tempoAviso = 1000;
+    //objAutoCompletarDestinatarioRI1226.tamanhoMinimo = 3;
+    objAutoCompletarDestinatarioRI1226.limparCampo = false;
+    //objAutoCompletarDestinatarioRI1226.permitirSelecaoGrupo = true;
+    //objAutoCompletarDestinatarioRI1226.bolExecucaoAutomatica = false;
+
+    objAutoCompletarDestinatarioRI1226.prepararExecucao = function(){
+      return 'palavras_pesquisa='+encodeURIComponent(document.getElementById('txtDestinatario').value);
+    };
+
+
+    objAutoCompletarDestinatarioRI1226.processarResultado = function(id,descricao,complemento){
+      if (id!=''){
+        objLupaDestinatarios.adicionar(id,descricao,document.getElementById('txtDestinatario'));
+      }
+    };
+
+    infraAdicionarEvento(document.getElementById('txtDestinatario'),'keyup',tratarEnterDestinatario);
+
+    objLupaDestinatarios = new infraLupaSelect('selDestinatarios','hdnDestinatarios','controlador.php?acao=contato_selecionar&tipo_selecao=2&id_object=objLupaDestinatarios&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000');
+
+    objLupaDestinatarios.processarAlteracao = function (pos, texto, valor){
+      seiAlterarContato(valor, 'selDestinatarios', 'frmDocumentoCadastro','controlador.php?acao=contato_alterar&acao_origem=documento_receber&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000');
+    }
+
+    objLupaDestinatarios.processarRemocao = function(itens){
+      for(var i=0;i < itens.length;i++){
+        for(var j=0;j < arrDestinatariosNegados.length; j++){
+          if (itens[i].value == arrDestinatariosNegados[j].id_contato) {
+            alert('Destinatário \"' + itens[i].text + '\" não pode ser removido porque foi adicionado pela unidade ' + arrDestinatariosNegados[j].sigla_unidade + '.');
+            return false;
+          }
+        }
+      }
+      return true;
+    }
+
+    document.getElementById('selDestinatarios').ondblclick = function(e){
+      objLupaDestinatarios.alterar();
+    };
+
+    //Anexos
+    objUpload = new infraUpload('frmAnexos','controlador.php?acao=documento_upload_anexo&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000');
+    objUpload.validar = function(){
+      var i = 0;
+      var arrExt = [];
+      var oFile = document.getElementById("filArquivo");
+
+      if (oFile.length==0) {
+        return false;
+      }
+      var nomeArquivo,bolFileApi=false;
+      if(oFile.files==undefined){
+        //ie<10
+        nomeArquivo=oFile.value.replace("C:\\fakepath\\", "");
+      } else {
+        bolFileApi=true;
+        nomeArquivo = oFile.files[0].name;
+      }
+
+      if (nomeArquivo.indexOf('&#')!= -1) {
+        alert('Nome do anexo possui caracteres especiais.');
+        return false;
+      }
+
+      if (bolFileApi && oFile.files[0].size > (200 * 1024 * 1024)) {
+        alert('Arquivo excede o tamanho máximo geral permitido para documentos externos de ' + '200' + 'Mb.');
+        return false;
+      }
+
+      if ('1'=='1'){
+
+          arrExt[0] = {nome : "pdf", tamanho : 200};
+  arrExt[1] = {nome : "zip", tamanho : 200};
+
+        if (arrExt.length==0) {
+          alert('Nenhuma extensão de arquivo permitida foi cadastrada.');
+          return false;
+        }
+
+        nomeArquivo = nomeArquivo.replace(/^.*\./, '').toLowerCase();
+
+        for(i=0; i < arrExt.length; i++){
+          if (nomeArquivo == arrExt[i].nome) {
+            if (bolFileApi && oFile.files[0].size > (arrExt[i].tamanho * 1024 * 1024)) {
+              alert('O tamanho máximo permitido para arquivos com extensão ' + arrExt[i].nome.toUpperCase() + ' é ' + arrExt[i].tamanho + 'Mb.');
+              return false;
+            }
+            break;
+          }
+        }
+
+        if (i == arrExt.length){
+
+          var msg = "O arquivo selecionado não é permitido.\n\nSomente são permitidos arquivos com as extensões: ";
+          for(i=0; i < arrExt.length; i++) {
+            if (i){
+              msg += ', ';
+            }
+            msg += arrExt[i].nome;
+          }
+          msg += '.';
+
+          alert(msg);
+
+          return false;
+        }
+      }
+
+      desabilitarBotaoSalvar(true);
+      return true;
+    };
+
+    objUpload.finalizou = function(arr){
+      objTabelaAnexos.limpar();
+      objTabelaAnexos.adicionar([arr['nome_upload'],arr['nome'],arr['data_hora'],arr['tamanho'],infraFormatarTamanhoBytes(arr['tamanho']),'teste' ,'TESTE']);
+      objTabelaAnexos.adicionarAcoes(arr['nome_upload'],'',false,true);
+      desabilitarBotaoSalvar(false);
+    };
+
+    objContatoCadastroAutomatico = new infraAjaxComplementar(null,'controlador_ajax.php?acao_ajax=contato_cadastro_contexto_temporario&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000');
+    objContatoCadastroAutomatico.tipo = null;
+    //objContatoCadastroAutomatico.mostrarAviso = false;
+    //objContatoCadastroAutomatico.tempoAviso = 3000;
+    //objContatoCadastroAutomatico.limparCampo = false;
+
+    objContatoCadastroAutomatico.prepararExecucao = function(){
+      if (this.tipo=='I'){
+        return 'nome='+encodeURIComponent(document.getElementById('txtInteressado').value);
+      }else if (this.tipo=='R'){
+        return 'nome='+encodeURIComponent(document.getElementById('txtRemetente').value);
+      }else if (this.tipo=='D'){
+        return 'nome='+encodeURIComponent(document.getElementById('txtDestinatario').value);
+      }
+    };
+
+    objContatoCadastroAutomatico.processarResultado = function(arr){
+      if (arr!=null){
+        if (this.tipo=='I'){
+          objAutoCompletarInteressadoRI1225.processarResultado(arr['IdContato'], document.getElementById('txtInteressado').value, null);
+        }else if (this.tipo=='R'){
+          objAutoCompletarRemetenteRI1226.selecionar(arr['IdContato'],document.getElementById('txtRemetente').value);
+        }else if (this.tipo=='D'){
+          objAutoCompletarDestinatarioRI1226.processarResultado(arr['IdContato'], document.getElementById('txtDestinatario').value, null);
+        }
+      }
+    };
+
+    objAjaxHipoteseLegal = new infraAjaxMontarSelect('selHipoteseLegal','controlador_ajax.php?acao_ajax=hipotese_legal_select_nome_base_legal&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000');
+objAjaxHipoteseLegal.prepararExecucao = function(){
+  if (document.getElementById('optSigiloso').checked){
+    staNivelAcesso = '2';
+  }else if (document.getElementById('optRestrito').checked){
+    staNivelAcesso = '1';
+  }else if (document.getElementById('optPublico').checked){
+    staNivelAcesso = '0';
+  }
+  return infraAjaxMontarPostPadraoSelect('null','',document.getElementById('hdnIdHipoteseLegalSugestao').value) + '&staNivelAcesso=' + staNivelAcesso;
+};
+
+objAjaxTipoProcedimentoSugestoes = new infraAjaxComplementar(null,'controlador_ajax.php?acao_ajax=tipo_procedimento_obter_sugestoes&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000');
+objAjaxTipoProcedimentoSugestoes.prepararExecucao = function(){
+  return 'idTipoProcedimento='+document.getElementById('hdnIdTipoProcedimento').value;
+}
+objAjaxTipoProcedimentoSugestoes.processarResultado = function(arr){
+  if(arr!=null){
+    if (document.getElementById('optSigiloso').checked){
+      for(var i=0; i < document.getElementById('selGrauSigilo').options.length;i++){
+        if (document.getElementById('selGrauSigilo').options[i].value == arr['StaGrauSigiloSugestao']){
+          document.getElementById('selGrauSigilo').options[i].selected = true;
+          break;
+        }
+      }
+    }
+    if (arr['IdHipoteseLegalSugestao']!=undefined){
+      document.getElementById('hdnIdHipoteseLegalSugestao').value = arr['IdHipoteseLegalSugestao'];
+    }
+  }
+  objAjaxHipoteseLegal.executar();
+}
+
+
+    selecionarFormatoDigitalizado();
+
+    infraEfeitoTabelas();
+  }
+
+  function confirmarDados(){
+    if (OnSubmitForm()){
+      submeter();
+    }
+  }
+
+  function submeter(){
+    desabilitarBotaoSalvar(true);
+    document.getElementById('hdnFlagDocumentoCadastro').value = '2';
+    document.getElementById('frmDocumentoCadastro').submit();
+  }
+
+  function OnSubmitForm() {
+    return validarCadastroRI0881();
+  }
+
+  function validarCadastroRI0881() {
+
+    if ('-1'=='-1'){
+      if (document.getElementById('hdnIdSerie').value==''){
+        alert('Escolha um Tipo de Documento.');
+        document.getElementById('selSerie').focus();
+        return false;
+      }
+    }
+
+    if ('documento_receber'=='documento_receber' || 'documento_receber'=='documento_alterar_recebido'){
+
+      if (document.getElementById('hdnIdRemetente').value=='' && infraTrim(document.getElementById('txtRemetente').value!='')) {
+        alert('Remetente não cadastrado.');
+        document.getElementById('txtRemetente').focus();
+        return false;
+      }
+
+      if (document.getElementById('txtDataElaboracao').value=='') {
+        alert('Informe a Data do Documento.');
+        document.getElementById('txtDataElaboracao').focus();
+        return false;
+      }
+
+      if (!infraValidarData(document.getElementById('txtDataElaboracao'))){
+        return false;
+      }
+
+      if (document.getElementById("optDigitalizado").checked == false && document.getElementById("optNato").checked == false) {
+        alert('Informe o Formato do documento externo.');
+        return false;
+      }
+
+      if (document.getElementById("optDigitalizado").checked == true && !infraSelectSelecionado(document.getElementById("selTipoConferencia"))) {
+        alert('Informe o Tipo de Conferência');
+        document.getElementById('selTipoConferencia').focus();
+        return false;
+      }
+    }
+
+
+    if (document.getElementById('lblNumero').className == 'infraLabelObrigatorio' && infraTrim(document.getElementById('txtNumero').value)==''){
+      alert('Informe o Número.');
+      document.getElementById('txtNumero').focus();
+      return false;
+    }
+
+    if (!document.getElementById('optSigiloso').checked && !document.getElementById('optRestrito').checked && !document.getElementById('optPublico').checked) {
+  alert('Informe o nível de acesso.');
+  return false;
+}
+
+
+
+    
+    /*
+     if (document.getElementById('filArquivo').value==''){
+     alert('Anexo não informado.');
+     document.getElementById('filArquivo').focus();
+     return false;
+     }
+     */
+
+    var objDocumentoRecebidoDuplicado = new infraAjaxComplementar(null,'controlador_ajax.php?acao_ajax=documento_recebido_duplicado&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000');
+    //objDocumentoRecebidoDuplicado.mostrarAviso = false;
+    //objDocumentoRecebidoDuplicado.tempoAviso = 3000;
+    //objDocumentoRecebidoDuplicado.limparCampo = false;
+
+    objDocumentoRecebidoDuplicado.prepararExecucao = function(){
+      return 'dta_elaboracao='+document.getElementById('txtDataElaboracao').value + '&id_serie=' + document.getElementById('selSerie').value + '&numero=' + document.getElementById('txtNumero').value;
+    };
+
+    objDocumentoRecebidoDuplicado.processarResultado = function(arr){
+      if (arr!=null){
+        if (!confirm('Já existe um documento (' + arr['ProtocoloDocumentoFormatado'] + ') cadastrado com estas características.\n\nDeseja continuar?')){
+          return;
+        }
+      }
+      submeter();
+    };
+
+    objDocumentoRecebidoDuplicado.executar();
+
+    return false;
+
+      }
+
+  function tratarEnterInteressado(ev){
+    var key = infraGetCodigoTecla(ev);
+
+    if (key == 13 && document.getElementById('hdnIdInteressado').value=='' && infraTrim(document.getElementById('txtInteressado').value)!=''){
+      if (confirm('Nome inexistente. Deseja incluir?')){
+        objContatoCadastroAutomatico.tipo = 'I';
+        objContatoCadastroAutomatico.executar();
+      }
+    }
+  }
+
+  function tratarEnterRemetente(ev){
+    var key = infraGetCodigoTecla(ev);
+
+    if (key == 13 && document.getElementById('hdnIdRemetente').value=='' && infraTrim(document.getElementById('txtRemetente').value)!=''){
+      if (confirm('Nome inexistente. Deseja incluir?')){
+        objContatoCadastroAutomatico.tipo = 'R';
+        objContatoCadastroAutomatico.executar();
+      }
+    }
+  }
+
+  function tratarEnterDestinatario(ev){
+    var key = infraGetCodigoTecla(ev);
+
+    if (key == 13 && document.getElementById('hdnIdDestinatario').value=='' && infraTrim(document.getElementById('txtDestinatario').value)!=''){
+      if (confirm('Nome inexistente. Deseja incluir?')){
+        objContatoCadastroAutomatico.tipo = 'D';
+        objContatoCadastroAutomatico.executar();
+      }
+    }
+  }
+
+  function configurarTextoInicial(){
+    if (document.getElementById('optTextoPadrao').checked){
+      document.getElementById('selTextoPadrao').style.visibility = 'visible';
+      document.getElementById('selTextoPadrao').focus();
+      document.getElementById('txtProtocoloDocumentoTextoBase').style.visibility = 'hidden';
+      document.getElementById('lblOuModeloFavorito').style.visibility = 'hidden';
+      document.getElementById('btnEscolherDocumentoTextoBase').style.visibility = 'hidden';
+      document.getElementById('txtProtocoloDocumentoTextoBase').value = '';
+    }else if (document.getElementById('optProtocoloDocumentoTextoBase').checked){
+      document.getElementById('selTextoPadrao').style.visibility = 'hidden';
+      document.getElementById('selTextoPadrao').options.selectedIndex = 0;
+      document.getElementById('txtProtocoloDocumentoTextoBase').style.visibility = 'visible';
+      document.getElementById('lblOuModeloFavorito').style.visibility = 'visible';
+      document.getElementById('btnEscolherDocumentoTextoBase').style.visibility = 'visible';
+      document.getElementById('txtProtocoloDocumentoTextoBase').focus();
+    }else{
+      document.getElementById('selTextoPadrao').options.selectedIndex = 0;
+      document.getElementById('txtProtocoloDocumentoTextoBase').value = '';
+      document.getElementById('selTextoPadrao').style.visibility = 'hidden';
+      document.getElementById('txtProtocoloDocumentoTextoBase').style.visibility = 'hidden';
+      document.getElementById('lblOuModeloFavorito').style.visibility = 'hidden';
+      document.getElementById('btnEscolherDocumentoTextoBase').style.visibility = 'hidden';
+    }
+  }
+
+  function trocarSerie(){
+    document.getElementById('hdnIdSerie').value = document.getElementById('selSerie').value;
+    document.getElementById('frmDocumentoCadastro').submit();
+  }
+
+  function desabilitarBotaoSalvar(estado){
+    var arrBotoesSalvar = document.getElementsByName('btnSalvar');
+    for(var i=0; i < arrBotoesSalvar.length; i++){
+      arrBotoesSalvar[i].disabled = estado;
+    }
+  }
+
+  function selecionarFormatoDigitalizado() {
+
+    if (document.getElementById('optDigitalizado').checked){
+      document.getElementById("lblTipoConferencia").style.display = "block";
+      document.getElementById("selTipoConferencia").style.display = "block";
+    } else {
+      document.getElementById("lblTipoConferencia").style.display = "none";
+      document.getElementById("selTipoConferencia").style.display = "none";
+      document.getElementById("selTipoConferencia").selectedIndex = 0;
+    }
+  }
+
+
+
+//--><!]]>
+</script>
+</head>
+<body onload="infraProcessarResize();infraProcessarMouseDown();inicializar();">
+<div id="divInfraAreaGlobal" class="infraAreaGlobal" style="border:0px;">
+<div id="divInfraAreaTela" class="infraAreaTela">
+<div id="divInfraAreaTelaD" class="infraAreaTelaD" style="width:99%">
+<div id="divInfraBarraLocalizacao" class="infraBarraLocalizacao">Registrar Documento Externo</div>
+  <form id="frmDocumentoCadastro" method="post" onsubmit="return OnSubmitForm();" action="controlador.php?acao=documento_receber&acao_origem=documento_receber&arvore=1&id_procedimento=3&id_serie=-1&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000" style="display:inline;">
+    <input type="hidden" id="hdnInfraTipoPagina" name="hdnInfraTipoPagina" value="2" />
+<div id="divInfraBarraComandosSuperior" class="infraBarraComandos">
+<button tabindex="451" type="button" onclick="confirmarDados()" accesskey="C" name="btnSalvar" id="btnSalvar" value="Confirmar Dados" class="infraButton"><span class="infraTeclaAtalho">C</span>onfirmar Dados</button>&nbsp;
+<button tabindex="452" type="button" accesskey="V" name="btnCancelar" value="Voltar" onclick="location.href='controlador.php?acao=documento_escolher_tipo&acao_origem=documento_receber&arvore=1&id_procedimento=3&id_serie=-1&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000#ID--1';" class="infraButton"><span class="infraTeclaAtalho">V</span>oltar</button>&nbsp;
+</div>
+    <div id="divSerieTitulo" class="tituloProcessoDocumento">
+      <label id="lblSerieTitulo"></label>
+    </div>
+
+    <div id="divUnidadesReabertura" class="infraAreaDados" style="height:7em;">
+      <label id="lblUnidadesReabertura" for="selUnidadesReabertura" class="infraLabelOpcional">Reabrir processo nas unidades:</label>
+      <select id="selUnidadesReabertura" name="selUnidadesReabertura" size="3" multiple="multiple" class="infraSelect" tabindex="501">
+      </select>
+      <div id="divOpcoesUnidadesReabertura">
+        <img id="imgLupaUnidadesReabertura" onclick="objLupaUnidadesReabertura.selecionar(700,500);" src="/infra_css/imagens/lupa.gif" alt="Selecionar Unidade" title="Selecionar Unidade" class="infraImg" tabindex="502" />
+        <img id="imgExcluirUnidadesReabertura" onclick="objLupaUnidadesReabertura.remover();" src="/infra_css/imagens/remover.gif" alt="Remover Unidades Selecionadas" title="Remover Unidades Selecionadas" class="infraImg" tabindex="503" />
+      </div>
+    </div>
+
+    <div id="divSerieDataElaboracao" class="infraAreaDados" style="height:4.6em;">
+      <label id="lblSerie" for="selSerie" accesskey="" class="infraLabelObrigatorio">Tipo do Documento:</label>
+      <select id="selSerie" name="selSerie" onchange="trocarSerie();" class="infraSelect" tabindex="504" >
+        <option value="null" selected="selected">&nbsp;</option>
+<option value="349">Abono de Faltas</option>
+<option value="519">Abono Provisório</option>
+<option value="475">Acórdão</option>
+<option value="800">Acordo de Cooperação</option>
+<option value="522">Acordo de Cooperação Técnica</option>
+<option value="658">Acordo de Cooperação Técnica - Extrato</option>
+<option value="567">Ajuste de Pagamento</option>
+<option value="756">Alegações Finais</option>
+<option value="369">Alterações Especiais/Fora de Prazo</option>
+<option value="581">Alvará</option>
+<option value="729">Análise</option>
+<option value="767">Análise de Riscos</option>
+<option value="768">Análise de Viabilidade da Contratação</option>
+<option value="592">Análise Jurídica</option>
+<option value="293">Anexo</option>
+<option value="606">Anotação de Responsabilidade Técnica-ART</option>
+<option value="774">Anteprojeto de Lei</option>
+<option value="725">Anulação</option>
+<option value="542">Apólice de Seguro</option>
+<option value="30">Apostila</option>
+<option value="572">Apostilamento</option>
+<option value="299">Apresentação</option>
+<option value="527">Apropriação de Passivos</option>
+<option value="521">Arbitramento</option>
+<option value="616">Arte Gráfica</option>
+<option value="316">Assentamento Funcional</option>
+<option value="167">Assento Regimental</option>
+<option value="619">Assinatura de Termo</option>
+<option value="371">Ata</option>
+<option value="134">Ata de Distribuição</option>
+<option value="61">Ata de julgamento</option>
+<option value="179">Ata de Registro de Preços</option>
+<option value="220">Ata Registro Preços - Extrato</option>
+<option value="366">Atestado</option>
+<option value="568">Atestados Médicos</option>
+<option value="489">Atesto</option>
+<option value="737">Atesto de Ligações Telefônicas</option>
+<option value="512">Atesto/classificação despesa</option>
+<option value="18">Ato</option>
+<option value="520">Ato Concessório</option>
+<option value="684">Ato Conjunto</option>
+<option value="577">Ato Convocatório</option>
+<option value="744">Audio</option>
+<option value="508">Autorização</option>
+<option value="702">Autorização de Acesso às Declarações IRPF</option>
+<option value="311">Autorização de Pagamento</option>
+<option value="679">Autorização para Saída de Material e Equipamentos</option>
+<option value="661">Avaliação</option>
+<option value="481">Avaliação de Desempenho Funcional</option>
+<option value="537">Avaliação de Preço de Mercado</option>
+<option value="400">Averbação</option>
+<option value="391">Averbação do tempo de contribuição</option>
+<option value="714">Aviso</option>
+<option value="217">Aviso de Licitação</option>
+<option value="196">Aviso de Penalidade</option>
+<option value="507">Aviso de Recebimento</option>
+<option value="249">Aviso de Registro de Preços</option>
+<option value="214">Aviso Dispensa Licitação</option>
+<option value="612">Aviso Férias</option>
+<option value="428">Aviso Inexigibilidade Licitação</option>
+<option value="689">Balanço Patrimonial</option>
+<option value="334">Base de Conhecimento</option>
+<option value="575">Bilhete Aéreo</option>
+<option value="294">Bilhete Eletrônico/Comprovante de diária</option>
+<option value="696">Bilhete Rodoviário</option>
+<option value="708">Boletim</option>
+<option value="345">Boletim de Alteração Funcional</option>
+<option value="633">Boletim de Ocorrência</option>
+<option value="591">Boleto</option>
+<option value="778">Cadastramento de Senha</option>
+<option value="786">Cadastramento SIASG</option>
+<option value="396">Cadastro</option>
+<option value="655">Caderno de Avaliação SIADES</option>
+<option value="551">CADIN</option>
+<option value="309">Cálculo</option>
+<option value="748">Cancelamento de Súmula</option>
+<option value="504">Carta</option>
+<option value="693">Carta de Ordem</option>
+<option value="654">Carta de Preposição</option>
+<option value="760">Carta Precatória</option>
+<option value="553">Cartão Ponto</option>
+<option value="641">Carteira</option>
+<option value="325">Carteira de Identidade</option>
+<option value="468">Carteira de Trabalho e Previdência</option>
+<option value="467">Carteira Nacional Habilitação</option>
+<option value="678">Cartilha</option>
+<option value="711">Catálogo</option>
+<option value="723">CD</option>
+<option value="447">Cedência (Interrupçaõ e Prorrogação)</option>
+<option value="344">Certidão</option>
+<option value="335">Certidão de Casamento</option>
+<option value="470">Certidão de Distribuição</option>
+<option value="280">Certidão de Julgamento</option>
+<option value="332">Certidão de Nascimento</option>
+<option value="766">Certidão de Tempo de Contribuição</option>
+<option value="726">Certidão de Tempo de Serviço</option>
+<option value="554">Certidões</option>
+<option value="493">Certidões Negativas</option>
+<option value="324">Certificação</option>
+<option value="380">Certificado</option>
+<option value="792">Circular</option>
+<option value="430">Classificação da Despesa</option>
+<option value="350">Comissão de Sindicância</option>
+<option value="506">Comprovação</option>
+<option value="354">Comprovação de Serviço Eleitoral</option>
+<option value="523">Comprovação PCD</option>
+<option value="330">Comprovante</option>
+<option value="480">Comprovante de Recebimento de Carteira Funcional</option>
+<option value="382">Comprovante de Regularidade Fiscal</option>
+<option value="734">Comunicação de Licença Médica</option>
+<option value="707">Comunicação de Serviço</option>
+<option value="296">Comunicado</option>
+<option value="779">Comunicado de Auditoria</option>
+<option value="333">Confecção carteira funcional</option>
+<option value="735">Conferência</option>
+<option value="492">Conferência/ Documentação para Posse</option>
+<option value="670">Conformidade</option>
+<option value="317">Consignação</option>
+<option value="739">Consolidação</option>
+<option value="338">Consulta</option>
+<option value="704">Conta Hospitalar</option>
+<option value="763">Contato</option>
+<option value="718">Contracheque</option>
+<option value="100">Contrato</option>
+<option value="209">Contrato - Extrato</option>
+<option value="688">Contrato Social</option>
+<option value="423">Controle</option>
+<option value="534">Convenção Coletiva de Trabalho</option>
+<option value="145">Convênio</option>
+<option value="211">Convênio - Extrato</option>
+<option value="315">Convite</option>
+<option value="351">Convocação</option>
+<option value="368">Cotação</option>
+<option value="326">CPF/CIC</option>
+<option value="212">Credenciamento - Extrato</option>
+<option value="608">Cronograma</option>
+<option value="732">Cupom Fiscal</option>
+<option value="488">Curriculum Vitae</option>
+<option value="352">Cursos/Graduação/Pós-Graduação</option>
+<option value="509">Dados Bancários</option>
+<option value="466">Dados Cadastrais</option>
+<option value="700">Dados Digitais</option>
+<option value="399">Dados para a Proposta Orçamentária</option>
+<option value="546">DARF</option>
+<option value="71">Decisão</option>
+<option value="457">Declaração</option>
+<option value="755">Declaração de Comprovação de Diárias</option>
+<option value="450">Declaração de Indébito</option>
+<option value="443">Declaração de Optante pelo SIMPLES</option>
+<option value="376">Declaração IRPF</option>
+<option value="321">Declaração Negativa</option>
+<option value="455">declaração SIMPLES</option>
+<option value="322">Declaração/Antecedentes Criminais</option>
+<option value="323">Declaração/Bens e Valores</option>
+<option value="331">Declaração/cargo/emprego/função pública</option>
+<option value="555">Declarações</option>
+<option value="485">Decreto</option>
+<option value="687">Defesa</option>
+<option value="569">Defesa Prévia</option>
+<option value="550">Demonstrativo</option>
+<option value="337">Demonstrativo de Cobrança</option>
+<option value="378">Demonstrativo Financeiro</option>
+<option value="713">Denúncia</option>
+<option value="510">Desconto em Folha</option>
+<option value="424">Desenho</option>
+<option value="353">Designação de Beneficiários de Pensão</option>
+<option value="460">Designações/ Substituições</option>
+<option value="291">Despacho</option>
+<option value="731">Despacho SECONTRAT</option>
+<option value="673">Devolução</option>
+<option value="497">Devolução de Limites Financeiros</option>
+<option value="584">Devolução de Prestação de Contas</option>
+<option value="618">Diários de Obra</option>
+<option value="319">Diploma</option>
+<option value="559">Discurso</option>
+<option value="579">Dispensa de Licitação - Extrato</option>
+<option value="674">Dívida</option>
+<option value="528">Documentação</option>
+<option value="398">Documentos de Folha</option>
+<option value="308">E-mail</option>
+<option value="86">Edital</option>
+<option value="540">Edital de Abertura</option>
+<option value="634">Edital de Ciência de Eliminação</option>
+<option value="437">Edital de Concurso Público para Servidores</option>
+<option value="438">Edital de Licitação</option>
+<option value="706">Edital de Promoção</option>
+<option value="705">Edital de Remoção</option>
+<option value="473">Ementa</option>
+<option value="388">Empenho</option>
+<option value="547">Empenho_Anulação</option>
+<option value="435">Encaminhamento</option>
+<option value="680">Encerramento do Contrato de Obras</option>
+<option value="192">Enunciado</option>
+<option value="652">Escala de Plantão</option>
+<option value="533">Esclarecimentos</option>
+<option value="372">Escritura Pública</option>
+<option value="560">Especificações</option>
+<option value="377">Espelho</option>
+<option value="717">Estatuto</option>
+<option value="769">Estratégia de Contratação</option>
+<option value="802">Estudo de Viabilidade</option>
+<option value="463">Exame Médico</option>
+<option value="355">Exercício Religioso</option>
+<option value="183">Expediente</option>
+<option value="172">Extrato</option>
+<option value="479">Extrato de Ata</option>
+<option value="511">Extrato de Inexigibilidade</option>
+<option value="356">Falta Não Justificada</option>
+<option value="474">Fatura</option>
+<option value="436">Férias - Alteração</option>
+<option value="787">Ficha</option>
+<option value="761">Ficha de Controle Processual</option>
+<option value="454">Ficha de Inscrição</option>
+<option value="613">Ficha Financeira</option>
+<option value="486">Ficha Funcional</option>
+<option value="747">Fluxograma/Organograma</option>
+<option value="793">Folder</option>
+<option value="632">Folha de Pagamento</option>
+<option value="390">Formulário</option>
+<option value="549">Fotografia</option>
+<option value="357">Frequência</option>
+<option value="458">Fundamentação</option>
+<option value="609">Garantia</option>
+<option value="631">GFIP-SEFIP</option>
+<option value="783">Glossário</option>
+<option value="750">Gravações</option>
+<option value="587">GRU</option>
+<option value="601">Guia</option>
+<option value="343">Guia de Remessa</option>
+<option value="743">Guia de Remoção</option>
+<option value="598">Guia Previdência Social</option>
+<option value="599">Guia Recolhimento FGTS</option>
+<option value="683">Habilitação Economico-Financeira</option>
+<option value="682">Habilitação Fiscal</option>
+<option value="681">Habilitação Jurídica</option>
+<option value="582">Habite-se</option>
+<option value="469">Histórico Escolar</option>
+<option value="358">Horário Especial Estudante</option>
+<option value="752">Imagens</option>
+<option value="548">Impugnação</option>
+<option value="462">Incorporação Vantagem Pessoal</option>
+<option value="456">Indicação Cargo em Comissão / Função Comissionada</option>
+<option value="649">Índice</option>
+<option value="310">Informação</option>
+<option value="784">Informação de Folha de Pagamento</option>
+<option value="694">Informativo</option>
+<option value="536">Instrução</option>
+<option value="68">Instrução Normativa</option>
+<option value="166">Instrução Normativa - Extrato</option>
+<option value="665">Intimação</option>
+<option value="677">Inventário</option>
+<option value="161">Jurisprudência Administrativa</option>
+<option value="775">Justificação</option>
+<option value="740">Justificativa</option>
+<option value="525">Lançamento GEAFIN</option>
+<option value="464">Laudo Médico</option>
+<option value="728">Laudo Psicológico</option>
+<option value="781">Laudo Técnico</option>
+<option value="561">legislação</option>
+<option value="363">Levantamento para Aposentadoria</option>
+<option value="394">Liberação de Limites Financeiros</option>
+<option value="628">Licença Gestante</option>
+<option value="383">Licença para Acompanhar  Cônjuge</option>
+<option value="359">Licença-Adotante</option>
+<option value="360">Licença-Paternidade</option>
+<option value="385">Licença-Prêmio</option>
+<option value="459">Licença-Tratamento de Saúde</option>
+<option value="152">Licitações - Extrato</option>
+<option value="524">Liquidação de despesa</option>
+<option value="482">Liquidação de Empréstimo Consignado</option>
+<option value="659">Lista</option>
+<option value="487">Lista de Antiguidade</option>
+<option value="636">Lista de Jurados</option>
+<option value="764">LIvro Carga</option>
+<option value="762">Livro de Serviço</option>
+<option value="685">Mandado de Citação</option>
+<option value="269">Mandado de Intimação</option>
+<option value="565">Manifestação</option>
+<option value="562">Manual</option>
+<option value="499">Mapa de Tempo de Contribuição</option>
+<option value="364">Mapa de Tempo de Serviço</option>
+<option value="500">Mapa de Tempo de Serviço e Contribuição</option>
+<option value="518">Mapa de Tempo de Serviço em FC/CC</option>
+<option value="318">Margem Consignável</option>
+<option value="583">Matrícula de Registro de Imóveis</option>
+<option value="313">Memorando</option>
+<option value="692">Memorando-Circular</option>
+<option value="676">Memorial</option>
+<option value="387">Memorial Descritivo</option>
+<option value="668">Mensagem</option>
+<option value="741">Metodologia de Cálculo</option>
+<option value="712">Monografia</option>
+<option value="651">Movimentação Processual</option>
+<option value="790">Multa sugerida</option>
+<option value="672">NC - Nota de Crédito</option>
+<option value="716">ND - Nota de Dotação</option>
+<option value="538">Negociação de Valor</option>
+<option value="590">NL - Nota de Lançamento</option>
+<option value="617">Norma de Serviço</option>
+<option value="703">Nota de Débito</option>
+<option value="625">Nota de Descarga</option>
+<option value="490">Nota de Empenho</option>
+<option value="431">Nota Fiscal</option>
+<option value="300">Nota Técnica</option>
+<option value="656">Notas</option>
+<option value="622">Notas Taquigráficas</option>
+<option value="593">Notícia</option>
+<option value="270">Notificação</option>
+<option value="719">NS - Nota Lançamento de Sistema</option>
+<option value="669">OB - Ordem Bancária</option>
+<option value="772">Oficialização da Demanda</option>
+<option value="290">Ofício</option>
+<option value="292">Ofício-Circular</option>
+<option value="503">Orçamento</option>
+<option value="425">Orçamento Aprovado</option>
+<option value="578">Ordem de Início de Serviços</option>
+<option value="69">Ordem de Serviço</option>
+<option value="695">Orientação Normativa Adicional de Qualificação</option>
+<option value="197">Orientação Normativa JFSC</option>
+<option value="566">Orientações Normativas</option>
+<option value="642">Ouvidoria</option>
+<option value="312">Pagamento</option>
+<option value="667">Pagamento de Estagiário</option>
+<option value="690">Parâmetros Técnicos</option>
+<option value="691">Parcelas de Maior Relevância</option>
+<option value="452">Parecer</option>
+<option value="239">Pasta Funcional</option>
+<option value="531">Pauta</option>
+<option value="765">Pedido</option>
+<option value="375">Pedido de Deferimento</option>
+<option value="564">Pedido de Prorrogação de Prazo</option>
+<option value="535">Pedido de Reajuste</option>
+<option value="361">Penalidades</option>
+<option value="445">Perícia Médica</option>
+<option value="422">Pesquisa</option>
+<option value="730">Pesquisa de Preços</option>
+<option value="596">Petição</option>
+<option value="545">Petição Inicial</option>
+<option value="329">PIS/PASEP/Comprovante de Inscrição</option>
+<option value="346">Planilha</option>
+<option value="611">Plano</option>
+<option value="770">Plano de Sustentação</option>
+<option value="589">Planta Gráfica</option>
+<option value="362">Plantão</option>
+<option value="3">Portaria</option>
+<option value="174">Portaria Conjunta</option>
+<option value="495">Pré-Empenho</option>
+<option value="395">Precatórios/RPV</option>
+<option value="433">Pregão Eletrônico</option>
+<option value="432">Pregão Presencial</option>
+<option value="574">Prestação de Contas</option>
+<option value="638">Prestação de contas de suprimento de Fundos</option>
+<option value="623">Procedimento de Controle Administrativo</option>
+<option value="491">Processo</option>
+<option value="722">Processo Administrativo Sigiloso</option>
+<option value="339">Procuração</option>
+<option value="515">Programa</option>
+<option value="754">Programação</option>
+<option value="389">Programação Financeira</option>
+<option value="444">Projeção de Aposentadoria</option>
+<option value="505">Projeto</option>
+<option value="439">Projeto Básico</option>
+<option value="498">Prontuário Promoção de Magistrado</option>
+<option value="453">Proposta</option>
+<option value="284">Proposta e Concessão de Diária</option>
+<option value="397">Proposta Orçamentária</option>
+<option value="420">Proposta Orçamentária Prévia CJF - resposta</option>
+<option value="421">Proposta Orçamentária Prévia CJF - solicitação</option>
+<option value="410">Proposta Orçamentária Prévia DAM - resposta</option>
+<option value="411">Proposta Orçamentária Prévia DAM - Solicitação</option>
+<option value="405">Proposta Orçamentária Prévia DIRAD - resposta</option>
+<option value="403">Proposta Orçamentária Prévia DIRAD - Solicitação</option>
+<option value="406">Proposta Orçamentária Prévia DIRINF - resposta</option>
+<option value="407">Proposta Orçamentária Prévia DIRINF - Solicitação</option>
+<option value="409">Proposta Orçamentária Prévia DRH - resposta</option>
+<option value="408">Proposta Orçamentária Prévia DRH - Solicitação</option>
+<option value="413">Proposta Orçamentária Prévia EMAGIS - resposta</option>
+<option value="412">Proposta Orçamentária Prévia EMAGIS - Solicitação</option>
+<option value="418">Proposta Orçamentária Prévia SJPR - resposta</option>
+<option value="419">Proposta Orçamentária Prévia SJPR - Solicitação</option>
+<option value="414">Proposta Orçamentária Prévia SJRS - resposta</option>
+<option value="415">Proposta Orçamentária Prévia SJRS - Solicitação</option>
+<option value="417">Proposta Orçamentária Prévia SJSC - resposta</option>
+<option value="416">Proposta Orçamentária Prévia SJSC - Solicitação</option>
+<option value="404">Proposta Orçamentária Prévia TRF4 - resposta</option>
+<option value="402">Proposta Orçamentária Prévia TRF4 - Solicitação</option>
+<option value="401">Proposto Orçamentária Prévia</option>
+<option value="543">Protocolo</option>
+<option value="66">Provimento</option>
+<option value="588">Publicação</option>
+<option value="532">Questão de Ordem</option>
+<option value="759">Questionário</option>
+<option value="789">Ratificação de Inexigibilidade de Licitação</option>
+<option value="749">Reajuste</option>
+<option value="594">Recadastramento de aposentados</option>
+<option value="595">Recadastramento de pensionistas</option>
+<option value="626">Recebimento Provisório</option>
+<option value="429">Recebimento/Aceitação da Nota Fiscal</option>
+<option value="710">Recebimento/Atesto Definitivo Nota Fiscal</option>
+<option value="427">Recibo</option>
+<option value="675">Reclamação</option>
+<option value="245">Recomendação</option>
+<option value="544">Reconhecimento de Dívida</option>
+<option value="788">Reconhecimento de Inexigibilidade de Licitação</option>
+<option value="580">Reconhecimento e Ratificação</option>
+<option value="586">Recurso</option>
+<option value="570">Recurso Hierárquico</option>
+<option value="597">Regimento Fiscal</option>
+<option value="141">Regimento Interno</option>
+<option value="557">Registro</option>
+<option value="370">Registro de Preço</option>
+<option value="776">Registro de Sentença</option>
+<option value="336">Registros</option>
+<option value="539">Regulamento</option>
+<option value="563">Regularidade</option>
+<option value="600">Relação de Empregados</option>
+<option value="348">Relatório</option>
+<option value="701">Relatório Complementar</option>
+<option value="629">Relatório de Atividade Judicante</option>
+<option value="448">Relatório de Averbação de Cursos</option>
+<option value="576">Relatório de Concessão de Suprimento de Fundos</option>
+<option value="442">Relatório de Folha</option>
+<option value="724">Relatório de Gestão Fiscal</option>
+<option value="630">Relatório de Movimentação Processual</option>
+<option value="666">Relatório de Ocorrências em Plantão</option>
+<option value="478">Relatório e Voto</option>
+<option value="605">Relatório Mensal de Obra</option>
+<option value="646">Relatório por CPF</option>
+<option value="604">Relatório Técnico de Obra</option>
+<option value="645">Relatório Total por Banco/Agência</option>
+<option value="297">Relatórios de reuniões/cursos</option>
+<option value="647">Relatórios NPOF</option>
+<option value="782">Remanejamento de Limite Financeiro</option>
+<option value="721">Renúncia</option>
+<option value="573">Repactuação</option>
+<option value="571">Representação</option>
+<option value="434">Reprogramação Orçamentária</option>
+<option value="295">Requerimento</option>
+<option value="698">Requerimento Abono Permanência</option>
+<option value="699">Requerimento Aposentadoria</option>
+<option value="502">Requerimentos</option>
+<option value="381">Requisição</option>
+<option value="780">Requisição de Documentos ou Informações</option>
+<option value="328">Requisição de Exame Médico</option>
+<option value="494">Requisiçaõ de Magistrado</option>
+<option value="365">Requisição para Aquisição</option>
+<option value="639">Requisição para Concessão de Suprimentos de Fundos</option>
+<option value="637">Rescisão</option>
+<option value="221">Rescisão Contratual - Extrato</option>
+<option value="67">Resolução</option>
+<option value="283">Resolução conjunta</option>
+<option value="603">Resposta</option>
+<option value="663">Ressarcimento</option>
+<option value="446">Ressarcimento de Despesas</option>
+<option value="216">Resultado de Licitação</option>
+<option value="224">Resultado Julg. Habilitação</option>
+<option value="558">Resumo</option>
+<option value="449">Resumo de Aposentadoria - Abono Provisório</option>
+<option value="643">Resumo Geral</option>
+<option value="644">Resumo por Classificação Contábil</option>
+<option value="709">Retificação de Informação</option>
+<option value="465">Retificação de Publicação</option>
+<option value="745">Revogação-Extrato</option>
+<option value="753">Roteiro</option>
+<option value="727">RRT</option>
+<option value="671">RT</option>
+<option value="585">Sentença</option>
+<option value="514">SIAFI - NS</option>
+<option value="556">SIAFI-NL</option>
+<option value="720">SICAF</option>
+<option value="653">SICAF - Situação Fiscal</option>
+<option value="530">SISAC</option>
+<option value="496">Solicitação</option>
+<option value="660">Solicitação de Acórdãos</option>
+<option value="426">Solicitação de Empenho</option>
+<option value="648">Solicitação de Fornecimento de Material</option>
+<option value="393">Solicitação de Limites Financeiros</option>
+<option value="664">Solicitação DEA</option>
+<option value="461">Solicitações diversas</option>
+<option value="341">Solução de Consulta</option>
+<option value="610">Subcontrato</option>
+<option value="240">Súmula</option>
+<option value="501">Súmula da Turma Regional de Uniformização</option>
+<option value="640">Suprimento de fundos</option>
+<option value="516">Tabela</option>
+<option value="379">Tabela de Remuneração</option>
+<option value="513">TELEX</option>
+<option value="386">Tempo de Serviço</option>
+<option value="541">Termo</option>
+<option value="14">Termo Aditivo</option>
+<option value="210">Termo Aditivo - Extrato</option>
+<option value="298">Termo de Abertura</option>
+<option value="517">Termo de Adesão</option>
+<option value="373">Termo de Adjudicação</option>
+<option value="758">Termo de Audiência</option>
+<option value="484">Termo de Cessão de Saída</option>
+<option value="697">Termo de Cessão de Uso</option>
+<option value="785">Termo de Ciência</option>
+<option value="529">Termo de Compromisso</option>
+<option value="757">Termo de Credenciamento</option>
+<option value="662">Termo de Destruição</option>
+<option value="483">Termo de Doação</option>
+<option value="738">Termo de Encerramento</option>
+<option value="620">Termo de Exercício</option>
+<option value="374">Termo de Homologação</option>
+<option value="624">Termo de Incorporação de Entrada</option>
+<option value="742">Termo de Opção</option>
+<option value="715">Termo de Permissão de Uso</option>
+<option value="347">Termo de Posse</option>
+<option value="621">Termo de Posse e Exercício</option>
+<option value="441">Termo de Quitação</option>
+<option value="746">Termo de Realização de Estágio</option>
+<option value="340">Termo de Recebimento</option>
+<option value="736">Termo de Referência</option>
+<option value="614">Termo de Renúncia</option>
+<option value="686">Teste</option>
+<option value="320">Tipagem sanguínea</option>
+<option value="650">Tipos</option>
+<option value="327">Título Eleitoral</option>
+<option value="751">Transcrições</option>
+<option value="733">Trilha de Auditoria de Sistemas Informatizados</option>
+<option value="342">Vídeo</option>
+<option value="657">Visto</option>
+<option value="471">Voto</option>
+<option value="791">Voto CJF</option>
+<option value="777">Voto de Louvor</option>
+<option value="476">Voto Divergente</option>
+<option value="477">Voto Vista</option>
+      </select>
+
+      <label id="lblDataElaboracao" for="txtDataElaboracao" class="infraLabelObrigatorio">Data do Documento:</label>
+      <input type="text" id="txtDataElaboracao" name="txtDataElaboracao" onkeypress="return infraMascaraData(this, event)" class="infraText" value="" tabindex="505"/>
+      <img id="imgDataElaboracao" src="/infra_css/imagens/calendario.gif" alt="Selecionar Data" onclick="infraCalendario('txtDataElaboracao',this);" title="Selecionar Data" class="infraImg" tabindex="506" />
+    </div>
+
+    <div id="divTextoInicial" class="infraAreaDados" style="height:10em;">
+      <fieldset id="fldTextoInicial" class="infraFieldset">
+        <legend class="infraLegend">&nbsp;Texto Inicial&nbsp;</legend>
+
+        <div id="divOptProtocoloDocumentoTextoBase" class="infraDivRadio">
+          <input type="radio"   onclick="configurarTextoInicial();" name="rdoTextoInicial" id="optProtocoloDocumentoTextoBase" value="D" class="infraRadio"/>
+          <span id="spnProtocoloDocumentoTextoBase"><label id="lblProtocoloDocumentoTextoBase" for="optProtocoloDocumentoTextoBase" class="infraLabelRadio" tabindex="507">Documento Modelo</label></span>
+        </div>
+
+        <input type="text" id="txtProtocoloDocumentoTextoBase" name="txtProtocoloDocumentoTextoBase" onkeypress="return infraMascaraNumero(this, event)" maxlength="7" class="infraText" value="" tabindex="508" />
+        <label id="lblOuModeloFavorito">ou</label>
+        <button type="button" id="btnEscolherDocumentoTextoBase" name="btnEscolherDocumentoTextoBase" onclick="objLupaDocumentoTextoBase.selecionar(700,500);" tabindex="509" class="infraButton">Selecionar nos Favoritos</button>
+
+        <div id="divOptTextoPadrao" class="infraDivRadio">
+          <input type="radio"  onclick="configurarTextoInicial();" name="rdoTextoInicial" id="optTextoPadrao" value="T" class="infraRadio"/>
+          <span id="spnTextoPadrao"><label id="lblTextoPadrao" for="optTextoPadrao" class="infraLabelRadio" tabindex="510">Texto Padrão</label></span>
+        </div>
+
+        <select id="selTextoPadrao" name="selTextoPadrao" class="infraSelect" tabindex="511"  >
+                  </select>
+
+        <div id="divOptNenhum" class="infraDivRadio">
+          <input type="radio" checked="checked" onclick="configurarTextoInicial();" name="rdoTextoInicial" id="optNenhum" value="N" class="infraRadio"/>
+          <span id="spnNenhum"><label id="lblNenhum" for="optNenhum" class="infraLabelRadio" tabindex="512">Nenhum</label></span>
+        </div>
+
+        <input type="hidden" id="hdnIdDocumentoTextoBase" name="hdnIdDocumentoTextoBase" value="" />
+
+      </fieldset>
+    </div>
+
+    <div id="divNumero" class="infraAreaDados" style="height:4.6em;">
+      <label id="lblNumero" for="txtNumero" class="infraLabelOpcional">Número / Nome na Árvore:</label>
+      <input type="text" id="txtNumero" onkeypress="return infraLimitarTexto(this,event,50);" name="txtNumero" class="infraText" value="" tabindex="513"/>
+    </div>
+
+    <div id="divFormato" class="infraAreaDados" style="height:9em;">
+
+      <fieldset id="fldFormato" class="infraFieldset">
+        <legend class="infraLegend">&nbsp;Formato&nbsp;<a href="javascript:void(0);" id="ancAjudaFormato" onmouseover="return infraTooltipMostrar('Selecione a opção \&amp;quot;Nato-digital\&amp;quot; se o arquivo a ser registrado foi criado ou recebido por meio eletrônico.\n\n\nSelecione a opção \&amp;quot;Digitalizado nesta Unidade\&amp;quot; somente se o arquivo a ser registrado foi produzido a partir da digitalização de um documento em papel.');" onmouseout="return infraTooltipOcultar();"><img src="/infra_css/imagens/ajuda.gif" class="infraImg"/></a> </legend>
+
+        <div id="divOptNato" class="infraDivRadio">
+          <input type="radio" name="rdoFormato" id="optNato" value="N" class="infraRadio"   onclick="selecionarFormatoDigitalizado();" />
+          <span id="spnNato"><label id="lblNato" for="optNato" class="infraLabelRadio" tabindex="514">Nato-digital</label></span>
+        </div>
+
+        <div id="divOptDigitalizado" class="infraDivRadio">
+          <input type="radio" name="rdoFormato" id="optDigitalizado" value="D" class="infraRadio"   onclick="selecionarFormatoDigitalizado();" />
+          <span id="spnDigitalizado"><label id="lblDigitalizado" for="optDigitalizado" class="infraLabelRadio" tabindex="515">Digitalizado nesta Unidade</label></span>
+        </div>
+
+      </fieldset>
+
+      <label id="lblTipoConferencia" name="lblTipoConferencia" for="selTipoConferencia" accesskey="" class="infraLabelObrigatorio">Tipo de Conferência: </label>
+      <select id="selTipoConferencia" name="selTipoConferencia"  tabindex="516">
+        <option value="null" selected="selected">&nbsp;</option>
+<option value="3">Cópia autenticada administrativamente</option>
+<option value="2">Cópia autenticada por cartório</option>
+<option value="4">Cópia simples</option>
+<option value="1">Documento original</option>
+      </select>
+
+    </div>
+
+    <div id="divDescricao" class="infraAreaDados" style="height:4.6em;">
+      <label id="lblDescricao" for="txtDescricao" accesskey="" class="infraLabelOpcional">Descrição:</label>
+      <input type="text" id="txtDescricao" name="txtDescricao" onkeypress="return infraMascaraTexto(this,event,250);" maxlength="250" class="infraText" value="" tabindex="517" />
+    </div>
+
+    <div id="divRemetente" class="infraAreaDados" style="height:4.6em;">
+      <label id="lblRemetente" for="txtRemetente" accesskey="R" class="infraLabelOpcional"><span class="infraTeclaAtalho">R</span>emetente:</label>
+      <input type="text" id="txtRemetente" name="txtRemetente" class="infraText" value="" tabindex="518" />
+      <input type="hidden" id="hdnIdRemetente" name="hdnIdRemetente" value="" />
+      <div id="divOpcoesRemetente">
+        <img id="imgPesquisarRemetente" onclick="objLupaRemetente.selecionar(700,500);" src="/infra_css/imagens/lupa.gif" alt="Selecionar Remetente" title="Selecionar Remetente" class="infraImg" tabindex="519" />
+        <img id="imgAlterarRemetente" onclick="objLupaRemetente.alterar();" src="/infra_css/imagens/alterar.gif" alt="Consultar/Alterar Dados do Remetente Selecionado" title="Consultar/Alterar Dados do Remetente Selecionado" class="infraImg" tabindex="520"/>
+      </div>
+    </div>
+
+    <div id="divInteressados" class="infraAreaDados" style="height:11em;">
+      <label id="lblInteressados" for="txtInteressado" accesskey="I" class="infraLabelOpcional"><span class="infraTeclaAtalho">I</span>nteressados:</label>
+      <input type="text" id="txtInteressado" name="txtInteressado" class="infraText" tabindex="521" />
+      <input type="hidden" id="hdnIdInteressado" name="hdnIdInteressado" class="infraText" value="" />
+      <select id="selInteressados" name="selInteressados" class="infraSelect" multiple="multiple" tabindex="522"  >
+        <option value="100000007">Unidade de Teste (TESTE)</option>
+      </select>
+      <div id="divOpcoesInteressados">
+        <img id="imgSelecionarGrupo" onclick="objLupaInteressados.selecionar(700,500);" src="/infra_css/imagens/lupa.gif" title="Selecionar Contatos para Interessados" alt="Selecionar Contatos para Interessados" class="infraImg" tabindex="523" />
+        <img id="imgAlterarInteressado" onclick="objLupaInteressados.alterar();" src="/infra_css/imagens/alterar.gif" alt="Consultar/Alterar Dados do Interessado Selecionado" title="Consultar/Alterar Dados do Interessado Selecionado" class="infraImg" tabindex="524"/>
+        <img id="imgRemoverInteressados" onclick="objLupaInteressados.remover();" src="/infra_css/imagens/remover.gif" alt="Remover Interessados Selecionados" title="Remover Interessados Selecionados" class="infraImg" tabindex="525"/>
+        <br />
+        <img id="imgInteressadosAcima" onclick="objLupaInteressados.moverAcima();" src="/infra_css/imagens/seta_acima_select.gif" alt="Mover Acima Interessado Selecionado" title="Mover Acima Interessado Selecionado" class="infraImg" tabindex="526" />
+        <img id="imgInteressadosAbaixo" onclick="objLupaInteressados.moverAbaixo();" src="/infra_css/imagens/seta_abaixo_select.gif" alt="Mover Abaixo Interessado Selecionado" title="Mover Abaixo Interessado Selecionado" class="infraImg" tabindex="527" />
+      </div>
+    </div>
+
+    <div id="divDestinatarios" class="infraAreaDados" style="height:11em;">
+      <label id="lblDestinatarios" for="txtDestinatario" accesskey="e" class="infraLabelOpcional">D<span class="infraTeclaAtalho">e</span>stinatários:</label>
+      <input type="text" id="txtDestinatario" name="txtDestinatario" class="infraText" tabindex="528" />
+      <input type="hidden" id="hdnIdDestinatario" name="hdnIdDestinatario" class="infraText" value="" />
+      <select id="selDestinatarios" name="selDestinatarios" class="infraSelect" multiple="multiple" tabindex="529"  >
+              </select>
+
+      <div id="divOpcoesDestinatarios">
+        <img id="imgSelecionarGrupo" onclick="objLupaDestinatarios.selecionar(700,500);" src="/infra_css/imagens/lupa.gif" title="Selecionar Contatos para Destinatários" alt="Selecionar Contatos para Destinatários" class="infraImg" tabindex="530" />
+        <img id="imgAlterarDestinatario" onclick="objLupaDestinatarios.alterar();" src="/infra_css/imagens/alterar.gif" alt="Consultar/Alterar Dados do Destinatário Selecionado" title="Consultar/Alterar Dados do Destinatário Selecionado" class="infraImg" tabindex="531"/>
+        <img id="imgRemoverDestinatarios" onclick="objLupaDestinatarios.remover();" src="/infra_css/imagens/remover.gif" alt="Remover Destinatários Selecionados" title="Remover Destinatários Selecionados" class="infraImg" tabindex="532"/>
+        <br />
+        <img id="imgDestinatariosAcima" onclick="objLupaDestinatarios.moverAcima();" src="/infra_css/imagens/seta_acima_select.gif" alt="Mover Acima Destinatário Selecionado" title="Mover Acima Destinatário Selecionado" class="infraImg" tabindex="533" />
+        <img id="imgDestinatariosAbaixo" onclick="objLupaDestinatarios.moverAbaixo();" src="/infra_css/imagens/seta_abaixo_select.gif" alt="Mover Abaixo Destinatário Selecionado" title="Mover Abaixo Destinatário Selecionado" class="infraImg" tabindex="534" />
+      </div>
+    </div>
+
+    <div id="divAssuntos" class="infraAreaDados" style="height:11em;">
+      <label id="lblAssuntos" for="txtAssunto" accesskey="u" class="infraLabelOpcional">Classificação por Ass<span class="infraTeclaAtalho">u</span>ntos:</label>
+      <input type="text" id="txtAssunto" name="txtAssunto" class="infraText" tabindex="535" />
+      <input type="hidden" id="hdnIdAssunto" name="hdnIdAssunto" class="infraText" value="" />
+      <select id="selAssuntos" name="selAssuntos" class="infraSelect" multiple="multiple" tabindex="536" >
+              </select>
+      <div id="divOpcoesAssuntos">
+        <img id="imgPesquisarAssuntos" onclick="objLupaAssuntos.selecionar(700,500);" src="/infra_css/imagens/lupa.gif" alt="Pesquisa de Assuntos" title="Pesquisa de Assuntos" class="infraImg" tabindex="537" />
+        <img id="imgRemoverAssuntos" onclick="objLupaAssuntos.remover();" src="/infra_css/imagens/remover.gif" alt="Remover Assuntos Selecionados" title="Remover Assuntos Selecionados" class="infraImg" tabindex="538" />
+        <br />
+        <img id="imgAssuntosAcima" onclick="objLupaAssuntos.moverAcima();" src="/infra_css/imagens/seta_acima_select.gif" alt="Mover Acima Assunto Selecionado" title="Mover Acima Assunto Selecionado" class="infraImg" tabindex="539" />
+        <img id="imgAssuntosAbaixo" onclick="objLupaAssuntos.moverAbaixo();" src="/infra_css/imagens/seta_abaixo_select.gif" alt="Mover Abaixo Assunto Selecionado" title="Mover Abaixo Assunto Selecionado" class="infraImg" tabindex="540" />
+      </div>
+    </div>
+
+    <div id="divObservacoes" class="infraAreaDados" style="height:8em;">
+      <label id="lblObservacoes" for="txaObservacoes" accesskey="O" class="infraLabelOpcional"><span class="infraTeclaAtalho">O</span>bservações desta unidade:</label>
+      <textarea id="txaObservacoes" name="txaObservacoes" class="infraTextArea" rows="3" onkeypress="return infraLimitarTexto(this,event,1000);" tabindex="541" ></textarea>
+    </div>
+
+    <div id="divObservacoesOutras" class="infraAreaTabela" style="padding-bottom: 1.5em;">
+          </div>
+
+    <div id="divNivelAcesso" class="infraAreaDados">
+<fieldset id="fldNivelAcesso" class="infraFieldset">
+<legend class="infraLegend">&nbsp;Nível de Acesso&nbsp;</legend>
+
+<div id="divOptSigiloso" class="infraDivRadio">
+  <input disabled="disabled" type="radio" name="rdoNivelAcesso" id="optSigiloso" onchange="alterarNivelAcesso()" value="2"  class="infraRadio"/>
+  <span disabled="disabled" id="spnSigiloso"><label id="lblSigiloso" for="optSigiloso" class="infraLabelRadio">Sigiloso</label><label>&nbsp;</label></span>
+  <select id="selGrauSigilo" name="selGrauSigilo" class="infraSelect">
+<option value="null" selected="selected">&nbsp;</option>
+<option value="U">Ultrassecreto</option>
+<option value="S">Secreto</option>
+<option value="R">Reservado</option>
+  </select>
+</div>
+
+<div id="divOptRestrito" class="infraDivRadio">
+  <input  type="radio" name="rdoNivelAcesso" id="optRestrito" onchange="alterarNivelAcesso()" value="1"  class="infraRadio"/>
+  <span  id="spnRestrito"><label id="lblRestrito" for="optRestrito" class="infraLabelRadio">Restrito</label></span>
+</div>
+
+<div id="divOptPublico" class="infraDivRadio">
+  <input  type="radio" name="rdoNivelAcesso" id="optPublico" onchange="alterarNivelAcesso()" value="0"  class="infraRadio"/>
+  <span  id="spnPublico"><label id="lblPublico" for="optPublico" class="infraLabelRadio">Público</label></span>
+</div>
+
+<label id="lblHipoteseLegal" for="selHipoteseLegal" accesskey="" class="">Hipótese Legal:</label>
+<select id="selHipoteseLegal" name="selHipoteseLegal" class="infraSelect">
+</select>
+
+</fieldset>
+</div>
+
+
+    <input type="hidden" id="hdnFlagDocumentoCadastro" name="hdnFlagDocumentoCadastro" value="1"/>
+    <input type="hidden" id="hdnAssuntos" name="hdnAssuntos" value="" />
+    <input type="hidden" id="hdnInteressados" name="hdnInteressados" value="" />
+    <input type="hidden" id="hdnDestinatarios" name="hdnDestinatarios" value="" />
+    <input type="hidden" id="hdnIdSerie" name="hdnIdSerie" value="" />
+    <input type="hidden" id="hdnIdUnidadeGeradoraProtocolo" name="hdnIdUnidadeGeradoraProtocolo" value="110000834" />
+    <input type="hidden" id="hdnStaDocumento" name="hdnStaDocumento" value="X" />
+    <input type="hidden" id="hdnIdTipoConferencia" name="hdnIdTipoConferencia" value="" />
+    <input type="hidden" id="hdnStaNivelAcessoLocal" name="hdnStaNivelAcessoLocal" value="" />
+    <input type="hidden" id="hdnIdHipoteseLegal" name="hdnIdHipoteseLegal" value="" />
+    <input type="hidden" id="hdnStaGrauSigilo" name="hdnStaGrauSigilo" value="" />
+    <input type="hidden" id="hdnIdDocumento" name="hdnIdDocumento" value="" />
+    <input type="hidden" id="hdnIdProcedimento" name="hdnIdProcedimento" value="3" />
+    <input type="hidden" id="hdnAnexos" name="hdnAnexos" value=""/>
+    <input type="hidden" id="hdnIdHipoteseLegalSugestao" name="hdnIdHipoteseLegalSugestao" value="" />
+    <input type="hidden" id="hdnIdTipoProcedimento" name="hdnIdTipoProcedimento" value="100000358" />
+    <input type="hidden" id="hdnUnidadesReabertura" name="hdnUnidadesReabertura" value="" />
+    <input type="hidden" id="hdnSinBloqueado" name="hdnSinBloqueado" value="N" />
+
+    <input type="hidden" id="hdnContatoObject" name="hdnContatoObject" value="" />
+    <input type="hidden" id="hdnContatoIdentificador" name="hdnContatoIdentificador" value="" />
+
+    <input type="hidden" id="hdnAssuntoIdentificador" name="hdnAssuntoIdentificador" value="" />
+
+  </form>
+
+  <form id="frmAnexos">
+    <div id="divArquivo" class="infraAreaDados">
+      <label id="lblArquivo" for="filArquivo" accesskey="" class="infraLabelOpcional">Anexar Arquivo:</label>
+      <input type="file" id="filArquivo" name="filArquivo" size="50" onchange="objUpload.executar();" tabindex="1000"/><br />
+    </div>
+
+    <div id="divAnexos" class="infraAreaDadosDinamica" style="width:90%;margin-left:0px;" >
+      <table id="tblAnexos" name="tblAnexos" class="infraTable" style="width:100%">
+        <caption class="infraCaption">Lista de Anexos (0 registros):</caption>
+
+        <tr>
+          <th width="1%" style="display:none;">ID</th>
+          <th class="infraTh">Nome</th>
+          <th width="22%" class="infraTh" align="center">Data</th>
+          <th width="1%" style="display:none;">Bytes</th>
+          <th width="13%" class="infraTh" align="center">Tamanho</th>
+          <th width="10%" class="infraTh" align="center">Usuário</th>
+          <th width="10%" class="infraTh" align="center">Unidade</th>
+          <th width="10%" class="infraTh">Ações</th>
+        </tr>
+      </table>
+      <!-- campo hidden correspondente (hdnAnexos) deve ficar no outro form -->
+    </div>
+  </form>
+<div id="divInfraBarraComandosInferior" class="infraBarraComandos">
+<br /><button tabindex="32701" type="button" onclick="confirmarDados()" accesskey="C" name="btnSalvar" id="btnSalvar" value="Confirmar Dados" class="infraButton"><span class="infraTeclaAtalho">C</span>onfirmar Dados</button>&nbsp;
+<button tabindex="32702" type="button" accesskey="V" name="btnCancelar" value="Voltar" onclick="location.href='controlador.php?acao=documento_escolher_tipo&acao_origem=documento_receber&arvore=1&id_procedimento=3&id_serie=-1&infra_sistema=100000100&infra_unidade_atual=110000834&infra_hash=0000000000000000000000000000000000000000000000000000000000000000#ID--1';" class="infraButton"><span class="infraTeclaAtalho">V</span>oltar</button>&nbsp;
+</div>
+</div></div>
+</div>
+<input type="hidden" id="hdnInfraPrefixoCookie" name="hdnInfraPrefixoCookie" value="ANTAQ_SEI_teste" />
+<div id="infraDivImpressao" class="infraImpressao"></div>
+</body>
+</html>

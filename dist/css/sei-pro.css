@@ -2133,176 +2133,7 @@ table.moreInfoBox td:first-child,
     border-bottom: 1px solid #ccc;
     margin-bottom: 15px;
 }
-.dz-drag-hover a,
-.dz-drag-hover img,
-.dz-drag-hover span,
-.dz-drag-hover div {
-    pointer-events: none;
-    z-index: -1;
-}
-.dz-drag-hover:before {
-    content: "\f093";
-    font-size: 80px;
-    font-family: 'Font Awesome 5 Pro';
-    text-align: center;
-    font-weight: 600;
-    position: fixed;
-    width: -webkit-fill-available;
-    width: -moz-available;
-    z-index: 9999;
-    height: 100%;
-    top: 0 !important;
-    left: 0;
-    padding: calc(50% - 40px) 0px;
-    color: #017FFF;
-    background: rgb(255 255 255 / 75%);
-}
-.seiSlim.seiSlim_parent.dz-drag-hover:before,
-.seiSlim.seiSlim_arvore.dz-drag-hover:before {
-    font-family: 'Font Awesome 5 Pro';
-}
-.seiSlim.seiSlim_parent.dz-drag-hover::before {
-    padding: calc(25% - 40px) 0;
-}
-.dz-size {
-    background: #eaeaea;
-    border-radius: 5px;
-    padding: 2px 5px;
-}
-.dz-size:hover,
-.dz-size strong:hover,
-.dz-preview .dz-error-message,
-.dz-preview .dz-error-message span {
-    text-decoration: none;
-}
-.dz-details {
-    position: relative;
-}
-.dz-size,
-.dz-size strong {
-    color: #868686;
-}
-.dz-preview.dz-processing .dz-progress {
-    opacity: 1;
-    transition: all 0.2s linear; 
-}
-.dz-preview.dz-complete .dz-progress {
-    opacity: 0;
-    transition: opacity 0.4s ease-in;
-}
-.dz-preview:not(.dz-processing) .dz-progress {
-    animation: pulse 6s ease infinite; 
-}
-.dz-preview .dz-progress {
-    opacity: 1;
-    z-index: -1;
-    pointer-events: none;
-    position: absolute;
-    top: auto;
-    width: calc(100% - 15px);
-    height: 19px;
-    left: 30px;
-    margin-top: 2px;
-    background: rgba(255, 255, 255, 0.9);
-    -webkit-transform: scale(1);
-    border-radius: 8px;
-    overflow: hidden; 
-}
-.dz-preview .dz-progress .dz-upload {
-    background: #7CCAFC;
-    background: linear-gradient(to bottom, #d9f0ff, #7CCAFC );
-    position: absolute;
-    top: 0;
-    left: 0;
-    bottom: 0;
-    width: 0;
-    transition: width 300ms ease-in-out; 
-}
-.dz-preview.dz-error .dz-progress {
-    opacity: 1;
-}
-.dz-preview.dz-error .dz-progress .dz-upload {
-    background: #fcd0d0;
-    background: linear-gradient(to bottom, #fcd0d0, #FFF0F0);
-}
-.dz-preview .dz-error-mark,
-.dz-preview .dz-error-message,
-.dz-preview .dz-progress-mark {
-    display: none;
-}
-.dz-preview.dz-error .dz-error-message span {
-    position: absolute;
-    background: #fff0f0;
-    top: auto;
-    padding-top: 10px;
-    height: 9px;
-}
-.dz-preview.dz-error .dz-error-mark {
-    display: block;
-    position: absolute;
-    left: 15px;
-    z-index: 9;
-}
-.dz-preview.dz-error .dz-error-message {
-    display: block;
-    position: absolute;
-    top: auto;
-    width: 100%;
-    height: 19px;
-    left: 15px;
-    background: #FFF0F0;
-    margin: 2px 0;
-    padding-left: 25px;
-}
-.dz-preview.dz-processing:not(.dz-complete) .dz-progress-mark {
-    display: inline;
-    background: #fff;
-    border-radius: 50%;
-    padding: 2px;
-}
-.dz-infoupload {
-    display: none;
-    position: fixed;
-    height: 100%;
-    width: -webkit-fill-available;
-    width: -moz-available;
-    text-align: center;
-    padding-top: calc(50% + 40px);
-    font-family: Calibri;
-    font-size: 20px;
-    z-index: -1;
-}
-.dz-drag-hover .dz-infoupload {
-    display: block;
-    z-index: 99999;
-    pointer-events: auto;
-}
-.dz-infoupload .text {
-    background: #fff;
-    color: #017fff;
-    display: block;
-    padding: 10px 0;
-    cursor: pointer;
-    pointer-events: auto;
-}
-.dz-infoupload .cancel {
-    display: inline-block;
-    margin: 30px 0;
-    cursor: pointer;
-    pointer-events: initial;
-    background: #fff;
-    padding: 10px;
-}
-.dz-infoupload .cancel .icon {
-    color: #888;
-    font-size: 20px;
-    vertical-align: bottom;
-}
-.dz-infoupload .cancel .label {
-    font-size: 10pt;
-    margin: 10px 0;
-    color: #888;
-}
+
 .loading-action-doc {
     display: inline;
     background: #fff;
@@ -2992,9 +2823,7 @@ td.inEdit:hover:after {
     background: #f9e2e0;
     border-radius: 5px;
 }
-.infraArvore.ui-sortable .dz-filename {
-    cursor: grabbing;
-}
+
 .infoDadosArvore .kanban-item {
     padding: 15px 10px;
     margin: 10px 20px 20px 0;
@@ -3598,21 +3427,7 @@ td.prazoBoxDisplay {
 label.infraAreaDados::before {
     height: inherit;
 }
-.newSEI .dz-preview span {
-    margin: 0 !important;
-    vertical-align: sub !important;
-}
-.newSEI .dz-preview a[target="ifrVisualizacao"],
-.newSEI .dz-preview a[target="ifrConteudoVisualizacao"] {
-    vertical-align: text-top;
-}
-.newSEI .dz-preview span.dz-remove,
-.newSEI .dz-preview span.dz-error-mark,
-.newSEI .dz-preview span.dz-progress-mark,
-.newSEI .dz-preview span.dz-error-message,
-.newSEI .dz-preview span.dz-size {
-    vertical-align: super !important;
-}
+
 input[type="currency"]{
     padding: 10px;
 }
@@ -3779,25 +3594,7 @@ input[type="currency"]{
     color: #999;
     margin: 0 !important;
 }
-.dz-infoupload-home {
-    display: inline-block;
-    padding: 0;
-    position: initial;
-    margin: 0 0 20px 0;
-    height: 150px;
-    background: #f9f9f9;
-    width: calc(100% - 30px);
-    border-radius: 10px;
-    border: 3px dashed #e4e9e9;
-}
-.dz-infoupload-home .text {
-    background: transparent !important;
-    margin-top: 20px;
-}
-.dz-infoupload-home .cancel {
-    border-radius: 10px;
-    margin: 0;
-}
+
 .dot-flashing {
     position: relative;
     width: 7px;

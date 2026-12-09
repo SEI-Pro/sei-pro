@@ -1,0 +1,133 @@
+/* Envio de documentos: a janela usa os tokens --spro-* de sei-comum/src/ui/base.css (anexado antes deste arquivo). */
+.spro-env-lista {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 46vh;
+  overflow: auto;
+}
+.spro-env-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 8px 10px;
+  background: var(--spro-fundo-2);
+  border: 1px solid var(--spro-borda);
+  border-radius: var(--spro-raio);
+}
+.spro-env-item[draggable="true"] {
+  cursor: grab;
+}
+.spro-env-nome {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 550;
+}
+.spro-env-tamanho,
+.spro-env-estado {
+  color: var(--spro-suave);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.spro-env-estado.ok {
+  color: var(--spro-ok);
+}
+.spro-env-estado.incerto,
+.spro-env-item[data-estado="incerto"] .spro-env-mensagem {
+  color: var(--spro-aviso, #b45309);
+}
+.spro-env-item[data-estado="incerto"] .spro-env-mensagem {
+  white-space: normal;
+}
+.spro-env-estado.erro {
+  color: var(--spro-perigo);
+}
+.spro-env-progresso {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 6px;
+}
+.spro-env-mensagem {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--spro-suave);
+  font-size: 12px;
+}
+.spro-env-item[data-estado="erro"] .spro-env-mensagem {
+  color: var(--spro-perigo);
+  white-space: normal;
+}
+.spro-env-acoes {
+  display: inline-flex;
+  gap: 2px;
+}
+.spro-env-aviso {
+  padding: 8px 10px;
+  color: var(--spro-texto);
+  background: var(--spro-destaque-suave);
+  border-radius: var(--spro-raio);
+}
+.spro-env-processos p {
+  margin: 0 0 6px;
+}
+.spro-env-numeros {
+  display: grid;
+  gap: 2px;
+  max-height: 22vh;
+  margin: 0;
+  padding: 0 0 0 18px;
+  overflow: auto;
+  font-family: var(--spro-mono);
+  font-size: 12px;
+}
+.spro-env-numeros li.pendente {
+  color: var(--spro-perigo);
+}
+.spro-env-numeros li.certo {
+  color: var(--spro-ok);
+}
+.spro-env-pergunta {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--spro-destaque);
+  border-radius: var(--spro-raio);
+}
+.spro-env-pergunta p {
+  margin: 0;
+}
+.spro-env-pergunta-botoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.spro-env-zona {
+  position: fixed;
+  inset: 8px;
+  z-index: 2147483000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  text-align: center;
+  font: 600 15px / 1.35 var(--spro-fonte, system-ui, sans-serif);
+  color: var(--spro-destaque, #1f5fbf);
+  background: color-mix(in srgb, var(--spro-fundo, #fff) 88%, var(--spro-destaque, #1f5fbf));
+  border: 2px dashed var(--spro-destaque, #1f5fbf);
+  border-radius: 12px;
+  pointer-events: none;
+}
+.spro-env-botao {
+  cursor: pointer;
+  color: #2f6fb5;
+}
+.spro-env-botao[hidden] {
+  display: none;
+}
