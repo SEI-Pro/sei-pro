@@ -5,6 +5,7 @@
 import base from "@comum/ui/base.css";
 import estiloCss from "./estilo.css";
 import { iniciar } from "./iniciar";
+import { recursoMenu } from "./menu";
 
 const manifesto = chrome.runtime.getManifest();
 void iniciar(
@@ -16,5 +17,5 @@ void iniciar(
     versao: manifesto.version,
     nomeDaExtensao: manifesto.short_name ?? manifesto.name,
   },
-  [],
+  [recursoMenu],
 ).catch((e) => console.warn("[SEI Pro] telas do SEI:", e));

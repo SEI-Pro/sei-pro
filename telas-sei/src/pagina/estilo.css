@@ -1,1 +1,4 @@
-
+/* Itens do SEI Pro no menu (menu.ts): mesma margem dos itens nativos, e o ícone não encolhe quando o texto quebra. */
+#infraMenu a.newLinksMenuPro { padding-left: 5px !important; }
+#infraMenu a.newLinksMenuPro > svg.iconMenuPro { flex: none; margin-right: 5px; }
+#infraMenu > li.spro-menu-arrastando { opacity: 0.5; }

@@ -22,6 +22,15 @@ export interface Contexto {
   deps: Dependencias;
 }
 
+/** O CSS do pacote, num `<style>` só, no `<head>` (nunca por `innerHTML`). */
+export function garantirEstilo(doc: Document, css: string): void {
+  if (!css.trim() || doc.querySelector(`style[${MARCA}]`) || !doc.head) return;
+  const style = doc.createElement("style");
+  style.setAttribute(MARCA, "estilo");
+  style.textContent = css;
+  doc.head.append(style);
+}
+
 /** Cada recurso recebe o contexto e devolve (ou não) o que desfazer. */
 export type Recurso = (c: Contexto) => void | (() => void);
 
@@ -37,6 +46,7 @@ export async function iniciar(doc: Document, win: Window, deps: Dependencias, re
     dataValues = undefined; // Sem opções legíveis valem os padrões do legado.
   }
   const config = configTelas(dataValues, win.location.host);
+  garantirEstilo(doc, deps.estilo);
   for (const recurso of recursos) {
     try {
       recurso({ doc, win, config, deps });
