@@ -6,6 +6,8 @@ import { extensaoDeveCeder } from "@comum/pagina/moduloSei";
 import { configControle, type ConfigControle } from "../modelo/opcoes";
 import { temControle } from "../modelo/linhas";
 import { aplicarContador } from "./contador";
+import { garantirEstilo } from "./estilo";
+import { criarReabertor, type Reabertor } from "./reabertura";
 import { aplicarEspecificacao, aplicarNomes, aplicarUrgenteTrancado } from "./marcas";
 
 export const MARCA = "data-seipro-controle-processos";
@@ -22,6 +24,7 @@ export interface Controle {
   config: ConfigControle;
   /** Refaz os realces (depois de linhas novas na tabela). */
   reaplicar(): void;
+  reabertor: Reabertor;
 }
 
 export async function iniciar(doc: Document, win: Window, deps: Dependencias): Promise<Controle | null> {
@@ -30,6 +33,7 @@ export async function iniciar(doc: Document, win: Window, deps: Dependencias): P
   if (!raiz || raiz.hasAttribute(MARCA)) return null;
   if (win !== win.top || !temControle(doc)) return null;
   raiz.setAttribute(MARCA, "1");
+  garantirEstilo(doc, deps.estilo);
 
   let dataValues: unknown;
   try {
@@ -39,13 +43,16 @@ export async function iniciar(doc: Document, win: Window, deps: Dependencias): P
   }
   const config = configControle(dataValues, deps.produto);
 
+  const reabertor = criarReabertor({ doc, armazenamento: win.localStorage, periodoHoras: config.reabertura ? config.periodoReaberturaHoras : 0 });
   const reaplicar = (): void => {
     if (config.especificacao) aplicarEspecificacao(doc);
     if (config.nomesUsuarios) aplicarNomes(doc);
     aplicarUrgenteTrancado(doc, config.lab);
+    reabertor.icones();
   };
   reaplicar();
   if (config.contador) void aplicarContador(doc);
+  if (config.reabertura) void reabertor.checagemPeriodica().catch((e) => console.warn("[SEI Pro] reabertura programada:", e));
 
   // Linhas anexadas depois (por exemplo "Carregar todas as páginas"): refaz os realces uma vez, sem se tocar.
   const Observador = (win as Window & typeof globalThis).MutationObserver;
@@ -58,5 +65,5 @@ export async function iniciar(doc: Document, win: Window, deps: Dependencias): P
       timer = setTimeout(reaplicar, 150);
     }).observe(doc.body, { childList: true, subtree: true });
   }
-  return { config, reaplicar };
+  return { config, reaplicar, reabertor };
 }
