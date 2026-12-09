@@ -9,13 +9,17 @@ export const MARCA = "data-seipro-telas-sei";
 
 export interface Dependencias {
   lerDataValues(): Promise<unknown>;
-  /** Texto do CSS (base + próprio). */
+  /** CSS próprio do pacote (pequeno; entra em toda tela onde algum recurso age). */
   estilo: string;
+  /** CSS base dos módulos novos (diálogos e botões; grande: só entra quando um recurso desenha um diálogo). */
+  estiloBase: string;
   versao: string;
   nomeDaExtensao: string;
 }
 
 export interface Contexto {
+  /** Garante o CSS base (diálogos) neste documento. */
+  usarBase(): void;
   doc: Document;
   win: Window;
   config: ConfigTelas;
@@ -23,10 +27,10 @@ export interface Contexto {
 }
 
 /** O CSS do pacote, num `<style>` só, no `<head>` (nunca por `innerHTML`). */
-export function garantirEstilo(doc: Document, css: string): void {
-  if (!css.trim() || doc.querySelector(`style[${MARCA}]`) || !doc.head) return;
+export function garantirEstilo(doc: Document, css: string, nome = "estilo"): void {
+  if (!css.trim() || doc.querySelector(`style[${MARCA}="${nome}"]`) || !doc.head) return;
   const style = doc.createElement("style");
-  style.setAttribute(MARCA, "estilo");
+  style.setAttribute(MARCA, nome);
   style.textContent = css;
   doc.head.append(style);
 }
@@ -49,7 +53,7 @@ export async function iniciar(doc: Document, win: Window, deps: Dependencias, re
   garantirEstilo(doc, deps.estilo);
   for (const recurso of recursos) {
     try {
-      recurso({ doc, win, config, deps });
+      recurso({ doc, win, config, deps, usarBase: () => garantirEstilo(doc, deps.estiloBase, "base") });
     } catch (e) {
       console.warn("[SEI Pro] telas do SEI:", e);
     }

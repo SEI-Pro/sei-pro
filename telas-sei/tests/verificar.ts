@@ -1,5 +1,6 @@
 import { resumo } from "./util";
 import { verificarMarcadores } from "./verificar-marcadores";
+import { verificarPesquisa } from "./verificar-pesquisa";
 import { verificarShift } from "./verificar-shift";
 import { verificarTabelas } from "./verificar-tabelas";
 import { verificarMenu } from "./verificar-menu";
@@ -10,4 +11,5 @@ verificarMenu();
 verificarMarcadores();
 await verificarTabelas();
 verificarShift();
+await verificarPesquisa();
 resumo();

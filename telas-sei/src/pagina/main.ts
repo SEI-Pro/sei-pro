@@ -7,6 +7,7 @@ import estiloCss from "./estilo.css";
 import { iniciar } from "./iniciar";
 import { recursoMarcadores } from "./marcadores";
 import { recursoMenu } from "./menu";
+import { recursoPesquisa } from "./pesquisa";
 import { recursoShift } from "./shift";
 import { recursoTabelas } from "./tabelas";
 
@@ -16,9 +17,10 @@ void iniciar(
   window,
   {
     lerDataValues: async () => ((await chrome.storage.sync.get("dataValues")) as { dataValues?: unknown }).dataValues,
-    estilo: `${base}\n${estiloCss}`,
+    estilo: estiloCss,
+    estiloBase: base,
     versao: manifesto.version,
     nomeDaExtensao: manifesto.short_name ?? manifesto.name,
   },
-  [recursoMenu, recursoMarcadores, recursoTabelas, recursoShift],
+  [recursoMenu, recursoMarcadores, recursoTabelas, recursoShift, recursoPesquisa],
 ).catch((e) => console.warn("[SEI Pro] telas do SEI:", e));
