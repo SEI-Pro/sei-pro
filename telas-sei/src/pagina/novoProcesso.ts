@@ -4,7 +4,8 @@
  * (`procedimento_gerar`) e so preenche o formulario; quem grava e o usuario, com o botao Salvar de sempre.
  *
  * O interessado = unidade precisa do id do contato da unidade: uma consulta ao autocompletar da propria tela (o link vem
- * do script dela), feita uma vez por sessao e guardada em `sessionStorage`. Com `disablequery`, nao se consulta.
+ * do script dela). Ela NAO e automatica (decisao 9.2): o botao "Incluir minha unidade", ao lado do campo, faz a consulta
+ * por clique, uma vez por sessao (o id fica em `sessionStorage`), como o autocompletar que o usuario acionaria digitando.
  */
 import { criarHttp } from "@nucleo/sessao/http";
 import { analisarHtml, decodificarEntidades } from "@nucleo/sessao/dom";
@@ -106,7 +107,6 @@ export async function preencherInteressado(c: Contexto, consultar: ConsultarUnid
   if (!sigla) return false;
   let achado = lerCacheInteressado(cache, sigla);
   if (!achado) {
-    if (c.config.consultasBloqueadas) return false;
     const link = linkDoAutocompletar(c.doc);
     if (!link) return false;
     achado = acharUnidade(await consultar(link, sigla), sigla);
@@ -125,16 +125,51 @@ export function recursoNovoProcesso(c: Contexto, consultar: ConsultarUnidade = c
   const { doc } = c;
   const padrao = c.config.novoProcesso;
   if (!padrao.ligado || !ehTelaDeNovoProcesso(doc)) return;
-  if (padrao.publico) clicar(doc.querySelector("#optPublico"));
+  // So rebaixa para publico quando o SEI nao trouxe Restrito ou Sigiloso marcado (o tipo de processo pode sugerir o nivel).
+  if (padrao.publico && !nivelNaoPublicoMarcado(doc)) clicar(doc.querySelector("#optPublico"));
   definirTexto(doc.querySelector("#txaObservacoes"), padrao.observacoes);
   definirTexto(doc.querySelector("#txtDescricao"), padrao.especificacao);
   if (padrao.sigilo) {
     clicar(doc.querySelector(`input[name="rdoNivelAcesso"][value="${padrao.sigilo.nivel.replace(/"/g, "")}"]`));
     esperarHipotese(c, padrao.sigilo.hipotese);
   }
-  if (padrao.unidadeInteressada) {
-    void preencherInteressado(c, consultar, cache).catch((e) => console.warn("[SEI Pro] interessado padrão:", e));
+  if (padrao.unidadeInteressada) botaoMinhaUnidade(c, consultar, cache);
+}
+
+/** Nivel de acesso ja marcado pelo SEI que nao seja o publico (Restrito ou Sigiloso). */
+export function nivelNaoPublicoMarcado(doc: Document): boolean {
+  for (const r of doc.querySelectorAll<HTMLInputElement>('input[name="rdoNivelAcesso"]')) {
+    if ((r.checked || r.hasAttribute("checked")) && r.id !== "optPublico") return true;
   }
+  return false;
+}
+
+export const ROTULO_MINHA_UNIDADE = "Incluir minha unidade";
+
+function botaoMinhaUnidade(c: Contexto, consultar: ConsultarUnidade, cache: Storage | null): void {
+  const { doc } = c;
+  if (doc.querySelector(".spro-incluir-unidade")) return;
+  const campo = doc.querySelector("#txtInteressadoProcedimento") ?? doc.querySelector("#selInteressadosProcedimento");
+  if (!campo) return;
+  const botao = doc.createElement("button");
+  botao.type = "button";
+  botao.className = "spro-incluir-unidade";
+  botao.textContent = ROTULO_MINHA_UNIDADE;
+  botao.title = "Inclui a sua unidade entre os interessados (uma consulta ao autocompletar do SEI, como se voc\u00EA a digitasse)";
+  botao.addEventListener("click", () => {
+    botao.disabled = true;
+    preencherInteressado(c, consultar, cache)
+      .then((ok) => {
+        botao.textContent = ok ? "Unidade inclu\u00EDda" : "Unidade n\u00E3o encontrada";
+        if (!ok) botao.disabled = false;
+      })
+      .catch((e) => {
+        console.warn("[SEI Pro] interessado padr\u00E3o:", e);
+        botao.textContent = ROTULO_MINHA_UNIDADE;
+        botao.disabled = false;
+      });
+  });
+  campo.after(botao);
 }
 
 function armazenamento(win: Window): Storage | null {

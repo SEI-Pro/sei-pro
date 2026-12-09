@@ -205,7 +205,7 @@ export const SECOES_GERAL: Secao[] = [
       },
       {
         nome: "removepaginacao",
-        rotulo: "Remover paginação de processos e tabelas",
+        rotulo: "Mostrar o botão Carregar todas as páginas (por clique) nas listas e tabelas",
         tipo: "chave",
         icone: "fa fa-angle-double-right",
         manual: "REMOVEPAGINACAO",
@@ -849,7 +849,7 @@ export const SECOES_GERAL: Secao[] = [
       },
       {
         nome: "newproc_selfunidade",
-        rotulo: "Ao criar novos processos, adicionar sua unidade como interessada",
+        rotulo: "Ao criar novos processos, mostrar o botão Incluir minha unidade (interessado)",
         tipo: "chave",
         icone: "fa fa-building",
         padrao: true,

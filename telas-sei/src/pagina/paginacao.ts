@@ -8,7 +8,7 @@ import { paginaDe } from "@nucleo/sessao/pagina";
 import { criarHttp } from "@nucleo/sessao/http";
 import { Formulario } from "@nucleo/formulario/formulario";
 import { emJanelaAuxiliar } from "../modelo/janela";
-import { FORMULARIOS_DE_LISTA, legendaSemFaixa, linhasDeDados, temProximaPagina } from "../modelo/paginas";
+import { FORMULARIOS_DE_LISTA, legendaSemFaixa, linhasDeDados, semScripts, temProximaPagina } from "../modelo/paginas";
 import type { Contexto } from "./iniciar";
 
 export const MAX_PAGINAS = 500;
@@ -65,8 +65,10 @@ export async function carregarTodas(
   let linhas = linhasDeDados(tabela);
   let proxima = exibida + 1;
   let temMais = temProximaPagina(doc.documentElement.outerHTML) || exibida > 0;
+  // As linhas da pagina aberta so saem depois da primeira resposta: se o POST falhar, a lista nao fica vazia.
+  let antigas: HTMLTableRowElement[] = [];
   if (exibida > 0) {
-    for (const tr of linhas) tr.remove();
+    antigas = linhas;
     linhas = [];
     proxima = 0;
   }
@@ -82,6 +84,8 @@ export async function carregarTodas(
     ultimaPedida = proxima;
     const novas = linhasDeDados(resposta.querySelector(SELETOR_TABELA) ?? resposta.createElement("table"));
     if (!novas.length) break;
+    for (const tr of antigas) tr.remove();
+    antigas = [];
     const destino = (linhas[linhas.length - 1]?.parentElement ?? tabela.querySelector("tbody") ?? tabela) as HTMLElement;
     for (const tr of novas) {
       for (const c of tr.querySelectorAll<HTMLInputElement>("input.infraCheckbox")) {
@@ -90,7 +94,7 @@ export async function carregarTodas(
         c.closest("td")?.setAttribute("title", DICA);
       }
       // A linha vem do documento inerte da resposta: é movida (adotada), não reparseada.
-      destino.append(tr);
+      destino.append(semScripts(tr));
     }
     linhas = linhasDeDados(tabela);
     paginas += 1;
@@ -151,6 +155,8 @@ function botaoCarregar(c: Contexto, seletor: string): void {
 }
 
 export function recursoPaginacao(c: Contexto): void {
+  // O botao so aparece com a opcao `removepaginacao` ligada (decisao 9.2: o que era automatico virou clique).
+  if (!c.config.removerPaginacao) return;
   const seletor = FORMULARIOS_DE_LISTA.find((s) => c.doc.querySelector(s));
   if (!seletor) return;
   if (emJanelaAuxiliar(c.win)) return;

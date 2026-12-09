@@ -14,6 +14,7 @@ import controlesCss from "../../estatico/controles.css";
 import { cssDosIcones } from "../icones/css";
 import { gravarTema } from "../opcoes/gravar";
 import { aplicarTema } from "./aplicar";
+import { iniciarBarraFixa } from "./barraFixa";
 import { gravarCache, lerCache } from "./cache";
 import { iniciarDicas } from "./dicas";
 import { iniciarRemapeamento } from "./documentos";
@@ -37,6 +38,8 @@ function iniciar(): void {
   try {
     localStorage.removeItem("seiSlim");
   } catch {}
+
+  iniciarBarraFixa(document);
 
   const consulta = typeof matchMedia === "function" ? matchMedia("(prefers-color-scheme: dark)") : null;
   let cfg: ConfigTema | null = null;

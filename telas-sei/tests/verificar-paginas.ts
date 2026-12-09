@@ -1,5 +1,5 @@
 import { DOMParser } from "linkedom";
-import { FORMULARIOS_DE_LISTA, inicioDaProxima, legendaSemFaixa, linhasDeDados, pesquisaTemProxima, temProximaPagina } from "../src/modelo/paginas";
+import { FORMULARIOS_DE_LISTA, inicioDaProxima, legendaSemFaixa, linhasDeDados, pesquisaTemProxima, semScripts, temProximaPagina } from "../src/modelo/paginas";
 import { emJanelaAuxiliar } from "../src/modelo/janela";
 import { carregarProxima, recursoRolagem } from "../src/pagina/rolagem";
 import { carregarTodas, recursoPaginacao } from "../src/pagina/paginacao";
@@ -57,17 +57,42 @@ export async function verificarPaginas(): Promise<void> {
   checar("recomeca em 0 e volta a 1", pedidos2.join() === "0,1,2,1" && r2.linhas === 9, pedidos2.join());
   checar("parar interrompe", (await carregarTodas(parse(lista(0, false)), "#frmTextoPadraoInternoLista", enviar, { parar: () => true })).parou);
 
+  const sc = parse("<html><body><table><tr onclick='x()'><td>a<script>alert(1)</script></td></tr></table></body></html>").querySelector("tr") as HTMLElement;
+  semScripts(sc);
+  checar("tira script dos nos adotados", !sc.querySelector("script") && sc.textContent === "a");
+
+  secao("pagina do meio com ordenacao ligada (sem duplicar)");
+  const doc4 = parse(lista(1, false));
+  const tabela4 = doc4.querySelector("#divInfraAreaTabela table") as HTMLTableElement;
+  const desfazer4 = ordenarFiltrar(doc4, { location: { search: "?acao=x", pathname: "/c" } } as unknown as Window, tabela4, 0, { getItem: () => null, setItem() {}, removeItem() {} } as unknown as Storage);
+  const r4 = await carregarTodas(doc4, "#frmTextoPadraoInternoLista", async (v) => parse(lista(Number(v.hdnInfraPaginaAtual), Number(v.hdnInfraPaginaAtual) >= 2)));
+  const ids4 = linhasDeDados(tabela4).map((tr) => tr.children[1]?.textContent);
+  checar("as linhas da pagina aberta nao aparecem duas vezes", ids4.length === 9 && new Set(ids4).size === 9 && r4.linhas === 9, ids4.join());
+  desfazer4();
+  const doc5 = parse(lista(1, false));
+  const tabela5 = doc5.querySelector("#divInfraAreaTabela table") as HTMLTableElement;
+  let falhou = false;
+  try {
+    await carregarTodas(doc5, "#frmTextoPadraoInternoLista", async () => {
+      throw new Error("rede");
+    });
+  } catch {
+    falhou = true;
+  }
+  checar("se o 1o POST falha a lista nao fica vazia", falhou && linhasDeDados(tabela5).length === 3);
+
   secao("botao so por clique");
   const doc3 = parse(lista(0, false));
   let envios = 0;
   const win = { name: "", parent: undefined as unknown, location: { href: "http://x/sei/controlador.php", host: "x" } } as unknown as Window;
   (win as unknown as { parent: Window }).parent = win;
-  recursoPaginacao({ doc: doc3, win, config: {} as never, deps: {} as never, usarBase: () => {} });
+  recursoPaginacao({ doc: doc3, win, config: { removerPaginacao: true } as never, deps: {} as never, usarBase: () => {} });
   const b = doc3.querySelector(".spro-carregar-todas");
   checar("botao criado ao lado da paginacao", !!b && b.textContent === "Carregar todas as páginas");
   checar("nenhuma requisicao antes do clique", envios === 0);
   void envios;
-  checar("sem paginacao nao ha botao", (() => { const d = parse(lista(0, true)); recursoPaginacao({ doc: d, win, config: {} as never, deps: {} as never, usarBase: () => {} }); return !d.querySelector(".spro-carregar-todas"); })());
+  checar("com a opcao desligada nao ha botao", (() => { const d = parse(lista(0, false)); recursoPaginacao({ doc: d, win, config: { removerPaginacao: false } as never, deps: {} as never, usarBase: () => {} }); return !d.querySelector(".spro-carregar-todas"); })());
+  checar("sem paginacao nao ha botao", (() => { const d = parse(lista(0, true)); recursoPaginacao({ doc: d, win, config: { removerPaginacao: true } as never, deps: {} as never, usarBase: () => {} }); return !d.querySelector(".spro-carregar-todas"); })());
 
   secao("rolagem infinita da Pesquisa");
   const pdoc = documento("sei41/pesquisa_resultado.html");

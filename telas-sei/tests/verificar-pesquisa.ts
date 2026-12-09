@@ -16,6 +16,12 @@ export async function verificarPesquisa(): Promise<void> {
   const l0 = linhas[0]!;
   checar("protocolo e link do processo absolutos", !!l0.protocolo && !!l0.linkProcesso && /^https?:/.test(l0.linkProcesso), l0);
   checar("links vêm do DOM (com infra_hash)", linhas.every((l) => !l.linkProcesso || /infra_hash=/.test(l.linkProcesso)));
+  const dh = documento("sei41/pesquisa_resultado.html");
+  const alvo = [...dh.querySelectorAll("a")].find((a) => /acao=documento_visualizar/.test(a.getAttribute("href") ?? ""));
+  if (alvo) alvo.setAttribute("href", "javascript:alert(1)//acao=documento_visualizar");
+  checar("href que nao e http(s) e recusado", !!alvo && lerLinhas(dh).every((l) => !l.linkDocumento || /^https?:/.test(l.linkDocumento)) && lerLinhas(dh).some((l) => l.elDocumento === alvo && l.linkDocumento === null));
+  if (alvo) alvo.setAttribute("href", "http://outro.example/sei/controlador.php?acao=documento_visualizar&id=1");
+  checar("href de outra origem e recusado", lerLinhas(dh).some((l) => l.elDocumento === alvo && l.linkDocumento === null));
   const d = dadosDaPesquisa(doc);
   checar("CSV: colunas e linhas batem", d.linhas.length === 10 && d.linhas.every((r) => r.length === d.titulos.length));
   checar("pesquisa por processos tem menos colunas", titulosDasColunas(true).length < titulosDasColunas(false).length && !pesquisouProcessos(doc) === true);

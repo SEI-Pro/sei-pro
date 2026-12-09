@@ -33,7 +33,11 @@ const RE_NUM_TITULO = new RegExp(`^(.*?)\\s*N${ORD}\\s*(\\S+)`);
 function absoluto(doc: Document, href: string | null | undefined): string | null {
   if (!href) return null;
   try {
-    return new URL(href, doc.baseURI || doc.location?.href || "http://localhost/").href;
+    const base = new URL(doc.baseURI || doc.location?.href || "http://localhost/");
+    const url = new URL(href, base);
+    // So http(s) da mesma origem da pagina: um link do SEI nunca deveria sair dela.
+    if ((url.protocol !== "http:" && url.protocol !== "https:") || url.origin !== base.origin) return null;
+    return url.href;
   } catch {
     return null;
   }

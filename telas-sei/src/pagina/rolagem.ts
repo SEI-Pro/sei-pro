@@ -4,7 +4,7 @@
  * não pediu com um clique, por isso fica parada com `disablequery` (consultas adicionais desativadas).
  */
 import { emJanelaAuxiliar } from "../modelo/janela";
-import { inicioDaProxima, pesquisaTemProxima } from "../modelo/paginas";
+import { inicioDaProxima, pesquisaTemProxima, semScripts } from "../modelo/paginas";
 import type { Contexto } from "./iniciar";
 import { criarEnvio, type Enviar } from "./paginacao";
 import { marcarVisualizacoes } from "./pesquisa";
@@ -12,6 +12,10 @@ import { marcarVisualizacoes } from "./pesquisa";
 const TABELA_NOVA = "table.pesquisaResultado";
 const TABELA_ANTIGA = "table.resultado";
 const MARGEM_PX = 120;
+
+function semScriptsOuNulo(el: Element | null): Element | null {
+  return el ? semScripts(el) : null;
+}
 
 export function seletorPaginas(doc: Document): string {
   return doc.querySelector(TABELA_NOVA) ? "div.pesquisaPaginas" : "div.paginas";
@@ -31,14 +35,14 @@ export async function carregarProxima(doc: Document, enviar: Enviar, usarBase: (
   paginasAtual?.append(carregando);
   try {
     const resposta = await enviar({ hdnInicio: String(inicio) });
-    const novas = [...resposta.querySelectorAll(tabelaSel)];
+    const novas = [...resposta.querySelectorAll(tabelaSel)].map(semScripts);
     if (!novas.length) return false;
     let ultima = [...doc.querySelectorAll(tabelaSel)].pop();
     for (const t of novas) {
       ultima?.after(t);
       ultima = t;
     }
-    const novaPaginacao = resposta.querySelector(paginasSel);
+    const novaPaginacao = semScriptsOuNulo(resposta.querySelector(paginasSel));
     if (novaPaginacao && paginasAtual) paginasAtual.replaceWith(novaPaginacao);
     marcarVisualizacoes(doc, win, usarBase);
     return true;
@@ -68,6 +72,7 @@ export function recursoRolagem(c: Contexto): void | (() => void) {
     try {
       await carregarProxima(doc, enviar, c.usarBase, win);
     } catch (e) {
+      jaPedidas.delete(inicio);
       console.warn("[SEI Pro] rolagem infinita:", e);
     } finally {
       emCurso = false;

@@ -1,4 +1,4 @@
-import { acharUnidade, ehTelaDeNovoProcesso, incluirInteressado, linkDoAutocompletar, recursoNovoProcesso } from "../src/pagina/novoProcesso";
+import { acharUnidade, nivelNaoPublicoMarcado, ehTelaDeNovoProcesso, incluirInteressado, linkDoAutocompletar, recursoNovoProcesso } from "../src/pagina/novoProcesso";
 import { siglaDaUnidade } from "../src/modelo/unidades";
 import { configTelas } from "../src/modelo/opcoes";
 import { documento, fixture } from "./fixtures";
@@ -21,6 +21,7 @@ function tela() {
   ul.id = "lnkInfraUnidade";
   ul.textContent = "TESTE";
   doc.body.append(ul);
+  for (const r of doc.querySelectorAll('input[name="rdoNivelAcesso"]')) r.removeAttribute("checked");
   return doc;
 }
 const win = () => ({ location: { href: "http://x/sei/controlador.php", host: "x" }, setTimeout: (f: () => void) => (void f, 0), sessionStorage: undefined }) as unknown as Window;
@@ -52,17 +53,31 @@ export async function verificarNovoProcesso(): Promise<void> {
   recursoNovoProcesso(c1 as never, consultar, arm);
   await new Promise((r) => setTimeout(r, 20));
   checar("marca publico, observacoes e especificacao", publico === 1 && (d1.querySelector("#txaObservacoes") as HTMLTextAreaElement).value === "obs padrao" && (d1.querySelector("#txtDescricao") as HTMLInputElement).value === "espec padrao");
+  checar("nenhuma consulta ao abrir a tela", consultas === 0 && (d1.querySelector("#hdnInteressadosProcedimento") as HTMLInputElement).value === "");
+  const b1 = d1.querySelector(".spro-incluir-unidade") as HTMLButtonElement | null;
+  checar("botao Incluir minha unidade ao lado do campo", b1?.textContent === "Incluir minha unidade");
+  b1?.click();
+  await new Promise((r) => setTimeout(r, 20));
   const oculto = (d1.querySelector("#hdnInteressadosProcedimento") as HTMLInputElement).value;
   checar("unidade como interessada (id, separador e descricao)", oculto === `999${String.fromCharCode(177)}Unidade de Teste (TESTE)` && [...d1.querySelectorAll("#selInteressadosProcedimento option")].some((o) => o.getAttribute("value") === "999"), oculto);
   checar("uma consulta e guarda em cache de sessao", consultas === 1 && arm.m.size === 1);
   const d2 = tela();
   recursoNovoProcesso(ctx(d2, cfgComoDataValues(cfg)) as never, consultar, arm);
+  (d2.querySelector(".spro-incluir-unidade") as HTMLButtonElement).click();
   await new Promise((r) => setTimeout(r, 20));
   checar("na segunda vez usa o cache (nenhuma consulta nova)", consultas === 1 && (d2.querySelector("#hdnInteressadosProcedimento") as HTMLInputElement).value.startsWith("999"));
   const d3 = tela();
   recursoNovoProcesso(ctx(d3, cfgComoDataValues(cfg), { consultasBloqueadas: true }) as never, consultar, memoria());
   await new Promise((r) => setTimeout(r, 20));
-  checar("com disablequery nao consulta", consultas === 1 && (d3.querySelector("#hdnInteressadosProcedimento") as HTMLInputElement).value === "");
+  checar("com disablequery a tela tambem nao consulta sozinha", consultas === 1 && (d3.querySelector("#hdnInteressadosProcedimento") as HTMLInputElement).value === "");
+  const d8 = tela();
+  d8.querySelector("#optPublico")?.removeAttribute("checked");
+  const restrito = d8.querySelector("#optRestrito") as HTMLInputElement | null;
+  restrito?.setAttribute("checked", "checked");
+  let publico8 = 0;
+  (d8.querySelector("#optPublico") as HTMLElement).addEventListener("click", () => (publico8 += 1));
+  recursoNovoProcesso(ctx(d8, cfgComoDataValues({ newdocdefault: true, newdocnivel: true, newproc_selfunidade: false })) as never, consultar, memoria());
+  checar("nao rebaixa para publico quando o SEI trouxe restrito ou sigiloso", !!restrito && nivelNaoPublicoMarcado(d8) && publico8 === 0);
   const d4 = tela();
   recursoNovoProcesso(ctx(d4, cfgComoDataValues({ ...cfg, newdocdefault: false })) as never, consultar, memoria());
   checar("opcao desligada nao preenche", (d4.querySelector("#txaObservacoes") as HTMLTextAreaElement).value === "");

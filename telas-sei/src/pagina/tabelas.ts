@@ -143,6 +143,13 @@ export function ordenarFiltrar(doc: Document, win: Window, tabela: HTMLTableElem
   e.cabecalho.addEventListener("click", aoClicarCabecalho);
   // "Carregar todas as p\u00E1ginas" (paginacao.ts) acrescenta linhas: entram na ordena\u00E7\u00E3o e no filtro.
   const aoAcrescentar = () => {
+    // Linhas que sairam da tabela (a pagina aberta, trocada pela carga de todas) deixam de contar: nada de duplicar.
+    for (let i = original.length - 1; i >= 0; i--) {
+      if (!tabela.contains(original[i]!)) {
+        original.splice(i, 1);
+        textos.splice(i, 1);
+      }
+    }
     const conhecidas = new Set(original);
     const novas = [...tabela.querySelectorAll<HTMLTableRowElement>("tr")].filter(
       (tr) => tr.closest("table") === tabela && !conhecidas.has(tr) && tr !== e.cabecalho && !tr.classList.contains("spro-filtro") && [...tr.children].some((c) => c.tagName === "TD"),

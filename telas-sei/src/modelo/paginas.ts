@@ -64,3 +64,10 @@ export function linhasDeDados(tabela: Element): HTMLTableRowElement[] {
       tr.querySelector("td.infraTdSetaOrdenacao") === null,
   );
 }
+
+/** Tira os `<script>` de um no vindo de uma resposta antes de adota-lo na pagina viva (politica do DOM seguro). */
+export function semScripts<T extends Element>(no: T): T {
+  for (const s of [...no.querySelectorAll("script")]) s.remove();
+  if (no.tagName === "SCRIPT") no.textContent = "";
+  return no;
+}
