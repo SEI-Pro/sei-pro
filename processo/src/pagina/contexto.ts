@@ -170,7 +170,7 @@ export function criarContexto(d: DepsContexto): ContextoProcesso {
     reaberturaProgramada: d.reaberturaProgramada,
     usaTrancado: d.usaTrancado,
     agora: d.agora ?? (() => new Date()),
-    op: d.op ?? operacoesDe(sei, d.arv, d.loja),
+    op: d.op ?? operacoesDe(sei, d.arv, d.loja, { armazenamento: d.armazenamento }),
     recarregar: d.recarregar,
     coletarHistorico: d.coletarHistorico ?? ((o) => coletarHistoricoDaArvore(sei, d.arv, o)),
     nomesDeBlocos: criarNomesDeBlocos({

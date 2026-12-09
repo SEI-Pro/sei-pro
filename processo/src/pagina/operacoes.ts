@@ -23,6 +23,7 @@ import { type AlteracaoProcesso, alterarProcesso } from "@nucleo/dominio/process
 import type { Sei } from "@nucleo/sei";
 import type { LojaProcesso } from "../modelo/loja";
 import { alternarItem } from "../modelo/texto";
+import { gravarOpcao } from "./opcoes";
 
 export interface Operacoes {
   atribuir(usuario: string | null): Promise<ResultadoEscrita>;
@@ -48,7 +49,14 @@ export interface Operacoes {
   processosDoInteressado(c: CriteriosInteressado, sinal?: AbortSignal): Promise<PaginaDeProcessos>;
 }
 
-export function operacoesDe(sei: Sei, arv: Arvore, loja: LojaProcesso): Operacoes {
+/** Para o editor: a lista de usuários atribuíveis vai para o `optionsPro` do localStorage (`arrayListUsersSEI`), como no legado. */
+export interface ExtrasDeOperacoes {
+  armazenamento?: Pick<Storage, "getItem" | "setItem">;
+  /** Troca a leitura do núcleo (testes). */
+  lerAtribuicao?: typeof lerOpcoesAtribuicao;
+}
+
+export function operacoesDe(sei: Sei, arv: Arvore, loja: LojaProcesso, extras: ExtrasDeOperacoes = {}): Operacoes {
   const ref = arv.protocolo;
   const gravar = <R>(fn: (op: OpcoesEscrita) => Promise<R>): Promise<R> => loja.enfileirar(() => fn({ aplicar: true }));
   return {
@@ -69,7 +77,21 @@ export function operacoesDe(sei: Sei, arv: Arvore, loja: LojaProcesso): Operacoe
     marcar: (m) => gravar((op) => definirMarcador(sei, ref, m, op)),
     desmarcar: (marcador) => gravar((op) => definirMarcador(sei, ref, { marcador, remover: true }, op)),
     alterarProcesso: (a) => gravar((op) => alterarProcesso(sei, ref, a, op)),
-    opcoesAtribuicao: () => lerOpcoesAtribuicao(sei.http, arv),
+    opcoesAtribuicao: async () => {
+      const r = await (extras.lerAtribuicao ?? lerOpcoesAtribuicao)(sei.http, arv);
+      if (extras.armazenamento && r.opcoes.length) {
+        try {
+          gravarOpcao(
+            extras.armazenamento,
+            "arrayListUsersSEI",
+            r.opcoes.map((o) => ({ name: o.texto, value: o.valor })),
+          );
+        } catch {
+          // sem localStorage: a lista do editor só não é renovada
+        }
+      }
+      return r;
+    },
     opcoesMarcador: () => lerOpcoesMarcador(sei.http, arv),
     opcoesAcompanhamento: () => lerOpcoesAcompanhamento(sei.http, arv),
     lerAcompanhamento: () => lerAcompanhamento(sei.http, arv),
