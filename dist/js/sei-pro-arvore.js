@@ -4,10 +4,7 @@ var arrayLinksArvoreAll = [];
 var arrayLinksPastasArvore = [];
 var arrayIconsView = [];
 var arrayLinksPage = [];
-var containerUpload = 'body';
-var delayAjax = false;
 var selectedItensPanelArvore = false;
-var stickNoteDivSelected = 0;
 var initSeiProArvoreAplicado = false;
 // === INICIO RESOLVEDOR ARVORE ===
 // O init_arvore.js pede o sei-functions-pro.js e este arquivo EM PARALELO (linhas 92-93, $.getScript
@@ -36,23 +33,6 @@ function lerHtmlArvorePro(html) {
     var f = blocoArvorePro('lerHtmlPro');
     return f ? f(html) : $([]);
 }
-// Chamados NA MONTAGEM das strings (o codemod gera argsArvorePro aqui).
-function argsArvorePro() {
-    var f = blocoArvorePro('argsPro');
-    return f ? f.apply(null, arguments) : '[]';
-}
-// Estilo constante por DOM API, sem depender do bloco (como o init.js): um <style> que comeca o
-// fragmento nunca sobrevive ao portao.
-function estiloArvorePro(chave, css, posicao) {
-    if (document.querySelector('style[data-style="' + chave + '"]')) return;
-    var el = document.createElement('style');
-    el.setAttribute('type', 'text/css');
-    el.setAttribute('data-style', chave);
-    el.textContent = css;
-    var casa = document.head || document.documentElement;
-    if (posicao === 'prepend' && casa.firstChild) casa.insertBefore(el, casa.firstChild);
-    else casa.appendChild(el);
-}
 // No ready da arvore pode nao haver htmlPro em lugar nenhum: o sei-functions-pro.js do TOPO tambem chega
 // por $.getScript (medido no SEI SP 4.1.5: 1 em 6 aberturas). A inicializacao espera ate 10 s e depois
 // segue assim mesmo, como as outras esperas do projeto.
@@ -64,16 +44,6 @@ function aguardarBlocoArvorePro(fn, TimeOut) {
     if (typeof TimeOut === 'undefined') TimeOut = 10000;
     if (blocoDisponivelArvorePro() || TimeOut <= 0) { fn(); return; }
     setTimeout(function () { aguardarBlocoArvorePro(fn, TimeOut - 100); }, 100);
-}
-// === FIM RESOLVEDOR ARVORE ===
-// O caminho das imagens da arvore e o seletor dos documentos dependem de parent.isNewSEI e
-// parent.isSEI_5, que so existem depois que o sei-functions-pro.js do topo termina de carregar. Ele
-// entra por $.getScript, sem ordem garantida em relacao a este arquivo. Guardados em const no
-// carregamento, ficavam congelados com o valor errado quando a arvore chegava antes: no SEI 4.1 o
-// caminho virava /infra_js/arvore/ (404) e "Dividir em duas linhas" mostrava imagem quebrada no
-// ultimo documento. Por isso sao lidos na hora do uso.
-function getPathArvorePro() {
-    return parent.isNewSEI ? '/infra_js/arvore/24/' : '/infra_js/arvore/';
 }
 
 // A selecao dos paineis da arvore (Painel de Informacoes), lida com o menu rapido; a capa legada a consulta
@@ -90,7 +60,8 @@ if (!window.__seiProMenuPonteArvore) {
         var partes = (document.documentElement.getAttribute('data-spro-pm-pedido') || '').split('|');
         document.documentElement.removeAttribute('data-spro-pm-pedido');
         if (partes[0] == 'acoes-em-lote') {
-            parent.getDocumentosActions();
+            // As Acoes em lote sao do pacote acoes-lote/ (ouve este evento no documento do topo).
+            parent.document.dispatchEvent(new parent.CustomEvent('spro-acoes-lote-abrir'));
         } else if (partes[0] == 'personalizar') {
             parent.configFlashMenuPro(arrayLinksArvore);
         }
@@ -199,246 +170,6 @@ function getLinksArvore() {
         linksArvore.push(parent.iconsFlashMenu[5]); 
     }
     return linksArvore;
-}
-function getDadosDoc(doc, openEditor = true, callback = false, callback_error = false, removeMinuta = false) {    
-    var paraUrl = getParamsUrlPro(doc.attr('href'));
-    var nameDoc = doc.text().trim();
-        nameDoc = removeMinuta ? nameDoc.replace(/[-\s]?\bminuta\b/gi, '').trim() : nameDoc;
-    var hrefConsulta = false;
-    $('script').not('[src*="js"]').each(function(index, value){
-        if ($(this).text().indexOf('var objArvore = null;') !== -1) {
-            $.each($(this).text().split('\n'), function(ind, val){
-                var linkConsultar = 'controlador.php?acao=documento_consultar&acao_origem=arvore_visualizar&acao_retorno=arvore_visualizar&id_procedimento='+paraUrl.id_procedimento+'&id_documento='+paraUrl.id_documento;
-                var linkAlterar = 'controlador.php?acao=documento_alterar&acao_origem=arvore_visualizar&acao_retorno=arvore_visualizar&id_procedimento='+paraUrl.id_procedimento+'&id_documento='+paraUrl.id_documento;
-                if (val.indexOf(linkConsultar) !== -1 || val.indexOf(linkAlterar) !== -1) {
-                    hrefConsulta = $.map(val.split('"'),function(v){ if (v.indexOf(linkConsultar) !== -1 || v.indexOf(linkAlterar) !== -1) { return v } })[0];
-                }
-            });
-        }
-    });
-    // console.log(hrefConsulta);
-    if (!delayAjax) {
-        delayAjax = true;
-        setTimeout(function(){ delayAjax = false }, 1000);
-        if (hrefConsulta) {
-            $.ajax({ url: hrefConsulta }).done(function (html) {
-                var $htmlConsulta = lerHtmlArvorePro(html);
-                var paramDoc = {};
-                    paramDoc['selAssuntos'] = $htmlConsulta.find('#selAssuntos option').map(function(){ return $(this).val() }).get();
-                    paramDoc['hdnAssuntos'] = ($htmlConsulta.find('#selAssuntos option').length == 0) ? [] : $htmlConsulta.find('#selAssuntos option').map(function(){ return $(this).val()+'\u00B1'+$(this).text() }).get().join('\u00A5').replaceAll(' ','+');
-                    paramDoc['hdnAssuntos'] = (paramDoc['hdnAssuntos'].length == 0) ? [] : encodeURIComponent(paramDoc['hdnAssuntos']).replaceAll('%C2','').replaceAll('%2B','+');
-                    paramDoc['hdnAssuntos'] = (paramDoc['hdnAssuntos'].length == 0) ? '' : paramDoc['hdnAssuntos'];
-                    paramDoc['selInteressados'] = $htmlConsulta.find('#selInteressados option').map(function(){ return $(this).val() }).get();
-                    paramDoc['hdnInteressados'] = $htmlConsulta.find('#selInteressados option').map(function(){ return $(this).val()+'\u00B1'+$(this).text() }).get().join('\u00A5').replaceAll(' ','+');
-                    paramDoc['hdnInteressados'] = encodeURIComponent(paramDoc['hdnInteressados']).replaceAll('%C2','').replaceAll('%2B','+');
-                    paramDoc['hdnInteressados'] = (paramDoc['selInteressados'].length == 0) ? '' : paramDoc['hdnInteressados'];
-                    paramDoc['txtNumero'] = $htmlConsulta.find('#txtNumero').val();
-                    paramDoc['txtDescricao'] = $htmlConsulta.find('#txtDescricao').val();
-                    paramDoc['txaObservacoes'] = $htmlConsulta.find('#txaObservacoes').val();
-                    paramDoc['rdoNivelAcesso'] = $htmlConsulta.find('input[name="rdoNivelAcesso"]:checked').val();
-                    paramDoc['selHipoteseLegal'] = $htmlConsulta.find('#selHipoteseLegal').val();
-                    paramDoc['urlHipoteseLegal'] = parent.getUrlHipoteseLegal(html);
-                // console.log(nameDoc, paraUrl.id_documento, paramDoc);
-                getDuplicateDoc(nameDoc, paramDoc, openEditor, callback, callback_error);
-            }).fail(function(data){
-                getDuplicateDoc(nameDoc, false, openEditor, callback, callback_error);
-            })
-        } else {
-            getDuplicateDoc(nameDoc, false, openEditor, callback, callback_error);
-        }
-    }
-}
-function getDuplicateDoc(nameDoc = false, paramDoc = false, openEditor = true, callback = false, callback_error = false) {
-    if (nameDoc && nameDoc != '') {
-        var itemSelected = false;
-        var nr_sei = getNrSei(nameDoc);
-        var href = parent.jmespath.search(arrayLinksArvore, "[?name=='Incluir Documento'].url | [0]");
-        // console.log('getDuplicateDoc === else', nameDoc, nr_sei, href, arrayLinksArvore);
-        if (href !== null) {
-            $.ajax({ url: href }).done(function (html) {
-                let $html = lerHtmlArvorePro(html);
-                $html.find('#tblSeries tbody tr').each(function (v) {
-                    var text = $(this).data('desc').trim();
-                    var value = $(this).find('input').val();
-                    var urlDoc = $(this).find('a.ancoraOpcao').attr('href');
-                    var checkPost = $html.find('#tblSeries').find('a.ancoraOpcao').attr('href');
-                        checkPost = typeof checkPost !== 'undefined' && checkPost == '#' ? true : false;
-                    if (text != '') {
-                        var nameOption = escapeRegExp(text.replace(/_|:/g, ' '));
-                            nameDoc = nameDoc.replace(/_|:/g, ' ');
-                        var reg = new RegExp('^\\b'+nameOption, "igm");
-                        if (reg.test(parent.removeAcentos(nameDoc.trim().toLowerCase()))) { 
-                            if (typeof urlDoc !== 'undefined' && text != 'externo') {
-                                itemSelected = true;
-                                // console.log('checkPost', checkPost, urlDoc, text, value);
-                                if (checkPost) {
-                                    ajaxPostDuplicateArvore($html, value, nr_sei, paramDoc, openEditor, callback, callback_error);
-                                } else {
-                                    ajaxGetDuplicateArvore(urlDoc, nr_sei, paramDoc, openEditor, callback, callback_error);
-                                }
-                            }
-                            return false;
-                        }
-                    }
-                });
-                if (!itemSelected) { 
-                    // A busca acima varre a lista de tipos de documento da unidade procurando o tipo
-                    // deste documento. Nao achar significa documento externo ou tipo fora da lista da
-                    // unidade, nao um erro interno - a mensagem antiga nao dizia nada ao usuario.
-                    openAlertDuplicateDoc('Documento n\u00E3o nativo do SEI ou tipo indispon\u00EDvel nesta unidade: n\u00E3o \u00E9 poss\u00EDvel duplicar.');
-                }
-            });
-        } else {
-            if (!itemSelected) { 
-                openAlertDuplicateDoc('Erro ao localizar o link de inserir documento. Verifique se o processo encontra-se aberto em sua unidade!');
-            }
-        }
-    } else {
-        if (!itemSelected) { 
-            openAlertDuplicateDoc('Erro ao encontrar o documento de modelo');
-        }
-    }
-}
-function ajaxPostDuplicateArvore($html, value, nr_sei, paramDoc, openEditor, callback, callback_error) {
-    var urlForm = $html.find('#frmDocumentoEscolherTipo').attr('action');
-    var param = {};
-        $html.find('#frmDocumentoEscolherTipo').find("input[type=hidden]").map(function () {
-            if ( $(this).attr('name') && $(this).attr('id').indexOf('hdn') !== -1) {
-                param[$(this).attr('name')] = $(this).val(); 
-            }
-        });
-        param.hdnIdSerie = value;
-    $.ajax({ 
-        method: 'POST',
-        data: param,
-        url: urlForm
-    }).done(function (htmlDoc) {
-        saveDuplicateArvore(htmlDoc, nr_sei, paramDoc, openEditor, callback, callback_error);
-    });
-}
-function ajaxGetDuplicateArvore(urlDoc, nr_sei, paramDoc, openEditor, callback, callback_error) {
-    $.ajax({ url: urlDoc }).done(function (htmlDoc) {
-        saveDuplicateArvore(htmlDoc, nr_sei, paramDoc, openEditor, callback, callback_error);
-    });
-}
-function saveDuplicateArvore(htmlDoc, nr_sei, paramDoc, openEditor, callback, callback_error) {
-    var $htmlDoc = lerHtmlArvorePro(htmlDoc);
-    var form = $htmlDoc.find('#frmDocumentoCadastro');
-    var hrefForm = form.attr('action');
-    var param = {};
-        form.find("input[type=hidden]").each(function () {
-            if ( $(this).attr('name') && $(this).attr('id').indexOf('hdn') !== -1) {
-                param[$(this).attr('name')] = $(this).val(); 
-            }
-        });
-        form.find('input[type=text]').each(function () { 
-            if ( $(this).attr('id') && $(this).attr('id').indexOf('txt') !== -1) {
-                param[$(this).attr('id')] = $(this).val();
-            }
-        });
-        form.find('select').each(function () { 
-            if ( $(this).attr('id') && $(this).attr('id').indexOf('sel') !== -1) {
-                param[$(this).attr('id')] = $(this).val();
-            }
-        });
-        form.find('input[type=radio]').each(function () { 
-            if ( $(this).attr('name') && $(this).attr('name').indexOf('rdo') !== -1) {
-                param[$(this).attr('name')] = $(this).val();
-            }
-        });
-    param.selTextoPadrao = "0";
-    param.hdnFlagDocumentoCadastro = "2";
-    param.rdoTextoInicial = "D";
-    param.selTextoPadrao = null;
-    param.txtProtocoloDocumentoTextoBase = nr_sei;
-    param.selAssuntos = (paramDoc && typeof paramDoc.selAssuntos !== 'undefined') ? paramDoc.selAssuntos : param.selAssuntos;
-    param.hdnAssuntos = (paramDoc && typeof paramDoc.hdnAssuntos !== 'undefined') ? paramDoc.hdnAssuntos : param.hdnAssuntos;
-    param.selInteressados = (paramDoc && typeof paramDoc.selInteressados !== 'undefined') ? paramDoc.selInteressados : param.selInteressados;
-    param.hdnInteressados = (paramDoc && typeof paramDoc.hdnInteressados !== 'undefined') ? paramDoc.hdnInteressados : param.hdnInteressados;
-    param.txtNumero = (paramDoc && typeof paramDoc.txtNumero !== 'undefined' && !parent.isNumeric(paramDoc.txtNumero)) ? paramDoc.txtNumero : param.txtNumero;
-    param.txtDescricao = (paramDoc && typeof paramDoc.txtDescricao !== 'undefined') ? paramDoc.txtDescricao : param.txtDescricao;
-    param.txaObservacoes = (paramDoc && typeof paramDoc.txaObservacoes !== 'undefined') ? paramDoc.txaObservacoes : "";
-    param.rdoNivelAcesso = (paramDoc && typeof paramDoc.rdoNivelAcesso !== 'undefined') ? paramDoc.rdoNivelAcesso : param.rdoNivelAcesso;
-    param.selHipoteseLegal = (paramDoc && typeof paramDoc.selHipoteseLegal !== 'undefined') ? paramDoc.selHipoteseLegal : param.selHipoteseLegal;
-    // console.log({nr_sei: nr_sei, value: value, url: urlDoc, param: param});
-    var postData = '';
-    for (var k in param) {
-        if (postData !== '') postData = postData + '&';
-        var valor = (k=='hdnAssuntos') ? param[k] : escapeComponent(param[k]);
-            valor = (k=='hdnInteressados') ? param[k] : valor;
-            valor = (k=='txtDescricao') ? parent.encodeURI_toHex(param[k].normalize('NFC')) : valor;
-            valor = (k=='txtNumero') ? escapeComponent(param[k]) : valor;
-            postData = postData + k + '=' + valor;
-    }
-    // console.log(postData);
-
-    var xhr = new XMLHttpRequest();
-    $.ajax({
-        method: 'POST',
-        // data: param,
-        data: postData,
-        url: hrefForm,
-        contentType: 'application/x-www-form-urlencoded; charset=ISO-8859-1',
-        xhr: function() {
-            return xhr;
-        },
-    }).done(function (htmlResult) {
-        // console.log('htmlResult', htmlResult);
-        var status = (xhr.responseURL.indexOf('controlador.php?acao=arvore_visualizar&acao_origem=documento_gerar') !== -1) ? true : false;
-        var class_icon = '';
-        var text_icon = '';
-        if (status) {
-            // console.log(status);
-            class_icon = 'fas fa-check verdeColor';
-            text_icon = 'Documento duplicado com sucesso!';
-            var $htmlResult = lerHtmlArvorePro(htmlResult);
-            var urlEditor = [];
-            var idUser = false;
-            var urlReload = false; // sem declarar, a leitura lancava ReferenceError quando a resposta nao trazia o link
-            $.each($htmlResult.text().split('\n'), function(i, v){
-                if (v.indexOf("var linkMontarArvoreProcessoDocumento") !== -1) {
-                    urlReload = v.split("'")[1];
-                }
-                if (v.indexOf("atualizarArvore('") !== -1) {
-                    urlReload = v.split("'")[1];
-                }
-                if (v.indexOf("acao=editor_montar") !== -1) {
-                    urlEditor.push(v.split("'")[1]);
-                }
-                if (v.indexOf("iniciarEditor(") !== -1) {
-                    idUser = v.split("'")[1];
-                }
-                if (v.indexOf("janelaEditor_") !== -1) {
-                    idUser = v.split("_")[1];
-                }
-            });
-            if (urlEditor.length > 0 && idUser && openEditor) {
-                parent.openWindowEditor(urlEditor[0], idUser);
-            }
-            if (openEditor) {
-                if (urlReload) {
-                    window.location.href = urlReload;
-                } else {
-                    window.location.reload();
-                }
-            }
-            if (typeof callback === 'function') callback();
-        } else {
-            class_icon = 'fas fa-exclamation-circle vermelhoColor';
-            text_icon = 'Erro ao duplicar o documento';
-            if (typeof callback_error === 'function') callback_error();
-        }
-        if (class_icon != '') {
-            $(containerUpload).find('.loading-action-doc').attr('data-spro-tip', text_icon).find('i').attr('class', class_icon);
-        }
-    });
-}
-function openAlertDuplicateDoc(textAlert) {
-    if ($(containerUpload).find('.loading-action-doc').length > 0) {
-        $(containerUpload).find('.loading-action-doc').attr('data-spro-tip', textAlert).find('i').attr('class', 'fas fa-exclamation-circle vermelhoColor') 
-    } else {
-        parent.alertaBoxPro('Error', 'exclamation-triangle', textAlert);
-    }
 }
 function checkProcessoSigiloso() {
     if ($('a[id*="anchorNA"] img[src*="_sigiloso"]').length > 0) {

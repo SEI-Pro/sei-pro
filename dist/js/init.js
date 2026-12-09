@@ -121,38 +121,6 @@ if (!sproCedeAoModulo()) {
     if ((typeof loadFunctionsPro === 'undefined' || window.name != '') && !sfpEmCursoPro) { window.sfpPedidoPaginaPro = true; sproGetScript("js/sei-functions-pro.js"); }
 }
 
-// O tooltip do SEI (infraTooltipMostrar) e funcao NATIVA da pagina e so existe no mundo da
-// PAGINA. Este arquivo e content script, roda no mundo ISOLADO: uma clausura daqui que
-// chamasse infraTooltipMostrar resolveria o nome no escopo errado, nao acharia nada e nao
-// faria nada -- em silencio, porque o typeof nem chega a lancar. (Era o que o onmouseover=
-// antigo escondia: atributo inline executa no mundo da pagina, nao neste.)
-//
-// A saida e declarar a dica em data-spro-tip e deixar o despachante do mundo da pagina
-// atender. A delegacao e no documento, entao funciona mesmo se o atributo for posto antes
-// de o despachante existir -- e este mesmo arquivo injeta o sei-functions-pro.js na pagina.
-function ligarTooltipIsoladoPro(el, texto) {
-    if (!el) return;
-    el.setAttribute('data-spro-tip', texto);
-}
-// Marcacao 100% constante e sem sanitizador: construida por DOM API.
-//
-// POR QUE NAO htmlPro AQUI. init.js e carregado por 12 manifests, e no bloco do editor
-// (acao=editor_montar) ele vem SEM sei-functions-pro.js -- htmlPro/estiloPro nao existem
-// naquele contexto. E divIconsLoginPro E alcancavel la: loadConfigPro roda tambem no ramo
-// do editor e, para quem tem Base de Dados configurada, chama esta funcao. Depender do
-// helper faria os icones sumirem na janela do editor, so para esses usuarios.
-function criarIconeBarraPro(id, classeIcone, dicaTooltip, dicaAtributo) {
-    var a = document.createElement('a');
-    a.id = id;
-    a.href = '#';
-    a.setAttribute('data-tippy-content', dicaAtributo);
-    a.style.display = 'none';
-    var i = document.createElement('i');
-    i.className = classeIcone;
-    a.appendChild(i);
-    ligarTooltipIsoladoPro(a, dicaTooltip);
-    return a;
-}
 function classBodyPro() {
     if (typeof getParamsUrlPro === 'function') {
         var acao_pro = getParamsUrlPro(window.location.href).acao_pro;

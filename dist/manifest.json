@@ -1521,7 +1521,6 @@
         "js/sei-pro.js",
         "js/modules/editor/*.js",
         "js/sei-pro-arvore.js",
-        "js/sei-pro-icons.js",
         "icons/lab/icon-32.png",
         "css/sei-pro.css",
         "css/frappe-gantt.css",

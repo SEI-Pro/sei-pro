@@ -65,7 +65,7 @@ export function verificarSemCadeia(): void {
     "o calco do editor continua (dadosProcessoPro vem de window)",
     /var\s+dadosProcessoPro\s*=\s*window\.dadosProcessoPro\s*\|\|\s*\{\s*\}/.test(sfp),
   );
-  checar("getCheckerProcessoPro fica (sai no plano 9)", declara(sfp, "getCheckerProcessoPro"));
+  checar("getCheckerProcessoPro saiu (plano 9)", !declara(sfp, "getCheckerProcessoPro"));
   checar("getLinksArvore nao le dadosProcessoPro.listLinks", !/dadosProcessoPro\.listLinks/.test(arv));
   for (const n of ["insertIconDynamicField", "appendIconDynamicField", "openCamposDinamicosForm", "updateDadosProcesso"]) {
     checar(`sei-functions-pro.js nao declara ${n} (campos dinamicos de formulario, 9.6)`, !declara(sfp, n));

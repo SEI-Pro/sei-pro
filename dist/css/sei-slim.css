@@ -1930,7 +1930,6 @@ a[href*="andamento_marcador_gerenciar"][data-color],
 #frmMarcadorLista td:nth-child(2) a[href][data-color],
 .seiSlim a[onclick*="acaoAssinar("],
 .seiSlim a#lnkInfraCheck,
-.seiSlim a[onclick*="setSelectAllTr"],
 .seiSlim a.botaoSEI[href*="?acao=documento_alterar"],
 .seiSlim a.botaoSEI[href*="?acao=documento_consultar"],
 .seiSlim a.botaoSEI[href*="?acao=procedimento_consultar"],
@@ -1970,7 +1969,6 @@ a[href*="andamento_marcador_gerenciar"][data-color],
 .seiSlim a.botaoSEI[onclick*="getChecksumPro("],
 .seiSlim a.botaoSEI[onclick*="getDosimetria("],
 .seiSlim a.botaoSEI[onclick*="dialogRelatoriosSFIS("],
-.seiSlim a.botaoSEI[onclick*="getDocumentosActions("],
 .seiSlim a.botaoSEI[onclick*="initBoxAIActions("],
 .seiSlim a.botaoSEI[onclick*="initDocLoteModalSelecaoDoc("],
 .seiSlim a.botaoSEI[onclick*="initDialogCompareDocs("],
@@ -2044,8 +2042,6 @@ a[href*="andamento_marcador_gerenciar"][data-color],
 .seiSlim a.botaoSEI[onclick*="getDosimetria("] img:hover,
 .seiSlim a.botaoSEI[onclick*="dialogRelatoriosSFIS("] img,
 .seiSlim a.botaoSEI[onclick*="dialogRelatoriosSFIS("] img:hover,
-.seiSlim a.botaoSEI[onclick*="getDocumentosActions("] img,
-.seiSlim a.botaoSEI[onclick*="getDocumentosActions("] img:hover,
 .seiSlim a.botaoSEI[onclick*="initBoxAIActions("] img,
 .seiSlim a.botaoSEI[onclick*="initBoxAIActions("] img:hover,
 .seiSlim a.botaoSEI[onclick*="initDocLoteModalSelecaoDoc("] img,
@@ -2232,8 +2228,6 @@ span.tagUserColorPro[data-color] img:hover,
 .seiSlim a[onclick*="acaoAssinar("] img:hover,
 .seiSlim a#lnkInfraCheck img,
 .seiSlim a#lnkInfraCheck img:hover,
-.seiSlim a[onclick*="setSelectAllTr"] img,
-.seiSlim a[onclick*="setSelectAllTr"] img:hover,
 .seiSlim a.botaoSEI[href*="?acao=documento_alterar"] img,
 .seiSlim a.botaoSEI[href*="?acao=documento_alterar"] img:hover,
 .seiSlim a.botaoSEI[href*="?acao=documento_consultar"] img,
@@ -2316,7 +2310,6 @@ span.tagUserColorPro[data-color] img:hover,
 .seiSlim a.botaoSEI[onclick*="getChecksumPro("]:before,
 .seiSlim a.botaoSEI[onclick*="getDosimetria("]:before,
 .seiSlim a.botaoSEI[onclick*="dialogRelatoriosSFIS("]:before,
-.seiSlim a.botaoSEI[onclick*="getDocumentosActions("]:before,
 .seiSlim a.botaoSEI[onclick*="initBoxAIActions("]:before,
 .seiSlim a.botaoSEI[onclick*="initDocLoteModalSelecaoDoc("]:before,
 .seiSlim a.botaoSEI[onclick*="initDialogCompareDocs("]:before,
@@ -2465,7 +2458,6 @@ a[href*="andamento_marcador_gerenciar"][data-color]:before,
 .seiSlim a#lnkInfraCheck:before,
 .seiSlim a[href*="?acao=grupo_acompanhamento_alterar"]:before,
 .seiSlim a[href*="?acao=usuario_externo_alterar"]:before,
-.seiSlim a[onclick*="setSelectAllTr"]:before,
 .seiSlim a[target="ifrVisualizacao"][href*="?acao=base_conhecimento_listar_associadas"]:before,
 .seiSlim a[target="ifrVisualizacao"][href*="?acao=acompanhamento_cadastrar"]:before,
 .seiSlim a[target="ifrVisualizacao"][href*="?acao=protocolo_ciencia_listar"]:before,
@@ -2862,11 +2854,6 @@ a[href*="andamento_marcador_gerenciar"][data-color]:before {
 .seiSlim a.botaoSEI[onclick*="editarConteudo("]:before {
     content: "\f70f";
     color: #4285f4;
-}
-.seiSlim a.botaoSEI[onclick*="getDocumentosActions("]:after,
-.seiSlim a.botaoSEI[onclick*="getDocumentosActions("]:before {
-    content: "\f085";
-    color: #7562d8;
 }
 .seiSlim a.botaoSEI[onclick*="initBoxAIActions("]:after,
 .seiSlim a.botaoSEI[onclick*="initBoxAIActions("]:before {
@@ -3405,7 +3392,6 @@ a[data-shadow="true"]:before {
     color: #4285f4;
     top: 0;
 }
-.seiSlim a[onclick*="setSelectAllTr"]:before,
 .seiSlim a#lnkInfraCheck:before {
     content: "\f14a";
     color: #7f7f7f;
