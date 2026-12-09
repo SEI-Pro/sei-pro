@@ -18,6 +18,7 @@ import { gravarCache, lerCache } from "./cache";
 import { iniciarDicas } from "./dicas";
 import { iniciarRemapeamento } from "./documentos";
 import { sincronizarEditorComEstilo } from "./editorSincronia";
+import { iniciarInterruptor, type Interruptor } from "./interruptor";
 import { iniciarBotaoLargura, iniciarLarguraDoPapel } from "./largura";
 import { abrirModalAparencia } from "./modal";
 import { iniciarNavbarCompacta } from "./navbar";
@@ -30,8 +31,8 @@ function iniciar(): void {
   if (global.__seiProEstilo2) return;
   global.__seiProEstilo2 = true;
 
-  // Marca que o Estilo Avancado existe neste pacote: o interruptor e a paleta da barra do SEI (sei-pro-all.js)
-  // passam a controla-lo, e o estilo antigo (localStorage.seiSlim) fica desativado. Roda antes dos scripts do legado.
+  // Marca que o Estilo Avancado existe neste pacote: o estilo antigo (localStorage.seiSlim) fica desativado e o
+  // interruptor e a paleta da barra do SEI (interruptor.ts) controlam este.
   document.documentElement.setAttribute("data-spro-estilo2", "");
   try {
     localStorage.removeItem("seiSlim");
@@ -52,11 +53,9 @@ function iniciar(): void {
   let pararLargura: (() => void) | null = null;
   let pararBotaoLargura: (() => void) | null = null;
 
-  /** O interruptor da barra do SEI acompanha o estado (ele e criado depois, pelo legado). */
-  const sincronizarInterruptor = () => {
-    const caixa = document.getElementById("changeSlimPro") as HTMLInputElement | null;
-    if (caixa && cfg) caixa.checked = cfg.ativo;
-  };
+  /** O interruptor da barra do SEI acompanha o estado. */
+  let interruptor: Interruptor | null = null;
+  const sincronizarInterruptor = () => interruptor?.sincronizar();
 
   const reaplicar = () => {
     if (!cfg) return;
@@ -166,15 +165,16 @@ function iniciar(): void {
     gravar: gravarTema,
     sistemaEscuro: () => consulta?.matches ?? false,
   };
-  // Eventos do interruptor e da paleta da barra do SEI (disparados no mundo da pagina, ouvidos aqui).
-  document.addEventListener("spro-estilo2-alternar", () => {
+  const alternar = () => {
     const atual = normalizarConfig(cfg);
     void deps.gravar({ ...atual, ativo: !atual.ativo });
     receber({ ...atual, ativo: !atual.ativo });
-  });
-  document.addEventListener("spro-estilo2-paleta", () => void abrirModalAparencia(document, deps));
-  // O interruptor so existe depois que o legado monta a barra: confere quando a pagina termina de carregar.
-  window.addEventListener("load", () => setTimeout(sincronizarInterruptor, 1500));
+  };
+  const paleta = () => void abrirModalAparencia(document, deps);
+  // Interruptor e paleta na barra do SEI (so onde a barra existe) e, por compatibilidade, os eventos que o legado disparava.
+  interruptor = iniciarInterruptor(document, { ativo: () => cfg?.ativo ?? document.documentElement.hasAttribute("data-spro-tema-ativo"), alternar, paleta });
+  document.addEventListener("spro-estilo2-alternar", alternar);
+  document.addEventListener("spro-estilo2-paleta", paleta);
 
   chrome.storage.onChanged.addListener((mudancas, area) => {
     if (area === "sync" && mudancas[CHAVE_TEMA]) receber(mudancas[CHAVE_TEMA].newValue);
