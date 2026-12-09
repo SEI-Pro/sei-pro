@@ -117,4 +117,10 @@ Mapa do legado, README do pacote, páginas de ajuda, spec §10.
 
 ## Rulings (decididos na execução)
 
-(preenchidos durante a execução)
+- Ruling: **`insertTooltipOnButtons` não foi portado** — o `dicas.ts` do Estilo Avançado já cobre os tooltips e manter o `title` na `<img>` evita o TypeError do `seiAssociarRegistroExibicaoBotoes` do SEI 5 — custo se errado: botão sem tooltip com o Estilo Avançado desligado (o `data-spro-tip` e o `title` ficam).
+- Ruling: **os dados do documento mostrado vêm de `lerArvore` do núcleo, não dos ícones** — o legado lia o tipo e o nível pelo ícone e pelo `arrayLinksArvoreAll` (mundo da página, inacessível ao script isolado); a árvore tem tudo e a leitura é sem requisição — custo se errado: o nó do documento sem `src` (pasta fechada) esconde nova aba e exportar.
+- Ruling: **os links da barra abrem a aba pelo clique** — o SEI 5 reescreve o `target` dos links da barra para `ifrVisualizacao` e a página abria dentro do quadro; achado ao vivo — custo se errado: nenhum, o `href` continua.
+- Ruling: **a linha numerada marca o próprio `documento_visualizar` quando não há `#ifrArvoreHtml`** (SEI 5) — achado ao vivo — custo se errado: sem numeração no SEI 5.
+- Ruling: **`getCitacaoDoc` fica no `sei-functions-pro.js`** — o editor TS o lê como global opcional (4 pontos); o prefixo da barra tem porte próprio em `opcoes.ts` — custo se errado: o editor perde o prefixo da citação.
+- Ruling: **o nome de arquivo e da certidão seguem o legado ("Tipo nº (nº SEI)")** — custo se errado: nome diferente do que o usuário via.
+- Ruling: **`pullDadosProcessoSession`/`setSessionProcessosPro` ficam** — ainda têm chamadores no `sei-functions-pro.js` fora da barra (plano 9); `extractDataFormulario` já não existe.
