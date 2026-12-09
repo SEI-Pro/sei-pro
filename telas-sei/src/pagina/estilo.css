@@ -2,3 +2,18 @@
 #infraMenu a.newLinksMenuPro { padding-left: 5px !important; }
 #infraMenu a.newLinksMenuPro > svg.iconMenuPro { flex: none; margin-right: 5px; }
 #infraMenu > li.spro-menu-arrastando { opacity: 0.5; }
+
+/* Tabelas ordenáveis (tabelas.ts). */
+table[data-spro-tabela] tr[hidden] { display: none !important; }
+table[data-spro-tabela] th.spro-ordenavel { cursor: pointer; user-select: none; }
+table[data-spro-tabela] th.spro-ord-asc::after { content: " \25B2"; font-size: 0.75em; }
+table[data-spro-tabela] th.spro-ord-desc::after { content: " \25BC"; font-size: 0.75em; }
+table[data-spro-tabela] tr.spro-filtro input[type="text"] { width: 100%; box-sizing: border-box; font-size: 0.85em; }
+.spro-tabela-barra { display: flex; gap: 0; margin: 0 0 4px; }
+.spro-tabela-botao {
+  padding: 0.1rem 0.6rem; font-size: 9pt; cursor: pointer; border: 1px solid #c4c4c4; background: #f5f5f5; color: #444;
+}
+.spro-tabela-botao + .spro-tabela-botao { border-left: 0; }
+.spro-tabela-botao:first-child { border-radius: 4px 0 0 4px; }
+.spro-tabela-botao:last-child { border-radius: 0 4px 4px 0; }
+.spro-tabela-botao.spro-ativo { background: #dce8fb; border-color: #8fb0e6; }
