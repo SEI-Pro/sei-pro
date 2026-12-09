@@ -963,22 +963,6 @@ export const SECOES_GERAL: Secao[] = [
 
 export const OPCOES_COMPLEMENTOS: Opcao[] = [
   {
-    nome: "gerenciaratividades",
-    rotulo: "Gerenciar Atividades",
-    tipo: "chave",
-    icone: "fa fa-check-circle",
-    manual: "https://bit.ly/Guia-SEI-Pro-Atividades",
-    padrao: true,
-  },
-  {
-    nome: "gerenciarprescricoes",
-    rotulo: "Gerenciar Prescrições Processuais",
-    tipo: "chave",
-    icone: "fa fa-hourglass-half",
-    manual: "PRESCRICOES",
-    padrao: true,
-  },
-  {
     nome: "debugpage",
     rotulo: "Ativar debug",
     tipo: "chave",

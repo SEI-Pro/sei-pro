@@ -1,7 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import vm from "node:vm";
 import { checar, secao } from "./util";
 
 const DIST = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "dist");
@@ -53,51 +52,18 @@ export async function verificarManifest(): Promise<void> {
   const init = await readFile(join(DIST, "js", "init.js"));
   const texto = init.toString("utf8");
   checar(
-    "init.js: legado so sem o modulo novo ou com servidor do Atividades",
-    texto.includes("hasAttribute('data-seipro-projetos')") &&
-      texto.includes("configBasePro_atividades") &&
-      // sproGetScript = $.getScript(getUrlExtension(...)) sem o modulo SEI Pro na pagina (dist/js/init.js)
-      texto.includes('sproGetScript("js/sei-pro-projetos.js")'),
+    "init.js nao carrega mais o Projetos antigo, o Atividades nem as Prescricoes (removidos em 09/12/2026)",
+    !texto.includes("sei-pro-projetos.js") &&
+      !texto.includes("sei-pro-atividades.js") &&
+      !texto.includes("sei-pro-prescricoes.js") &&
+      !texto.includes("servidorAtividadesConfiguradoPro"),
+  );
+  checar(
+    "o perfil do Atividades segue gravado para o importador do Projetos (configBasePro_atividades)",
+    texto.includes("configBasePro_atividades"),
   );
   checar(
     "init.js continua so ASCII",
     init.every((b) => b <= 0x7f),
-  );
-  const legado = await readFile(join(DIST, "js", "sei-pro-projetos.js"));
-  checar("legado vira 'Projetos (Atividades)' quando os dois aparecem", legado.toString("utf8").includes("'Projetos (Atividades)'"));
-  checar(
-    "sei-pro-projetos.js continua so ASCII",
-    legado.every((b) => b <= 0x7f),
-  );
-  const fonte = texto.match(/function servidorAtividadesConfiguradoPro\(\) \{[\s\S]*?\n {12}\}\n/)?.[0] ?? "";
-  const servidor = (guardado: string | null): boolean => {
-    const ctx = { localStorage: { getItem: () => guardado }, resultado: undefined as unknown };
-    vm.runInNewContext(`${fonte}\nresultado = servidorAtividadesConfiguradoPro();`, ctx);
-    return ctx.resultado === true;
-  };
-  checar(
-    "guarda do servidor: ausente, vazio, malformado, {} e URL_API vazio sao falsos",
-    fonte !== "" &&
-      !servidor(null) &&
-      !servidor("") &&
-      !servidor("{nao json") &&
-      !servidor("{}") &&
-      !servidor('{"URL_API":""}') &&
-      !servidor('{"URL_API":5}') &&
-      !servidor("null"),
-  );
-  checar(
-    "guarda do servidor: URL_API preenchida basta (KEY_USER vazio no login OAuth)",
-    servidor('{"URL_API":"https://x","KEY_USER":"","CLIENT_ID":"c"}') && servidor('{"URL_API":"https://x","KEY_USER":"k"}'),
-  );
-  checar(
-    "legado carrega so sem a marca ou com servidor",
-    texto.includes("!document.documentElement.hasAttribute('data-seipro-projetos') || servidorAtividadesConfiguradoPro()"),
-  );
-  const atividades = (await readFile(join(DIST, "js", "sei-pro-atividades.js"))).toString("utf8");
-  checar(
-    "atividades: initProjetos protegido por typeof nas duas chamadas",
-    (atividades.match(/initProjetos\(/g) ?? []).length ===
-      (atividades.match(/typeof initProjetos === 'function'\) initProjetos\(/g) ?? []).length,
   );
 }

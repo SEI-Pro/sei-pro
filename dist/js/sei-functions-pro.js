@@ -159,19 +159,6 @@ function getJanelaProcessoPro() {
     }
     return window;
 }
-// Reescreve os parent.xxx() de um HTML que vai ser injetado no frame do conteudo quando esse frame
-// esta aninhado (SEI 4.1+). Com `elemento`, so reescreve se ele estiver no documento desse frame.
-// No SEI 3.x (e fora da tela do processo) o HTML sai inalterado.
-function getHtmlJanelaProcessoPro(html, elemento) {
-    var ifrInterno = getIframeVisualizacaoPro()[0];
-    if (ifrInterno === $($ifrVisualizacao)[0]) { return html; }
-    if (typeof elemento !== 'undefined') {
-        try {
-            if (!elemento || elemento.ownerDocument !== ifrInterno.contentDocument) { return html; }
-        } catch (e) { return html; }
-    }
-    return reescreverParentPro(html);
-}
 // Na tela do processo este arquivo roda em DUAS copias: a do manifest (content script, mundo
 // isolado) e a do $.getScript de init_all.js (mundo da pagina). Cada uma liga os proprios handlers
 // da visualizacao. So a copia da pagina enxerga os dados da arvore (arrayLinksArvore,
@@ -514,13 +501,6 @@ function getLoginSEIPro() {
         if (partes.length > 2) return { login: partes.slice(2).join('_').toLowerCase(), fonte: 'hdnInfraPrefixoCookie' };
     }
     return false;
-}
-function normalizaLoginSEIPro(login) {
-    return String(login || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '_');
-}
-function loginsEquivalentesPro(a, b) {
-    var na = normalizaLoginSEIPro(a), nb = normalizaLoginSEIPro(b);
-    return na !== '' && na === nb;
 }
 var userSEI = getLoginSEIPro();
     userSEI = (userSEI) ? userSEI.login : false;
@@ -1146,16 +1126,6 @@ function removerAncestralPro(el, seletor) {
     $(el).closest(seletor).remove();
 }
 
-// getHtmlJanelaProcessoPro troca "parent." por "parent.getJanelaProcessoPro()." no HTML que vai
-// para o iframe aninhado do SEI 4.1, para o onclick inline alcancar as funcoes do SEI Pro. Dentro
-// de um data-spro-*, a troca produziria um nome com parenteses, que o despachante recusa -- e la
-// nem e preciso, porque resolverAcaoPro sobe de janela sozinho. A troca so atinge o que esta FORA
-// dos atributos data-spro-*.
-function reescreverParentPro(html) {
-    return String(html).replace(/(data-spro-[a-z-]+="[^"]*")|\bparent\.(?!getJanelaProcessoPro\()/g, function (m, atributo) {
-        return atributo ? atributo : 'parent.getJanelaProcessoPro().';
-    });
-}
 
 // === FIM SEI PRO DOM ===
 
@@ -1164,8 +1134,6 @@ function normalizeHTML(html) {
     return String(html).replace(/\s+/g, ' ').trim();
 }
 
-// FUNÇÃO PARA FORMATAR NUMERO EM DUAS CASAS DECIMAIS
-const format2Decimal = v => isNaN(v = +v) ? '0.00' : v.toFixed(2);
 
 // FUNÇÃO MÃE PARA CONTROLAR A EXECUÇÃO COM TIMEOUT E CHECAGENS
 // FUNÇÃO GENÉRICA PARA INICIALIZAR COM TENTATIVAS E ATRASO, USADA PARA EVITAR ERROS EM DEPENDÊNCIAS QUE DEMORAM A CARREGAR
@@ -1243,22 +1211,6 @@ const getIdProcedimento = () => {
     return id_procedimento ?? false;
 };
 
-function setCaretPosition(elem, caretPos) {
-    if (elem != null) {
-        if (elem.createTextRange) {
-            var range = elem.createTextRange();
-            range.move('character', caretPos);
-            range.select();
-        } else {
-            if(elem.selectionStart) {
-                elem.focus();
-                elem.setSelectionRange(caretPos, caretPos);
-            } else {
-                elem.focus();
-            }
-        }
-    }
-}
 function dropzoneCancelInfo(e) {
     if (typeof e !== 'undefined'){
         e.stopImmediatePropagation();
@@ -1306,19 +1258,6 @@ function initUrlExtension(url) {
         return URL_SPRO+url;
     }
 }
-function calcFilterResume(table) {
-    table.find('.filterResume').each(function(){
-        var data = $(this).data();
-        var total = $('.filterResume_'+data.resumetype+':visible').map(function(v){ if ($(this).text() != '') return parseFloat($(this).text()); }).get();
-        var count = $('.filterResume_'+data.resumetype+':visible').map(function(v){ if ($(this).text() != '') return $(this).text().trim(); }).get();
-        var dist = (count.length > 0) ? uniqPro(count).length : 0;
-        var sum = total.reduce(function(a, b) { return a + b; }, 0);
-        var avg = (sum/total.length) || 0;
-        var result = (data.resumemod == 'avg') ? avg.toFixed(2)+' <sup>[MED]</sup>' : sum.toFixed(2)+' <sup>[TOTAL]</sup>';
-            result = (data.resumemod == 'dist') ? dist+' <sup>[DIST]</sup>' : result;
-        htmlPro($(this), result);
-    })
-}
 function checkProcessoSigiloso(content = $('html')) {
     var id_protocolo = getParamsUrlPro(window.location.href).id_procedimento;
     // O botao "Processos com Credencial de Acesso nesta Unidade" (listarCredenciais, no Controle de Processos do SEI 3 e 4)
@@ -1362,24 +1301,6 @@ function filterTextExtractDate(elem, table, cellIndex) {
         text = (text.indexOf(':') !== -1) ? moment(text, 'DD/MM/YYYY HH:mm:ss').format('YYYY-MM-DD HH:mm:ss') : moment(text, 'DD/MM/YYYY').format('YYYY-MM-DD');
     }
     return text;
-}
-var romanToInt = function(s) {
-    const mapRoman=new Map();
-    mapRoman.set('I', 1);
-    mapRoman.set('V', 5);
-    mapRoman.set('X', 10);
-    mapRoman.set('L', 50);
-    mapRoman.set('C', 100);
-    mapRoman.set('D', 500);
-    mapRoman.set('M', 1000);
-    var result=0;
-    if(s){
-        var s1=s.split('');
-        s1.forEach(function(e,i){
-            result += mapRoman.get(e) < mapRoman.get(s1[i+1]) ? -mapRoman.get(e) : mapRoman.get(e);
-        });
-    }
-    return result;
 }
 function insertFontIcon(elementTo, target = $('html')) {
     var iconBoxSlim = (localStorage.getItem('seiSlim') || localStorage.getItem('seiSlim_editor')) ? true : false;
@@ -1455,12 +1376,6 @@ function setAccentToolbarEditorPro(target) {
 function numberToLetter(number) {
     return (parseInt(number) + 9).toString(36).toUpperCase();
 }
-function decimalHourToMinute(minutes) {
-    var sign = minutes < 0 ? "-" : "";
-    var min = Math.floor(Math.abs(minutes));
-    var sec = Math.floor((Math.abs(minutes) * 60) % 60);
-    return sign + (min < 10 ? "0" : "") + min + ":" + (sec < 10 ? "0" : "") + sec;
-}
 function reloadModalLink() {
     var urlModalink = $('head').find('script[src*="modalLink"]');
         urlModalink = (typeof urlModalink !== 'undefined') ? urlModalink.attr('src') : false;
@@ -1498,10 +1413,6 @@ function checkLoadFileRobot(callback = false) {
         if (typeof callback === 'function') callback();
     }
 }
-function checkValue(elem) {
-    var len = (typeof elem.val() !== 'undefined' && elem.val() !== null) ? elem.val().trim().length : 0;
-    return (len > 0) ? true : false;
-}
 function isJson(str) {
     try {
         JSON.parse(str);
@@ -1522,16 +1433,6 @@ function tryParseJsonObject(jsonString) {
 function trycatch(func, fail) {
     try { return func() }
     catch(e) { return fail }
-}
-function avgArray(array) {
-    var sum = 0;
-    for( var i = 0; i < array.length; i++ ){
-        sum += parseInt( array[i], 10 ); //don't forget to add the base
-    }
-    return sum/array.length;
-}
-function convertJsonBools(obj) {
-    return JSON.parse(JSON.stringify(obj), (k, v) => v === "true" ? true : v === "false" ? false : v);
 }
 function zeroWidthTrim(stringToTrim) {
     var ZERO_WIDTH_SPACES_REGEX = /([\u200B]+|[\u200C]+|[\u200D]+|[\u200E]+|[\u200F]+|[\uFEFF]+)/g;
@@ -1557,89 +1458,6 @@ function extractCPFs(text) {
 function extractHexColor(text) {
     return text.match(/#[0-9a-f]{6}|#[0-9a-f]{3}/gi);
 }
-function arrayMax(arr) {
-    return arr.reduce(function (p, v) { return ( p > v ? p : v ) });
-}
-function validaCPF(cpf){
-    cpf = cpf.replace(/\D/g, '');
-    if(cpf.toString().length != 11 || /^(\d)\1{10}$/.test(cpf)) return false;
-    var result = true;
-    [9,10].forEach(function(j){
-        var soma = 0, r;
-        cpf.split(/(?=)/).splice(0,j).forEach(function(e, i){
-            soma += parseInt(e) * ((j+2)-(i+1));
-        });
-        r = soma % 11;
-        r = (r <2)?0:11-r;
-        if(r != cpf.substring(j, j+1)) result = false;
-    });
-    return result;
-}
-function getChartLabelItemStore(idElem, chartObj){
-    if (getOptionsPro(idElem+'_canvas')){
-        var arrayLabels = getOptionsPro(idElem+'_canvas');
-            arrayLabels.forEach(function(value, i) {
-                // console.log({type: typeof chartObj.getDatasetMeta(0), meta: chartObj.getDatasetMeta(0), obj: chartObj});
-                if (typeof chartObj.getDatasetMeta(0) === 'object') {
-                    var _meta = (chartObj.config.type == 'pie' || chartObj.config.type == 'doughnut' || chartObj.config.type == 'line') 
-                        ? (typeof chartObj.getDatasetMeta(0).data[value.index] !== 'undefined' ? chartObj.getDatasetMeta(0).data[value.index] : false)
-                        : (typeof chartObj.getDatasetMeta(value.index) !== 'undefined' ? chartObj.getDatasetMeta(value.index) : false);
-
-                    // console.log(idElem, typeof _meta, i, _meta);
-                    if (_meta && typeof _meta === 'object' && typeof _meta.hidden !== 'undefined' && (value.hidden || value.hidden === null)) {
-                        _meta.hidden = (value && value.hasOwnProperty('hidden') ? value.hidden : null);
-                    }
-                }
-            });
-            chartObj.update();
-    }
-}
-function replaceTextToProcessoSEI(text) {
-    var Rexp = /(\d{5}\.?\d{6}\/?\d{4}\-?\d{2})/igm;
-    var urlSEI = url_host.replace('controlador.php','');
-    return text.replace(Rexp, "<a href='"+urlSEI+"#$1' target='_blank'>$1</a>");
-}
-function replaceTextToUrl(text) {
-    // Put the URL to variable $1 and Domain name
-    // to $3 after visiting the URL
-    var Rexp = /(\b(https?|ftp|file):\/\/([-A-Z0-9+&@#%?=~_|!:,.;]*)([-A-Z0-9+&@#%?\/=~_|!:,.;]*)[-A-Z0-9+&@#\/%=~_|])/ig;
-     
-    // Replacing the RegExp content by HTML element
-    return text.replace(Rexp, "<a href='$1' target='_blank'>$3</a>");
-}
-function maskCNPJ(text) {
-    return !!text ? text.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, "$1.$2.$3/$4-$5") : text;
-}
-function maskCPF(text) {
-    return !!text ? text.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4") : text;
-}
-function maskPEN(text) {
-    return text.replace(/^(\d{5})(\d{6})(\d{4})(\d{2})/, "$1.$2/$3-$4");
-}
-function setChartLabelItemStore(e, legendItem){
-    var ci = this.chart;
-    var is_line = (typeof legendItem.datasetIndex !== 'undefined') ? true : false;
-    var index = (is_line) ? legendItem.datasetIndex : legendItem.index;
-    var _meta = (is_line) ? ci.getDatasetMeta(index) : ci.getDatasetMeta(0).data[index];
-    var _metas = (is_line) ? ci.data.datasets : ci.data.datasets[0].data;
-
-    var alreadyHidden = (_meta.hidden === null) ? false : _meta.hidden;  
-    if (alreadyHidden) {
-        _meta.hidden = null;
-    } else {
-        _meta.hidden = true;
-    }
-    
-    var arrayMetaChart = [];
-    _metas.forEach(function(e, i) {
-        var meta = (is_line) ? ci.getDatasetMeta(i) : ci.getDatasetMeta(0).data[i];
-        arrayMetaChart.push({index: i, hidden: meta.hidden});
-    });
-    // console.log(arrayMetaChart);
-
-    ci.update();
-    setOptionsPro($(this.chart.canvas).attr('id'), arrayMetaChart);
-}
 function extractAllTextBetweenQuotes(str){
   const re = /'(.*?)'/g;
   const result = [];
@@ -1650,108 +1468,6 @@ function extractAllTextBetweenQuotes(str){
   return result.length > 0
     ? result
     : [str];
-}
-function appendDebugReport() {
-    var htmlIconDebug = '<i data-spro-click="dialogDebugScreen" data-spro-args="'+argsPro()+'" data-spro-tip="Notificar bug" class="fas fa-bug brancoColor iconDebugScreen" style="float: right;font-size: 16pt;margin-left:15px;cursor: pointer;animation: 2s ease 0s infinite normal none running whitepulser;border-radius: 50%;"></i>';
-    $('.iconDebugScreen').remove();
-    htmlPro($('div[data-ref="infraAcaoBarraSistema"]'), htmlIconDebug, 'prepend');
-}
-function userTyped(this_) {
-    $(this_).data('user-typed', ($(this_).val().trim() == '' ? false : true));
-}
-function dragColumnTable(elemTable) {
-    var local = {};
-        local.containment = 'parent';
-        local.revert = true;
-        elemTable.find('thead th').not('.sorter-false').draggable(local);
-        elemTable.find('thead th').not('.sorter-false').droppable({
-            drop: dropZone
-        });
-    function dropZone(myEvent, myUI ) {
-        var head = {};
-
-        head.dragIndex = myUI.draggable.index();
-        head.dropIndex = $(this).index();
-        head.rows = $(this).closest('thead').find('tr');
-        head.cellIndex = head.rows.find('th').length-1;
-        head.rows.each(processTableHeaderRows);
-
-        function processTableHeaderRows(index, element) {
-            var row = {}
-
-            row.tr = $(element);
-            row.drag = row.tr.find('th:eq(' + head.dragIndex + ')');
-            row.drop = row.tr.find('th:eq(' + head.dropIndex + ')');
-            if (head.dropIndex === head.cellIndex) {
-                row.drag.detach().insertAfter(row.drop);
-            } else {
-                row.drag.detach().insertBefore(row.drop);
-            }
-        }
-        // Same thing here for td instead of th
-        $(this).closest('table').find('tbody > tr').each(processRows);
-        function processRows(index, element) {
-            var row = {};
-
-            row.tr = $(element);
-            row.drag = row.tr.find('td:eq(' + head.dragIndex + ')');
-            row.drop = row.tr.find('td:eq(' + head.dropIndex + ')');
-            if (head.dropIndex === head.cellIndex) {
-                row.drag.detach().insertAfter(row.drop);
-            } else {
-                row.drag.detach().insertBefore(row.drop);
-            }
-        }
-        setOptionsPro('panelAtividadesViewTableSort', getColumnsSortable(elemTable));
-        setTimeout(function(){ 
-            repareStickColumnsSortable(elemTable, true);
-        }, 500);
-    }
-    repareStickColumnsSortable(elemTable);
-    setTimeout(function(){ 
-        if (elemTable.find('thead tr').is(':hidden')) {
-            repareStickColumnsSortable(elemTable, true);
-        }
-    }, 500);
-}
-function repareStickColumnsSortable(elemTable, refresh = false) {
-    elemTable.find('thead tr.headerStick').remove();
-    var headerStick = elemTable.find('thead tr.tableHeader').clone(true, true).addClass('headerStick').hide();
-    elemTable.find('thead').prepend(headerStick);
-    elemTable.find('thead tr.headerStick th').not('.sorter-false').removeAttr('style').removeClass('ui-draggable-dragging').find('.fa-arrows-alt-h').remove();
-
-
-    var tableHeader = elemTable.find('thead tr.tableHeader').not('.headerStick');
-        tableHeader.show().find('.fa-arrows-alt-h').remove();
-        htmlPro(tableHeader.find('th.tablesorter-header').not('.sorter-false').find('.tablesorter-header-inner'), '<i class="fas fa-arrows-alt-h" style="float: right;right: 20px;position: absolute;"></i>', 'append');
-    var headerStick = elemTable.find('thead tr.headerStick');
-
-    $('#tabelaAtivPanel').unbind('scroll').scroll(function() {
-        if (typeof $(this).offset() !== 'undefined' && $(this).offset() !== null && typeof headerStick.offset() !== 'undefined' && headerStick.offset() !== null) {
-            var wrapperTop = $(this).offset().top-25;
-            var headerTop = headerStick.offset().top;
-            setTimeout(function(){ 
-                if ( headerTop < wrapperTop || headerTop == 0) {
-                    tableHeader.hide();
-                    headerStick.show();
-                } else {
-                    headerStick.hide();
-                    tableHeader.show();
-                }
-            }, 100);
-        }
-    });
-    if (refresh) {
-        setTimeout(function(){ 
-            // $('#tabelaAtivPanel').trigger('scroll');
-        }, 100);
-    }
-}
-function getColumnsSortable(elemTable) {
-    var arrayColumns = elemTable.find('thead tr.tableHeader').not('.headerStick').find('th.tituloControle').not('.sorter-false').map(function(v){
-        return $(this).data('filter-type');
-    }).get();
-    return arrayColumns;
 }
 // A simple error handler to be used throughout this demo.
 function resizeWinArvore(widthArvore) {
@@ -1792,10 +1508,6 @@ function setResizeArvoreMaxWidth(indent, saveSize = false, jaEncolheu = false) {
         }
     console.log('setResizeArvoreMaxWidth');
 }
-function addTextToTextarea(source, target, text) {
-    target.insertAtCaret(text);
-    source.fadeOut(100).fadeIn(100).fadeOut(100).fadeIn(100);
-}
 function reverseArray(array){
     return array.map((item,idx) => array[array.length-1-idx])
 }
@@ -1812,14 +1524,6 @@ function checkObjHasProperty(obj, key) {
 function isNumeric(n) {
     return !isNaN(parseFloat(n)) && isFinite(n);
 }
-function fixedEncodeURIComponent(str) {
-    return encodeURIComponent(str).replace(/[!'()*]/g, function(c) {
-      return '%' + c.charCodeAt(0).toString(16);
-    });
-  }
-function roundToTwo(num){
-    return Math.round((num + Number.EPSILON) * 100) / 100
-}
 function infraFormatarTamanhoBytes(numBytes){
     var ret = null;
     if (numBytes > 1099511627776){
@@ -1832,14 +1536,6 @@ function infraFormatarTamanhoBytes(numBytes){
         ret = Math.round(numBytes/1024* 100) / 100 +' Kb';
     }
     return ret;
-}
-function is_html(str) {
-    var regex = /<\/?[a-z][\s\S]*>/i; 
-    return regex.test(str);
-}
-function validateEmail(email) {
-    var regex = /^([a-zA-Z0-9_.+-])+\@(([a-zA-Z0-9-])+\.)+([a-zA-Z0-9]{2,4})+$/; 
-    return regex.test(email);
 }
 // encodeURIComponent para ISO-8859-1
 function escapeComponent(str) {  
@@ -1919,9 +1615,6 @@ function componentToHex(c) {
   var hex = c.toString(16);
   return hex.length == 1 ? "0" + hex : hex;
 }
-function toNumBr(num) {
-    return num.toString().replace(/\./g, ',');
-}
 function pad(str, max) {
   str = str.toString();
   return str.length < max ? pad("0" + str, max) : str;
@@ -1952,11 +1645,6 @@ function arrayMin(arr) {
     });
 }
 
-function arrayMax(arr) {
-    return arr.reduce(function (p, v) {
-        return ( p > v ? p : v );
-    });
-}
 function getHashTagsPro(inputText) {  
     var regex = /(?:^|\s)(?:#)([a-zA-Z+-§\d]+)/gm;
     var matches = [];
@@ -1985,18 +1673,6 @@ function setIconLoadinBtnSEI(elem, display = true) {
     } else {
         elem.find('img').css('opacity','1').end().find('.botaoSEI_loading').remove();
     }
-}
-function removeDuplicatesArray(list, ref) {
-    var result = [];
-    $.each(list, function (i, e) {
-        var matchingItems = $.grep(result, function (item) {
-           return item[ref] === e[ref];
-        });
-        if (matchingItems.length === 0){
-            result.push(e);
-        }
-    });
-    return result;
 }
 function extractOnlyAlphaNum(string) {
     string = (string != '') ? string.replace(/[^a-z0-9 ]/gi, '').replace(/  /g, ' ') : string;
@@ -2038,14 +1714,6 @@ function extractTooltipToArray(elem) {
 function removePrefixoNaoVisualizadoPro(texto) {
     return (typeof texto === 'string') ? texto.replace(/^\(N(?:\u00E3|a)o Visualizado\) /, '') : texto;
 }
-function ganttAutoProgressPercent(dtStar, dtEnd) {
-    var dtNow = moment();
-    var progressDat = dtEnd.diff(dtStar, 'days');
-    var progressDatNow = dtNow.diff(dtStar, 'days');
-    var percentProgress = Math.round((progressDatNow/progressDat)*100);
-        percentProgress = ( percentProgress < 0 ) ? 0 : percentProgress;
-    return percentProgress;
-}
 function changePanelSortPro(this_) {
     var _this = $(this_);
     if (_this.is(':checked')) {
@@ -2059,30 +1727,6 @@ function changePanelSortPro(this_) {
         removeOptionsPro('panelSortPro');
         $('#panelHomePro').sortable('disable');
         $('#panelHomePro .titlePanelHome').unbind();
-    }
-}
-function changePanelSortColumnsPro(this_) {
-    var _this = $(this_);
-    if (_this.is(':checked')) {
-        setOptionsPro('panelSortColumnsPro', true);
-    } else {
-        removeOptionsPro('panelSortColumnsPro');
-    }
-}
-function changePanelLocalStorePro(this_) {
-    var _this = $(this_);
-    if (_this.is(':checked')) {
-        setOptionsPro('panelLocalStorePro', true);
-    } else {
-        removeOptionsPro('panelLocalStorePro');
-    }
-}
-function changePanelLabPro(this_) {
-    var _this = $(this_);
-    if (_this.is(':checked')) {
-        setOptionsPro('panelLabPro', true);
-    } else {
-        removeOptionsPro('panelLabPro');
     }
 }
 function setSortDivPanel() {
@@ -2272,18 +1916,6 @@ function corrigeTableSEI(elementSelect) {
             }
             $("<thead></thead>").insertBefore($(this).find('tbody')).append($(this).find('tbody>tr:first-child'));
         })
-    }
-}
-function rememberScroll(elementScroll, nameScroll, animated = true) {
-    var scrollPos = getOptionsPro('rememberScroll_'+nameScroll);
-    if (getOptionsPro('rememberScroll_'+nameScroll)) {
-        if (animated) {
-            $(elementScroll).animate({
-                scrollTop: scrollPos
-            }, 500);
-        } else {
-            $(elementScroll).scrollTop(scrollPos);
-        }
     }
 }
 function scrollToElement(container, scrollToElem, stick = 0) {
@@ -2947,44 +2579,6 @@ function viewEspecifacaoProcesso() {
         // console.log(storeGroupTablePro());
     }, 100);
 }
-function addNewItemSelect(_this) {
-    if ($(_this).val().toString() == '0') {
-    var textBox =   'Digite o nome do novo item:'+
-                    '<br><br><span class="seiProForm" style="text-align: center; display: block; font-size: 9pt;">'+
-                    '   <input type="text" style="width: 90% !important;" class="required infraText txtsheetsSelect" value="" id="nomeNovoItem">'+
-                    '</span>';
-
-        resetDialogBoxPro('alertBoxPro');
-        alertBoxPro = htmlPro($('#alertaBoxPro'), '<div class="dialogBoxDiv"> '+textBox+'</span>')
-            .dialog({
-                width: 400,
-                title: 'Adicionar novo item',
-                open: function() { 
-                    setTimeout(() => { $('#nomeNovoItem').focus() }, 500);
-                },
-                buttons: [{
-                    text: "Ok",
-                    class: 'confirm',
-                    click: function() {
-                        saveNewItemSelect(_this);
-                    }
-                }]
-        });
-    }
-}
-function saveNewItemSelect(_this) {
-    var value = $('#nomeNovoItem').val();
-    if ( value != '' ) {
-        resetDialogBoxPro('alertBoxPro');
-        htmlPro($(_this), '<option selected>'+value+'</option>', 'prepend').val(value).change().chosen("destroy").chosen({
-            placeholder_text_single: ' ',
-            no_results_text: 'Nenhum resultado encontrado',
-            normalize_search_text: function(text) {
-                return removeAcentos(text.toLowerCase());
-            }
-        });
-    }
-}
 function fullnameAtribuicao() {
     var tableProc = $('#tblProcessosRecebidos, #tblProcessosGerados, #tblProcessosDetalhado');
         tableProc.find('a[href*="controlador.php?acao=procedimento_atribuicao_listar"]').each(function(){
@@ -3572,18 +3166,6 @@ function reopenProcessAjax(id_procedimento, callback = false) {
         });
     } else { alertaBoxPro('Error', 'exclamation-triangle', 'Erro ao reabrir o processo.') }
 }
-// Mesmo caso do "Gerenciar Marcador" (#selMarcador): entrega a primeira resposta quando ela ja traz o
-// seletor e, senao, segue a URL do botao "Adicionar" da listagem. O segundo argumento do callback e essa URL
-// (false quando a primeira resposta ja era o formulario), para quem precisa gravar pelo mesmo formulario.
-function getHtmlFormAdicionarPro(href, seletor, callback) {
-    $.ajax({ url: href }).done(function (html) {
-        var $html = lerHtmlPro(html);
-        if ($html.find(seletor).length) { callback($html, false); return; }
-        var url = getUrlBotaoAdicionarPro($html);
-        if (!url) { callback($html, false); return; }
-        $.ajax({ url: url }).done(function (html2) { callback(lerHtmlPro(html2), url); });
-    });
-}
 // URL do botao "Adicionar" de uma listagem do SEI (onclick location.href='...'), ou false.
 function getUrlBotaoAdicionarPro($html) {
     var onclick = $html.find('button, a, input').filter(function () {
@@ -4015,14 +3597,6 @@ function loadingButtonConfirm(check) {
         if (check) { btnConfirm.addClass('loading') } else { btnConfirm.removeClass('loading') }
     } 
 }
-function checkLimitText(this_) {
-    var _this = $(this_);
-    var maxlength = _this.attr('maxlength');
-    var currentLength = (_this.is('textarea')) ? _this.val().length : _this.text().trim().length;
-    var textCount = (currentLength >= maxlength) ? 'Voc\u00EA atingiu o n\u00FAmero m\u00E1ximo de caracteres.' : (maxlength - currentLength)+' caracteres restantes';
-    _this.closest('div').find('.countLimit').text(textCount);
-    // console.log(this_, maxlength, textCount, _this.closest('div').find('.countLimit'));
-}
 function followSelecionarItens(this_) {
     var _this = $(this_);
     if (_this.is(':checked')) {
@@ -4042,18 +3616,6 @@ function waitLoadPro(Obj, ElemRaiz, Elem, func, TimeOut = 6000) {
       waitLoadPro(Obj, ElemRaiz, Elem, func, TimeOut - 100);
     } else {
     //   console.log(ElemRaiz + " : Script executado.");
-      func();
-    }
-  }, 100);
-}
-function waitLoadProSimple(Elem, func, TimeOut = 6000) {
-  if (TimeOut <= 0) { 
-      return; 
-  }
-  setTimeout(function () {
-    if (Elem.length == 0) {
-      waitLoadPro(Elem, func, TimeOut - 100);
-    } else {
       func();
     }
   }, 100);
@@ -5005,123 +4567,8 @@ function cancelTablePaginacao(this_) {
     window.tablepaginacao_cancel = true;
     _this.closest('label').remove();
 }
-function filterTagView(this_) {
-    if ($('#kanbanAtivPanel').is(':visible')) {
-        filterTagKanban(this_);
-    } else if ($('#tabelaAtivPanel').is(':visible') || $('#favoritesProDiv').is(':visible') || $('#tableAfastamentoPanel').is(':visible') || $('table.tableInfo[id*="tableConfiguracoesPanel_"]').is(':visible')) {
-        filterTagTable(this_);
-    } else if ($('#ifrArvore').length > 0) {
-        $('#ifrArvore')[0].contentWindow.filterTagKanbanArvore(this_);
-    }
-}
-function filterTagKanban(this_) {
-    var _this = $(this_);
-    var _parent = _this.closest('#kanbanAtivPanel');
-    var data = _this.data();
-    var tagName = (typeof data.tagname !== 'undefined' && data.tagname !== null && data.tagname !== '') ? data.tagname : false;
-    var tagType = (typeof data.type !== 'undefined' && data.type !== null && data.type !== '') ? data.type : false;
-    var htmlFilter = '';
-        _parent.find('#filterTagKanban').remove();
-    if (tagName) {
-        _parent.find('.kanban-item').hide();
-        var divPriorityUser = (data.type == 'user' && checkCapacidade('update_prioridades')) ? getHtmlKanbanUserPriority() : '';
-        var itemFilter = _parent.find('.kanban-item.tagKanName_'+tagName);
-        var nameTag = (typeof data.nametag !== 'undefined') ? data.nametag : _this.text().trim();
-        var iconTag = (typeof data.icontag !== 'undefined') ? 'fas fa-'+data.icontag : _this.find('i').attr('class');
-            itemFilter.show();
-            htmlFilter =    '<div id="filterTagKanban" class="tituloFilter" style="padding: 0 10px 20px; font-size: 9pt; text-align: center;">'+
-                            '   Filtro: '+
-                            '   <span class="tag" style="background-color: '+data.colortag+'">'+
-                            '       <span class="tag-text" style="color: '+data.textcolor+'; margin-right: 5px;">'+
-                            '           <i class="tagicon tagicon '+iconTag+'" style="font-size: 120%; margin: 0 2px; color: '+data.textcolor+'"></i>'+
-                            '           '+nameTag+
-                            '           </span>'+
-                            '       <button onclick="filterTagKanban(this); return false;" class="tag-remove"></button>'+
-                            '   </span>'+divPriorityUser+
-                            '</div>';
-            _parent.prepend(htmlFilter);
-            if (data.type == 'user') { getKanbanUserPriority(this_, 'add') } else { getKanbanUserPriority(this_, 'remove') }
-            dialogBoxPro = true;
-        setTimeout(function(){
-            dialogBoxPro = false;
-        }, 100);
-        setOptionsPro('filterTag_kanban', (tagName ? tagName : ''));
-        setOptionsPro('filterTagType_kanban', tagType);
-        setOptionsPro('filterTag_removed', false);
-    } else {
-        _parent.find('.kanban-item').show();
-        _parent.find('.kanban-item-priority').remove();
-        removeOptionsPro('filterTag_kanban');
-        removeOptionsPro('filterTagType_kanban');
-        getKanbanUserPriority(this_, 'remove');
-        setOptionsPro('filterTag_removed', true);
-    }
-    // console.log('$$$$$$ tagName', tagName);
-    _parent.find('.kanban-container').animate({scrollTop: 0}, 500);
-    infraTooltipOcultar();
-    updateCountKanbanBoard();
-}
-function filterTagTable(this_) {
-    var _this = $(this_);
-    var data = _this.data();
-    var _parent = _this.closest('table');
-    var tagName = (typeof data.tagname !== 'undefined' && data.tagname !== null && data.tagname !== '') ? 'tagTableName_'+data.tagname : false;
-    var tagName_ = (tagName) ? data.tagname : '';
-    var th_head = _parent.find('th.tituloFilter[data-filter-type="'+data.type+'"]');
-    var typeTable = _parent.data('tabletype');
-        _parent.find('thead .tableHeader').find('span.tag').remove();
-        $('#tabelaAtivPanel').find('.filterTagClean').hide();
-    if (tagName) {
-        var colorTag = (data.colortag) ? data.colortag : '#bfd5e8';
-        var nameTag = (data.nametag) ? data.nametag : $(this_).text();
-        var textColour = (getBrightnessColor(colorTag) > 125) ? 'black' : 'white';
-        var iconTagClass = _this.find('i').attr('class');
-        var iconTag = '<i class="tagicon '+iconTagClass+'" style="font-size: 120%; margin: 0 2px; color: '+textColour+'"></i> ';
-        var htmlFilter = '<span class="tag" style="margin-left: 10px; background-color: '+colorTag+'"><span class="tag-text" style="color: '+textColour+'; margin-right: 5px;">'+iconTag+nameTag+'</span><button onclick="filterTagView(this)" class="tag-remove"></button></span>';
-            _parent.find('tbody').find('tr').hide();
-            _parent.find('tbody').find('tr.'+tagName).show();
-            $('#tabelaAtivPanel').find('.filterTagClean').show();
-            setOptionsPro('filterTag_removed', false);
-    } else {
-        var htmlFilter = '';
-        $('.tableFollow[data-tabletype="'+typeTable+'"]').find('tbody tr').show();
-        $('#tabelaAtivPanel').find('.filterTagClean').hide();
-        setOptionsPro('filterTag_removed', true);
-    }
-        /*    
-        console.log({
-            mode: 'show', 
-            len: th_head.find('.tablesorter-header-inner').length, 
-            type: data.type, 
-            html: htmlFilter, 
-            tagName: tagName, 
-            typeTable: typeTable, 
-            table_len: _this.closest('table').length,
-            class: _this.attr('class'), 
-            table_len: _this.closest('table').length, 
-            tr_len: _this.closest('table').find('tbody tr').length
-        });
-        */
-       
-        th_head.find('.tablesorter-header-inner').append(htmlFilter);
-        setOptionsPro('filterTag_'+typeTable, tagName_);
-        infraTooltipOcultar();
-}
-function getRecentDateRow(inicio, seconds) {
-    if (moment().format('YYYY-MM-DD') == moment(inicio,'YYYY-MM-DD HH:mm:ss').format('YYYY-MM-DD')) {
-        var diff = moment().add(seconds, 'seconds').diff(moment(inicio,'YYYY-MM-DD HH:mm:ss'));
-        return (diff < 0) ? true : false;
-    }
-}
 function normalizeAreaTela() {
     $('#divInfraAreaTela').css({'height':'','margin-bottom': '40px', 'display': 'inline-block'});
-}
-function initClassicEditor() {
-    if (typeof ClassicEditor === 'undefined') {
-        $.getScript(URL_SPRO+"js/lib/ckeditor/ckeditor.js");  
-        // var htmlScript = '<script data-config="ckeditor-seipro" type="text/javascript" charset="UTF-8" src="'+URL_SPRO+'js/lib/ckeditor/ckeditor.js"></script>';
-        // $(htmlScript).appendTo('head');
-    }
 }
 function initPanelResize(element, name, TimeOut = 9000) {
     if (TimeOut <= 0) { return; }
@@ -5158,282 +4605,6 @@ function setPanelResize(element, name) {
         })
         .attr('onmouseout','return infraTooltipOcultar()')
         .attr('onmouseover','return infraTooltipMostrar(\'Arraste para redimensionar. Dois cliques para desativar.\')');
-}
-function saveFollowDesc(this_, mode) {
-    var type_container = ($(this_).closest('.kanban-content').length > 0) ? 'kanban' : 'table';
-    var _container = (type_container == 'kanban') ? $(this_).closest('.kanban-container') : $(this_).closest('table');
-    var _data_id = (type_container == 'kanban') ? $(this_).closest('.kanban-item').data('eid').replace('_id_','') : $(this_).closest('tr').data('index');
-    var _content = (type_container == 'kanban') ? $(this_).closest('.kanban-content') : $(this_).closest('tr');
-    var _content_desc = _content.find('.content_desc');
-
-    var info = _content_desc.find('span.info');
-    var info_txt = _content_desc.find('span.info_txt');
-    var value = info_txt.find('input').val().replace(/[\u200B]/g, '');
-    var index = parseInt(_data_id);
-    var id_procedimento = (typeof $(this_).closest('tr').data('id_procedimento') !== 'undefined') ? parseInt($(this_).closest('tr').data('id_procedimento')) : false;
-        info.show();
-        info_txt.hide();
-        // console.log(index, value, mode);
-    if (value != info.text()) {
-        info.text(value);
-        if (mode == 'ativ') {
-            parent.getServerAtividades({action: 'edit_assunto', id: index, assunto: value}, 'edit_assunto');
-            var ativIndex = (index) ? parent.arrayAtividades.findIndex((obj => obj.id_demanda == index)) : index;
-            arrayAtividades[ativIndex].assunto = value;
-            arrayAtividadesPro[ativIndex].assunto = value;
-            console.log('saveFollowDesc', ativIndex);
-            if (type_container == 'table' && $('.kanban-item').is(':visible')) {
-                var kanban_item = $('.kanban-item[data-eid="_id_'+index+'"] .content_desc');
-                    kanban_item.find('span.info').text(value);
-                    kanban_item.find('span.info_txt input').val(value);
-            }
-        }
-    }
-}
-function editFollowDesc(this_, mode) {
-    var type_container = ($(this_).closest('.kanban-content').length > 0) ? 'kanban' : 'table';
-    var _container = (type_container == 'kanban') ? $(this_).closest('.kanban-container') : $(this_).closest('table');
-    var _all_desc = _container.find('.content_desc');
-    var _content = (type_container == 'kanban') ? $(this_).closest('.kanban-content') : $(this_).closest('tr');
-    var _content_desc = _content.find('.content_desc');
-    var info = _content_desc.find('span.info');
-    var info_txt = _content_desc.find('span.info_txt');
-        showFollowEtiqueta(this_, 'close', mode);
-    if (info.is(':visible')) {
-        _all_desc.find('span.info').show();
-        _all_desc.find('span.info_txt').hide();
-        info.hide();
-        info_txt.show().find('input').focus().trigger('click');
-        info_txt.show().find('input').select();  
-    } else if (info.is(':hidden')) {
-        info.show();
-        info_txt.hide();
-        parent.saveFollowDesc(this_, mode);
-    }
-}
-// event.path (so do Chrome) foi removido do navegador: o Enter lancava TypeError e nao salvava a especificacao.
-function keyFollowDesc(e, mode) {
-    if(e.which == 13) {
-        parent.saveFollowDesc(e.target || e.srcElement, mode);
-    }
-}
-function showFollowEtiqueta(this_, status, mode) {
-    var _this = $(this_);
-    var table = _this.closest('table');
-    var td = _this.closest('td');
-    var td_info_tags_follow = td.find('.info_tags_follow');
-    if(status == 'close' && td.find('input.tag-input').val() != '') {
-        td.find('input.tag-input').trigger($.Event( "keypress", { which: 13 } ));
-    }
-    checkEtiquetaPriority(this_); 
-    table.find('.info_tags_follow').show();
-    table.find('.info_tags_follow_txt').hide();
-    table.find('.followLinkTags').show();
-    table.find('.btnCloseEtiqueta').remove();
-    if (td_info_tags_follow.length > 0 && td_info_tags_follow.html().trim() == '') {
-        td.addClass('info_tags_follow_empty');
-    } else {
-        td.removeClass('info_tags_follow_empty');
-    }
-    infraTooltipOcultar();
-    if(status == 'show') {
-        var btnClose =  '<a class="newLink btnCloseEtiqueta" onclick="parent.showFollowEtiqueta(this, \'close\', \''+mode+'\')" onmouseover="return infraTooltipMostrar(\'Fechar\');" onmouseout="return infraTooltipOcultar();">'+
-                        '   <i class="fas fa-check-square cinzaColor" style="font-size: 100%;"></i>'+
-                        '</a>';
-            btnClose = getHtmlJanelaProcessoPro(btnClose, this_);
-        td.find('.followLinkTags').hide();
-        td_info_tags_follow.not('.info_tags_user').hide();
-        td.find('.info_tags_follow_txt').show().find('input.tag-input').focus().trigger('click').after(btnClose);
-        addOptionsEtiqueta(this_, mode);
-    } 
-    if ($($ifrVisualizacao).length > 0) {
-        // o tooltip foi aberto no frame do formulario (aninhado no SEI 4.1+)
-        var janelaTooltip = getIframeVisualizacaoPro()[0].contentWindow;
-        if (typeof janelaTooltip.infraTooltipOcultar === 'function') janelaTooltip.infraTooltipOcultar();
-    }
-}
-function checkEtiquetaPriority(this_) {
-    var tr = $(this_).closest('tr');
-    if (tr.hasClass('tagTableName_urgente')) {
-        // tr.css('background-color','#f9e2e0');
-        tr.addClass('importanteBoxDisplay');
-    } else if (tr.hasClass('tagTableName_importante')) {
-        // tr.css('background-color','#fffcd7');
-        tr.addClass('urgenteBoxDisplay');
-    } else {
-        // tr.css('background-color','');
-        tr.removeClass('urgenteBoxDisplay').removeClass('importanteBoxDisplay');
-    }
-}
-// O Favoritos (modulo TS) guarda as proprias etiquetas: so o modo 'ativ' (Atividades) usa esta lista.
-function getColorTags(mode) {
-    var colorTags = (mode == 'ativ') 
-            ? (typeof arrayConfigAtivUnidade !== 'undefined' && arrayConfigAtivUnidade !== null && typeof arrayConfigAtivUnidade.config !== 'undefined' && arrayConfigAtivUnidade.config !== null && typeof arrayConfigAtivUnidade.config.etiquetas !== 'undefined' && arrayConfigAtivUnidade.config.etiquetas !== null) 
-                ? arrayConfigAtivUnidade.config.etiquetas.config.colortags
-                : []
-            : [];
-        colorTags = (typeof colorTags !== 'undefined') ? colorTags : [];
-    return colorTags;
-}
-function addOptionsEtiqueta(this_, mode) {
-    var colorTags = getColorTags(mode);
-    $(this_).closest('table').find('.tagFavAddColor, .tagFavAddColorInput, .tagFavEditIcon').remove();
-    $(this_).closest('table').find('.tagsinput .tag').each(function(){
-        var tagNamed = $(this).find('.tag-text').text();
-        var tagName = removeAcentos(tagNamed).replace(/\ /g, '').toLowerCase();
-        var tags = jmespath.search(colorTags, "[?name=='"+tagName+"'].value | [0]");
-        var colorValue = (tags !== null && tags.length > 0) ? tags : '';
-            colorValue = (colorValue == '') ? '#bfd5e8' : colorValue;
-            colorValue = (tagName == 'urgente' && tags === null) ? '#c24242' : colorValue;
-            colorValue = (tagName == 'importante' && tags === null) ? '#da9d2a' : colorValue;
-        var iconValue = (jmespath.search(colorTags, "[?name=='"+tagName+"'].icon | length(@)") > 0) ? jmespath.search(colorTags, "[?name=='"+tagName+"'].icon | [0]") : '';
-            iconValue = (iconValue == '') ? 'tag' : iconValue;
-            iconValue = ((tagName == 'urgente' || tagName == 'importante') && tags === null) ? 'exclamation' : iconValue;
-        var textColour = (colorValue != '') ? (getBrightnessColor(colorValue) > 125) ? 'black' : 'white' : '';
-            textColour = ((tagName == 'urgente' || tagName == 'importante') && tags === null) ? 'white' : textColour;
-        var backgroundColor = ($(this).data('colortag')) ? $(this).data('colortag') : colorValue;
-        var htmlOptions =   '<input type="color" class="tagFavAddColorInput" value="'+backgroundColor+'" onchange="parent.changeColorEtiqueta(this, \''+mode+'\')">'+
-                            '<i class="tagFavEditIcon fas fa-'+iconValue+'" data-icontag="'+iconValue+'" onclick="parent.openBoxIconsFA(\'selectIconEtiqueta\', \''+tagName+'\', \''+mode+'\')" onmouseover="return infraTooltipMostrar(\'Alterar \u00EDcone\');" onmouseout="return infraTooltipOcultar();"></i>'+
-                            '<i class="tagFavAddColor fas fa-fill-drip" onclick="parent.openColorEtiqueta(this)" onmouseover="return infraTooltipMostrar(\'Alterar cor\');" onmouseout="return infraTooltipOcultar();"></i>';
-            htmlOptions = getHtmlJanelaProcessoPro(htmlOptions, this); // etiquetas do "Manter em Monitorados" do Enviar Processo
-        if (colorValue != '') {
-            $(this).css({'background-color': colorValue, 'color': textColour}).find('.tag-text').css('color',textColour);
-        }
-        $(this).addClass('tagTableText_'+tagName);
-        $(this).append(htmlOptions);
-    });
-}
-function openColorEtiqueta(this_) {
-    $(this_).closest('.tag').find('input[type="color"]').trigger('click');
-}
-function selectIconEtiqueta(this_, tagName, mode) {
-    var table = (mode == 'ativ') 
-            ? $('.tableAtividades').is(':visible') 
-                ? $('.tableAtividades tbody, .atividadeInfo') 
-                : $('.kanbanAtividade, .atividadeInfo')
-            : $('.tableFavoritos tbody');
-        table = (mode == 'options') ? $('#dialogBoxPro') : table;
-    var icon = $(this_).find('.iconListTxt').text();
-    var value = table.find('.tag_text.tagTableText_'+tagName).data('colortag');
-    table.find('.tag_text.tagTableText_'+tagName).attr('data-icontag', icon).data('icontag', icon).find('i.tagicon').attr('class', 'fas fa-'+icon);
-    table.find('.tag.tagTableText_'+tagName).attr('data-icontag', icon).data('icontag', icon).find('i.tagFavEditIcon').attr('data-icontag', icon).data('icontag', icon).attr('class', 'tagFavEditIcon fas fa-'+icon);
-    resetDialogBoxPro('alertBoxPro');
-    $('#listIconsFontAwesome').remove();
-    if (mode != 'options') saveConfigEtiqueta(tagName, value, icon, mode);
-}
-function changeColorEtiqueta(this_, mode) {
-    var value = $(this_).val();
-    var textColour = (getBrightnessColor(value) > 125) ? 'black' : 'white';
-    var tagNamed = (mode == 'options') ? 'afastamento' : removeAcentos($(this_).closest('.tag').find('.tag-text').text()).replace(/\ /g, '').toLowerCase();
-    var tagName = 'tagTableText_'+tagNamed;
-    var index = parseInt($(this_).closest('tr').data('index'));
-    var icon = $(this_).closest('.tag').find('.tagFavEditIcon').data('icontag');
-    var table = (mode == 'options') ? $(this_).closest('.seiProForm') : $(this_).closest('tbody');
-        table.find('.'+tagName).attr('data-colortag',value).attr('data-textcolor',textColour).data('colortag',value).data('textcolor',textColour).css({'background-color': value, 'color': textColour}).find('.tag-text').css('color', textColour).find('.tagicon').css('color', textColour);
-        table.find('.'+tagName).find('.tagicon').css('color', textColour);
-        table.find('.'+tagName+' .tagFavAddColorInput').val(value);
-        if (mode != 'options') saveConfigEtiqueta(tagNamed, value, icon, mode);
-}
-function saveConfigEtiqueta(name, value, icon, mode) {
-    var storeEtiqueta = (mode == 'ativ') 
-            ? (typeof arrayConfigAtivUnidade.config !== 'undefined' && typeof arrayConfigAtivUnidade.config.etiquetas !== 'undefined') 
-                ? arrayConfigAtivUnidade.config.etiquetas : {config: {colortags: []}}
-            : {favorites: [], config: {colortags: []}};
-            // console.log(storeEtiqueta);
-    var colorTags = (Object.keys(storeEtiqueta).length > 0 && typeof storeEtiqueta.config.colortags !== 'undefined') 
-                        ? storeEtiqueta.config.colortags : [];
-    if (colorTags.findIndex((obj => obj.name == name)) != -1) {
-        var index = colorTags.findIndex((obj => obj.name == name));
-        storeEtiqueta['config']['colortags'][index] = {name: name, value: value, icon: icon};
-    } else {
-        storeEtiqueta['config']['colortags'].push({name: name, value: value, icon: icon});
-    }
-    
-    if (mode == 'ativ' || mode == 'tipo_ativ') {
-        if (typeof arrayConfigAtivUnidade.config.etiquetas !== 'undefined' && arrayConfigAtivUnidade.config.hasOwnProperty('etiquetas')) {
-            arrayConfigAtivUnidade.config.etiquetas.config = storeEtiqueta.config;
-        } else {
-            var itemPushConfig = arrayConfigAtivUnidade['config'];
-                itemPushConfig['etiquetas'] = {config: storeEtiqueta.config};
-            arrayConfigAtivUnidade['config'] = itemPushConfig;
-            console.log(itemPushConfig, arrayConfigAtivUnidade['config']);
-        }
-        getServerAtividades({action: 'edit_etiqueta_config', config_etiquetas: arrayConfigAtivUnidade['config']['etiquetas']}, 'edit_etiqueta_config');
-    }
-}
-function saveFollowEtiqueta() {
-    var mode = $(this).closest('td').data('etiqueta-mode');
-    if ($(this).closest('.info_tags_follow_txt').is(':visible')) {
-        var tags = $(this).closest('.info_tags_follow_txt').find('.tag-text').map(function () { return $(this).text(); }).get();
-        var tagsHtml = $.map(tags, function (value) { return getHtmlEtiqueta(value, mode) }).join('');
-        var tagsFavClass = $.map(tags, function (value) { return 'tagTableName_'+removeAcentos(value).replace(/\ /g, '').toLowerCase(); }).join(' ');   
-        var index = parseInt($(this).closest('tr').data('index'));
-            $(this).closest('td').find('.info_tags_follow').html(tagsHtml);
-            $(this).closest('tr').attr('class',tagsFavClass);
-            addOptionsEtiqueta(this, mode);
-        if (typeof $('.ui-autocomplete-input').autocomplete !== 'undefined') {
-            $('.ui-autocomplete-input').autocomplete("option", { source: sugestEtiquetaPro(mode) });
-        }
-        if (mode == 'ativ') {
-            if ($('div.ui-dialog').is(':visible')) {
-                $('.kanban-item[data-eid="_id_'+index+'"] .info_tags_follow_etiquetas').html(tagsHtml);
-                $('.tableAtividades tbody tr[data-index="'+index+'"] td.tdfav_tags .info_tags_follow').html(tagsHtml);
-            }
-            getServerAtividades({action: 'edit_etiqueta', id: index, etiquetas: tags}, 'edit_etiqueta');
-            if (typeof arrayConfigAtividades.etiquetas !== 'undefined' && typeof arrayConfigAtividades.etiquetas.list !== 'undefined') {
-                $.each(tags, function(i,value){
-                    if (value != '' && $.inArray(value, arrayConfigAtividades['etiquetas']['list']) == -1) {
-                        arrayConfigAtividades['etiquetas']['list'].push(value);
-                    }
-                });
-            }
-            var demandaIndex = arrayAtividades.findIndex((obj => obj.id_demanda == index));
-            if (demandaIndex != -1) {
-                arrayAtividades[demandaIndex].etiquetas = tags;
-                arrayAtividadesPro[demandaIndex].etiquetas = tags;
-            }
-        } else if (mode == 'tipo_ativ') {
-            console.log(index, tags);
-            getServerAtividades({action: 'edit_etiqueta_atividades', id: index, etiquetas: tags}, 'edit_etiqueta_atividades');
-            if (typeof arrayConfigAtividades.etiquetas !== 'undefined' && typeof arrayConfigAtividades.etiquetas.list !== 'undefined') {
-                $.each(tags, function(i,value){
-                    if (value != '' && $.inArray(value, arrayConfigAtividades['etiquetas']['list']) == -1) {
-                        arrayConfigAtividades['etiquetas']['list'].push(value);
-                    }
-                });
-            }
-            var atividadeIndex = tableConfigList.atividades.findIndex((obj => obj.id_atividade == index));
-            if (atividadeIndex != -1) {
-                tableConfigList.atividades[atividadeIndex].etiquetas = tags;
-            }
-        }
-        infraTooltipOcultar();
-    }
-}
-function normalizeNameTag(tag) {
-    return removeAcentos(tag).replace(/\ /g, '').toLowerCase().replace(/[^a-z0-9]/gi,'').replace(/[\u200B-\u200D\uFEFF]/g, '');
-}
-function sugestEtiquetaPro(mode) {
-    return (mode == 'ativ') 
-        ? (typeof arrayConfigAtividades.etiquetas !== 'undefined' ? arrayConfigAtividades['etiquetas']['list'] : [])
-        : [];
-}
-function getHtmlEtiqueta(name, mode) {
-    var colorTags = getColorTags(mode);
-    var tagName = removeAcentos(name).replace(/\ /g, '').toLowerCase();
-    var tags = jmespath.search(colorTags, "[?name=='"+tagName+"'].value | [0]");
-    var backgroundColor = (tags !== null && tags.length > 0) ? tags : '';
-        backgroundColor = (tagName == 'urgente' && tags === null) ? '#c24242' : backgroundColor;
-        backgroundColor = (tagName == 'importante' && tags === null) ? '#da9d2a' : backgroundColor;
-    var iconTag = (jmespath.search(colorTags, "[?name=='"+tagName+"'].icon | length(@)") > 0) ? jmespath.search(colorTags, "[?name=='"+tagName+"'].icon | [0]") : 'tag';
-        iconTag = ((tagName == 'urgente' || tagName == 'importante') && tags === null) ? 'exclamation' : iconTag;
-    var textColour = (backgroundColor != '') ? (getBrightnessColor(backgroundColor) > 125) ? 'black' : 'white' : '';
-        textColour = ((tagName == 'urgente' || tagName == 'importante') && tags === null) ? 'white' : textColour;
-    var styleTag = (backgroundColor != '') ? 'style="background-color: rgb('+$.map(hexToRgb(backgroundColor),function(e){ return e }).join(", ")+'); color: '+textColour+'"' : '';
-    return '<span data-colortag="'+backgroundColor+'"  data-type="etiqueta" data-icontag="'+iconTag+'" '+styleTag+' data-tagname="'+tagName+'" data-textcolor="'+textColour+'" class="tag_text tagTableText_'+tagName+'" onclick="parent.filterTagView(this)"><i class="tagicon fas fa-'+iconTag+'" style="font-size: 90%;margin: 0 2px; color: '+textColour+'"></i> '+name+'</span>'; 
-}
-function getDatesFormatBR(value) {
-    return (moment(value, 'YYYY-MM-DD HH:mm:ss').format('HH:mm:ss') == '00:00:00') ? moment(value, 'YYYY-MM-DD HH:mm:ss').format('DD/MM/YYYY') : moment(value, 'YYYY-MM-DD HH:mm:ss').format('DD/MM/YYYY HH:mm');
 }
 function getDatesPreview(config, dateduepreview=false) {
     var formatDate = 'YYYY-MM-DD HH:mm:ss';
@@ -5477,9 +4648,9 @@ function getDatesPreview(config, dateduepreview=false) {
         tagName = (typeof config.paused !== 'undefined' && config.paused) ? { name: 'Pausada', value: 'date_pausado', color: '#f1ecdd' } : tagName;
         tagName = (typeof config.senddoc !== 'undefined' && config.senddoc) ? { name: 'Arquivada', value: 'date_enviado', color: '#ececec' } : tagName;
         tagName = (typeof config.nametag !== 'undefined' && config.nametag) ? config.nametag : tagName;
-    // A acao chega como "fn(this)" (parent.filterTagView(this), addControlePrazo(this)): vira o nome, e o
-    // despachante passa o elemento, como o this do onclick.
-    var tagAction = (typeof config.action !== 'undefined' && config.action != '') ? config.action : 'parent.filterTagView(this)';
+    // A acao chega como "fn(this)" (addControlePrazo(this)): vira o nome, e o despachante passa o elemento, como o
+    // this do onclick. Sem acao, a etiqueta e so um rotulo (o filtro por etiqueta era do Kanban do Atividades).
+    var tagAction = (typeof config.action !== 'undefined' && config.action != '') ? config.action : '';
         tagAction = String(tagAction).replace(/\(\s*this\s*\)\s*;?\s*$/, '');
     var htmlDateDue = (config.duedate || config.duesetdate) 
                         ? (resultDate.alertdate) 
@@ -5487,7 +4658,7 @@ function getDatesPreview(config, dateduepreview=false) {
                             : '<span class="dateBoxIcon" '+atributosTip+'>'+htmlProgress+'<i class="'+iconDateClass+'" style="color: '+iconDateColor+'; padding-right: 3px; cursor: pointer; font-size: 12pt;"></i></span>' 
                         : '<i class="'+iconDate+'" style="color: #777; padding-right: 3px; font-size: 12pt;"></i>';
     // console.log('getDatesPreview',resultDate);
-   return '<span class="dateboxDisplay tagTableText_'+tagName.value+' '+backgroundDiv+'" data-duesetdate="'+config.duesetdate+'" data-colortag="'+tagName.color+'" data-tagname="'+tagName.value+'" data-nametag="'+tagName.name+'" data-time-sorter="'+resultDate.date+'" data-type="date" data-spro-click="'+atributoPro(tagAction)+'">'+htmlDateDue+' '+displayMode+'</span>'+htmlDateDueBox;
+   return '<span class="dateboxDisplay tagTableText_'+tagName.value+' '+backgroundDiv+'" data-duesetdate="'+config.duesetdate+'" data-colortag="'+tagName.color+'" data-tagname="'+tagName.value+'" data-nametag="'+tagName.name+'" data-time-sorter="'+resultDate.date+'" data-type="date"'+(tagAction ? ' data-spro-click="'+atributoPro(tagAction)+'"' : '')+'>'+htmlDateDue+' '+displayMode+'</span>'+htmlDateDueBox;
 }
 function calculeDatesDurationTemplate() {
     var duration = this.duration;
@@ -5950,24 +5121,6 @@ function changeFlashMenuPro(this_, mode) {
     console.log(configView, arrayShowItensMenu);
     localStorageStorePro(configView, arrayShowItensMenu);
 }
-function addUrgenteProcessoPro() {
-    var id_procedimento = dadosProcessoPro.propProcesso.hdnIdProcedimento;
-    var new_text = dadosProcessoPro.propProcesso.txtDescricao;
-        new_text = typeof new_text !== 'undefined' && new_text.toLowerCase().indexOf('(urgente)') === -1 
-                        ? new_text+' (URGENTE)' 
-                        : (typeof new_text !== 'undefined' && new_text.toLowerCase().indexOf('(urgente)') !== -1) ? new_text.replace(/\(urgente\)/ig,'').trim() : false; 
-    var checkUrgencia = typeof new_text !== 'undefined' && new_text && new_text.toLowerCase().indexOf('(urgente)') !== -1 ? true : false;
-    var modeUrgencia = checkUrgencia ? 'Adicionada' : 'Removida';
-    var txtUrgencia = modeUrgencia+' marca de urg\u00EAncia no processo';
-
-    updateDadosArvore('Consultar/Alterar Processo', 'txtDescricao', new_text, id_procedimento, function(){
-        dadosProcessoPro.propProcesso.txtDescricao = new_text;
-        // console.log('->seetSessionProcessosPro', dadosProcessoPro.listAndamento);
-        setSessionProcessosPro(dadosProcessoPro);
-        resetDialogBoxPro('dialogBoxPro');
-        alertaBoxPro('Sucess', 'check-circle', txtUrgencia);
-    });
-}
 function getConfigValue(name) {
     var configBasePro = ( typeof localStorage.getItem('configBasePro') !== 'undefined' && localStorage.getItem('configBasePro') != '' ) ? JSON.parse(localStorage.getItem('configBasePro')) : [];
     var dataValuesConfig = (typeof jmespath !== 'undefined') ? jmespath.search(configBasePro, "[*].configGeral | [0]") : false;
@@ -6013,111 +5166,12 @@ function checkHostLimit() {
 }
 function restrictConfigValue(name) {
     if (NAMESPACE_SPRO == 'ANTAQ Pro' || NAMESPACE_SPRO == 'ANTT Pro') {
-        if (typeof checkUnidadeFuncBeta === 'function' && checkUnidadeFuncBeta()) {
-            return checkConfigValue(name);
-        } else {
-            return false;
-        }
+        // As unidades liberadas vinham da configuracao do servidor do Atividades (checkUnidadeFuncBeta), que saiu em
+        // 09/12/2026: no ANTAQ Pro e no ANTT Pro o recurso restrito fica desligado, como ja ficava sem esse servidor.
+        return false;
     } else {
         return checkConfigValue(name);
     }
-}
-function initNameConst(type = 'get') {
-    if (getOptionsPro('nomeVariaveisPro') && type == 'get') {
-        window.__ = getOptionsPro('nomeVariaveisPro');
-    } else if (typeof getName === 'function') {
-        setNameConst();
-    } else if (typeof window.__ === 'undefined') {
-        // getName e do sei-pro-atividades.js, que nao vai no pacote do Firefox. Os nomes (__) so sao lidos pelo
-        // botao de Nova Demanda, que exige o Atividades configurado; mas as Atividades da arvore chamam
-        // initNameConst quando __ falta (initSeiProArvore) e, sem ele, o laco estourava.
-        window.__ = {};
-    }
-}
-function setNameConst() {
-    var __demanda = getName('demanda', 'demanda', true, false, false);
-    var __Demanda = getName('demanda', 'Demanda', true, false, true);
-    var __demandas = getName('demanda', 'demandas', false, false, false);
-    var __as_demandas = getName('demanda', 'as demandas', false, true, false);
-    var __atividade = getName('atividade', 'atividade', true, false, true);
-    var __Atividade = getName('atividade', 'Atividade', true, false, true);
-    var __programa = getName('programa', 'programa de gest\u00E3o', true, false, true);
-    var __Programa = getName('programa', 'Programa de Gest\u00E3o', true, false, true);
-    var __ = {
-        programa: __programa,
-        Programa: __Programa,
-        programas: getName('programa', 'programas de gest\u00E3o', false, false, false),
-        Programas: getName('programa', 'programas de gest\u00E3o', false, false, true),
-        o_programa: getName('programa', 'o programa de gest\u00E3o', true, true, false),
-        demanda: __demanda,
-        a_demanda: getName('demanda', 'a demanda', true, true, false),
-        a_demanda_selecionada: getName('demanda', 'a demanda', true, true, false)+' '+getNameGenre('demanda', 'selecionado', 'selecionada'),
-        A_demanda: getNameGenre('demanda', 'O', 'A')+' '+__demanda,
-        As_demandas: getNameGenre('demanda', 'O', 'A')+'s '+__demandas,
-        da_demanda: getNameGenre('demanda', 'do', 'da')+' '+__demanda,
-        esta_demanda: getNameGenre('demanda', 'este', 'esta')+' '+__demanda,
-        a_outra_demanda_vinculada: getNameGenre('demanda', 'o outro', 'a outra')+' '+__demanda+' '+getNameGenre('demanda', 'vinculado', 'vinculada'),
-        nova_demanda: getNameGenre('demanda', 'novo', 'nova')+' '+__demanda,
-        iniciada_a_demanda: getNameGenre('demanda', 'iniciado', 'iniciada')+' '+getName('demanda', 'a demanda', true, true, false),
-        demanda_programada: __demanda+' '+getNameGenre('demanda', 'programado', 'programada'),
-        demandas: getName('demanda', 'demandas', false, false, false),
-        das_demandas: getNameGenre('demanda', 'dos', 'das')+' '+__demandas,
-        minhas_demandas: getNameGenre('demanda', 'meus', 'minhas')+' '+__demandas,
-        demandas_programadas: __demandas+' '+getNameGenre('demanda', 'programados', 'programadas'),
-        Demanda: __Demanda,
-        da_Demanda: getNameGenre('demanda', 'do', 'da')+' '+__Demanda,
-        a_Demanda: getNameGenre('demanda', 'o', 'a')+' '+__Demanda,
-        Nova_Demanda: getNameGenre('demanda', 'Novo', 'Nova')+' '+__Demanda,
-        as_demandas: __as_demandas,
-        as_demandas_selecionadas: __as_demandas+' '+getNameGenre('demanda', 'selecionados', 'selecionadas'),
-        Demandas: getName('demanda', 'Demanda', false, false, true),
-        arquivar: getName('arquivar', 'arquivar', true, false, false),
-        Arquivar: getName('arquivar', 'Arquivar', true, false, true),
-        arquivamento: getName('arquivamento', 'arquivamento', true, false, false),
-        Arquivamento: getName('arquivamento', 'Arquivamento', true, false, true),
-        arquivado: getName('arquivado', 'arquivado', true, false, false),
-        Arquivado: getName('arquivado', 'Arquivado', true, false, true),
-        arquivados: getName('arquivado', 'arquivados', false, false, false),
-        arquivada: getName('arquivada', 'arquivada', true, false, false),
-        Arquivada: getName('arquivada', 'Arquivada', true, false, true),
-        Arquivadas: getName('arquivada', 'Arquivadas', false, false, true),
-        arquivadas: getName('arquivada', 'arquivadas', false, false, false),
-        paralisar: getName('paralisar', 'paralisar', true, false, false),
-        Paralisar: getName('paralisar', 'Paralisar', true, false, true),
-        paralisada: getName('paralisada', 'paralisada', true, false, false),
-        Paralisado: getName('paralisado', 'Paralisado', true, false, true),
-        Paralisada: getName('paralisada', 'Paralisada', true, false, true),
-        paralisacao: getName('paralisacao', 'paralisa\u00E7\u00E3o', true, false, false),
-        Paralisacao: getName('paralisacao', 'Paralisa\u00E7\u00E3o', true, false, true),
-        prescricao: getName('prescricao', 'prescri\u00E7\u00E3o', true, false, false),
-        Prescricao: getName('prescricao', 'Prescri\u00E7\u00E3o', true, false, true),
-        Prescricoes: getName('prescricao', 'Prescri\u00E7\u00F5es', false, false, true),
-        retomada: getName('retomada', 'retomada', true, false, false),
-        Retomada: getName('retomada', 'Retomada', true, false, true),
-        retomar: getName('retomar', 'retomar', true, false, false),
-        Retomar: getName('retomar', 'Retomar', true, false, true),
-        Prorrogar: getName('prorrogar', 'Prorrogar', true, false, true),
-        complexidade: getName('complexidade', 'complexidade', true, false, false),
-        Complexidade: getName('complexidade', 'Complexidade', true, false, true),
-        assunto: getName('assunto', 'assunto', true, false, false),
-        Assunto: getName('assunto', 'Assunto', true, false, true),
-        observacao: getName('observacao', 'observa\u00E7\u00E3o', true, false, false),
-        Observacao: getName('observacao', 'Observa\u00E7\u00E3o', true, false, true),
-        Observacoes: getName('observacao', 'Observa\u00E7\u00F5es', false, false, true),
-        gerencial: getName('gerencial', 'gerencial', true, false, true),
-        Gerencial: getName('gerencial', 'Gerencial', true, false, true),
-        tecnica: getName('tecnica', 't\u00E9cnica', true, false, true),
-        Tecnica: getName('tecnica', 'T\u00E9cnica', true, false, true),
-        atividade: __atividade,
-        Atividade: __Atividade,
-        a_atividade: getName('atividade', 'a atividade', true, true, false),
-        a_Atividade: getName('atividade', 'a Atividade', true, true, true),
-        atividades: getName('atividade', 'atividades', false, false, false),
-        Atividades: getName('atividade', 'Atividades', false, false, true),
-        Deducoes: getName('deducao', 'Dedu\u00E7\u00F5es', false, false, true),
-    }
-    window.__ = __;
-    setOptionsPro('nomeVariaveisPro', __);
 }
 function checkConfigValue(name) {
     var configBasePro = ( typeof localStorage.getItem('configBasePro') !== 'undefined' && localStorage.getItem('configBasePro') != '' ) ? JSON.parse(localStorage.getItem('configBasePro')) : [];
@@ -6370,57 +5424,6 @@ function checkFormRequiredPro(elementForm) {
     });
     return required;
 }
-// A frase de confirmacao: o botao so acende com a frase certa.
-function conferirFrasePro(el, ev, frase) {
-    updateButtonConfirm(el, frase == $(el).val().trim().toUpperCase());
-}
-function confirmaFraseBoxPro(text, phrase, func, cancel) {
-    if (alertBoxPro) { 
-        alertBoxPro.dialog('destroy');
-        alertBoxPro = false;
-        $('.alertaAttencionPro').empty();
-    }
-    var phraseDiv = '<div class="dialogBoxDiv">Para confirmar, digite <b style="font-weight: bold;">'+phrase.toUpperCase()+'</b>:</div>'+
-                    '<div class="dialogBoxDiv seiProForm">'+
-                    '   <input id="dialogBoxConfirmFrase" autocomplete="off" data-spro-keypress="confirmarDialogoNoEnterPro" data-spro-input="conferirFrasePro" data-spro-args="'+argsPro('$el', '$ev', phrase.toUpperCase())+'" type="text" style="font-size: 10pt; width: 80%; text-transform: uppercase;">'+
-                    '</div>';
-    alertBoxPro = htmlPro($('#alertaBoxPro'), '<strong class="alertaAttencionPro dialogBoxDiv"><i class="fas fa-exclamation-triangle" style="margin-right: 5px;"></i> '+text+'</strong>'+phraseDiv)
-        .dialog({
-            title: NAMESPACE_SPRO,
-        	width: 550,
-        	close: function() { 
-                alertBoxPro = false;
-                $('.alertaAttencionPro').empty();
-                if (typeof cancel === 'function') {
-                    cancel();
-                }
-            },
-        	buttons: [{
-                text: "Cancelar",
-                click: function() {
-                    $(this).dialog('close');
-                    if (typeof cancel === 'function') {
-                        cancel();
-                    }
-                }
-            },{
-                text: "OK",
-                class: "confirm",
-                click: function(event) {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    var confirmFrase = $('#dialogBoxConfirmFrase');
-                    if (phrase.toUpperCase() == confirmFrase.val().trim().toUpperCase()) {
-                        confirmFrase.removeClass('requiredNull');
-                        func();
-                        $(this).dialog('close');
-                    } else {
-                        confirmFrase.addClass('requiredNull');
-                    }
-                }
-            }]
-        });
-}
 function confirmaBoxPro(text, func, titBtn = 'OK', cancel = false, titBtnCancel = 'Cancelar') {
     if (alertBoxPro) { 
         alertBoxPro.dialog('destroy');
@@ -6472,31 +5475,6 @@ function alertaBoxPro(status, icon, text, func_ok = false) {
             }]
         });
 }
-function openConfigBoxPro(html = '', func_open = false, func_close = false) {
-    resetDialogBoxPro('configBoxPro');
-    configBoxPro = $('#configBoxPro')
-        .html('<div id="configBoxProDiv" class="configBoxProDiv">'+html+'</div>')
-        .dialog({
-            title: NAMESPACE_SPRO+': Configura\u00E7\u00F5es',
-        	width: '95%',
-        	height: 'auto',
-            modal: true,
-        	open: function() { 
-                if (typeof func_open === 'function') func_open();
-            },
-        	close: function() { 
-                configBoxPro = false;
-                if (typeof func_close === 'function') func_close();
-            },
-        	buttons: [{
-                text: "OK",
-                class: "confirm",
-                click: function() {
-                    $(this).dialog('close');
-                }
-            }]
-        });
-}
 function generateGreetings(){
     var currentHour = parseInt(moment().format("HH"));
     console.log(currentHour);
@@ -6538,17 +5516,6 @@ function toggleTablePro(idTable, mode) {
 		$('#'+elemTable+'_showIcon').hide();
         setOptionsPro(elemTable, 'show');
 	}
-}
-function toogleByID(this_) {
-    var _this = $(this_);
-    var _ref = _this.data('ref');
-    var elem = $('#'+_ref);
-    if (elem.is(':visible')) {
-        elem.hide();
-    } else {
-        elem.show();
-    }
-
 }
 function getColorID() {
 	var colorID = {
@@ -6832,32 +5799,6 @@ function sessionStorageStorePro(item, result) {
 function sessionStorageRemovePro(item) {
     sessionStorage.removeItem(item);
 }
-function hybridStorageRestorePro(item) {
-    if (localStorageRestorePro(item) !== null) {
-        return localStorageRestorePro(item);
-    } else if (sessionStorageRestorePro(item) !== null) {
-        return sessionStorageRestorePro(item);
-    } else {
-        return false;
-    }
-}
-function hybridStorageRemovePro(item) {
-    if (localStorageRemovePro(item) !== null) {
-        return localStorageRemovePro(item);
-    } else if (sessionStorageRemovePro(item) !== null) {
-        return sessionStorageRemovePro(item);
-    } else {
-        return false;
-    }
-}
-function hybridStorageStorePro(item, result) {
-    try {
-        localStorageStorePro(item, result);
-    } catch(e) {
-        sessionStorageStorePro(item, result);
-    }
-    return true;
-}
 function verifyOptionsPro(item) {
     var option = localStorageRestorePro('optionsPro');
     if (typeof option !== 'undefined') {
@@ -6950,47 +5891,6 @@ function encodeURI_toHex(str){
         }
     }
     return result
-}
-function encodeJSON_toHex(str){
-    var hex, i;
-    var result = "";
-    for (i=0; i<str.length; i++) {
-        var test = removeAcentos(str.charAt(i));
-        if (str.charAt(i) != test && str.charAt(i) != '') {
-            hex = str.charCodeAt(i).toString(16);
-            result += "\\u"+("00"+hex).slice(-4).toUpperCase();
-        } else {
-            result += str.charAt(i);
-        }
-    }
-    return result
-}
-function unicodeToChar(text) {
-    if (typeof text !== 'undefined' && text !== null && text != '') {
-        return text.replace(/\\u[\dA-F]{4}/gi, 
-            function (match) {
-                    return String.fromCharCode(parseInt(match.replace(/\\u/g, ''), 16));
-            });
-    } else {
-        return text;
-    }
- }
-function capitalizeFirstLetter(string) {
-    if (!string || typeof string !== 'string' || string.trim() === '') {
-        return '';
-    }
-    // return string.charAt(0).toUpperCase() + string.slice(1);        string = string.toLowerCase();
-    var excetWords = ['a', '\u00E0', 'algo', 'algu\u00E9m', 'algum', 'alguma', 'algumas', 'alguns', 'ao', 'aos', 'aquela', 'aquelas', 'aquele', 'aqueles', 'aquilo', 'as', '\u00E0s', 'cada', 'certa', 'certas', 'certo', 'certos', 'com', 'comigo', 'como', 'conosco', 'consigo', 'contigo', 'convosco', 'cuja', 'cujas', 'cujo', 'cujos', 'da', 'das', 'de', 'dessa', 'dessas', 'desse', 'desses', 'desta', 'destas', 'do', 'dos', 'dum', 'duma', 'dumas', 'duns', 'e', '\u00E9', 'ela', 'elas', 'ele', 'eles', 'em', 'entre', 'essa', 'essas', 'esse', 'esses', 'esta', 'estas', 'este', 'estes', 'eu', 'isso', 'isto', 'la', 'las', 'lhe', 'lhes', 'lo', 'los', 'me', 'mesma', 'mesmas', 'mesmo', 'mesmos', 'meu', 'meus', 'mim', 'minha', 'minhas', 'muita', 'muitas', 'muito', 'muitos', 'na', 'nada', 'n\u00E3o', 'nas', 'nenhum', 'nenhuma', 'nenhumas', 'nenhuns', 'ningu\u00E9m', 'no', 'nos', 'n\u00F3s', 'nossa', 'nossas', 'nosso', 'nossos', 'num', 'numa', 'numas', 'nuns', 'o', 'onde', 'os', 'ou', 'outra', 'outras', 'outrem', 'outro', 'outros', 'para', 'pela', 'pelas', 'pelo', 'por', 'pouca', 'poucas', 'pouco', 'poucos', 'quais', 'quaisquer', 'qual', 'qualquer', 'quando', 'quanta', 'quantas', 'quanto', 'quantos', 'que', 'quem', 's\u00E3o', 'se', 'seja', 'sem', 'seu', 'seus', 'si', 'sob', 'sobre', 'sua', 'suas', 'tanta', 'tantas', 'tanto', 'tantos', 'te', 'teu', 'teus', 'ti', 'toda', 'todas', 'todo', 'todos', 'tu', 'tua', 'tuas', 'tudo', 'um', 'uma', 'umas', 'uns', 'v\u00E1ria', 'v\u00E1rias', 'v\u00E1rio', 'v\u00E1rios', 'voc\u00EA', 'voc\u00EAs', 'vos', 'v\u00F3s', 'vossa', 'vossas', 'vosso', 'vossos']
-    var _return = ( string.indexOf(' ') === -1 ) ? string[0].toUpperCase() + string.substring(1).toLowerCase() : string.split(' ').map((s, index) => {
-            if (excetWords.includes(s.toLowerCase()) && index != 0 ) {
-                return s.toLowerCase()
-            } else if (romanToInt(s) > 0) {
-                return s.toUpperCase()
-            } else {
-                return s[0].toUpperCase() + s.substring(1).toLowerCase()
-            }
-        }).join(' ');
-    return _return;
 }
 function randomString(length) {
     var result = '';
@@ -7446,9 +6346,8 @@ function ajaxDadosProcessoPro(href, mode, arrayAcompEsp) {
 
         setTimeout(function(){ 
             updateTitlePage(mode);
-            if (typeof setTipoPrescricaoProcesso === 'function') setTipoPrescricaoProcesso();
         }, 500);
-        if (mode == 'editor' || mode == 'gantt' || mode == 'projeto' || mode == 'dados' || mode == 'processo') { 
+        if (mode == 'editor' || mode == 'dados' || mode == 'processo') { 
             checkDadosIframeDocumentosPro(mode);
         }
         if (mode == 'processo') { 
@@ -7515,10 +6414,6 @@ function arrayDadosIframeDocumentosPro(ifrArvore, mode) {
             getDialogDadosEditor();
         }, 1000);
         insertAutomaticMinutaWatermark();
-    } else if (mode == 'gantt') { 
-        updateSelectConcluirEtapa();
-    } else if (mode == 'projeto') { 
-        updateSelectConcluirProjetoEtapa();
     } else if (mode == 'dados') {
         //loopIDProcedimentos();
     }
@@ -9186,13 +8081,6 @@ function setResizeAreaTelaD() {
         var width = $('.panelHomePro:visible').width() - ( $('.panelHomePro:visible').width()*0.02 );
         $('.resizeObserve:visible').css('width', width);
     }
-    if ($('#atividadesProActions').length > 0 && $('#atividadesProActions').is(':visible')) {
-        $('#atividadesPro').removeClass('minView');
-
-        if ($('#atividadesProActions').height() > 40) {
-            $('#atividadesPro').addClass('minView');
-        }
-    }
 }
 function cleanHistoryPro(this_) {
     confirmaBoxPro('Tem certeza que deseja apagar o hist\u00F3rico de processos?', function(){
@@ -9295,62 +8183,6 @@ function copyTablePro(this_) {
         _this.find('i').attr('class',data.icon);
     }, 1500);
 }
-function changeInputDateTime(this_) {
-    var _this = $(this_);
-    var _parent = (_this.closest('.ui-dialog').length > 0) ? _this.closest('.ui-dialog') : _this.closest('.seiProForm');
-        _parent.find('.cloneDateTime').remove();
-        _parent.find('input[type="datetime-local"]').each(function(){
-            var id = (typeof $(this).attr('id') !== 'undefined') ? $(this).attr('id') : randomString(4);
-            var partValue = $(this).val().split('T');
-            var dateValue = partValue[0];
-            var timeValue = partValue[1];
-            var dateInput = $(this).clone()
-                                .prop('id', id+'_clone_date')
-                                .removeAttr('onchange data-spro-change')
-                                .removeAttr('data-key')
-                                .removeAttr('data-type')
-                                .removeAttr('data-name')
-                                .removeData()
-                                .attr('max', (typeof $(this).attr('max') !== 'undefined' && $(this).attr('max') != '') ? $(this).attr('max').split('T')[0] : '' )
-                                .attr('min', (typeof $(this).attr('min') !== 'undefined' && $(this).attr('min') != '') ? $(this).attr('min').split('T')[0] : '' )
-                                .attr('data-refid', id)
-                                .attr('value',dateValue)
-                                .prop('type', 'date')
-                                .attr('style','width: 50% !important;float: left;')
-                                .attr('data-spro-change', 'updateInputDateTime')
-                                .val(dateValue)
-                                .addClass('cloneDateTime');
-            var timeInput = $(this).clone()
-                                .prop('id', id+'_clone_time')
-                                .removeAttr('onchange data-spro-change')
-                                .removeAttr('data-key')
-                                .removeAttr('data-type')
-                                .removeAttr('data-name')
-                                .removeData()
-                                .removeAttr('max')
-                                .removeAttr('min')
-                                .attr('data-refid', id)
-                                .attr('value',timeValue)
-                                .prop('type', 'time')
-                                .attr('style','width: 30% !important;float: right;')
-                                .attr('data-spro-change', 'updateInputDateTime')
-                                .val(timeValue)
-                                .addClass('cloneDateTime');
-            $(this).after(timeInput).after(dateInput).hide();
-            $(this).closest('td').addClass('dateonly');
-        });
-}
-function updateInputDateTime(this_) {
-    var _this = $(this_);
-    var _parent = _this.closest('td');
-    var data = _this.data();
-    var _date = _parent.find("#"+data.refid+'_clone_date');
-    var _time = _parent.find("#"+data.refid+'_clone_time');
-        _parent.find("#"+data.refid).val(_date.val()+'T'+_time.val()).trigger('change');
-        console.log(_date.val(), _time.val());
-
-    changeInputDateTime(this_);
-}
 function checkBrowser(){
     let browser = "";
     let c = navigator.userAgent.search("Chrome");
@@ -9367,16 +8199,6 @@ function checkBrowser(){
         browser ="MSIE 8.0";
     }
     return browser;
-}
-function updateDatesRange(this_) {
-    var _this = $(this_);
-    var _parent = _this.closest('tr');
-    var _inicio = _parent.find('input[data-range="inicio"]');
-    var _fim = _parent.find('input[data-range="fim"]');
-    setTimeout(() => {
-        _fim.attr('min',_inicio.val());
-        _inicio.attr('max',_fim.val());
-    }, 1500);
 }
 function setSortLocaleCompare() {
     $.tablesorter.characterEquivalents = {
@@ -9543,126 +8365,6 @@ function getNrSei(nameDoc) {
         nr_sei = (nameDoc.indexOf(' ') !== -1) ? nr_sei[nr_sei.length-1] : '';
         nr_sei = (nr_sei.indexOf('(') !== -1) ? nr_sei.replace(')','').replace('(','').trim() : nr_sei;
     return nr_sei;
-}
-function getIfrArvoreDadosProcesso() {
-    if ($('#ifrArvore').length > 0) {
-        var ifrArvore = $('#ifrArvore').contents();
-        var ifrVisualizacao = $($ifrVisualizacao).contents();
-        var ifrArvoreHtml = ifrVisualizacao.find($ifrArvoreHtml).contents();
-
-        var assunto = (ifrVisualizacao.find($ifrArvoreHtml).length > 0) 
-                        ? ifrArvoreHtml.find('p').map(function() {
-                                                    var reg = new RegExp('assunto:', "igm");
-                                                    if (reg.test($(this).text())) { return $(this).text().replace(reg, '').trim().replace(/[\u200B]/g, '') }
-                                                }).get(0) 
-                        : '';
-
-        var usuarios = typeof arrayConfigAtividades !== 'undefined' && typeof arrayConfigAtividades.planos !== 'undefined' ? uniqPro(jmespath.search(arrayConfigAtividades.planos, "[*].apelido")) : [];
-            usuarios = usuarios.sort((a,b) => b.length - a.length);
-
-        var usuario = (ifrVisualizacao.find($ifrArvoreHtml).length > 0) 
-                        ? ifrArvoreHtml.find('p').map(function() {
-                                    var txt = removeAcentos($(this).text());
-                                    var reg = new RegExp('\\b'+removeAcentos(usuarios.join('|'))+'\\b', 'im');
-                                    if (reg.test(txt)) {
-                                        var u = false; 
-                                        var textMatch = txt.replace(reg, function(match) {
-                                            u = match;
-                                            return false;
-                                        });
-                                        return u;
-                                    };
-                                }).get(0)
-                        : false;
-
-        var prazo = (ifrVisualizacao.find($ifrArvoreHtml).length > 0) 
-                        ? ifrArvoreHtml.find('p').map(function() {
-                                                    var txt = $(this).text();
-                                                    var reg = new RegExp('prazo', "i");
-                                                    var p = false;
-                                                    if (reg.test(txt)) { 
-                                                        p = txt.substr(txt.indexOf('prazo')+5).trim();
-                                                        p = p.match(/^\d+|\d+\b|\d+(?=\w)/g);
-                                                        return (p !== null) ? parseInt(p[0]) : false; 
-                                                    }
-                                                }).get(0) 
-                        : false;
-
-        var assinatura = (ifrVisualizacao.find($ifrArvoreHtml).length > 0) 
-                        ? ifrArvoreHtml.find('p').map(function() {
-                                                    var txt = $(this).text();
-                                                    var reg = new RegExp('documento assinado eletronicamente', "i");
-                                                    var p = false;
-                                                    if (reg.test(txt)) { 
-                                                        var date = txt.match(/(0[1-9]|[1-2][0-9]|3[0-1])\/(0[1-9]|1[0-2])\/[0-9]{4}/img);
-                                                        var time = txt.match(/(\d{1,2}:\d{2})/img);
-                                                        return (date !== null && time !== null) ? date[0]+' '+time[0] : false; 
-                                                    }
-                                                }).get(0) 
-                        : false;
-
-        var versao = false;
-        if (ifrVisualizacao.find($ifrArvoreHtml).length > 0) {
-            var txt = ifrArvoreHtml.find('body').text().trim();
-                txt = txt.substr(txt.lastIndexOf("\n")+1);
-            var date = txt.match(/(0[1-9]|[1-2][0-9]|3[0-1])\/(0[1-9]|1[0-2])\/[0-9]{4}/img);
-            var time = txt.match(/(\d{1,2}:\d{2})/img);
-                versao = (date !== null && time !== null) ? date[0]+' '+time[0] : false; 
-        }
-        var data_documento = (assinatura) ? assinatura : versao;
-        
-        var processoLnk = ifrArvore.find(`a[target="${targetIframeVisualizacao_}"]`).eq(0);
-        var processo_sei = processoLnk.text().trim();
-        var tipo = processoLnk.find('span').attr('title');
-        var tipo = typeof tipo !== 'undefined' ? tipo.trim() : tipo;
-        var id_procedimento = processoLnk.attr('href');
-            id_procedimento = (typeof id_procedimento !== 'undefined' && id_procedimento.length > 0) ? getParamsUrlPro(id_procedimento).id_procedimento : false;
-        var requisicaoLnk = ifrArvore.find('#container .infraArvoreNoSelecionado');
-        var id_documento = requisicaoLnk.closest('a').attr('href');
-            id_documento = (typeof id_documento !== 'undefined' && id_documento.length > 0) ? getParamsUrlPro(id_documento).id_documento : false;
-        var nome_documento = requisicaoLnk.text().replace(/[0-9]/g, '').replace(/\(\)/g, '').trim();
-        var nr_sei = requisicaoLnk.text().trim().split(' ');
-            nr_sei = (requisicaoLnk.text().indexOf(' ') !== -1) ? nr_sei[nr_sei.length-1] : '';
-            nr_sei = (nr_sei.indexOf('(') !== -1) ? nr_sei.replace(')','').replace('(','').trim() : nr_sei;
-            nr_sei = (typeof requisicaoLnk.attr('id') !== 'undefined' && requisicaoLnk.attr('id').length > 0 && requisicaoLnk.attr('id').indexOf('PASTA') === -1) ? nr_sei : '';
-        var numero_documento = (ifrVisualizacao.find($ifrArvoreHtml).length > 0) 
-                                ? ifrArvoreHtml.find('p').map(function() {
-                                                            var reg = new RegExp(removeAcentos(nome_documento), "igm");
-                                                            if (reg.test(removeAcentos($(this).text()))) { return removeAcentos($(this).text()).replace(reg, '').replace(/[\u200B]/g, '').replace(/n[\u00BA]/g, '').trim() }
-                                                        }).get(0) 
-                                : '';
-
-
-        var processos = ifrArvoreHtml.find('a.ancoraSei')
-                            .map(function(){
-                                var processo_sei = $(this).text().trim();
-                                var param = getParamsUrlPro($(this).attr('href'));
-                                var id_proced = (param && typeof param.id_protocolo !== 'undefined') 
-                                                        ? param.id_protocolo 
-                                                        : (param && typeof param.id_procedimento !== 'undefined') 
-                                                            ? param.id_procedimento
-                                                            : false;
-                                if (id_proced && id_proced != id_procedimento && processo_sei !== '' && processo_sei.match( /(-|\/|\.)/ )) { 
-                                    return {processo_sei: processo_sei, id_procedimento: id_proced} 
-                                }
-                            }).get();
-        return {
-                    processo_sei: (typeof processo_sei !== 'undefined') ? processo_sei : false,
-                    id_procedimento: (typeof id_procedimento !== 'undefined') ? id_procedimento : false,
-                    tipo: (typeof tipo !== 'undefined') ? tipo : false,
-                    nome_documento: (typeof nome_documento !== 'undefined') ? nome_documento : false,
-                    id_documento: (typeof id_documento !== 'undefined') ? id_documento : false,
-                    nr_sei: (typeof nr_sei !== 'undefined') ? nr_sei : false,
-                    numero_documento: (typeof numero_documento !== 'undefined') ? numero_documento : false,
-                    assunto: (typeof assunto !== 'undefined') ? assunto : false,
-                    usuario: (typeof usuario !== 'undefined') ? usuario : false,
-                    prazo: (typeof prazo !== 'undefined') ? (parseInt(prazo) > 100 ? 100 : parseInt(prazo)) : false,
-                    assinatura: (typeof assinatura !== 'undefined') ? assinatura : false,
-                    versao: (typeof versao !== 'undefined') ? versao : false,
-                    processos: (typeof processos !== 'undefined' && processos.length > 0) ? processos : false,
-                    data_documento: (typeof data_documento !== 'undefined') ? data_documento : false
-                };
-    } else { return false; }
 }
 function setMomentPtBr() {
     moment.defineLocale('pt-br', {
@@ -10060,373 +8762,6 @@ function openSEINrPro(this_, nrSEI){
         }
     );
 }
-function openEditorDoc(paramData) {
-    var htmlEditorBox =  '<div class="editorBoxProDiv" style="width: 100%; margin: 0; text-align: center;">'+
-                         '  <input type="hidden" id="editor_id" value="'+paramData.id+'" tabindex="0">'+
-                         '  <textarea id="editor_doc" class="setClassEditor" name="editor_doc" style="min-height: 200px;">'+paramData.text+'</textarea>'+
-                         '</div>';
-    resetDialogBoxPro('editorBoxPro');
-    // console.log(paramData);
-    editorBoxPro = $('#editorBoxPro')
-        .html(htmlEditorBox)
-        .dialog({
-            width: 980,
-            height: 820,
-            title: (paramData.title_page ? paramData.title_page : ''),
-            open: function() { 
-                updateButtonConfirm(this, true);
-                getEditorConfigOptions();
-                // initClassicEditor();
-            },
-            buttons: [{
-                text: 'Salvar documento',
-                icon: 'ui-icon-disk',
-                click: function(event) {
-                    var dataEditor = configClassicEditor['editor_doc'].getData();
-
-                    var action = 'edit_documento';
-                    var param = {
-                        action: action,
-                        id_documento: paramData.id_documento,
-                        title: paramData.title,
-                        mode: paramData.mode,
-                        id_reference: paramData.id_reference,
-                        reference: paramData.reference,
-                        type: paramData.type,
-                        text: dataEditor
-                    };
-                    getConfigServer(action, param);
-                    // console.log(action, param);
-                }
-            }]
-        });
-}
-function openEditorViewDoc(paramData, paramTarget, dataResult) {
-    // console.log(paramData, paramTarget, dataResult);
-    if (!paramTarget.return_sign || paramTarget.return_sign && (dataResult.status_assinatura || !dataResult.status_assinatura && (paramTarget.return_user == arrayConfigAtividades.perfil.id_user))) {
-        var htmlEditorBox =  '<div class="editorBoxProDiv ck ck-reset ck-editor ck-rounded-corners" style="width: 100%; margin: 0; text-align: center;">'+
-                            '  <div class="ck ck-editor__main">'+
-                            '      <div id="view_doc" class="readOnly ck-blurred ck ck-content ck-editor__editable ck-rounded-corners ck-editor__editable_inline" name="view_doc">'+
-                            '      </div>'+
-                            '  </div>'+
-                            (dataResult.status_assinatura ? 
-                            '  <div class="signed">'+
-                            '      <span>'+
-                            '          <i class="fas fa-key laranjaColor" style="margin-right: 10px;"></i>'+
-                            '          Documento assinado eletronicamente por <strong style="font-weight: bold;">'+dataResult.config.assinatura[0].nome_completo+'</strong>, em '+moment(dataResult.config.assinatura[0].datetime, 'YYYY-MM-DD HH:mm:ss').format('DD/MM/YYYY [\u00E0s] HH:mm')+', conforme hor\u00E1rio oficial de Bras\u00EDlia'+
-                            '      </span>'+
-                            '  </div>'+
-                            '' : '')+
-                            '</div>';
-        resetDialogBoxPro('editorBoxPro');
-        // console.log(paramData, paramTarget);
-
-        var btnDialogBoxPro = [{
-            text: 'Imprimir Documento',
-            icon: 'ui-icon-print',
-            click: function(event) {
-                printDocumento();
-            }
-        }];
-        
-        if (paramTarget.return_sign && dataResult.status_assinatura) {
-            if (checkCapacidade('sign_cancel_documento')) {
-                btnDialogBoxPro = [{
-                    text: 'Imprimir Documento',
-                    icon: 'ui-icon-print',
-                    click: function(event) {
-                        printDocumento();
-                    }
-                },{
-                    text: 'Cancelar Assinatura',
-                    icon: 'ui-icon-close',
-                    click: function(event) {
-                        signCancelDocumento(paramData);
-                    }
-                }];
-            }
-        } else if (paramTarget.return_sign && !dataResult.status_assinatura && (paramTarget.return_user == arrayConfigAtividades.perfil.id_user)) {
-            btnDialogBoxPro = [{
-                text: 'Assinar documento',
-                class: 'confirm ui-state-active',
-                click: function(event) {
-                    if (!checkDocAssinatura(this)) {
-                        scrollToElement($(this).closest('.ui-dialog').find('#view_doc'), $(this).closest('.ui-dialog').find('.requiredNull').eq(0));
-                        alertaBoxPro('Error', 'exclamation-triangle', 'Preencha os campos sinalizados no documento!', function(){ $('input.requiredNull').focus() });
-                    } else {
-                        var _this = this;
-                        confirmaFraseBoxPro('Voc\u00EA est\u00E1 de acordo com os termos do documento proposto?', 'DE ACORDO', function() { 
-                            var keys = extractDataDocument(_this);
-                                closeEditorViewBeforeSign(_this);
-                            var dataEditor = $('#view_doc').html();
-                            var action = 'sign_documento';
-                            var param = {
-                                action: action,
-                                id_documento: paramData.id_documento,
-                                title: paramData.title,
-                                mode: paramData.mode,
-                                id_reference: paramData.id_reference,
-                                reference: paramData.reference,
-                                text: fixedEncodeURIComponent(dataEditor),
-                                keys: keys,
-                                type: paramData.type
-                            };
-                            // getConfigServer(action, param);
-                            getConfigServerDoc(action, param);
-                        });
-                    }
-                }
-            }];
-        }
-        
-        editorBoxPro = $('#editorBoxPro')
-            .html(htmlEditorBox)
-            .dialog({
-                width: 980,
-                height: (dataResult.status_assinatura ? 790 : 750),
-                title: (paramData.title_page ? paramData.title_page : ''),
-                open: function() { 
-                    updateButtonConfirm(this, true);
-                    var textEncode = (is_html(paramData.text)) ? paramData.text : $("<div/>").html(paramData.text).text();
-                    if (paramData.reference == 'modelo' && paramTarget.return_sign) {
-                        var user = (typeof paramTarget.return_user !== 'undefined' && paramTarget.return_user) ? paramTarget.return_user : false;
-                        var id_reference = (typeof paramTarget.id_reference !== 'undefined' && paramTarget.id_reference) ? paramTarget.id_reference : false;
-                        var type = (typeof paramTarget.type !== 'undefined' && paramTarget.type) ? paramTarget.type : false;
-                        textEncode = setParamEditorAtiv(paramData.mode, textEncode, user, id_reference, type);
-                    }
-                    $('#view_doc').html(textEncode);
-                    if (paramTarget.return_sign) {
-                        loadFunctionEditorView(this);
-                    }
-                },
-                buttons: btnDialogBoxPro
-            });
-    } else {
-        // alertaBoxPro('Error', 'exclamation-triangle', 'Assinatura dispon\u00EDvel apenas para o usu\u00E1rio!');
-        var btnDialogBoxPro = [{
-            text: "OK",
-            class: "confirm",
-            click: function() {
-                $(this).dialog('close');
-                }
-            }];
-
-        if (checkPerfilNivelAdm()) {
-            btnDialogBoxPro.unshift({
-                text: 'Dispensar assinatura',
-                icon: 'ui-icon-pencil',
-                click: function(event) { 
-                    confirmaBoxPro('Tem certeza que deseja dispensar a assinatura?', function(){
-                        var action = 'sign_documento';
-                        var param = {
-                            action: action,
-                            id_documento: paramData.id_documento,
-                            title: paramData.title,
-                            mode: paramData.mode,
-                            id_reference: paramData.id_reference,
-                            reference: paramData.reference,
-                            text: fixedEncodeURIComponent('<p style="text-align: center;font-size: 11pt;font-family: monospace;color: #666;padding: 10pt 0;">Assinatura dispensada pelo administrador do sistema em '+moment().format('DD/MM/YYYY [\u00E0s] HH:mm')+'</p>'),
-                            keys: {dispensa_admin: true, data_dispensa: moment().format('YYYY-MM-DD HH:mm:ss')},
-                            type: paramData.type,
-                            permission: 'dispensa_admin'
-                        };
-                        getConfigServerDoc(action, param);
-                    }, 'Dispensar');
-                }
-            });
-        }
-
-        resetDialogBoxPro();
-        dialogBoxPro = $('#dialogBoxPro')
-            .html('<div id="dialogBoxPro" style="width: auto; min-height: 51.5938px; max-height: none; height: auto;" class="ui-dialog-content ui-widget-content"><strong class="alertaErrorPro dialogBoxDiv"><i class="fas fa-exclamation-triangle" style="margin-right: 5px;"></i> Assinatura dispon\u00EDvel apenas para o usu\u00E1rio!</strong></div>')
-            .dialog({
-                title: NAMESPACE_SPRO,
-                width: 400,
-                buttons: btnDialogBoxPro
-            });
-    }
-}
-function printDocumento() {
-    // Copia dos nos (P4), nao reparse: o documento e a tarja de assinatura vao inteiros para a impressao.
-    var printBox = $('#printBoxPro').addClass('hidePrint').empty().append($('#view_doc').contents().clone());
-        if ($('.signed').length) printBox.append($('.signed').first().clone());
-        $('.infraAreaGlobal').addClass('hidePrint');
-        $('.ui-dialog').addClass('hidePrint');
-        window.print();
-
-        setTimeout(function(){ 
-            $('#printBoxPro').removeClass('hidePrint').empty();
-            $('.infraAreaGlobal').removeClass('hidePrint');
-            $('.ui-dialog').removeClass('hidePrint');
-        }, 500);
-}
-function checkDocAssinatura(this_) {
-    var _this = $(this_);
-    var _parent = _this.closest('.ui-dialog');
-    var count_list = 0;
-    var check_list = false;
-    var check_required = false;
-    _parent.find('.todo-list input[type="checkbox"]').each(function(){
-        count_list = ($(this).attr('checked') == 'checked') ? count_list+1 : count_list;
-    });
-    if (count_list != 1) {
-        _parent.find('.todo-list').addClass('requiredNull');
-        check_list = true;
-    } else {
-        _parent.find('.todo-list').removeClass('requiredNull');
-    }
-
-    _parent.find('input').each(function(){
-        if ($(this).prop('required') && $(this).val() == '' ) { 
-            $(this).addClass('requiredNull');
-            check_required = true;
-        } else {
-            $(this).removeClass('requiredNull');
-        }
-    });
-    return (!check_list && !check_required) ? true : false;
-}
-function closeEditorViewBeforeSign(this_) {
-    var _this = $(this_);
-    var _parent = _this.closest('.ui-dialog');
-    var style_field = 'font-weight: bold;padding: 5px 8px;margin: 5px 0px;display: inline-block;background: #f5f5f5;border-radius: 5px;';
-    _parent.find('input[type="time"]').each(function(){
-        htmlPro($(this), '<span style="'+style_field+'">'+$(this).val()+'</span>', 'after').remove();
-    });
-    _parent.find('select').each(function(){
-        htmlPro($(this), '<span style="'+style_field+'">'+$(this).find('option:selected').val()+'</span>', 'after').remove();
-    });
-    _parent.find('input[type="text"]').each(function(){
-        htmlPro($(this), '<span style="'+style_field+'">'+$(this).val()+'</span>', 'after').remove();
-    });
-    _parent.find('input[type="number"]').each(function(){
-        htmlPro($(this), '<span style="'+style_field+'">'+parseInt($(this).val())+'</span>', 'after').remove();
-    });
-    _parent.find('input[type="date"]').each(function(){
-        htmlPro($(this), '<span style="'+style_field+'">'+moment($(this).val(),'YYYY-MM-DD').format('DD/MM/YYYY')+'</span>', 'after').remove();
-    });
-    _parent.find('input[type="datetime-local"]').each(function(){
-        htmlPro($(this), '<span style="'+style_field+'">'+moment($(this).val(),'YYYY-MM-DDTHH:mm').format('DD/MM/YYYY HH:mm')+'</span>', 'after').remove();
-    });
-    _parent.find('input[type="checkbox"]').each(function(){
-        if ($(this).attr('checked') == 'checked') {
-            var icone = '[X]';
-            $(this).closest('label').css({'background': '#f5f5f5', 'border-radius': '5px', 'text-decoration': 'underline'});
-            $(this).closest('label').find('.todo-list__label__description').css({'font-weight': 'bold'});
-        } else {
-            var icone = '[_]';
-        }
-        htmlPro($(this), '<span style="'+style_field+'">'+icone+'</span>', 'after').remove();
-    });
-}
-function loadFunctionEditorView(this_) {
-    var _this = $(this_);
-    var _parent = _this.closest('.ui-dialog');
-    _parent.find('.todo-list__label').find('input[type="checkbox"]').prop('disabled',false);
-    _parent.find('.todo-list__label').unbind().on('click', function(e){
-        e.preventDefault();
-        $('.todo-list__label input[type="checkbox"]').not(this).attr('checked', false);
-       var checkbox = $(this).find('input[type="checkbox"]');
-        if (checkbox.attr('checked') == 'checked') {
-           checkbox.removeProp('checked');
-           checkbox.removeAttr('checked');
-        } else {
-           checkbox.prop('checked','checked');
-           checkbox.attr('checked','checked');
-        }
-    });
-    if (typeof $.mask !== 'undefined') {
-        if (_parent.find("input[data-key='tel_celular']").length > 0) {
-            _parent.find("input[data-key='tel_celular']").mask("+99 (99) 99999-999?9", {placeholder: '+55 (__) _____-____', completed: function () { 
-                this.removeClass('requiredNull');
-            }}).on('focus', function(){
-                setTimeout(() => {
-                    // console.log($(this).val(),'focus');
-                    if ($(this).val() == '+55 (__) _____-____') {
-                        setCaretPosition(this, 5);
-                    }
-                }, 1000);
-            });
-        }
-        if (_parent.find("input[data-key='tel_residencial']").length > 0) {
-            _parent.find("input[data-key='tel_residencial']").mask("(99) 9999-9999");
-        }
-    }
-}
-function getEditorConfigOptions(readonly = false) {
-    if ($('.setClassEditor').length > 0) {
-        $('.setClassEditor').each(function(){
-            ClassicEditor.create( this, {
-                toolbar: (readonly ? null : {
-                    items: [
-                        'heading',
-                        '|',
-                        'bold',
-                        'italic',
-                        'underline',
-                        'link',
-                        'bulletedList',
-                        'numberedList',
-                        'alignment',
-                        '|',
-                        'fontColor',
-                        'fontBackgroundColor',
-                        'fontFamily',
-                        'fontSize',
-                        '|',
-                        'highlight',
-                        'strikethrough',
-                        'subscript',
-                        'superscript',
-                        'horizontalLine',
-                        '|',
-                        'undo',
-                        'redo',
-                        '-',
-                        'todoList',
-                        'insertTable',
-                        '|',
-                        'blockQuote',
-                        'outdent',
-                        'indent',
-                        '|',
-                        'htmlEmbed',
-                        'mediaEmbed',
-                        'sourceEditing'
-                    ],
-                    shouldNotGroupWhenFull: true
-                }),
-                language: 'pt-br',
-                image: {
-                    toolbar: [
-                        'imageTextAlternative',
-                        'imageStyle:inline',
-                        'imageStyle:block',
-                        'imageStyle:side'
-                    ]
-                },
-                table: {
-                    contentToolbar: [
-                        'tableColumn',
-                        'tableRow',
-                        'mergeTableCells',
-                        'tableCellProperties',
-                        'tableProperties'
-                    ]
-                }
-            }).then( editor => {
-                console.log( 'Editor was initialized', editor );
-                configClassicEditor[$(this).attr('id')] = editor;
-                if (readonly) {
-                    configClassicEditor[$(this).attr('id')].isReadOnly = true;
-                }
-            })
-            .catch( error => {
-                console.error( error );
-            });
-        })
-    }
-}
 function openDialogAnexo(this_) {
     var _this = $(this_);
     var data = _this.data();
@@ -10663,15 +8998,6 @@ const getImageBase64FromImgElement = async (imgElement) => {
         img.src = imgElement.src;
     });
 };
-function checkInternalWidthDialogBox() {
-    var dialogBoxW = $('#dialogBoxPro').width();
-    var dialogBoxTableW = $('#dialogBoxPro table').width();
-    if (dialogBoxTableW > dialogBoxW) {
-        var widthDialog = dialogBoxTableW+35;
-            widthDialog = widthDialog > $(window).width() ? $(window).width() : widthDialog;
-            dialogBoxPro.dialog('option', 'width', widthDialog);
-    }
-}
 function selectTextPro(el) {
     var sel, range;
     if (window.getSelection && document.createRange) { //Browser compatibility
@@ -11137,73 +9463,6 @@ function appendIconBatchDocs(loop = true) {
 function initDocLoteModalSelecaoDoc() {
     if (document.documentElement.hasAttribute('data-seipro-documentos-lote')) { document.dispatchEvent(new CustomEvent('spro-documentos-lote-abrir')); return; }
     alertaBoxPro('Error', 'exclamation-triangle', 'N\u00E3o foi poss\u00EDvel abrir os Documentos em Lote nesta tela. Recarregue a p\u00E1gina (F5) e tente de novo.');
-}
-function setProgressBarOnProcesso() {
-    if (typeof arrayConfigAtividades !== 'undefined' && typeof arrayConfigAtividades.prescricoes !== 'undefined' && checkConfigValue('gerenciarprescricoes')) {
-        var tableProcesso = $('#tblProcessosGerados, #tblProcessosRecebidos, #tblProcessosDetalhado');
-        $.each(arrayConfigAtividades.prescricoes, function(i, v){
-            var value_prescricao = typeof arrayConfigAtividades.tipos_prescricoes !== 'undefined' ? jmespath.search(arrayConfigAtividades.tipos_prescricoes, "[?id_tipo_prescricao==`"+v.id_tipo_prescricao+"`] | [0]") : null;
-                value_prescricao = value_prescricao !== null ? value_prescricao : false;
-            var config = value_prescricao ? value_prescricao.config : false;
-            var nivel_critico = config && typeof config.nivel_critico !== 'undefined' ? config.nivel_critico : 75;
-            var porcentagem = parseFloat(((v.tempo_decorrido/v.prazo)*100).toFixed(2));
-            var classProgress = porcentagem >= nivel_critico ? 'urgente' : '';
-                classProgress = v.suspensao ? 'suspenso' : classProgress;
-            var id_progress = v.id_procedimento ? v.id_procedimento : v.key_prescricao;
-            var elemProcesso = v.id_procedimento ? $('#P'+v.id_procedimento).find('a[href*="controlador.php?acao=procedimento_trabalhar"]') : tableProcesso.find("a[href*='controlador.php?acao=procedimento_trabalhar']:contains('"+v.processo_sei+"')");
-            var txtTip =    'Prazo: '+v.prazo+' dias<br>'+
-                            'Decorrido: '+v.tempo_decorrido+' dias ('+porcentagem+'%) <br>'+
-                            'Documento: '+v.documento_relacionado+' ('+moment(v.data_inicio).format('DD/MM/YYYY HH:mm')+')'+
-                            '\',\''+
-                            (v.suspensao ? '(SUSPENSO) ' : '')+v.nome_prescricao;
-            var progress =  '<div id="progressPrescricao_'+id_progress+'" style="margin: 5px 0 0 0;max-width: 300px;position:relative;" onmouseover="return infraTooltipMostrar(\''+txtTip+'\');" onmouseout="return infraTooltipOcultar();" class="progressPrescricao ui-progressbar ui-widget ui-widget-content ui-corner-all '+classProgress+'" role="progressbar" aria-valuemin="0" aria-valuemax="'+v.prazo+'" aria-percent="'+porcentagem+'" data-percent="'+porcentagem.toLocaleString('pt-BR')+'%" aria-valuenow="'+v.tempo_decorrido+'">'+
-                            '   <div class="ui-progressbar-value ui-widget-header ui-corner-left" style="width: '+porcentagem+'%;"></div>'+
-                            '</div>';
-            $('#progressPrescricao_'+id_progress).remove();
-            elemProcesso.after(progress);
-        });
-        tableProcesso.trigger('updateAll');
-    }
-}
-function appendIconCtrPrescricao(loop = true) {
-    if (
-            typeof checkCapacidade !== 'undefined' 
-            && checkCapacidade('view_prescricoes') 
-            && typeof arrayConfigAtividades !== 'undefined' 
-            && typeof arrayConfigAtividades.tipos_prescricoes !== 'undefined' 
-            && $.map(arrayConfigAtividades.tipos_prescricoes, function(v){ if (checkListTipoPrescricaoInProcesso(v)) { return v }}).length
-            && checkConfigValue('gerenciarprescricoes')
-        ) {
-        var ifrVisualizacao = $($ifrVisualizacao).contents();
-        var iconLabel = localStorage.getItem('iconLabel');
-        var iconBoxSlim = localStorage.getItem('seiSlim');
-        var base64IconCtrPrescricao = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAAAAXNSR0IB2cksfwAAAAlwSFlzAAALEwAACxMBAJqcGAAABFJJREFUeJztmG9MG2UYwFeyaTZwcSwx2WzLBjNxGx/mvuAHiYl+WGCML/uDMZWVAHPqNJsxS8acY1sy/DMzQRNzxj8fNNEYPxmTJc4P6jelQLtCS0t71/ZKodcrEOjd296fPr7vXTsKQgbxrsbIk/zy3uV67/3yXNvned9NmzZiI/4D0dba99Khvec+r7e/QhnBQdtZqssx0GiYYHPjFcpe1QH2KqchWCtPwwvH3jtjmGBT41WKTGrTwA+pxLLauH7IHNbKdmg79q5xgq3P91K1O7uhrrpIJ9Tt6FoXtYRqMpJ7O6H9xAfGCc7xcoUkJzfTKamfTskQSKgwEsmvC3eB0ajyBp9UKgiGCRYjzClUmJPBP7l+wSL3oso5w8WMFVT/x4KJKf+nbMILEdYFweDPmLsQmFgb5LPkHob985IpcjmVrxATH1/N0j2Agp0guqyAXLvxuFZ2gTCIR/adblMEScjpO/sRcwVQ+CIII4dAcNnwQ9dGZtAKmeH6lMx/v800QZTntiD2w7sofBlE3wksuEd78IPkRCLoqoGM78ht0+SKIfLf7kbx/l9E+nIeYUlxsOaBmcwM1Sli4PgXIv/VTtMFSSD+xxox9v5PiHk7I461gDD0ZEHGvixzOLsjB+YFf/OXmYU79rLIFUPKTmzPcV8/i2I3f0fhN0EcbcKiTywKDu0T0L2G78TIxcNZObRdgbSlrIJ54C0oz2zJpr55DE0OdKPo9UkxeAZEz9MgeBsjC4GTbRL9+iN5NWUhlFWuNOK8spXm5CN0Ev3GTo3JsekIMHxuMMLnGhJz0kP/mhi/IFtiXG4Pw0mf4AozTypMkRAGS3Ohabk3GFceL7sck5KraE7qwzJsqVgpPtzxeGIquKMq62Wla/RktjzZjKZQJZa7iSXkleUUGE8oWmul119St9WsN5a7wKSkh00XZLhcP40lVsvcOM6ce8VGQYVRVnrLVLnErLqVTkppehU5AnmtK3cyCngiii+eVjebJsgklaMri0mYHCTYX2F84g9wMwoMR+S/ZZDgjalPmSfIKTdCqwjGp8ZgIfAazLibYCzkwTLLBXW8MdlhmmCIk6hSMfKqQykJ2KlxEOnrIPhPauVubrgBfGG/9lr1zJU2rLKZHbVMLc9cdDoG85EByIZ7cIfThusvqcdW4DwvgjccLkiWSRD/eil6SQZnIMPcBkSaWIzgP6W1VsV6nHa3gIeZXZJFjxmLptm0rNVShpNv4f9AIDBJAWbYHwAxlzA9+ohfMelgRJfeA5Ix7ruBJTOapFv/Dp6fS4OFYJhg63PXKG3BvqNbX4iTBXh1Bz4+jXHCvkd19PN2vDh3LKGu2gl78WK9trCAJ3M4jt8ybuHe/EwvZStsfVgL6OftYLt/jNnWUbjuvM/iNYJT2/YwfG/mKBbU9lYM2jyyGS14qqXPUW9/9bOD9rPUP8ZGeJnqcnxk3PZbRkhbCIZNuBEbsRh/AXsKOj5cMZb5AAAAAElFTkSuQmCC';    
-        var htmlIconCtrPrescricao =  '<a href="#" id="iconCtrPrescicao" data-spro-click="parent.getCtrPrescricao" data-spro-args="'+argsPro()+'" data-spro-tip="Gerenciar Prescri\u00E7\u00F5es"  tabindex="452" class="botaoSEI '+(iconLabel ? 'iconLabel' : '')+' '+(iconBoxSlim ? 'iconBoxSlim' : '')+'">'+
-                                    '<img class="infraCorBarraSistema" tabindex="452" src="'+base64IconCtrPrescricao+'" alt="Gerenciar Prescri\u00E7\u00F5es" title="Gerenciar Prescri\u00E7\u00F5es">'+
-                                    '</a>';
-        if (ifrVisualizacao.find('#iconCtrPrescicao').length == 0) {
-            htmlPro(ifrVisualizacao.find('#divArvoreAcoes'), htmlIconCtrPrescricao, 'append');
-        }
-        if (loop) { reagendarIconeBarraPro('appendIconCtrPrescricao', appendIconCtrPrescricao); }
-    }
-}
-function checkTipoPrescricaoProcesso() {
-    if (typeof arrayConfigAtividades.tipos_prescricoes !== 'undefined') {
-        var arrayTipoPrescicaoProcesso = [];
-        var id_tipo_procedimento = typeof dadosProcessoPro.propProcesso !== 'undefined' ?  dadosProcessoPro.propProcesso.hdnIdTipoProcedimento : false;
-        if (id_tipo_procedimento) {
-            $.each(arrayConfigAtividades.tipos_prescricoes,function(i, v){
-                if (typeof v.config !== 'undefined' && typeof v.config.tipo_processo !== 'undefined') {
-                    if (jmespath.search(v.config.tipo_processo,"[?value=='"+id_tipo_procedimento+"']") !== null) arrayTipoPrescicaoProcesso.push(v);
-                } 
-            });
-            return arrayTipoPrescicaoProcesso;
-        } else {
-            return false;
-        }
-    } else {
-        return false;
-    }
 }
 function insertIconDocCertidao() {
     waitLoadPro($($ifrVisualizacao).contents(), '#divArvoreAcoes', 'a[href*="controlador.php?acao="]', appendIconDocCertidao);
@@ -12366,7 +10625,6 @@ function scriptVisualizacaoPro(ifrV) {
     if (typeof loadStyleDesign === 'function') loadStyleDesign(ifrV.find('body'), 'view');
     if (typeof loadFontIcons === 'function') loadFontIcons('head', ifrV);
     if (typeof checkPageVisualizacao === 'function') checkPageVisualizacao();
-    if (typeof checkPageAtividadesVisualizacao === 'function') checkPageAtividadesVisualizacao();
 }
 
 function loadScriptArvorePro() {

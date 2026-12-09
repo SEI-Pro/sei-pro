@@ -94,7 +94,7 @@ export async function verificarOpcoesSync(): Promise<void> {
       { baseName: "Projetos", baseTipo: "projetos", conexaoTipo: "sheets", API_KEY: "AIzaSyB-segredo", CLIENT_ID: "123-abc.apps.googleusercontent.com", KEY_USER: "chave-do-usuario" },
       { baseName: "IA da unidade", baseTipo: "openai", conexaoTipo: "api", KEY_USER: "sk-chave-da-openai" },
       { baseName: "Atividades SOG", baseTipo: "atividades", conexaoTipo: "api", URL_API: "https://atividades.exemplo.gov.br/api", KEY_USER: "hash-do-usuario" },
-      { configGeral: [{ name: "autopreenchersenha", value: true }, { name: "gerenciaratividades", value: false }] },
+      { configGeral: [{ name: "autopreenchersenha", value: true }, { name: "debugpage", value: false }] },
     ]);
     cache(dataValues);
     const guardadoTexto = guardado.configBasePro ?? "";
@@ -103,9 +103,9 @@ export async function verificarOpcoesSync(): Promise<void> {
     checar("nem a chave do usuario da planilha", !guardadoTexto.includes("chave-do-usuario"));
     checar("nem a chave da OpenAI", !guardadoTexto.includes("sk-chave-da-openai"), guardadoTexto);
     checar("as opcoes continuam lá", guardadoTexto.includes("autopreenchersenha"));
-    // sei-pro-atividades.js roda no mundo da pagina e LE isto daqui: tirar
-    // quebraria o gestor de atividades.
-    checar("a base de atividades continua, porque o mundo da pagina depende dela", guardadoTexto.includes("hash-do-usuario"));
+    // O importador do Projetos (projetos/) roda no mundo da pagina e LE o perfil do servidor do Atividades daqui
+    // (o Atividades em si saiu em 09/12/2026): tirar quebraria a importacao.
+    checar("a base de atividades continua, porque o importador do Projetos depende dela", guardadoTexto.includes("hash-do-usuario"));
     const atividades = (JSON.parse(guardadoTexto) as Array<{ baseTipo?: string; baseName?: string }>).find((x) => x.baseTipo === "atividades");
     checar("com o baseName que monta o seletor de perfis", atividades?.baseName === "Atividades SOG", atividades);
 
@@ -118,7 +118,7 @@ export async function verificarOpcoesSync(): Promise<void> {
     const valor = jmespath.search(geral, "[?name=='autopreenchersenha'].value | [0]");
     checar("e o valor da opcao", valor === true, valor);
     const baseAtiv = jmespath.search(lido, "[?baseTipo=='atividades'] | [?conexaoTipo=='api']") as Array<{ KEY_USER: string }>;
-    checar("sei-pro-atividades.js continua achando o perfil", baseAtiv?.length === 1 && baseAtiv[0].KEY_USER === "hash-do-usuario", baseAtiv);
+    checar("o importador do Projetos continua achando o perfil", baseAtiv?.length === 1 && baseAtiv[0].KEY_USER === "hash-do-usuario", baseAtiv);
     const semPlanilhas = jmespath.search(lido, "[?baseTipo=='projetos'] | [?API_KEY!='']") as unknown[];
     checar("e as bases de planilha nao estao mais la", (semPlanilhas ?? []).length === 0, semPlanilhas);
 

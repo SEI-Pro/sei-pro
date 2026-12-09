@@ -156,10 +156,11 @@ responsável, conclusão, fase…), útil nos projetos de toda a unidade.
 
 ### Do servidor do Atividades
 
-Quem usa o servidor do Atividades continua vendo o painel antigo, que passa a se chamar **Projetos
-(Atividades)**. Para trazer esses projetos para o gestor novo, use **Importar do servidor do
-Atividades…** no menu de ajustes (o item só aparece com o servidor configurado). Dá para repetir:
-reimportar atualiza o que você não mexeu aqui, e nada se duplica.
+O módulo **Atividades** do SEI Pro, o painel antigo de projetos (**Projetos (Atividades)**) e as
+**Prescrições** foram retirados em dezembro de 2026. Para trazer para o gestor novo os projetos que
+estão no servidor do Atividades, use **Importar do servidor do Atividades…** no menu de ajustes (o
+item só aparece com o servidor configurado, em **Configurações > Base de Dados**, tipo *Atividades*).
+Dá para repetir: reimportar atualiza o que você não mexeu aqui, e nada se duplica.
 
 ### Planilha e PDF
 

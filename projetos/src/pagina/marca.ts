@@ -1,8 +1,7 @@
 /**
- * Sinal para o legado: com este atributo no <html>, o `init.js` não carrega o
- * `sei-pro-projetos.js` (salvo com servidor do Atividades, quando os dois
- * convivem). O content script roda no document_start, então o atributo existe
- * antes do `$(document).ready` do legado. Só o manifest Lab traz o módulo novo.
+ * Sinal de que o pacote está ativo, no <html>. Antes servia para o `init.js` não carregar o `sei-pro-projetos.js`
+ * (legado removido em 09/12/2026, junto com o Atividades); a marca continua porque o pacote do Firefox e as provas a
+ * usam. O content script roda no document_start. Só o manifest Lab traz o módulo novo.
  */
 export const ATRIBUTO_ATIVO = "data-seipro-projetos";
 

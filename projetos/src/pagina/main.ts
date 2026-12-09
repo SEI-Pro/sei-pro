@@ -1,9 +1,9 @@
 /**
  * Content script do gestor de projetos (mundo isolado, todos os frames,
  * document_start): só o carregador (T11), porque roda em TODO frame do SEI.
- * Primeiro marca o documento, de forma síncrona, para o legado não carregar o
- * sei-pro-projetos.js: o primeiro import (`./marcar`) é um efeito que roda
- * antes de todo o resto. Em todo frame, os Textos Padrão de dados do SEI Pro
+ * Primeiro marca o documento, de forma síncrona (o legado, sei-pro-projetos.js,
+ * saiu em 09/12/2026; a marca continua, por ser o sinal de que o pacote está ativo): o primeiro
+ * import (`./marcar`) é um efeito que roda antes de todo o resto. Em todo frame, os Textos Padrão de dados do SEI Pro
  * saem do seletor de "Texto Padrão" ao gerar documento (cosmético). Depois, com
  * o DOM, decide pela tela (pagina/carregador.ts): só a janela de topo com
  * unidade e o frame da árvore importam o pacote da página

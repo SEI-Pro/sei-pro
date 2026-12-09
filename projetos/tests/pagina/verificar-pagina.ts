@@ -79,7 +79,7 @@ export async function verificarPagina(): Promise<void> {
   const { doc, pagina } = telaSei("sei41/caixa.html");
   marcarAtivo(doc);
   checar(
-    "marca o <html> (o init.js le)",
+    "marca o <html>",
     ATRIBUTO_ATIVO === "data-seipro-projetos" && doc.documentElement.hasAttribute("data-seipro-projetos"),
   );
   checar("main.ts: o primeiro import e o modulo que marca", /^import\s+["']\.\/marcar["'];/m.test(primeiroImport()), primeiroImport());
@@ -111,30 +111,6 @@ export async function verificarPagina(): Promise<void> {
       !atividadesConfigurado(loja("nao e json")) &&
       !atividadesConfigurado(loja(null)),
   );
-  // A mesma regra da guarda do init.js (servidorAtividadesConfiguradoPro), que decide se o legado carrega.
-  const init = readFileSync(join(PASTA_PAGINA, "..", "..", "..", "dist", "js", "init.js"), "utf8");
-  const guarda = init.match(/function servidorAtividadesConfiguradoPro\(\) \{[\s\S]*?\n {12}\}\n/)?.[0] ?? "";
-  const doInit = (v: string | null): boolean => {
-    const ctxVm = createContext({ localStorage: { getItem: () => v }, resultado: undefined as unknown });
-    runInContext(`${guarda}\nresultado = servidorAtividadesConfiguradoPro();`, ctxVm);
-    return ctxVm.resultado === true;
-  };
-  const casos = [
-    null,
-    "",
-    "null",
-    "{}",
-    "nao e json",
-    "[]",
-    '{"URL_API":""}',
-    '{"URL_API":5}',
-    '{"URL_API":"https://x/api"}',
-    '{"URL_API":"https://x/api","KEY_USER":""}',
-    '{"URL_API":"https://x/api","KEY_USER":"k"}',
-    '{"KEY_USER":"k"}',
-  ];
-  const divergem = casos.filter((v) => doInit(v) !== atividadesConfigurado(loja(v)));
-  checar("app e init.js: a mesma definicao de servidor do Atividades", guarda !== "" && divergem.length === 0, divergem);
 
   secao("pagina: painel no Controle de Processos");
   // Modo modulo (SEI Pro no servidor, sem service worker): o painel embutido monta, com o iframe em getURL (ext/html do modulo).

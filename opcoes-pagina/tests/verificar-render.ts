@@ -82,8 +82,8 @@ export function verificarRender(): void {
     ),
   );
   checar(
-    "4 em Complementos",
-    montarComplementos(CTX).querySelectorAll(".opcao").length === 4 && montarComplementos(CTX).getAttribute("data-aba") === "complementos",
+    "2 em Complementos",
+    montarComplementos(CTX).querySelectorAll(".opcao").length === 2 && montarComplementos(CTX).getAttribute("data-aba") === "complementos",
   );
   checar(
     "sub-opcao leva data-depende",

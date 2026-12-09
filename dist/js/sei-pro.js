@@ -1120,18 +1120,6 @@ function getNewTabProcesso() {
                     attributes: true
             });
         });
-        htmlBtnAtiv = (parent.checkConfigValue('gerenciaratividades') && localStorage.getItem('configBasePro_atividades') !== null && typeof checkCapacidade !== 'undefined' && parent.checkCapacidade('save_atividade') && typeof __ !== 'undefined') 
-        ?   '<a tabindex="451" class="botaoSEI botaoSEI_hide '+(iconLabel ? 'iconLabel' : '')+' iconBoxAtividade '+(iconBoxSlim ? 'iconBoxSlim' : '')+' iconPro_Observe iconAtividade_save" '+(iconLabel ? '' : ' data-spro-tip="'+__.Nova_Demanda+'"')+' data-spro-click="parent.saveAtividade" data-spro-args="'+argsPro()+'" style="position: relative; margin-left: -3px;">'+
-            '    <img class="infraCorBarraSistema" src="data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==" title="'+__.Nova_Demanda+'">'+
-            '    <span class="botaoSEI_iconBox">'+
-            '       <i class="fad fa-user-check" style="font-size: 17pt; color: #fff;"></i>'+
-            '    </span>'+
-            (iconLabel ?
-            '    <span class="newIconTitle">'+__.Nova_Demanda+'</span>'+
-            '' : '')+
-            '</a>'
-            : '';
-
         var htmlBtnTypes =  (checkConfigValue('gerenciarprazos')) ? 
                             '<a class="botaoSEI botaoSEI_hide '+(iconLabel ? 'iconLabel' : '')+' '+(iconBoxSlim ? 'iconBoxSlim' : '')+' iconPro_Observe iconPrazo_new" '+(iconLabel ? '' : ' data-spro-tip="Alterar informa\u00E7\u00F5es do processso"')+' data-spro-click="dialogChangeTypeProc" data-spro-args="'+argsPro()+'" style="position: relative; margin-left: -3px;">'+
                             '    <img class="infraCorBarraSistema" src="data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==" title="Alterar informa\u00E7\u00F5es do processso">'+
@@ -1252,7 +1240,7 @@ function getNewTabProcesso() {
                     '    <span class="newIconTitle">Abrir Processos em Nova Aba</span>'+
                     '' : '')+
 
-                    '</a>'+htmlBtnAtiv+htmlBtnPrazo+htmlBtnTypes+htmlBtnUpload+htmlBtnFerramentasPdf+htmlBtnAgenteIA+htmlBtnEstudioFluxo+htmlBtnHistorico+htmlBtnNaoLido;
+                    '</a>'+htmlBtnPrazo+htmlBtnTypes+htmlBtnUpload+htmlBtnFerramentasPdf+htmlBtnAgenteIA+htmlBtnEstudioFluxo+htmlBtnHistorico+htmlBtnNaoLido;
                     
         $(`${divComandos}${infraBarraComandos}`).each(function(){
             var _this = $(this);
@@ -1353,25 +1341,6 @@ function getChangeTypeProc(idTypeProc, txtTypeProc) {
     } else {
         resetDialogBoxPro('dialogBoxPro');
         alertaBoxPro('Sucess', 'check-circle', 'Informa\u00E7\u00F5es editadas com sucesso!');
-    }
-}
-function orderDivPanel(html, idOrder, name) {
-    if (typeof getParamsUrlPro(window.location.href).acao_pro === 'undefined') {
-        if ($('.panelHomePro').length > 0) {
-            $('.panelHomePro').each(function(){
-                var id = parseInt($(this).data('order'));
-                    if (id > idOrder) {
-                        $(html).insertBefore($(this));
-                        return false;
-                    }
-            });
-            if ($('#'+name).length == 0) {
-                $('#panelHomePro').append(html);
-            }
-        } else {
-            $('#panelHomePro').append(html);
-        }
-        //$('#'+name).find('.infraBarraLocalizacao').append('<span>'+idOrder+'</span>');
     }
 }
 function insertDivPanelControleProc() {
@@ -1668,9 +1637,7 @@ function setTableSorterHome() {
                                 var texttip = processo.attr('onmouseover');
                                     texttip = (typeof texttip !== 'undefined') ? extractTooltip(texttip) : '';
                                 var urgente = (texttip != '' && texttip.toLowerCase().indexOf('(urgente)') !== -1) ? '0 ' : '';
-                                var prescricao = $(elem).find('.progressPrescricao').attr('aria-percent'); 
-                                    prescricao = typeof prescricao !== 'undefined' ? ' '+prescricao+' ' : ' 0 ';
-                                return urgente+prescricao+nrProc+' '+texttip;
+                                return urgente+' 0 '+nrProc+' '+texttip;
                             },
                             4: function (elem, table, cellIndex) {
                               var target = $(elem).find('.dateboxDisplay').eq(0);
@@ -3252,8 +3219,6 @@ function initSeiPro() {
         // em resolverDivComandosPro(): sem isto, nenhum icone da barra de
         // acoes aparece ate um novo carregamento.
         if (typeof resolverDivComandosPro === 'function') resolverDivComandosPro();
-        // O jquery-table-edit.min.js (SimpleTableCellEditor) e so do Atividades, que o carrega antes de usar; o pre-carregamento
-        // daqui saiu em 04/12/2026 (no pacote do Firefox, sem o Atividades, ele virava um pedido em vao a cada tela).
         // `typeof moment.duration` avalia `moment` ANTES do typeof: se a biblioteca ainda nao
         // chegou - ela e carregada de forma assincrona pelo init.js - isso lanca ReferenceError e
         // derruba o initSeiPro INTEIRO, deixando a tela de Controle de Processos sem nenhuma

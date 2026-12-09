@@ -154,7 +154,6 @@ function getOptionsSEIPro(data) {
                 if (typeof window.jQuery !== 'undefined') {
                     var urlHome = $(isNewSEI ? '#infraMenu' : '#main-menu').find('a[href*="controlador.php?acao=procedimento_controlar"]').attr('href');
                     if (typeof urlHome !== 'undefined') {
-                        // localStorage.setItem('configBasePro_atividades', JSON.stringify({URL_API: newItem.url, KEY_USER: newItem.token}));
                         console.log({URL_API: newItem.url, KEY_USER: newItem.token});
                         setTimeout(function(){ 
                             console.log('saved OptionsSEIPro'); 
@@ -166,67 +165,11 @@ function getOptionsSEIPro(data) {
         });
     }
 }
-function changeBasePro() {
-    var url_param = getParamsUrlPro(window.location.href);
-    if (typeof url_param.acao_pro !== 'undefined' && url_param.acao_pro == 'change_database' && typeof url_param.url !== 'undefined') {
-        if (url_param.base == 'atividades') {
-            var perfilLoginAtiv = JSON.parse(localStorage.getItem('configBasePro_atividades'));
-            var param = {
-                base: 'atividades',
-                mode: 'insert',
-                url: url_param.url,
-                token: perfilLoginAtiv.KEY_USER
-            };
-            var baseName = 'Atividades';
-            var data = { 
-                type: "NEW_BASE", 
-                mode: param.mode, 
-                base: param.base, 
-                alert: false, 
-                newItem: {
-                    "baseName": baseName,
-                    "baseTipo": param.base,
-                    "conexaoTipo": "api",
-                    "CLIENT_ID": "",
-                    "API_KEY": "",
-                    "spreadsheetId": "",
-                    "URL_API": param.url,
-                    "KEY_USER": param.token
-                }
-            };
-            // console.log(data);
-            getOptionsSEIPro(data);
-        }
-    }
-}
 function observeAcaoPro() {
     var param = getParamsUrlPro(window.location.href);
     var manifest = getManifestExtension();
     if (typeof param.acao_pro !== 'undefined' && param.acao_pro == 'set_database' && typeof param.token !== 'undefined' && typeof param.url !== 'undefined') {
-        if (param.base == 'atividades') {
-            var baseName = manifest.short_name;
-            var typeconnect = (param.token == '') ? 'googleapi' : 'api';
-            var client_id = (param.token == '') ? param.client_id : '';
-            var alert = (param.token == '') ? false : true;
-            var data = { 
-                type: "NEW_BASE", 
-                mode: param.mode, 
-                base: param.base, 
-                alert: alert, 
-                newItem: {
-                    "baseName": baseName,
-                    "baseTipo": param.base,
-                    "conexaoTipo": typeconnect,
-                    "CLIENT_ID": client_id,
-                    "API_KEY": "",
-                    "spreadsheetId": "",
-                    "URL_API": param.url,
-                    "KEY_USER": param.token
-                }
-            };
-            // console.log(data);
-            getOptionsSEIPro(data);
-        } else if (param.base == 'openai') {
+        if (param.base == 'openai') {
             var data = { 
                 type: "NEW_BASE", 
                 mode: param.mode, 
@@ -320,7 +263,6 @@ function loadRepairPwdNewSei() {
 }
 function loadScriptProDB() {
     observeAcaoPro();
-    changeBasePro();
     // getConfigHost(appendIconEntidadeLogin);
     getPathExtensionPro();
     // loadRepairPwdNewSei();
