@@ -17,9 +17,9 @@ Nas [Configurações do SEI Pro](../pages/DESATIVARFUNCOES.md), aba **Geral**, s
 | **Especificações padronizadas** | Texto do campo *Descrição* (documentos) ou *Especificação* (processos) |
 | **Formato do documento externo** | *Nato-digital* ou *Digitalizado nesta Unidade* (cópia autenticada administrativamente, autenticada em cartório, cópia simples ou documento original) |
 | **Inserir a data de hoje no campo data do documento** | Preenche a data do documento externo |
-| **Marcar nível do processo ou documento como público** | Seleciona *Público* |
+| **Marcar nível do processo ou documento como público** | Seleciona *Público*, exceto quando o SEI já trouxe *Restrito* ou *Sigiloso* marcado (por exemplo, sugerido pelo tipo do processo): nesse caso o nível do SEI é respeitado |
 | **Hipótese legal do documento** | Quando o nível não é público: escolhe *Restrito* ou *Sigiloso* com a hipótese legal indicada |
-| **Ao criar novos processos, adicionar sua unidade como interessada** | Inclui a unidade atual entre os interessados |
+| **Ao criar novos processos, mostrar o botão Incluir minha unidade (interessado)** | Mostra, ao lado do campo de interessados, o botão **Incluir minha unidade**. Ao clicar, o SEI Pro consulta o autocompletar do próprio SEI (como se você digitasse a sigla) e inclui a unidade atual. Nada é consultado ao abrir a tela |
 
 Clique em **Salvar** e recarregue o SEI.
 
@@ -31,7 +31,7 @@ Clique em **Salvar** e recarregue o SEI.
 | ---------- | ------------------ |
 | **Incluir documento** (gerado no SEI) | Nível de acesso ou hipótese legal, nome na árvore, observações, descrição |
 | **Incluir documento externo** | Formato, data de hoje, nível de acesso ou hipótese legal, nome na árvore, observações, descrição |
-| **Iniciar processo** | Nível de acesso ou hipótese legal, observações, especificação, unidade como interessada |
+| **Iniciar processo** | Nível de acesso ou hipótese legal, observações, especificação; o botão *Incluir minha unidade* (valores padronizados agora valem também no SEI 4 e no SEI 5, além do SEI 3) |
 
 ### Bom saber
 
