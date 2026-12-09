@@ -9,9 +9,9 @@ Para juntar um PDF a um processo, o SEI pede um formulário por arquivo. Com o S
 ### Como usar
 
 1. Abra o processo;
-2. **Arraste um ou vários arquivos** do computador para cima da árvore de documentos;
-3. Acompanhe o envio: cada arquivo mostra uma barra de progresso e, ao final, o número SEI gerado;
-4. A árvore é atualizada com os novos documentos.
+2. **Arraste um ou vários arquivos** do computador para cima da árvore de documentos (aparece o aviso "Solte aqui os arquivos para enviar"; **Esc** o esconde). Também dá para escolher os arquivos pelo item **Enviar Documento Externo** do menu do processo;
+3. Uma janela abre e acompanha o envio: cada arquivo mostra o andamento e, ao final, o resultado (o tipo e o nome com que entrou no processo). Pastas não são enviadas: compacte a pasta em um ZIP;
+4. Ao fechar a janela, a árvore é atualizada com os novos documentos.
 
 ### Como os campos são preenchidos
 
@@ -37,8 +37,10 @@ Os valores usados quando o arquivo não informa nada são definidos em [Valores 
 
 Se o nome do arquivo não começa com um tipo de documento, não há tipo padrão configurado e o órgão não usa o tipo **Anexo**, o envio daquele arquivo **pausa** e abre a caixa **Tipo do documento**:
 
-* escolha o tipo na lista e clique em **Enviar** — o arquivo entra com o tipo escolhido e o envio segue com os próximos arquivos;
-* ou clique em **Cancelar envio** (ou feche a caixa) — aquele arquivo **não é enviado** e sai da lista; os demais continuam.
+* escolha o tipo na lista e clique em **Usar este tipo** — o arquivo entra com o tipo escolhido e o envio segue com os próximos arquivos;
+* ou clique em **Pular este arquivo** — aquele arquivo **não é enviado**; os demais continuam.
+
+A pergunta vem **antes** de o arquivo subir: nada trafega até você decidir.
 
 Na ferramenta **Enviar documentos em processos**, a escolha feita para um arquivo vale para ele em todos os processos marcados.
 
@@ -50,7 +52,7 @@ Por padrão, o envio começa assim que você solta os arquivos. Se preferir **re
 
 1. Nas [Configurações do SEI Pro](../pages/DESATIVARFUNCOES.md), ligue **Ordenar documentos na árvore antes de enviar (Não enviar automaticamente)** — ela aparece logo abaixo da opção desta função;
 2. Solte os arquivos na árvore;
-3. Arraste os itens da lista para a ordem desejada e confirme o envio.
+3. Na janela, arraste os itens da lista (ou use as setas) para a ordem desejada, remova o que não quiser e clique em **Enviar documentos**. Com um arquivo só, o envio começa direto.
 
 > ![Tela Ordenar antes de enviar](../img/tela-uploaddocs2.gif)
 
