@@ -42,7 +42,7 @@ paginação diz "Para ver todas as páginas, use o Novo Controle." (some se a gr
 
 ## Apagado do legado
 
-Agrupar, filtro, quadro (Kanban), CSV, remover paginação, tablesorter, a cadeia do iframe oculto e as 66 funções do
+Agrupar, filtro, quadro (Kanban), CSV, remover paginação, tablesorter, a cadeia do iframe oculto (o elemento foi apagado no plano 9) e as 66 funções do
 `sei-functions-pro.js` que só o Controle chamava, mais restos órfãos (`changePanelSortPro`, `updateTablePrazoProcesso`, `extractDataFormulario`, `setNewDoc`, `updateCountnewFiltro`, `updateProcessGroupTable`, `endProcessGroupTable`). Também sumiram, sem substituto: o prefixo "(Não Visualizado)" no tooltip, "Selecionar todos / Inverter / Remover seleção" do cabeçalho (`replaceSelectAll`), o checklist `[ ]`/`[X]` do tooltip da anotação e os cliques que refaziam `Ver meus processos`, `Marcador` e `Tipo` no SEI 4+ (eram defesa contra o DOM clonado do legado; o SEI nativo atende), e as opções agrupar lista e ordenar tabelas no Controle (a grade tem as suas). O `sei-pro.js` ficou com 96 linhas (seletor das caixas, cronômetro de
 depuração, seleção em lote da tabela de Ações em Lote e `initReloadModalLink`); o `init.js` ainda o carrega porque deriva dele o
 endereço da extensão.

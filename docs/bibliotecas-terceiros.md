@@ -128,3 +128,5 @@ Os scripts usados estão em `tools/conferir-bibliotecas/` (fora do git, como o r
 (comparação exata, percorrendo versões), `sem-cabecalho.mjs` (comparação sem os comentários do início),
 `diferencas.mjs` e `restantes.mjs` (onde cada arquivo diverge). Ao trocar ou atualizar uma biblioteca, atualizar esta
 tabela.
+
+> **Plano 9 (09/12/2026):** foram apagadas por falta de consumidor: jkanban, frappe-gantt, jquery.tablesorter, favico, jquery.toolbar, jquery-visible, crypto-js, moment-weekday-calc, moment-duration-format, chosen, chosenImage, jquery.maskedinput, html2canvas, jschardet, papaparse, `pdfjs.js` e `pdf.worker.min.js` (cópias de `dist/js/lib`) e os CSS de jkanban, frappe-gantt, jquery.toolbar e chosen. As linhas acima que as citam descrevem o estado anterior.
