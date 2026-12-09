@@ -303,6 +303,29 @@ export async function prepararExtensaoLocal(): Promise<{ dir: string; apagar: ()
   return { dir, apagar: () => rm(dir, { recursive: true, force: true }) };
 }
 
+/**
+ * Como prepararExtensaoLocal, mas fiel ao manifesto: cada padrao *://*.br/<resto> de matches E exclude_matches ganha o
+ * equivalente exato *://localhost/<resto>, sem padroes largos. Serve quando o teste depende de QUAL content script casa
+ * cada tela (ex.: o login do usuario externo e do init_estilo_login.js e fica fora do init_estilo.js).
+ */
+export async function prepararExtensaoLocalFiel(): Promise<{ dir: string; apagar: () => Promise<void> }> {
+  const dir = await mkdtemp(join(tmpdir(), "seipro-e2e-ext-"));
+  await cp(DIST, dir, { recursive: true, filter: (o) => !o.endsWith(".map") });
+  const caminho = join(dir, "manifest.json");
+  const m = JSON.parse(await readFile(caminho, "utf8"));
+  const somar = (lista: string[]) => [
+    ...lista,
+    ...lista.filter((p) => p.startsWith("*://*.br/")).map((p) => `*://localhost/${p.slice(9)}`),
+  ];
+  for (const b of m.content_scripts) {
+    b.matches = somar(b.matches);
+    if (b.exclude_matches) b.exclude_matches = somar(b.exclude_matches);
+  }
+  for (const w of m.web_accessible_resources ?? []) if (Array.isArray(w.matches)) w.matches.push("*://localhost/*");
+  await writeFile(caminho, JSON.stringify(m));
+  return { dir, apagar: () => rm(dir, { recursive: true, force: true }) };
+}
+
 export type Tela = "controle" | "processo" | "documento" | "editor";
 export const TELAS: Tela[] = ["controle", "processo", "documento", "editor"];
 
