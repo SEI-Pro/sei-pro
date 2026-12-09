@@ -1,5 +1,5 @@
 import { h, icone } from "@comum/ui/dom";
-import { gravarPersonalizados } from "../dados/escritas";
+import { carregarTodasAsPastas, gravarPersonalizados } from "../dados/escritas";
 import {
   type DadosProcesso,
   htmlLinksProtocolo,
@@ -8,7 +8,7 @@ import {
   substituirCampos,
   textoDosCampos,
 } from "../nucleo/campos-dinamicos";
-import { dadosDoProcesso, SEM_DADOS } from "../pagina/dados";
+import { dadosDoProcesso, proximaEntrega, SEM_DADOS } from "../pagina/dados";
 import { abrirDialogo } from "../ui/abrir";
 import { avisarEditor } from "../ui/avisar";
 import { campoComPrefixo, criarAbas, dica, formulario, grupo } from "../ui/formulario";
@@ -86,6 +86,7 @@ interface ObservacaoDaUnidade {
 interface DadosDoProcesso {
   propProcesso?: { txaTagsObservacoes?: TagsDaUnidade[] | null; txaObservacoes?: ObservacaoDaUnidade[] };
   listDocumentos?: unknown;
+  seiPro?: { origem: boolean; listaParcial: boolean };
 }
 
 /** O que o legado deixa em `window` e este recurso usa (todos opcionais: a ausencia nunca derruba o dialogo). */
@@ -175,19 +176,63 @@ export const recurso: Recurso = {
       if (!ed) return;
 
       // ---------- aba 1: inserir um dado ----------
-      const processo = w.dadosProcessoPro as DadosProcesso | undefined;
-      const dados = processo?.propProcesso ? listaDadosEditor(processo, new Date(), qrDoProcesso(processo, c.win)) : [];
-      const listaDados = h(
-        "select",
-        { id: "listDados" },
-        ...dados.map(([rotulo, valor]) =>
+      /** As opcoes da aba 1, a partir dos dados que estao em `window` agora. */
+      const opcoesDeDados = (): HTMLElement[] => {
+        const processo = w.dadosProcessoPro as DadosProcesso | undefined;
+        const dados = processo?.propProcesso ? listaDadosEditor(processo, new Date(), qrDoProcesso(processo, c.win)) : [];
+        return dados.map(([rotulo, valor]) =>
           h("option", { value: String(valor ?? "") }, entidadesParaTexto(String(rotulo ?? "")) || "Selecione um dado…"),
+        );
+      };
+      const listaDados = h("select", { id: "listDados" }, ...opcoesDeDados());
+
+      // aviso da lista de documentos (origem ausente ou pastas fechadas) e o botao que abre as pastas pelo `processo/`
+      const avisoLista = h("div", { class: "spro-nota spro-aviso-lista", role: "status" });
+      let falhaDaCarga = "";
+      const atualizarAviso = (): void => {
+        const sp = w.dadosProcessoPro?.seiPro;
+        const filhos: Array<HTMLElement | string> = [];
+        if (sp && !sp.origem) filhos.push(h("label", {}, "Abra o editor a partir do processo para listar os documentos."));
+        else if (sp?.listaParcial) {
+          filhos.push(h("label", {}, "A lista de documentos está incompleta: há pastas fechadas na árvore."));
+          if (falhaDaCarga) filhos.push(h("label", {}, falhaDaCarga));
+          filhos.push(
+            h("div", {}, h("button", { type: "button", class: "spro-botao", onclick: () => void carregarTodos() }, "Carregar todos")),
+          );
+        }
+        avisoLista.replaceChildren(...filhos);
+        if (filhos.length) avisoLista.removeAttribute("hidden");
+        else avisoLista.setAttribute("hidden", "");
+      };
+      async function carregarTodos(): Promise<void> {
+        const botao = avisoLista.querySelector("button");
+        if (botao) {
+          botao.setAttribute("disabled", "");
+          botao.textContent = "Carregando pastas…";
+        }
+        const r = await carregarTodasAsPastas(c.win, (feito, total) => {
+          if (botao) botao.textContent = `Carregando pastas (${feito}/${total})…`;
+        });
+        // o pedido de dados ja saiu (a mensagem chega depois deste ponto): espera a entrega nova e refaz as opcoes
+        if (r !== "sem-arvore" && (await proximaEntrega(c.win, 5000)) !== null) listaDados.replaceChildren(...opcoesDeDados());
+        falhaDaCarga =
+          r === "parou"
+            ? "A carga das pastas foi interrompida."
+            : r === "erro"
+              ? "Não foi possível carregar todas as pastas."
+              : r === "sem-arvore"
+                ? "A árvore do processo não está mais disponível."
+                : "";
+        atualizarAviso();
+      }
+      atualizarAviso();
+      const aba1 = formulario(
+        avisoLista,
+        grupo(
+          "Dado do processo",
+          { para: "listDados", dica: "O valor escolhido entra no documento, no ponto do cursor." },
+          listaDados,
         ),
-      );
-      const aba1 = grupo(
-        "Dado do processo",
-        { para: "listDados", dica: "O valor escolhido entra no documento, no ponto do cursor." },
-        listaDados,
       );
 
       // ---------- aba 2: substituir hashtags ----------

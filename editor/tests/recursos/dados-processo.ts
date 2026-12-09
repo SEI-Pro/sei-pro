@@ -6,6 +6,9 @@ import { DOMParser as DOMParserLinkedom, parseHTML } from "linkedom";
 import { criarAdaptador } from "../../src/adaptador";
 import { recurso as dadosProcesso, entidadesParaTexto, NOMES_RESERVADOS } from "../../src/recursos/dados-processo";
 import type { Contexto } from "../../src/recursos/tipos";
+import { CAMPO_MENSAGEM } from "../../src/dados/mensagens";
+import { receberDados } from "../../src/pagina/dados";
+import { arvoreDeContagem } from "../dados/escritas";
 import { clicar, dialogoAberto, usarDocumento } from "../dialogo";
 import { type CasoEditor, type FalsoCk4, type FalsoCk5, nosDoisEditores, ultimoInserido } from "../falsos";
 import { checar, igual, secao } from "../util";
@@ -303,5 +306,91 @@ export async function verificarDadosProcesso(): Promise<void> {
       `dados-processo ${v}: sem os dados do processo o clique nao abre dialogo e avisa`,
       !dialogoAberto(c.doc) && /Os dados do processo não estão disponíveis nesta janela\./.test(c.doc.body.textContent ?? ""),
     );
+
+    // ---- lista parcial e "Carregar todos" ----
+    {
+      const fechar = () => (dialogoAberto(c.doc)?.querySelector("button[aria-label='Fechar']") as HTMLElement | undefined)?.click();
+      const base = (seiPro: unknown, interessado: string) => ({
+        propProcesso: {
+          hdnIdProcedimento: "77",
+          txtProtocoloExibir: "5030/2018",
+          selInteressadosProcedimento: [interessado],
+          txaTagsObservacoes: [],
+          txaObservacoes: [],
+        },
+        listDocumentos: [],
+        ...(seiPro === undefined ? {} : { seiPro }),
+      });
+      const avisoOrigem = "Abra o editor a partir do processo para listar os documentos.";
+      const avisoParcial = "A lista de documentos está incompleta: há pastas fechadas na árvore.";
+      const abrir = async (): Promise<HTMLElement> => {
+        await g.getDadosEditor(null);
+        return dialogoAberto(c.doc) as HTMLElement;
+      };
+      const textoAviso = (d: HTMLElement) => d.querySelector(".spro-aviso-lista label")?.textContent ?? "";
+      const botao = (d: HTMLElement) => [...d.querySelectorAll("button")].find((b) => /Carregar todos|Carregando pastas/.test(b.textContent ?? ""));
+
+      w.dadosProcessoPro = base({ origem: false, listaParcial: false }, "Antes");
+      let d2 = await abrir();
+      checar(`dados-processo ${v}: sem origem: so o aviso, sem botao`, textoAviso(d2) === avisoOrigem && !botao(d2), textoAviso(d2));
+      fechar();
+
+      w.dadosProcessoPro = base({ origem: true, listaParcial: false }, "Antes");
+      d2 = await abrir();
+      checar(`dados-processo ${v}: origem e lista completa: nenhum aviso`, textoAviso(d2) === "" && !botao(d2));
+      fechar();
+
+      w.dadosProcessoPro = base(undefined, "Antes");
+      d2 = await abrir();
+      checar(`dados-processo ${v}: entrega sem seiPro: nenhum aviso`, textoAviso(d2) === "" && !botao(d2));
+      fechar();
+
+      // origem com pastas fechadas: o botao dispara o evento e, ao fim, as opcoes sao refeitas com a nova entrega
+      const arv = arvoreDeContagem(["contando:1/2", "contando:2/2", "pronto"]);
+      const topo = parseHTML('<html><body><iframe id="ifrArvore"></iframe></body></html>').document;
+      Object.defineProperty(topo.getElementById("ifrArvore"), "contentDocument", { get: () => arv.doc });
+      w.opener = { top: { document: topo } };
+      const ouvintes: Array<(ev: unknown) => void> = [];
+      w.addEventListener = (t: string, f: (ev: unknown) => void) => void (t === "message" && ouvintes.push(f));
+      w.removeEventListener = () => {};
+      const origin = (c.win as unknown as { location: { origin: string } }).location.origin;
+      const entregar = (dados: unknown) => {
+        for (const f of ouvintes) f({ source: c.win, origin, data: { [CAMPO_MENSAGEM]: "dados", dados } });
+      };
+      let entrega = base({ origem: true, listaParcial: true }, "Antes");
+      w.postMessage = (m: Record<string, unknown>) => {
+        if (m[CAMPO_MENSAGEM] === "pedir") setTimeout(() => entregar(entrega), 0);
+      };
+      const desligar = receberDados(ctxDe(c));
+      await pausa();
+      d2 = await abrir();
+      checar(
+        `dados-processo ${v}: lista parcial: aviso e botao Carregar todos`,
+        textoAviso(d2) === avisoParcial && botao(d2)?.textContent === "Carregar todos",
+        textoAviso(d2),
+      );
+      const antes = [...d2.querySelectorAll("#listDados option")].map((o) => o.textContent);
+      checar(`dados-processo ${v}: antes da carga so ha o interessado antigo`, antes.some((t) => /Interessado: Antes/.test(t ?? "")) && !antes.some((t) => /Interessado: Depois/.test(t ?? "")), antes);
+      entrega = base({ origem: true, listaParcial: false }, "Depois");
+      clicar(d2, "Carregar todos");
+      checar(
+        `dados-processo ${v}: durante a carga o botao fica desabilitado`,
+        botao(d2)?.hasAttribute("disabled") === true && /^Carregando pastas/.test(botao(d2)?.textContent ?? ""),
+        botao(d2)?.textContent,
+      );
+      await pausa(8);
+      checar(
+        `dados-processo ${v}: durante a carga o texto mostra o progresso (a/b)`,
+        /^Carregando pastas \(\d\/2\)…$/.test(botao(d2)?.textContent ?? ""),
+        botao(d2)?.textContent,
+      );
+      await pausa(100);
+      const depois = [...d2.querySelectorAll("#listDados option")].map((o) => o.textContent);
+      checar(`dados-processo ${v}: ao terminar as opcoes sao refeitas com os dados novos`, depois.some((t) => /Interessado: Depois/.test(t ?? "")), depois);
+      checar(`dados-processo ${v}: ... e o aviso e o botao saem`, textoAviso(d2) === "" && !botao(d2), textoAviso(d2));
+      desligar();
+      fechar();
+    }
+
   });
 }

@@ -3,7 +3,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { definirAnalisador } from "@nucleo/sessao/dom";
 import { DOMParser as DOMParserLinkedom, parseHTML } from "linkedom";
-import { aquecerUnidadesEnvio, gravarPersonalizados, montarObservacoes, pesquisarUnidadesEnvio } from "../../src/dados/escritas";
+import { aquecerUnidadesEnvio, carregarTodasAsPastas, gravarPersonalizados, montarObservacoes, pesquisarUnidadesEnvio } from "../../src/dados/escritas";
 import { CAMPO_MENSAGEM } from "../../src/dados/mensagens";
 import { checar, igual, secao } from "../util";
 
@@ -70,6 +70,72 @@ export function origemNaJanela(win: Window, arvore: string): void {
   w.location = { href: `${RAIZ}controlador.php?acao=editor_montar`, origin: "https://treinamento.sei.sp.gov.br" };
 }
 
+/**
+ * Arvore de origem falsa para o "Carregar todos": o ouvinte do evento do `processo/` grava o `roteiro` no atributo do
+ * `<html>` (um passo por tick, ou tudo na hora com `sincrono`) e o observador avisa a cada gravacao.
+ */
+export function arvoreDeContagem(
+  roteiro: string[],
+  o: { sincrono?: boolean; inicial?: string } = {},
+): { doc: Document; eventos: string[]; atributos: Map<string, string> } {
+  const atributos = new Map<string, string>();
+  if (o.inicial !== undefined) atributos.set("data-spro-capa-contagem", o.inicial);
+  const avisos = new Set<() => void>();
+  const eventos: string[] = [];
+  const html = {
+    getAttribute: (k: string) => atributos.get(k) ?? null,
+    setAttribute: (k: string, v: string) => {
+      atributos.set(k, v);
+      for (const a of [...avisos]) a();
+    },
+    removeAttribute: (k: string) => void atributos.delete(k),
+  };
+  class Evento {
+    constructor(public type: string) {}
+  }
+  class Observador {
+    constructor(private cb: () => void) {}
+    observe(): void {
+      avisos.add(this.cb);
+    }
+    disconnect(): void {
+      avisos.delete(this.cb);
+    }
+  }
+  const ouvintes = new Map<string, Array<() => void>>();
+  const doc = {
+    documentElement: html,
+    defaultView: { Event: Evento, MutationObserver: Observador },
+    addEventListener: (t: string, f: () => void) => ouvintes.set(t, [...(ouvintes.get(t) ?? []), f]),
+    dispatchEvent: (e: Evento) => {
+      eventos.push(e.type);
+      for (const f of ouvintes.get(e.type) ?? []) f();
+      return true;
+    },
+  };
+  doc.addEventListener("spro-processo-capa-contar", () => {
+    roteiro.forEach((passo, i) => {
+      if (o.sincrono) html.setAttribute("data-spro-capa-contagem", passo);
+      else setTimeout(() => html.setAttribute("data-spro-capa-contagem", passo), 5 * (i + 1));
+    });
+  });
+  return { doc: doc as unknown as Document, eventos, atributos };
+}
+
+/** Janela do editor cuja origem tem a arvore dada (qualquer objeto com `contentDocument`). */
+export function janelaComArvore(arvore: Document | null): { win: Window; mensagens: unknown[] } {
+  const mensagens: unknown[] = [];
+  const topo = parseHTML('<html><body><iframe id="ifrArvore"></iframe></body></html>').document;
+  Object.defineProperty(topo.getElementById("ifrArvore"), "contentDocument", { get: () => arvore });
+  const win = {
+    document: parseHTML("<html><body></body></html>").document,
+    opener: arvore ? { top: { document: topo } } : null,
+    location: { href: `${RAIZ}controlador.php?acao=editor_montar`, origin: "https://treinamento.sei.sp.gov.br" },
+    postMessage: (m: unknown) => mensagens.push(m),
+  };
+  return { win: win as unknown as Window, mensagens };
+}
+
 export async function verificarEscritas(): Promise<void> {
   definirAnalisador((html) => new DOMParserLinkedom().parseFromString(html, "text/html") as unknown as Document);
   try {
@@ -116,6 +182,56 @@ export async function verificarEscritas(): Promise<void> {
         mensagens.some((m) => (m as Record<string, unknown>)[CAMPO_MENSAGEM] === "pedir"),
         mensagens,
       );
+    }
+
+    secao("escritas do editor: carregarTodasAsPastas");
+    const pediu = (ms: unknown[]): boolean => ms.some((m) => (m as Record<string, unknown>)[CAMPO_MENSAGEM] === "pedir");
+    {
+      const a = arvoreDeContagem(["contando:1/2", "contando:2/2", "pronto"]);
+      const { win, mensagens } = janelaComArvore(a.doc);
+      const progresso: Array<[number, number]> = [];
+      const r = await carregarTodasAsPastas(win, (f, t) => progresso.push([f, t]));
+      igual("carregar todos: pronto", r, "pronto");
+      igual("carregar todos: progresso (1,2) e (2,2)", progresso, [
+        [1, 2],
+        [2, 2],
+      ]);
+      igual("carregar todos: 1 evento, o do processo/", a.eventos, ["spro-processo-capa-contar"]);
+      checar("carregar todos: pede nova entrega dos dados", pediu(mensagens), mensagens);
+    }
+    {
+      const a = arvoreDeContagem(["pronto"], { sincrono: true });
+      const { win, mensagens } = janelaComArvore(a.doc);
+      igual("carregar todos: pronto sincrono (nada a carregar) nao se perde", await carregarTodasAsPastas(win), "pronto");
+      checar("... e pede os dados", pediu(mensagens));
+    }
+    {
+      const a = arvoreDeContagem(["contando:1/2"], { inicial: "pronto" });
+      const { win } = janelaComArvore(a.doc);
+      igual("carregar todos: valor antigo 'pronto' e ignorado (sem resposta, erro)", await carregarTodasAsPastas(win, undefined, 40), "erro");
+    }
+    {
+      const a = arvoreDeContagem(["contando:1/3", "parou:2"], { inicial: "pronto" });
+      const { win } = janelaComArvore(a.doc);
+      igual("carregar todos: parou", await carregarTodasAsPastas(win), "parou");
+    }
+    {
+      const a = arvoreDeContagem(["erro:2 pastas nao carregaram."]);
+      const { win, mensagens } = janelaComArvore(a.doc);
+      igual("carregar todos: erro do processo/", await carregarTodasAsPastas(win), "erro");
+      checar("... e mesmo assim pede os dados", pediu(mensagens));
+    }
+    {
+      const { win, mensagens } = janelaComArvore(null);
+      igual("carregar todos: sem arvore", await carregarTodasAsPastas(win), "sem-arvore");
+      checar("... sem evento e sem pedido de dados", mensagens.length === 0);
+    }
+    {
+      const a = arvoreDeContagem([]);
+      const { win, mensagens } = janelaComArvore(a.doc);
+      const r = await carregarTodasAsPastas(win, undefined, 50);
+      igual("carregar todos: ninguem responde, erro no prazo", r, "erro");
+      checar("... e pede os dados", pediu(mensagens));
     }
 
     secao("escritas do editor: unidades do @");

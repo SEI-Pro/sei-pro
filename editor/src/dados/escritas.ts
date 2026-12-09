@@ -127,3 +127,79 @@ export async function pesquisarUnidadesEnvio(
     return [];
   }
 }
+
+// ---- "Carregar todos": as pastas fechadas da arvore de origem ----
+
+// Mesmos literais do `processo/` (`processo/src/modelo/constantes.ts`: EVENTO_CAPA_CONTAR e ATRIBUTO_CONTAGEM); o editor
+// nao importa do `processo/`. O texto do atributo vem de `textoDaContagem` (`processo/src/capa/ponte.ts`).
+const EVENTO_CONTAR = "spro-processo-capa-contar";
+const ATRIBUTO_CONTAGEM = "data-spro-capa-contagem";
+
+export type ResultadoCarga = "pronto" | "parou" | "erro" | "sem-arvore";
+
+/**
+ * Pede ao `processo/` (ja ligado no quadro da arvore) que abra as pastas fechadas pelo clique do proprio SEI: nenhuma
+ * requisicao e da extensao. Acompanha o atributo `contando:a/b`, `parou:n`, `erro:msg` ou `pronto` do `<html>` da arvore.
+ * O prazo vale para o silencio: cada progresso o renova. No fim, em qualquer resultado, pede nova entrega dos dados.
+ */
+export function carregarTodasAsPastas(
+  win: Window,
+  aoProgresso?: (feito: number, total: number) => void,
+  prazoMs = 120000,
+): Promise<ResultadoCarga> {
+  const doc = arvoreDaOrigem(win);
+  const raiz = doc?.documentElement;
+  const visao = doc?.defaultView as unknown as { Event?: typeof Event; MutationObserver?: typeof MutationObserver } | null | undefined;
+  if (!doc || !raiz) return Promise.resolve("sem-arvore");
+  const Ev = visao?.Event;
+  const Observador = visao?.MutationObserver;
+  if (!Ev) return Promise.resolve("erro");
+
+  return new Promise<ResultadoCarga>((resolver) => {
+    let observador: MutationObserver | null = null;
+    let relogio: ReturnType<typeof setTimeout> | null = null;
+    let fim = false;
+    const terminar = (r: ResultadoCarga): void => {
+      if (fim) return;
+      fim = true;
+      observador?.disconnect();
+      if (relogio) clearTimeout(relogio);
+      try {
+        pedirDados(win);
+      } catch {
+        /* so a recarga dos dados falhou; o resultado da carga continua valendo */
+      }
+      resolver(r);
+    };
+    const armar = (): void => {
+      if (relogio) clearTimeout(relogio);
+      relogio = setTimeout(() => terminar("erro"), prazoMs);
+    };
+    const ler = (): void => {
+      if (fim) return;
+      const v = raiz.getAttribute(ATRIBUTO_CONTAGEM);
+      if (v === null) return;
+      if (v === "pronto") terminar("pronto");
+      else if (v.startsWith("parou:")) terminar("parou");
+      else if (v.startsWith("erro:")) terminar("erro");
+      else if (v.startsWith("contando:")) {
+        const [feito = 0, total = 0] = v
+          .slice("contando:".length)
+          .split("/")
+          .map((n) => Number.parseInt(n, 10) || 0);
+        aoProgresso?.(feito, total);
+        armar();
+      }
+    };
+
+    // o valor de uma rodada anterior ("pronto", "parou:n") nao conta: sai antes de ligar o observador e de disparar
+    raiz.removeAttribute(ATRIBUTO_CONTAGEM);
+    if (Observador) {
+      observador = new Observador(ler);
+      observador.observe(raiz, { attributes: true, attributeFilter: [ATRIBUTO_CONTAGEM] });
+    }
+    armar();
+    doc.dispatchEvent(new Ev(EVENTO_CONTAR));
+    ler(); // o processo/ pode ter marcado "pronto" durante o disparo (nada a carregar)
+  });
+}

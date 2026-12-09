@@ -49,6 +49,23 @@ export function dadosDoProcesso(win: Window, prazoMs = 9000): Promise<DadosProce
   });
 }
 
+/** A proxima entrega de dados (a primeira que chegar depois desta chamada), ou `null` se nenhuma vier no prazo. */
+export function proximaEntrega(win: Window, prazoMs = 9000): Promise<DadosProcessoLegado | null> {
+  const e = estadoDe(win);
+  return new Promise((resolver) => {
+    const espera = (d: DadosProcessoLegado): void => {
+      clearTimeout(timer);
+      resolver(d);
+    };
+    const timer = setTimeout(() => {
+      const i = e.esperando.indexOf(espera);
+      if (i >= 0) e.esperando.splice(i, 1);
+      resolver(null);
+    }, prazoMs);
+    e.esperando.push(espera);
+  });
+}
+
 /** Liga o receptor das entregas e faz o primeiro pedido. Devolve a funcao que desliga o receptor. */
 export function receberDados(c: Contexto): () => void {
   const win = c.win;
