@@ -5,6 +5,8 @@
 import base from "@comum/ui/base.css";
 import estiloCss from "./estilo.css";
 import { recursoExportar } from "../exportar/barra";
+import { recursoLinhas } from "../linha/numerar";
+import { quadrosFilhos, recursoMidia } from "../midia/midia";
 import { recursoIntegridade } from "../hash/botao";
 import { iniciar } from "./iniciar";
 
@@ -25,5 +27,5 @@ void iniciar(
     estilo: estiloCss,
     estiloBase: base,
   },
-  [recursoIntegridade({ baixar }), recursoExportar()],
+  [recursoIntegridade({ baixar }), recursoExportar(), recursoMidia(), recursoLinhas(quadrosFilhos)],
 ).catch((e) => console.warn("[SEI Pro] barra do documento:", e));
