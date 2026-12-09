@@ -1,7 +1,6 @@
 /** Atributo no <html> que cede a peça correspondente do legado (marcado em document_start). */
 export const ATRIBUTO_PAINEIS = "data-seipro-processo-paineis";
 export const ATRIBUTO_MENU = "data-seipro-processo-menu";
-export const ATRIBUTO_CAPA = "data-seipro-processo-capa";
 export const ATRIBUTO_GANTT = "data-seipro-processo-gantt";
 /** Na JANELA DE TOPO do processo (onde o legado roda): o legado deixa de montar o título da aba (`updateTitlePage`, modo processo). */
 export const ATRIBUTO_TITULO = "data-seipro-processo-titulo";

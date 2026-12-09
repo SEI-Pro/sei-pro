@@ -103,7 +103,6 @@ etapa poder ceder sem desligar as outras:
 | `data-seipro-processo-paineis` | quadro da árvore | `sei-pro-arvore.js`: só `setAtividadesProcesso` (preenche o espaço do módulo). Antes, o `stylePanelArvore` já não desenhava o painel legado de Atribuição em caso nenhum; a guarda dele, a de `setDadosProcessoArvore` e a de `getDadosAnotacao` saíram em 07/12/2026 (plano 1), e o próprio `stylePanelArvore` foi apagado no plano 2 |
 | `data-seipro-processo-menu` | quadro da árvore | nada hoje: `initToolbarDocs`, `setToolbarDocs`, `getToolbarPro`, `addIconActionsArvore` e `menuCedidoPro()`, que a guardavam, foram apagados em 07/12/2026 (plano 1); o atributo segue posto pelo módulo, e o legado só escuta o evento `seipro-processo-menu` |
 | `data-seipro-processo-gantt` | quadro da árvore | `sei-functions-pro.js`: `initGanttHistoryProc` dispara `spro-processo-gantt-abrir` e sai (sem frappe-gantt nem jmespath) |
-| `data-seipro-processo-capa` | janela de topo | `sei-functions-pro.js`: `setCapaProcesso` não desenha a capa antiga |
 | `data-seipro-processo-titulo` | janela de topo (`acao=procedimento_trabalhar`, `document_start`) | `sei-functions-pro.js`: `updateTitlePage`, modo `processo`, não grava mais o `<title>` (o modo `editor` segue do legado; o `updateUrlPage` da URL amigável foi apagado no plano 2 e a URL amigável é de `pagina/urlAmigavel.ts`) |
 | `data-seipro-processo-aviso` | janela de topo (idem) | nada hoje: `initCheckNaoAssinados`, `boxCheckNaoAssinados` e o `getActionsOnSendProcess` que os chamava foram apagados de `dist/js` no plano 2b (07/12/2026); o atributo segue posto pelo módulo |
 
@@ -909,10 +908,7 @@ Ao vivo (SEI SP, tema `#0494c7`, trocado para verde, vermelho e amarelo, claro e
 
 ### Cessão do legado
 
-- `dist/js/sei-functions-pro.js`: guarda de 3 linhas no início de `setCapaProcesso` (`data-seipro-processo-capa` no `<html>` da janela
-  de topo, onde o legado roda). O atributo é posto em `document_start` pelo script da ÁRVORE (`marcarCapa`, só na janela de topo com
-  `acao=procedimento_trabalhar`), para existir antes da primeira chamada do legado; a capa nova o reafirma ao montar e, se o legado já
-  desenhou a dele, a troca (uma raiz só).
+- `setCapaProcesso` (a capa antiga) foi apagada do `sei-functions-pro.js` no plano 8 (09/12/2026): o atributo `data-seipro-processo-capa` e o `marcarCapa` saíram junto. A capa nova (`capa/`) é a única.
 - O iframe oculto `#frmCheckerProcessoPro` (`initDadosProcesso`, sei-pro.js) e `dadosProcessoPro` NÃO foram desligados: sobram
   consumidores, e a capa legada era só um deles. Os que sobraram (funções, `dist/js`):
   - (Favoritos legado, `sei-pro-favoritos.js`: removido em 20/11/2026, não é mais consumidor);

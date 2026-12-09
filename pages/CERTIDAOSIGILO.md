@@ -12,7 +12,7 @@ A [Lei nº 12.527, de 18 de novembro de 2011](http://www.planalto.gov.br/ccivil_
 
 ### Como usar
 
-1. Na árvore do processo, clique no documento original — ele precisa ser **gerado no SEI** e estar **assinado**;
+1. Na árvore do processo, clique no documento original — ele precisa ser **gerado no SEI** e estar **assinado**; se ele estiver dentro de uma pasta, abra a pasta antes;
 2. Na barra de botões do documento, clique em **Gerar Certidão de Documento Oficial com Sigilo**;
 3. O SEI Pro cria um novo documento — a certidão — com uma **cópia fiel do conteúdo** do original;
 4. No editor, selecione os trechos sigilosos e use o botão de **tarja** da barra do editor para ocultá-los (veja [Marcas de sigilo e tarjas](../pages/SIGILODOC.md));

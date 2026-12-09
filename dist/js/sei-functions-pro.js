@@ -1350,9 +1350,7 @@ function extractEmails(text) {
 function extractCPFs(text) {
     return text.match(/(([0-9]{3}.[0-9]{3}.[0-9]{3}-[0-9]{2}))/gi);
 }
-function extractHexColor(text) {
-    return text.match(/#[0-9a-f]{6}|#[0-9a-f]{3}/gi);
-}
+// extractHexColor() -> barra-documento (plano 8)/ (extraido para modulo)
 // A simple error handler to be used throughout this demo.
 function resizeWinArvore(widthArvore) {
     var indent = 10; // reduz 10 pixel a largura do visualizador para compensar a barra divisoria existente entre a arvore e o visualizador
@@ -1492,21 +1490,13 @@ function prepCSVRow(arr, columnCount, initial) {
   });
   return initial + row;
 }
-function componentToHex(c) {
-  var hex = c.toString(16);
-  return hex.length == 1 ? "0" + hex : hex;
-}
+// componentToHex() -> barra-documento (plano 8)/ (extraido para modulo)
 function pad(str, max) {
   str = str.toString();
   return str.length < max ? pad("0" + str, max) : str;
 }
-function rgbToHexString(string) {
-    string = (typeof string !== 'undefined' && string !== null) ? string.substring(4, string.length-1).replace(/ /g, '').split(',') : false;
-  return (string) ? rgbToHex(parseInt(string[0]), parseInt(string[1]), parseInt(string[2])) : '';
-}
-function rgbToHex(r, g, b) {
-  return "#" + componentToHex(r) + componentToHex(g) + componentToHex(b);
-}
+// rgbToHexString() -> barra-documento (plano 8)/ (extraido para modulo)
+// rgbToHex() -> barra-documento (plano 8)/ (extraido para modulo)
 function hexToRgb(hex) {
   var result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
   return result ? {
@@ -1563,16 +1553,7 @@ function changeInputProtocoloSEI(this_, callback = false, callback_error = false
         }
     );
 }
-function extractTooltipToArray(elem) {
-        elem = lerHtmlPro('<div>'+elem+'</div>').text();
-        elem = elem.replace(/<[^>]*>?/gm, '');
-        elem = removeAcentos(elem);
-        elem = elem.replace('return infraTooltipMostrar(', '').replace(');', '').replace(/["']/g, '"');
-        // console.log(elem);
-    // var array = (elem != '') ? [] : [];
-    var array = (elem != '' && isJson('['+elem+']')) ? JSON.parse('['+elem+']') : [];
-    return (array.length > 0) ? array : false;
-}
+// extractTooltipToArray() -> barra-documento (plano 8)/ (extraido para modulo)
 function checkboxRangerSelectShift(elemSelect = false) {
     var elem = (elemSelect) ? $(elemSelect) : $('body');
     var $chkboxes = $('input[type="checkbox"]'); 
@@ -1642,17 +1623,8 @@ function isDialogDraggable() {
 }
 // O Comparador de Documentos e o modulo TS (comparador-documentos/, content script init_comparador.js): este botao
 // so dispara o evento dele. Sem o content script na pagina, avisa em vez de sumir.
-function initDialogCompareDocs() {
-    if (document.documentElement.hasAttribute('data-seipro-comparador')) { document.dispatchEvent(new CustomEvent('spro-comparador-abrir')); return; }
-    alertaBoxPro('Error', 'exclamation-triangle', 'N\u00E3o foi poss\u00EDvel abrir o Comparador de Documentos nesta tela. Recarregue a p\u00E1gina (F5) e tente de novo.');
-}
-function getLinhaNumerada() {
-    var _ifrArvoreHtml = $($ifrVisualizacao).contents().find($ifrArvoreHtml);
-    if (_ifrArvoreHtml.length && verifyConfigValue('linhanumerada')) {
-        var ifrArvoreHtml = _ifrArvoreHtml.contents();
-        ifrArvoreHtml.find('p').filter(function(){ return $(this).text().trim() != '' }).addClass('linhaNumerada');
-    }
-}
+// initDialogCompareDocs() -> barra-documento (plano 8)/ (extraido para modulo)
+// getLinhaNumerada() -> barra-documento (plano 8)/ (extraido para modulo)
 /*
 function getLinksArvorePasta(nomePasta) {
     var ifrArvore = $('#ifrArvore');
@@ -1738,19 +1710,7 @@ function getSelectHipoteseLegal(elementHipotese = $('#dialogBoxProcesso_hipotese
 // com a lista que ela gravou. Se a leitura nao terminar em 60 s (falha de rede), a trava deixa de valer. (Mantem a
 // leitura em curso se este arquivo for carregado de novo na mesma pagina.)
 // INICIA O REDIMENSIONAMENTO AUTOMATICO DE IMAGENS NO VISUALIZADOR DE DOCUMENTOS
-function initDocImagemPro() {
-    var ifrVisualizacao = $($ifrVisualizacao).contents(); // seleciona o conteudo do iframe de visualizacao de documentos
-    var ifrArvore = $('#ifrArvore').contents(); // seleciona o conteudo do iframe de arvore do processo
-
-    var docSelected = ifrArvore.find('.infraArvoreNoSelecionado'); // seleciona o documento ativo na arvore
-    var protocoloSelected = getParamsUrlPro(docSelected.closest('a').attr('href')).id_documento; // seleciona o protocolo do documento ativo na arvore e extrai o seu id de documento
-    if (typeof protocoloSelected !== 'undefined') { // checa se o documento ativo possui um id de documento valido
-        var iconSelected = ifrArvore.find('#anchorImg'+protocoloSelected).find('img').attr('src'); // encontra o icone do documento ativo na arvore correspondente ao id de documento
-        if (iconSelected.indexOf('imagem') !== -1) { // checa se o icone do documento ativo na arvore é do tipo imagem
-            checkDocImagemPro(ifrVisualizacao); // aciona a funcao de redimensionar a imagem no visualizador de documentos
-        }
-    }
-}
+// initDocImagemPro() -> barra-documento (plano 8)/ (extraido para modulo)
 function getDocOnArvore(id_documento) {
     var _ifrArvore = $('#ifrArvore');
     var _ifrVisualizacao = $($ifrVisualizacao);
@@ -1765,358 +1725,42 @@ function getDocOnArvore(id_documento) {
     }
 }
 // VERIFICA SE A IMAGEM A SER REDIMENSIONADA FOI CARREGADA
-function checkDocImagemPro(ifrVisualizacao, TimeOut = 9000) {
-    var imgDoc = ifrVisualizacao.find($ifrArvoreHtml).contents().find('img'); // localiza a imagem dentro do iframe do conteudo do documento
-    if (TimeOut <= 0) { return; } // retorna se o tempo de checagem for expirado
-    if (imgDoc.length > 0) {  // verifica se a imagem existe
-        setTimeout(function(){ // delay para carregamento da imagem
-            ifrVisualizacao.find($ifrArvoreHtml).contents().find('img')
-                .eq(0) // encontra a primeira imagem do documento
-                .addClass('zoomInPro') // aplica a classe de zoom
-                .css({'width': '100%', 'cursor': 'zoom-in'}) // aplica o estilo de redimensionamento total da tela e o cursor de Lupa(+)
-                .attr('onclick','parent.parent.zoomImagemPro(this)'); //adiciona acao de ativar ou desativar o zoom
-            console.log('initDocImagemPro');
-        }, 500);
-    } else { // caso nao encontrada a imagem, reinicia a funcao com o timeout decrescido
-        setTimeout(function(){ 
-            checkDocImagemPro(ifrVisualizacao, TimeOut - 100); 
-            if(typeof verifyConfigValue !== 'undefined' && verifyConfigValue('debugpage'))console.log('Reload checkDocImagemPro'); 
-        }, 500);
-    }
-}
+// checkDocImagemPro() -> barra-documento (plano 8)/ (extraido para modulo)
 // ATIVA OU DESATIVA O REDIMENSIONAMENTO DA IMAGEM
-function zoomImagemPro(this_) {
-    var _this = $(this_); // converte a referencia em objeto jquery
-    if (_this.hasClass('zoomInPro')) { // verifica se o elemento possui a classe de zoom
-        _this.removeClass('zoomInPro').css({'width': '', 'cursor': 'zoom-out'}); // remove o estilo redimensionado e altera o cursor do mouse para Lupa(-)
-    } else {
-        _this.addClass('zoomInPro').css({'width': '100%', 'cursor': 'zoom-in'}); // adicionar o estilo redimensionado e altera o cursor do mouse para Lupa(+)
-    }
-}
-function getProtocoloSelecionadoArvorePro() {
-    return getParamsUrlPro($('#ifrArvore').contents().find('.infraArvoreNoSelecionado').closest('a').attr('href')).id_documento;
-}
-function initDocVideoPro() {
-    var ifrVisualizacao = getContentsVisualizacaoPro();
-    var ifrArvore = $('#ifrArvore').contents();
-
-    var docSelected = ifrArvore.find('.infraArvoreNoSelecionado');
-    var protocoloSelected = getParamsUrlPro(docSelected.closest('a').attr('href')).id_documento;
-    if (typeof protocoloSelected !== 'undefined') {
-        var iconSelected = ifrArvore.find('#anchorImg'+protocoloSelected).find('img').attr('src');
-        var linkFile = ifrVisualizacao.find(divInformacao+' '+ancoraArvoreDownload).attr('href');
-        if (iconSelected.indexOf('video') !== -1) {
-            checkDocVideoPro(false, 9000, protocoloSelected);
-        }
-    }
-}
-function insertIconNewTab() {
-    var ifrVisualizacao = $($ifrVisualizacao).contents();
-    var ifrArvore = $('#ifrArvore');
-    var arrayLinksArvoreAll = (typeof ifrArvore[0] !== 'undefined') ? ifrArvore[0].contentWindow.arrayLinksArvoreAll : [];
-    var docSelected = ifrArvore.contents().find('.infraArvoreNoSelecionado');
-    var id_documento = getParamsUrlPro(docSelected.closest('a').attr('href')).id_documento;
-
-    if (typeof id_documento !== 'undefined') {
-        var listLinks = arrayLinksArvoreAll.filter(function(v){ return (v.indexOf('id_documento='+id_documento) !== -1 && v.indexOf('documento_visualizar') !== -1) });
-        if (listLinks.length > 0 && listLinks[0] != '') {
-            // "Exportar para Google Docs" leva o conteudo para fora do SEI: so aparece com a opcao ligada (padrao desligado;
-            // verifyConfigValue so devolve true com a opcao gravada como ligada) e nunca em documento sigiloso.
-            var comGoogleDocs = verifyConfigValue('exportargoogledocs') && nivelAcessoDocExportacaoPro(id_documento) !== 'sigiloso';
-            var right = comGoogleDocs ? [84, 62, 41, 20] : [60, 40, 20];
-            var estiloBotao = 'margin: 10px 5px;padding: 5px;background-color: #eaeaea;color: #666;text-decoration: none;position: absolute;user-select: none;';
-            var html =  '<a class="openNewTab" style="'+estiloBotao+'border-radius: 5px 0 0 5px;right: '+right[0]+'px;" href="'+url_host.replace('controlador.php','')+listLinks[0]+'" target="_blank">'+
-                        '   <i class="fas fa-external-link-square-alt" style="color:#4285f4"></i> Abrir documento em nova aba'+
-                        '</a>'+
-                        '<a class="openNewTab" data-id_protocolo="'+id_documento+'" data-spro-tip="Baixar documento (HTML)" style="'+estiloBotao+'border-radius: 0;right: '+right[1]+'px;" data-spro-click="parent.downloadDocumentVisualizacao" target="_blank">'+
-                        '   <i class="fas fa-download" style="color:#4285f4"></i>'+
-                        '</a>'+
-                        '<a class="openNewTab" data-id_protocolo="'+id_documento+'" data-spro-tip="Baixar documento (DOCX)" style="'+estiloBotao+'border-radius: '+(comGoogleDocs ? '0' : '0 5px 5px 0')+';right: '+right[2]+'px;" data-spro-click="parent.downloadDocxVisualizacao" target="_blank">'+
-                        '   <i class="fas fa-file-word" style="color:#4285f4"></i>'+
-                        '</a>'+
-                        (comGoogleDocs ?
-                        '<a class="openNewTab" data-id_protocolo="'+id_documento+'" data-spro-tip="Exportar para Google Docs" style="'+estiloBotao+'border-radius: 0 5px 5px 0;right: '+right[3]+'px;" data-spro-click="parent.exportarGoogleDocsVisualizacao" target="_blank">'+
-                        '   <i class="fab fa-google-drive" style="color:#4285f4"></i>'+
-                        '</a>' : '');
-
-                ifrVisualizacao.find('.openNewTab').remove()
-                htmlPro(ifrVisualizacao.find('#divArvoreAcoes'), html, 'after');
-                // Carrega o modulo de exportacao ja agora: no clique ele precisa estar pronto para a copia acontecer
-                // ainda dentro do gesto do usuario (sem a espera do download do script).
-                if (comGoogleDocs) preCarregarExportacaoDocPro();
-        }
-    }
-}
+// zoomImagemPro() -> barra-documento (plano 8)/ (extraido para modulo)
+// getProtocoloSelecionadoArvorePro() -> barra-documento (plano 8)/ (extraido para modulo)
+// initDocVideoPro() -> barra-documento (plano 8)/ (extraido para modulo)
+// insertIconNewTab() -> barra-documento (plano 8)/ (extraido para modulo)
 // Nivel de acesso de um documento lido da arvore do processo (sem requisicao ao SEI). O SEI poe ao lado do documento
 // o icone NIVEL_ACESSO (#anchorNA<id>), com titulo "Acesso Restrito\n<hipotese legal>" ou de sigilo e icone
 // *_restrito.svg / *_sigiloso.svg. Mesmo criterio do sei-nucleo (dominio/arvore.ts): so a 1a linha do titulo e o icone
 // contam, porque a hipotese legal de um restrito pode conter "sigilo". Processo sigiloso vale para todos os documentos.
 // Devolve 'publico', 'restrito' ou 'sigiloso'.
-function nivelAcessoDocExportacaoPro(id_documento) {
-    if (typeof checkProcessoSigiloso === 'function' && checkProcessoSigiloso()) return 'sigiloso';
-    var ifrArvore = $('#ifrArvore').contents();
-    var nivelDe = function(id) {
-        if (typeof id === 'undefined' || id === null || id === '') return 'publico';
-        var alvo = ifrArvore.find('#anchorNA'+id);
-        if (!alvo.length) return 'publico';
-        var img = alvo.find('img');
-        var titulo = String(img.attr('title') || alvo.attr('title') || '').split('\n')[0];
-        var icone = String(img.attr('src') || '');
-        return (/sigilos/i.test(titulo) || /sigilos/i.test(icone)) ? 'sigiloso' : 'restrito';
-    };
-    var idProcedimento = getParamsUrlPro(window.location.href).id_procedimento;
-    if (nivelDe(idProcedimento) === 'sigiloso') return 'sigiloso';
-    return nivelDe(id_documento);
-}
-function getNomeSei(nameDoc) {
-    var documento = nameDoc.split(' ');
-    var nr_sei = (nameDoc.indexOf(' ') !== -1) ? documento[documento.length-1] : '';
-        documento = (documento.indexOf(nr_sei) !== -1) ? nameDoc.replace(nr_sei,'').trim() : nameDoc;
-    return documento;
-}
-function downloadDocumentVisualizacao(this_) {
-    var this_ = $(this_);
-    var data = this_.data();
-    var ifrVisualizacao = $($ifrVisualizacao).contents();
-    var ifrArvore = $('#ifrArvore').contents();
-    var ifrArvoreHtml = ifrVisualizacao.find($ifrArvoreHtml).contents();
-
-    var doc = ifrArvore.find('#anchor'+data.id_protocolo);
-    var nameDoc = doc.text().trim();
-    var nr_sei = getNrSei(nameDoc);
-    var citacaoDoc = getCitacaoDoc();
-    var documento = getNomeSei(nameDoc);
-    var nameFile = documento+' ('+citacaoDoc+nr_sei+')';
-
-    this_.find('i').attr('class','fas fa-thumbs-up');
-    setTimeout(function() {
-        this_.find('i').attr('class','fas fa-download');
-    }, 1000);
-
-    var contentDocument = '<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">';
-        contentDocument += ifrArvoreHtml.find('html')[0].outerHTML;
-    var downloadLink = document.createElement("a");
-    var blob = new Blob(["\ufeff", contentDocument]);
-    var url = URL.createObjectURL(blob);
-    downloadLink.href = url;
-    downloadLink.download = nameFile+'.html';
-
-    document.body.appendChild(downloadLink);
-    downloadLink.click();
-    document.body.removeChild(downloadLink);
-}
+// nivelAcessoDocExportacaoPro() -> barra-documento (plano 8)/ (extraido para modulo)
+// getNomeSei() -> barra-documento (plano 8)/ (extraido para modulo)
+// downloadDocumentVisualizacao() -> barra-documento (plano 8)/ (extraido para modulo)
 // Carrega os scripts em fila. Se um falhar, chama onErro (sem ele, o botao ficaria girando sem aviso).
-function carregarScriptsExportacaoDoc(libs, onReady, onErro) {
-    var fila = libs.slice();
-    (function loadNext() {
-        if (!fila.length) { onReady(); return; }
-        var lib = fila.shift();
-        $.getScript(URL_SPRO + lib)
-            .done(function() { loadNext(); })
-            .fail(function(jqxhr, settings, erro) {
-                console.error('SEI Pro: falha ao carregar '+lib, erro);
-                if (typeof onErro === 'function') onErro(lib);
-            });
-    })();
-}
+// carregarScriptsExportacaoDoc() -> barra-documento (plano 8)/ (extraido para modulo)
 var exportacaoDocCarregandoPro = false;
-function preCarregarExportacaoDocPro() {
-    if (typeof SeiProExportarDoc !== 'undefined' || exportacaoDocCarregandoPro) return;
-    exportacaoDocCarregandoPro = true;
-    carregarScriptsExportacaoDoc(['js/lib/sei-pro-exportar-doc.js'],
-        function() { exportacaoDocCarregandoPro = false; },
-        function() { exportacaoDocCarregandoPro = false; });
-}
-function avisoFalhaCarregarExportacaoDocPro() {
-    mostrarAvisoExportacaoDoc('N\u00E3o foi poss\u00EDvel carregar o m\u00F3dulo de exporta\u00E7\u00E3o do SEI Pro. Recarregue a p\u00E1gina e tente de novo.', true);
-}
-function mostrarAvisoExportacaoDoc(mensagem, erro) {
-    var anterior = document.getElementById('spro-aviso-exportar-doc');
-    if (anterior) anterior.remove();
-    var aviso = document.createElement('div');
-    aviso.id = 'spro-aviso-exportar-doc';
-    aviso.setAttribute('data-spro-ui', '');
-    aviso.textContent = mensagem;
-    aviso.style.cssText =
-        'position:fixed;right:20px;bottom:20px;z-index:2147483647;max-width:380px;' +
-        'padding:12px 16px;border-radius:8px;font:500 13px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;' +
-        'color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.22);transition:opacity .25s;' +
-        'background:' + (erro ? '#c62828' : '#1a73e8') + ';';
-    document.body.appendChild(aviso);
-    setTimeout(function() {
-        aviso.style.opacity = '0';
-        setTimeout(function() { aviso.remove(); }, 280);
-    }, erro ? 8000 : 5000);
-}
-function downloadDocxVisualizacao(this_) {
-    var this_ = $(this_);
-    var data = this_.data();
-    var ifrVisualizacao = $($ifrVisualizacao).contents();
-    var ifrArvore = $('#ifrArvore').contents();
-    var ifrArvoreHtml = ifrVisualizacao.find($ifrArvoreHtml).contents();
-    var origDoc = ifrArvoreHtml[0];
-
-    var doc = ifrArvore.find('#anchor'+data.id_protocolo);
-    var nameDoc = doc.text().trim();
-    var nr_sei = getNrSei(nameDoc);
-    var citacaoDoc = getCitacaoDoc();
-    var documento = getNomeSei(nameDoc);
-    var nameFile = documento+' ('+citacaoDoc+nr_sei+')';
-
-    var icon = this_.find('i');
-    icon.attr('class','fas fa-spinner fa-spin');
-
-    var build = function() {
-        if (!origDoc || !origDoc.body) {
-            icon.attr('class','fas fa-file-word');
-            mostrarAvisoExportacaoDoc('N\u00E3o foi poss\u00EDvel ler o documento. Aguarde ele carregar e tente de novo.', true);
-            return;
-        }
-        if (typeof SeiProExportarDoc === 'undefined' || typeof HTMLToDOCX === 'undefined') {
-            icon.attr('class','fas fa-file-word');
-            avisoFalhaCarregarExportacaoDocPro();
-            return;
-        }
-        SeiProExportarDoc.gerarBlobDocx(origDoc, HTMLToDOCX, { titulo: nameFile })
-            .then(function(blob) {
-                var downloadLink = document.createElement('a');
-                var url = URL.createObjectURL(blob);
-                downloadLink.href = url;
-                downloadLink.download = nameFile+'.docx';
-                document.body.appendChild(downloadLink);
-                downloadLink.click();
-                document.body.removeChild(downloadLink);
-                URL.revokeObjectURL(url);
-                icon.attr('class','fas fa-thumbs-up');
-                setTimeout(function(){ icon.attr('class','fas fa-file-word'); }, 1000);
-            })
-            .catch(function(err) {
-                console.error('SEI Pro: erro ao gerar DOCX', err);
-                mostrarAvisoExportacaoDoc('N\u00E3o foi poss\u00EDvel gerar o arquivo DOCX.', true);
-                icon.attr('class','fas fa-file-word');
-            });
-    };
-
-    // O bundle browser do @turbodocx/html-to-docx referencia o global Buffer (Node)
-    // no caminho de imagens; carrega o polyfill antes para evitar "Buffer is not defined".
-    var libs = [];
-    if (typeof Buffer === 'undefined') libs.push('js/lib/buffer.min.js');
-    if (typeof HTMLToDOCX === 'undefined') libs.push('js/lib/html-to-docx.browser.js');
-    if (typeof SeiProExportarDoc === 'undefined') libs.push('js/lib/sei-pro-exportar-doc.js');
-    carregarScriptsExportacaoDoc(libs, build, function() {
-        icon.attr('class','fas fa-file-word');
-        avisoFalhaCarregarExportacaoDocPro();
-    });
-}
+// preCarregarExportacaoDocPro() -> barra-documento (plano 8)/ (extraido para modulo)
+// avisoFalhaCarregarExportacaoDocPro() -> barra-documento (plano 8)/ (extraido para modulo)
+// mostrarAvisoExportacaoDoc() -> barra-documento (plano 8)/ (extraido para modulo)
+// downloadDocxVisualizacao() -> barra-documento (plano 8)/ (extraido para modulo)
 // Exportar para Google Docs: o conteudo sai do SEI (area de transferencia + Google Docs da conta do usuario).
 // Opcao "exportargoogledocs" (desligada por padrao); sigiloso e recusado; restrito pede confirmacao.
-function exportarGoogleDocsVisualizacao(this_) {
-    var this_ = $(this_);
-    var data = this_.data();
-    var icon = this_.find('i');
-    if (!verifyConfigValue('exportargoogledocs')) return;
-    var nivel = nivelAcessoDocExportacaoPro(data.id_protocolo);
-    if (nivel === 'sigiloso') {
-        alertaBoxPro('Error', 'user-lock', 'Documento sigiloso n\u00E3o pode ser exportado para o Google Docs: o conte\u00FAdo sairia do SEI.');
-        return;
-    }
-    if (nivel === 'restrito') {
-        // O clique em "Exportar" e um gesto novo do usuario: a copia acontece dentro dele.
-        confirmaBoxPro('Este documento tem <b>acesso restrito</b>. Ao exportar, o conte\u00FAdo sai do SEI: vai para a \u00E1rea de transfer\u00EAncia e para um documento novo no Google Docs da sua conta. Deseja continuar?',
-            function() { executarExportacaoGoogleDocsPro(icon); }, 'Exportar');
-        return;
-    }
-    executarExportacaoGoogleDocsPro(icon);
-}
+// exportarGoogleDocsVisualizacao() -> barra-documento (plano 8)/ (extraido para modulo)
 // Chamada de dentro de um clique e SEM espera antes de exportarParaGoogleDocs: a copia e pedida ainda no gesto do
 // usuario (o modulo ja foi carregado quando o botao apareceu) e a aba so abre depois da copia. Se a copia nao puder
 // ser feita nesse clique (Firefox sem a API assincrona, preparo demorado), o HTML pronto vai para um botao de aviso
 // que copia e abre a aba dentro de um clique novo.
-function executarExportacaoGoogleDocsPro(icon) {
-    var iconeOriginal = 'fab fa-google-drive';
-    var ifrVisualizacao = $($ifrVisualizacao).contents();
-    var origDoc = ifrVisualizacao.find($ifrArvoreHtml).contents()[0];
-    if (!origDoc || !origDoc.body) {
-        mostrarAvisoExportacaoDoc('N\u00E3o foi poss\u00EDvel ler o documento. Aguarde ele carregar e tente de novo.', true);
-        return;
-    }
-    if (typeof SeiProExportarDoc === 'undefined') {
-        icon.attr('class','fas fa-spinner fa-spin');
-        carregarScriptsExportacaoDoc(['js/lib/sei-pro-exportar-doc.js'], function() {
-            icon.attr('class', iconeOriginal);
-            if (typeof SeiProExportarDoc === 'undefined') { avisoFalhaCarregarExportacaoDocPro(); return; }
-            executarExportacaoGoogleDocsPro(icon);
-        }, function() {
-            icon.attr('class', iconeOriginal);
-            avisoFalhaCarregarExportacaoDocPro();
-        });
-        return;
-    }
-    icon.attr('class','fas fa-spinner fa-spin');
-    SeiProExportarDoc.exportarParaGoogleDocs(origDoc)
-        .then(function(res) {
-            icon.attr('class', iconeOriginal);
-            if (res.copiado && res.aberto) {
-                mostrarAvisoExportacaoDoc('Documento copiado com formata\u00E7\u00E3o! Pressione Ctrl+V na aba do Google Docs.', false);
-            } else if (res.copiado) {
-                confirmaBoxPro('Documento copiado com formata\u00E7\u00E3o, mas o navegador bloqueou a abertura do Google Docs. Clique em <b>Abrir o Google Docs</b> e cole com Ctrl+V.',
-                    function() { abrirGoogleDocsExportacaoPro(); }, 'Abrir o Google Docs');
-            } else {
-                confirmaBoxPro('O documento est\u00E1 pronto para o Google Docs. Clique em <b>Copiar e abrir o Google Docs</b> e, na nova aba, cole com Ctrl+V.',
-                    function() { copiarEAbrirGoogleDocsPro(res.htmlCompleto, res.textoPlano); }, 'Copiar e abrir o Google Docs');
-            }
-        })
-        .catch(function(err) {
-            console.error('SEI Pro: erro ao exportar para Google Docs', err);
-            icon.attr('class', iconeOriginal);
-            mostrarAvisoExportacaoDoc('Erro ao preparar o documento para o Google Docs.', true);
-        });
-}
+// executarExportacaoGoogleDocsPro() -> barra-documento (plano 8)/ (extraido para modulo)
 // Dentro do clique do aviso: copia sincrona (execCommand, funciona no Firefox) e so depois abre a aba.
-function copiarEAbrirGoogleDocsPro(html, textoPlano) {
-    if (!SeiProExportarDoc.copiarRichTextSincrono(html, textoPlano)) {
-        mostrarAvisoExportacaoDoc('N\u00E3o foi poss\u00EDvel copiar o documento para a \u00E1rea de transfer\u00EAncia. Use o bot\u00E3o Baixar documento (DOCX) e abra o arquivo no Google Docs.', true);
-        return;
-    }
-    abrirGoogleDocsExportacaoPro();
-}
-function abrirGoogleDocsExportacaoPro() {
-    if (SeiProExportarDoc.abrirGoogleDocs()) {
-        mostrarAvisoExportacaoDoc('Documento copiado com formata\u00E7\u00E3o! Pressione Ctrl+V na aba do Google Docs.', false);
-    } else {
-        mostrarAvisoExportacaoDoc('Documento copiado, mas o navegador bloqueou a nova aba. Permita pop-ups para o SEI ou abra docs.new e cole com Ctrl+V.', true);
-    }
-}
+// copiarEAbrirGoogleDocsPro() -> barra-documento (plano 8)/ (extraido para modulo)
+// abrirGoogleDocsExportacaoPro() -> barra-documento (plano 8)/ (extraido para modulo)
 // Sem alvo fixo, resolve o iframe do anexo a cada tentativa (a partir do SEI 4.1 o anexo abre no iframe interno) e
 // desiste se outro documento for selecionado na arvore.
-function checkDocVideoPro(ifrVisualizacao, TimeOut = 9000, protocolo = false) {
-    if (!ifrVisualizacao && protocolo && getProtocoloSelecionadoArvorePro() !== protocolo) { return; }
-    var ifrAlvo = ifrVisualizacao || getContentsVisualizacaoPro();
-    var linkFile = ifrAlvo.find(divInformacao+' '+ancoraArvoreDownload).attr('href');
-    if (TimeOut <= 0) { return; }
-    if (typeof linkFile !== 'undefined') { 
-            loadDocVideoPro(linkFile, ifrAlvo);
-            console.log('loadDocVideoPro');
-    } else {
-        setTimeout(function(){ 
-            checkDocVideoPro(ifrVisualizacao, TimeOut - 100, protocolo); 
-            if(typeof verifyConfigValue !== 'undefined' && verifyConfigValue('debugpage'))console.log('Reload checkDocVideoPro'); 
-        }, 500);
-    }
-}
-function loadDocVideoPro(linkFile, ifrVisualizacao) {
-    var divVideo =  '<div style="width:100%;margin-top: 10px;display: inline-block;clear: both;background: #505050;height: inherit;" id="divVideo">'+
-                    '    <video width="100%" height="100%" autoplay muted controls loop>'+
-                    '        <source src="'+linkFile+'">'+
-                    '        Seu navegador n\u00E3o suporta reproduzir v\u00EDdeos. Baixe o arquivo para visualiz\u00E1-lo.'+
-                    '    </video>'+
-                    '</div>';
-    ifrVisualizacao.find('#divVideo').remove();
-    htmlPro(ifrVisualizacao.find(divInformacao), divVideo, 'after');
-    ifrVisualizacao.find('#divVideo video').on('loadedmetadata', function(event) {
-          this.currentTime = 0;
-    });
-}
+// checkDocVideoPro() -> barra-documento (plano 8)/ (extraido para modulo)
+// loadDocVideoPro() -> barra-documento (plano 8)/ (extraido para modulo)
 function updateButtonConfirm(this_, check) {
     var _this = $(this_);
     var btnConfirm = _this.closest('.ui-dialog').find('.ui-dialog-buttonset .confirm');
@@ -2695,47 +2339,8 @@ function getTablePaginacao(ifrView, formID, tableID, index) {
         }
     }
 }
-function initBlocoProcessoHistorico() {
-    var listHistoryProc = pullDadosProcessoSession();
-        listHistoryProc = listHistoryProc && typeof listHistoryProc.listAndamento !== 'undefined' ? listHistoryProc.listAndamento : dadosProcessoPro.listAndamento;
-
-        if (typeof listHistoryProc !== 'undefined' && typeof listHistoryProc.historico_completo !== 'undefined' && listHistoryProc.historico_completo) {
-            return getBlocoProcessoHistorico();
-        } else if (!delayCrash) {
-            delayCrash = true;
-            setTimeout(function(){ delayCrash = false }, 6000);
-            mergeAllAndamentosProcesso(function() { 
-                getBlocoProcessoHistorico();
-            });
-            return false;
-        }
-}
-function getBlocoProcessoHistorico() {
-    var listHistoryProc = pullDadosProcessoSession();
-        listHistoryProc = listHistoryProc && typeof listHistoryProc.listAndamento !== 'undefined'  ? listHistoryProc.listAndamento : dadosProcessoPro.listAndamento;
-    var retiradoBlocoProcesso = (typeof listHistoryProc !== 'undefined' && typeof listHistoryProc.andamento !== 'undefined' && listHistoryProc.andamento.length) ? jmespath.search(listHistoryProc.andamento, "[?unidade=='"+siglaUnidadeAtual+"'] | [?contains(descricao, 'Processo retirado do bloco')]") : null;
-        retiradoBlocoProcesso = retiradoBlocoProcesso !== null && retiradoBlocoProcesso.length ? retiradoBlocoProcesso : false;
-    var blocoProcesso = (typeof listHistoryProc !== 'undefined' && typeof listHistoryProc.andamento !== 'undefined' && listHistoryProc.andamento.length) ? jmespath.search(listHistoryProc.andamento, "[?unidade=='"+siglaUnidadeAtual+"'] | [?contains(descricao, 'Processo inserido no bloco')]") : null;
-        blocoProcesso = blocoProcesso === null ? false : blocoProcesso;
-        blocoProcesso = !retiradoBlocoProcesso
-                    ? blocoProcesso 
-                    : blocoProcesso && blocoProcesso.length > 0 && moment(blocoProcesso[0].datahora,'YYYY-MM-DD HH:mm') >= moment(retiradoBlocoProcesso[0].datahora,'YYYY-MM-DD HH:mm') ? blocoProcesso : false;
-
-        // console.log('getBlocoProcessoHistorico',blocoProcesso, retiradoBlocoProcesso);
-
-    if (typeof blocoProcesso !== 'undefined' && blocoProcesso !== null && blocoProcesso.length > 0) {
-        setTimeout(function(){
-            var ifrVisualizacao = $($ifrVisualizacao).contents();
-                ifrVisualizacao.find('a[onclick*="incluirEmBloco"]').addClass('verdeColor').attr('onmouseover', 'return infraTooltipMostrar(\''+blocoProcesso[0].descricao+'\')');
-                $('#ifrArvore').contents().find('.panelDadosArvorePro[data-type*="bloco_interno"] .infoDadosArvore_bloco_interno').text(blocoProcesso[0].descricao);
-        }, 1500);
-    } else if (typeof blocoProcesso !== 'undefined' && blocoProcesso !== null && blocoProcesso.length == 0) {
-        setTimeout(function(){
-            $('#ifrArvore').contents().find('.panelDadosArvorePro[data-type="bloco_interno_loading"] .infoDadosArvore_bloco_interno').text('Nenhum bloco localizado');
-        }, 1500);
-    }
-    return blocoProcesso;
-}
+// initBlocoProcessoHistorico() -> barra-documento (plano 8)/ (extraido para modulo)
+// getBlocoProcessoHistorico() -> barra-documento (plano 8)/ (extraido para modulo)
 function initGanttHistoryProc(TimeOut = 9000) {
     // Gantt novo (js/init_processo_arvore.js, SEI Pro Lab): o modal e dele. O quadro da arvore marca o proprio <html> e escuta
     // o pedido no proprio documento (o content script mora no mundo isolado desse quadro).
@@ -3421,10 +3026,7 @@ function checkConfigValue(name) {
         return true;
     }
 }
-function copyTextThis(this_) {
-    copyToClipboard($(this_).text().trim());
-    $(this_).fadeOut(100).fadeIn(100).fadeOut(100).fadeIn(100);
-}
+// copyTextThis() -> barra-documento (plano 8)/ (extraido para modulo)
 function copyTextWithBR(_this) {
     copyToClipboardWithBR(_this);
     _this.fadeOut(100).fadeIn(100).fadeOut(100).fadeIn(100);
@@ -3476,13 +3078,7 @@ function copyToClipboardWithBR(element) {
     document.execCommand("copy");
     $temp.remove();
 }
-function copyToClipboard(text) {
-    var $temp = $("<input>");
-    $("body").append($temp);
-    $temp.val(text).select();
-    document.execCommand("copy");
-    $temp.remove();
-}
+// copyToClipboard() -> barra-documento (plano 8)/ (extraido para modulo)
 function copyToClipboardHTML(str, plain) {
   // Sem o segundo parametro o texto puro recebia a marcacao HTML inteira: quem colava em
   // editor de texto simples (ou no Excel) via as tags em vez do conteudo.
@@ -3647,6 +3243,8 @@ function arraySheetToJSON_WithRow(array) {
     });
     return objDados;
 }
+// Prefixo da citacao de documento (opcao citacaodoc). Fica: o editor TS le window.getCitacaoDoc (editor/src/recursos/citacao.ts,
+// escrita-interativa.ts, campos-dinamicos.ts, processo-publico.ts). O porte da barra da visualizacao e barra-documento/src/modelo/opcoes.ts.
 function getCitacaoDoc() {
     var citacaoDoc = 'SEI n\u00BA ';
         citacaoDoc = (getConfigValue('citacaodoc') == 'citacaodoc_2') ? 'SEI ' : citacaoDoc;
@@ -4250,144 +3848,7 @@ function getListDocumentosArvore(ifrArvore) {
         // console.log('->seetSessionProcessosPro', dadosProcessoPro.listAndamento);
         setSessionProcessosPro(dadosProcessoPro); 
 }
-function getHistoryProcessosPro() {
-    $(infraBarraS+'.barSuspenso').trigger('click');
-    // Historico novo (js/init_historico.js, SEI Pro Lab): o modal e dele.
-    if (document.documentElement.hasAttribute('data-seipro-historico')) {
-        document.dispatchEvent(new CustomEvent('spro-historico-abrir'));
-        return;
-    }
-    var dadosHistoricoProcessoPro = localStorageRestorePro('dadosHistoricoProcessoPro');
-        var htmlBox =       '<div id="boxHistory" class="tabelaPanelScroll" style="margin-top: 10px;height: 400px;">'+
-                            '   <table id="historyTablePro" style="margin-top: 35px; font-size: 8pt !important;width: 100%;" class="seiProForm tableAtividades tableDialog tableInfo tableZebra">'+
-                            '        <thead>'+
-                            '            <tr class="tableHeader">'+
-                            '                <th class="tituloControle" style="text-align: center; width: 180px;">Processo</th>'+
-                            '                <th class="tituloControle" style="text-align: center;font-weight: bold;">Tipo / Descri\u00E7\u00E3o</th>'+
-                            '                <th class="tituloControle" style="text-align: center;font-weight: bold;">Acesso</th>'+
-                            '            </tr>'+
-                            '        </thead>'+
-                            '        <tbody>';
-        if (dadosHistoricoProcessoPro){
-            $.each(dadosHistoricoProcessoPro, function(i, v){
-                htmlBox +=  '   <tr style="text-align: left;">'+
-                            '       <td>'+
-                            '           <a style="margin-left: 5px;" href="'+url_host+'?acao=procedimento_trabalhar&id_procedimento='+v.id_procedimento+'" target="_blank">'+
-                            '               <span class="bLink">'+
-                            '                   '+v.protocolo+
-                            '                   <i class="fas fa-external-link-alt bLink" style="font-size: 90%; text-decoration: underline;"></i>'+
-                            '               </span>'+
-                            '           </a>'+
-                            '       </td>'+
-                            '       <td>'+
-                            '           <div style="color: #666; padding-top: 5px;">'+v.tipo_processo+'</div>'+
-                            '           <div style="font-weight: bold; padding: 5px 0;">'+v.descricao+'</div>'+
-                            '       <td data-time-sorter="'+v.datetime+'">'+
-                            '           <div data-spro-tip="Acessado em '+moment(v.datetime,'YYYY-MM-DD HH:mm:ss').format('DD/MM/YYYY [\u00E0s] HH:mm')+'">'+
-                            '               '+getDatesPreview({date: v.datetime})+
-                            '           </div>'+
-                            '       <td>'+
-                            '   </tr>';
-            });
-        }
-        htmlBox +=          '   </table>'+
-                            '</div>';
-
-    resetDialogBoxPro('dialogBoxPro');
-    dialogBoxPro = htmlPro($('#dialogBoxPro'), '<div class="dialogBoxDiv">'+htmlBox+'</div>')
-        .dialog({
-            title: 'Hist\u00F3rico de Processos Visitados',
-            width: 980,
-            height: 450,
-            resize: function(event, ui) {
-                setTabelaPanelScrollHeight('#boxHistory', 30);
-            },
-            open: function(event, ui) {
-                setTabelaPanelScrollHeight('#boxHistory', 30);
-            },
-            close: function() { 
-                $('#boxHistory').remove();
-                resetDialogBoxPro('dialogBoxPro');
-            }
-    });
-    setTimeout(function(){ 
-        var historyTable = $('#historyTablePro');
-            historyTable.tablesorter({
-                sortLocaleCompare : true,
-                sortList: [[2,1]],
-                textExtraction: {
-                    2: function (elem, table, cellIndex) {
-                        var text_date = $(elem).data('time-sorter');
-                        return text_date;
-                    }
-                },
-                widgets: ["saveSort", "filter"],
-                widgetOptions: {
-                    saveSort: true,
-                    filter_hideFilters: true,
-                    filter_columnFilters: true,
-                    filter_saveFilters: true,
-                    filter_hideEmpty: true,
-                    filter_excludeFilter: {}
-                },
-                sortReset: true,
-                headers: {
-                    0: { sorter: true},
-                    1: { filter: true },
-                    2: { filter: true }
-                }
-            }).on("filterEnd", function (event, data) {
-                checkboxRangerSelectShift();
-                var caption = $(this).find("caption").eq(0);
-                var tx = caption.text();
-                    caption.text(tx.replace(/\d+/g, data.filteredRows));
-                    $(this).find("tbody > tr:visible > td > input").prop('disabled', false);
-                    $(this).find("tbody > tr:hidden > td > input").prop('disabled', true);
-            });
-            // initPanelResize('#boxHistory', 'historicoPro');
-
-        var filterHistory = historyTable.find('.tablesorter-filter-row').get(0);
-        if (typeof filterHistory !== 'undefined') {
-            var observerFilterHistory = new MutationObserver(function(mutations) {
-                var _this = $(mutations[0].target);
-                var _parent = _this.closest('table');
-                var iconFilter = _parent.find('.filterTableHistory button');
-                var checkIconFilter = iconFilter.hasClass('active');
-                var hideme = _this.hasClass('hideme');
-                if (hideme && checkIconFilter) {
-                    iconFilter.removeClass('active');
-                }
-            });
-            setTimeout(function(){ 
-                var htmlFilterHistory =    '<div class="btn-group filterTableHistory" role="group" style="right: 45px;top: 18px;z-index: 999;position: absolute;">'+
-                                            '   <button type="button" data-spro-click="downloadTablePro" data-icon="fas fa-download" style="padding: 0.1rem .5rem; font-size: 9pt;" data-value="Baixar" class="btn btn-sm btn-light">'+
-                                            '       <i class="fas fa-download" style="padding-right: 3px; cursor: pointer; font-size: 10pt; color: #888;"></i>'+
-                                            '       <span class="text">Baixar</span>'+
-                                            '   </button>'+
-                                            '   <button type="button" data-spro-click="copyTablePro" data-icon="fas fa-copy" style="padding: 0.1rem .5rem; font-size: 9pt;" data-value="Copiar" class="btn btn-sm btn-light">'+
-                                            '       <i class="fas fa-copy" style="padding-right: 3px; cursor: pointer; font-size: 10pt; color: #888;"></i>'+
-                                            '       <span class="text">Copiar</span>'+
-                                            '   </button>'+
-                                            '   <button type="button" data-spro-click="cleanHistoryPro" style="padding: 0.1rem .5rem; font-size: 9pt;" data-value="Apagar" class="btn btn-sm btn-light">'+
-                                            '       <i class="fas fa-trash-alt" style="padding-right: 3px; cursor: pointer; font-size: 10pt;"></i>'+
-                                            '       Apagar'+
-                                            '   </button>'+
-                                            '   <button type="button" data-spro-click="filterTablePro" style="padding: 0.1rem .5rem; font-size: 9pt;" data-value="Pesquisar" class="btn btn-sm btn-light '+(historyTable.find('tr.tablesorter-filter-row').hasClass('hideme') ? '' : 'active')+'">'+
-                                            '       <i class="fas fa-search" style="padding-right: 3px; cursor: pointer; font-size: 10pt;"></i>'+
-                                            '       Pesquisar'+
-                                            '   </button>'+
-                                            '</div>';
-                    historyTable.find('thead .filterTableHistory').remove();
-                    htmlPro(historyTable.find('thead'), htmlFilterHistory, 'prepend');
-                    observerFilterHistory.observe(filterHistory, {
-                        attributes: true
-                    });
-                    historyTable.find('.tablesorter-filter-row input.tablesorter-filter').eq(2).attr('type','date');
-            }, 500);
-        }
-    }, 500);
-    if (typeof $().visible == 'undefined') $.getScript(URL_SPRO+"js/lib/jquery-visible.min.js");
-}
+// getHistoryProcessosPro() -> barra-documento (plano 8)/ (extraido para modulo)
 function getAllLinksFolder() {
     var _ifrArvore = $('#ifrArvore');
     _ifrArvore[0].contentWindow.getLinksArvore();
@@ -5374,13 +4835,7 @@ function batchActionsSinglePro(this_) {
         _this.closest('tr').find('input[type=checkbox]').trigger('click');
         $('#iconsActions').find('a.'+action).trigger('click');
 }
-function copyLinkProcesso(this_) {
-    var _this = $(this_);
-    var id_procedimento = _this.data('id_procedimento');
-    var linkProc = parent.url_host+'?acao=procedimento_trabalhar&id_procedimento='+id_procedimento;
-    copyToClipboard(linkProc);
-    _this.fadeOut(100).fadeIn(100).fadeOut(100).fadeIn(100);
-}
+// copyLinkProcesso() -> barra-documento (plano 8)/ (extraido para modulo)
 function getDocsArvore_fillSelect(select, optionBlank = false, disableId = false, docExternoDisable = true, docExternoOnlyPDF = false) {
     let idRef = $('#ifrArvore').contents().find('#content .infraArvoreNoSelecionado').attr('id');
         idRef = typeof idRef !== 'undefined' ? idRef.replace('span','') : false;
@@ -5477,375 +4932,21 @@ function setDataDocs(htmlArvore, id_procedimento) {
     });
     return listDocs;
 }
-function setCapaProcesso(loop = true) {
-    // A capa nova (processo/src/capa, init_processo_capa.js) cede por este atributo no <html> da janela de topo, posto em
-    // document_start: ela desenha a faixa de cards e os dados do processo, e a antiga nao desenha mais.
-    if (document.documentElement.hasAttribute('data-seipro-processo-capa')) { return; }
-    var ifrArvore = $('#ifrArvore').contents();
-    var ifrVisualizacao = isNewSEI && getSeiVersionPro() && compareVersionNumbers(getSeiVersionPro(),'4.1.0') >= 0 
-                        ? $($ifrVisualizacao).contents().find($ifrArvoreHtml).contents()
-                        : $($ifrVisualizacao).contents() 
-    var prop = (pullDadosProcessoSession()) ? pullDadosProcessoSession().propProcesso : dadosProcessoPro.propProcesso;
-    var id_procedimento = (typeof prop !== 'undefined' && typeof prop.hdnIdProcedimento !== 'undefined') ? prop.hdnIdProcedimento : getParamsUrlPro(window.location.href).id_protocolo;
-        id_procedimento = (typeof id_procedimento === 'undefined') ? getParamsUrlPro($('#ifrArvore').attr('src')).id_procedimento : id_procedimento;
-    var hipoteseLegal = (typeof prop !== 'undefined' && typeof prop.rdoNivelAcesso !== 'undefined' && prop.rdoNivelAcesso == '1') ? jmespath.search(prop.selHipoteseLegal_select, "[?id=='"+prop.selHipoteseLegal+"'] | [0].name") : null;
-        hipoteseLegal = (hipoteseLegal == null) ? '' :  hipoteseLegal;
-    var dataNivelAcesso = (typeof prop !== 'undefined' && typeof prop.rdoNivelAcesso !== 'undefined' && prop.rdoNivelAcesso == '0') ? {name: 'P\u00FAblico', icon: 'fas fa-globe-americas'} : false;
-        dataNivelAcesso = (typeof prop !== 'undefined' && typeof prop.rdoNivelAcesso !== 'undefined' && prop.rdoNivelAcesso == '1') ? {name: 'Restrito: '+hipoteseLegal, icon: 'fas fa-lock'} : dataNivelAcesso;
-        dataNivelAcesso = (typeof prop !== 'undefined' && typeof prop.rdoNivelAcesso !== 'undefined' && prop.rdoNivelAcesso == '2') ? {name: 'Sigiloso', icon: 'fas fa-user-slash'} : dataNivelAcesso;
-    var htmlInfoProc = ifrVisualizacao.find(divInformacao).html();
-
-    var checkBlocoInterno = (typeof $('#ifrArvore')[0] !== 'undefined' && typeof $('#ifrArvore')[0].contentWindow.selectedItensPanelArvore !== 'undefined' && $.inArray("Bloco Interno",jmespath.search($('#ifrArvore')[0].contentWindow.selectedItensPanelArvore,"[]")) !== -1) ? true : false;
-    var blocoProcesso = checkBlocoInterno ? initBlocoProcessoHistorico() : false;
-    var dadosProcessoP = typeof pullDadosProcessoSession() !== 'undefined' ? pullDadosProcessoSession() : false;
-    var descBlocoInterno = (typeof blocoProcesso !== 'undefined' && blocoProcesso !== null) 
-                        ? (typeof blocoProcesso !== 'undefined' && blocoProcesso.length > 0 && typeof blocoProcesso[0].descricao !== 'undefined') ? blocoProcesso[0].descricao : false
-                        : false;
-        descBlocoInterno = (typeof blocoProcesso !== 'undefined' && blocoProcesso !== null && blocoProcesso.length == 0 && typeof dadosProcessoP.listAndamento !== 'undefined' && dadosProcessoP.listAndamento.historico_completo) ? 'Nenhum bloco localizado' : descBlocoInterno;
-
-    var htmlMarcador = getHtmlMarcador(id_procedimento, false);
-    var iconMarcador = htmlMarcador.icon;
-    var linkPrazo = htmlMarcador.prazo;
-    var dataMarcador = htmlMarcador.data;
-
-    var html =  '<div id="capaProcessoPro" '+(isNewSEI ? 'class="newSEI_capaProcessoPro"': '')+'>'+
-                '      <div style="float: right;max-width: 40%;">'+
-                '           <div class="qrcapa" onmouseover="return infraTooltipMostrar(\'Aponte a c\u00E2mera para abrir o processo em seu celular\');" onmouseout="return infraTooltipOcultar();"></div>'+
-                '           <div class="infocapa">'+
-                '               '+htmlInfoProc+
-                '           </div>'+
-                '      </div>'+
-                '      <div class="field">'+
-                '         <div class="data" style="margin: 10px 0;">'+
-                '               <a class="newLink" style="margin: 0;cursor:pointer;" onclick="parent.getJanelaProcessoPro().initGanttHistoryProc()"><i class="fas fa-history azulColor iconDadosProcesso"></i> Hist\u00F3rico de tramita\u00E7\u00E3o do processo</a> '+
-                '         </div>'+
-                '      </div>'+
-                '      <div class="field">'+
-                '         <div class="label txt_cinza"><i class="fas fa-scroll azulColor iconDadosProcesso"></i>Processo:</div>'+
-                '         <div class="data">'+
-                (typeof prop !== 'undefined' && typeof prop.hdnProtocoloFormatado !== 'undefined' ? 
-                '               <a class="newLink" style="cursor:pointer;" onclick="parent.copyTextThis(this)" onmouseover="return infraTooltipMostrar(\'Clique para copiar\');" onmouseout="return infraTooltipOcultar();">'+prop.hdnProtocoloFormatado+'</a> '+
-                '               <a onclick="parent.getJanelaProcessoPro().copyLinkProcesso(this)" data-id_procedimento="'+id_procedimento+'" onmouseover="return infraTooltipMostrar(\'Clique para copiar o link do processo\');" onmouseout="return infraTooltipOcultar();"><i class="fas fa-link iconDadosProcesso" style="color:#777"></i></a>' : 
-                '')+
-                '         </div>'+
-                '      </div>'+
-                '      <div class="field">'+
-                '         <div class="label txt_cinza"><i class="fas fa-calendar-check azulColor iconDadosProcesso"></i>Data de Autua\u00E7\u00E3o:</div>'+
-                '         <div class="data">'+
-                (typeof prop !== 'undefined' && typeof prop.hdnDtaGeracao !== 'undefined' ? 
-                '               <a class="newLink" style="cursor:pointer;" onclick="parent.copyTextThis(this)" onmouseover="return infraTooltipMostrar(\'Clique para copiar\');" onmouseout="return infraTooltipOcultar();">'+prop.hdnDtaGeracao+'</a>' : 
-                '')+
-                '           </div>'+
-                '      </div>'+
-                '      <div class="field">'+
-                '         <div class="label txt_cinza"><i class="fas fa-inbox azulColor iconDadosProcesso"></i>Tipo do Processo:</div>'+
-                '         <div class="data">'+
-                (typeof prop !== 'undefined' && typeof prop.hdnNomeTipoProcedimento !== 'undefined' ? 
-                '               <a class="newLink" style="cursor:pointer;" onclick="parent.copyTextThis(this)" onmouseover="return infraTooltipMostrar(\'Clique para copiar\');" onmouseout="return infraTooltipOcultar();">'+prop.hdnNomeTipoProcedimento+'</a>' : 
-                '')+
-                '           </div>'+
-                '      </div>'+
-                '      <div class="field">'+
-                '         <div class="label txt_cinza"><i class="fas fa-comment-dots azulColor iconDadosProcesso"></i>Especifica\u00E7\u00E3o:</div>'+
-                '         <div class="data">'+
-                (typeof prop !== 'undefined' && typeof prop.txtDescricao !== 'undefined' ? 
-                '               <a class="newLink '+(prop.txtDescricao && prop.txtDescricao.toLowerCase().indexOf('(urgente)') !== -1 ? 'urgentePro' : '')+'" style="cursor:pointer;" onclick="parent.copyTextThis(this)" onmouseover="return infraTooltipMostrar(\'Clique para copiar\');" onmouseout="return infraTooltipOcultar();">'+(prop.txtDescricao && prop.txtDescricao.toLowerCase().indexOf('(urgente)') !== -1 ? '<div class="urgentePro"></div>' : '')+prop.txtDescricao+'</a>' : 
-                '')+
-                '           </div>'+
-                '      </div>'+
-                '      <div class="field">'+
-                '         <div class="label txt_cinza"><i class="fas fa-bookmark azulColor iconDadosProcesso"></i>Assuntos:</div>'+
-                '         <div class="data">'+
-                (typeof prop !== 'undefined' && typeof prop.selAssuntos !== 'undefined' ? 
-                $.map(prop.selAssuntos,function(v){ return '<a class="newLink" style="cursor:pointer;" onclick="parent.copyTextThis(this)" onmouseover="return infraTooltipMostrar(\'Clique para copiar\');" onmouseout="return infraTooltipOcultar();">'+v+'</a>'; }).join('') : 
-                '')+
-                '           </div>'+
-                '      </div>'+
-                '      <div class="field">'+
-                '         <div class="label txt_cinza"><i class="fas fa-users azulColor iconDadosProcesso"></i>Interessados:</div>'+
-                '         <div class="data">'+
-                (typeof prop !== 'undefined' && typeof prop.selInteressadosProcedimento !== 'undefined' ? 
-                $.map(prop.selInteressadosProcedimento,function(v){ return '<a class="newLink" style="cursor:pointer;" onclick="parent.copyTextThis(this)" onmouseover="return infraTooltipMostrar(\'Clique para copiar\');" onmouseout="return infraTooltipOcultar();">'+v+'</a>'; }).join('') : 
-                '')+
-                '           </div>'+
-                '      </div>'+
-                '      <div class="field">'+
-                '         <div class="label txt_cinza"><i class="'+(dataNivelAcesso ? dataNivelAcesso.icon : 'fas fa-globe-americas')+' azulColor iconDadosProcesso"></i>N\u00EDvel de Acesso:</div>'+
-                '         <div class="data">'+
-                (dataNivelAcesso ? 
-                '               <a class="newLink" style="cursor:pointer;" onclick="parent.copyTextThis(this)" onmouseover="return infraTooltipMostrar(\'Clique para copiar\');" onmouseout="return infraTooltipOcultar();">'+dataNivelAcesso.name+'</a>' : 
-                '')+
-                '           </div>'+
-                '      </div>'+
-                '      <div class="field">'+
-                '         <div class="label txt_cinza"><i class="fas fa-tag azulColor iconDadosProcesso"></i>Marcador:</div>'+
-                '         <div class="data">'+
-                (dataMarcador ? 
-                '               <a class="newLink" style="cursor:pointer;" onclick="parent.copyTextThis(this)" onmouseover="return infraTooltipMostrar(\'Clique para copiar\');" onmouseout="return infraTooltipOcultar();">'+iconMarcador+linkPrazo+'</a>' : 
-                '')+
-                '           </div>'+
-                '      </div>'+
-                (descBlocoInterno ? 
-                '      <div class="field">'+
-                '         <div class="label txt_cinza"><i class="fas fa-book azulColor iconDadosProcesso"></i>Bloco Interno:</div>'+
-                '         <div class="data">'+
-                '               <a class="newLink" style="cursor:pointer;" onclick="parent.copyTextThis(this)" onmouseover="return infraTooltipMostrar(\'Clique para copiar\');" onmouseout="return infraTooltipOcultar();">'+descBlocoInterno+'</a>'+
-                '         </div>'+
-                '      </div>'+
-                '' : '')+
-                '      <div class="field">'+
-                '         <div class="label txt_cinza"><i class="fas fa-comment-dots azulColor iconDadosProcesso"></i>Observa\u00E7\u00F5es:</div>'+
-                '         <div class="data">'+
-                (typeof prop !== 'undefined' && typeof prop.txaObservacoes !== 'undefined' ? 
-                $.map(prop.txaObservacoes, function(v){ return '<div><a class="newLink" style="cursor:pointer;" onclick="parent.copyTextThis(this)" onmouseover="return infraTooltipMostrar(\'Clique para copiar\');" onmouseout="return infraTooltipOcultar();">'+v.unidade+': '+v.observacao+'</a></div>' }).join('') :
-                // '               <a class="newLink" style="cursor:pointer;" onclick="parent.copyTextThis(this)" onmouseover="return infraTooltipMostrar(\'Clique para copiar\');" onmouseout="return infraTooltipOcultar();">'+prop.txtDescricao+'</a>' : 
-                '')+
-                '         </div>'+
-                '      </div>'+
-                '</div>';
-
-    ifrVisualizacao.find('#capaProcessoPro').remove();
-
-    if (typeof prop !== 'undefined' && typeof id_procedimento !== 'undefined' && ifrArvore.find('#span'+id_procedimento).hasClass('infraArvoreNoSelecionado')) {
-        ifrVisualizacao.find('#divArvoreHtml').prepend(html);
-        ifrVisualizacao.find(divInformacao).hide();
-        // O #divArvoreHtml vem com d-flex desde o SEI 4.1 (nao so no 5) e espreme a capa numa coluna
-        // estreita. Onde a classe nao existe (SEI 3.x) o removeClass nao faz nada.
-        ifrVisualizacao.find('#divArvoreHtml').removeClass('d-flex');
-        replaceColorsIcons(ifrVisualizacao.find('#tagUserColorPro'));
-        if (typeof $().qrcode === 'function') {
-            ifrVisualizacao.find('.qrcapa').html('').qrcode({
-                render: 'image',
-                size: '150',
-                text: parent.url_host+'?acao=procedimento_trabalhar&id_procedimento='+id_procedimento
-            });
-        } else {
-            $.getScript(URL_SPRO+"js/lib/jquery-qrcode-0.18.0.min.js");
-        }
-        if (loop) {
-            setTimeout(function () {
-                setCapaProcesso(false);
-            },1500);
-        }
-    }
-}
-function getHtmlMarcador(id_procedimento, processoAberto) {
-    var listMarcadores = sessionStorageRestorePro('dadosMarcadoresProcessoPro');
-    var dataMarcador = (id_procedimento && listMarcadores) ? jmespath.search(listMarcadores, "[?id_procedimento=='"+id_procedimento+"'] | [0]") : null;
-        dataMarcador = (dataMarcador !== null) ? dataMarcador : false;
-    var iconMarcador = (processoAberto) ? '<i class="fas fa-spinner fa-spin"></i>' : '';
-    var linkPrazo = '';
-    if (dataMarcador) {
-        var tagNameClean = (dataMarcador.tag && dataMarcador.tag != '' && dataMarcador.tag.indexOf('#') !== -1) ? dataMarcador.tag.replace(extractHexColor(dataMarcador.tag),'') : dataMarcador.tag;
-            tagNameClean = (typeof tagNameClean !== 'undefined' && tagNameClean !=  '') ? tagNameClean.trim() : tagNameClean;
-        var regex = /(\d{1,2})\/(\d{1,2})\/(\d{4})/i;
-        var time = (typeof dataMarcador.name !== 'undefined' && dataMarcador.name !== null) ? String(dataMarcador.name).match(/(\d{1,2}:\d{2})/img) : null;
-            time = (time !== null) ? ' '+time[0] : '';
-        var regexDue = /(ate )(\d{1,2})\/(\d{1,2})\/(\d{4})/i;
-        var checkDateDue = (typeof dataMarcador.name !== 'undefined' && dataMarcador.name !== null && typeof dataMarcador.name === 'string') ? regexDue.exec(removeAcentos(String(dataMarcador.name).trim()).toLowerCase().replaceAll('  ',' ')) : null;
-            datePrazoDue = (checkDateDue !== null) ? moment(checkDateDue[0]+time, 'DD/MM/YYYY HH:mm').format('YYYY-MM-DD HH:mm:ss') : false;
-        var checkDate = (typeof dataMarcador.name !== 'undefined' && dataMarcador.name !== null && typeof dataMarcador.name === 'string') ? regex.exec(removeAcentos(dataMarcador.name.trim())) : null;
-            datePrazo = (checkDateDue === null && checkDate !== null) ? moment(checkDate[0]+time, 'DD/MM/YYYY HH:mm').format('YYYY-MM-DD HH:mm:ss') : false;
-            iconPrazo = (datePrazo) ? parent.getDatesPreview({date: datePrazo}) : false;
-            iconPrazo = (datePrazoDue) ? parent.getDatesPreview({date: datePrazoDue}) : iconPrazo;
-            linkPrazo = (iconPrazo) ? '<a class="newLink" style="cursor:pointer;max-width: calc(100% - 70px);" data-spro-click="parent.copyTextThis" data-spro-tip="Clique para copiar">'+iconPrazo+'</a>' : '';
-            iconMarcador = (typeof dataMarcador.icon !== 'undefined') ? (checkConfigValue('coresmarcadores') ? '<span data-color="true" class="tagUserColorPro">' : '')+'<img src="'+dataMarcador.icon+'" class="imagemStatus" title="'+dataMarcador.tag+'">'+(checkConfigValue('coresmarcadores') ? '</span>' : '')+' '+tagNameClean+(dataMarcador.name ? ': '+dataMarcador.name.replace(/\\r\\n/g, "<br>") : '') : 'Nenhum marcador';
-    }
-    return {icon: iconMarcador, prazo: linkPrazo, data: dataMarcador};
-}
+// setCapaProcesso() -> barra-documento (plano 8)/ (extraido para modulo)
+// getHtmlMarcador() -> barra-documento (plano 8)/ (extraido para modulo)
 // O formulario de cadastro do documento chega por AJAX, sem rodar o JS da pagina. No navegador, cada
 // infraLupaSelect do formulario (Interessados, Destinatarios, Assuntos, Unidades para reabertura)
 // preenche o seu hidden a partir das opcoes do select ao carregar (InfraLupas.js: inicializar ->
 // atualizar, "valor\u00B1texto" separados por "\u00A5"). Sem isso o hdnInteressados ia vazio, o
 // documento nascia sem os interessados do processo e a secao "Processo e Interessado" ficava com
 // "@nome_interessado@". Mesma regra do SEI: so preenche hidden vazio de select com opcoes.
-function preencherHiddenLupasFormPro(form, param) {
-    form.find('select[multiple][id^="sel"]').each(function () {
-        var hidden = form.find('input[type=hidden][id="hdn'+this.id.substr(3)+'"]');
-        var nome = hidden.attr('name');
-        if (!nome || !this.options.length || (typeof param[nome] === 'string' && param[nome] !== '')) return;
-        param[nome] = $.map(this.options, function (opt) { return opt.value+'\u00B1'+opt.text; }).join('\u00A5');
-    });
-    return param;
-}
+// preencherHiddenLupasFormPro() -> barra-documento (plano 8)/ (extraido para modulo)
 //Resolve o formulario de cadastro do documento a partir da tela de escolha do tipo.
 //SEI 3.x/4.x: a ancora do tipo e um link GET real. SEI 5: a ancora vem com href="#" e a
 //escolha e feita por POST de hdnIdSerie no proprio frmDocumentoEscolherTipo.
 //Devolve false quando nao foi possivel escolher o tipo (o chamador exibe o erro).
-function getFormDocPro($htmlFullList, urlDoc, idSerie, callback) {
-    if (typeof urlDoc !== 'undefined' && urlDoc !== '#') {
-        $.ajax({ url: urlDoc }).done(callback);
-        return true;
-    }
-    var form = $htmlFullList.find('#frmDocumentoEscolherTipo');
-    var urlForm = form.attr('action');
-    if (typeof urlForm === 'undefined' || typeof idSerie === 'undefined' || idSerie === '' || idSerie === false) return false;
-    var param = {};
-        form.find("input[type=hidden]").each(function () {
-            if ( $(this).attr('name') && $(this).attr('id') && $(this).attr('id').indexOf('hdn') !== -1) {
-                param[$(this).attr('name')] = $(this).val();
-            }
-        });
-        param.hdnIdSerie = idSerie;
-    $.ajax({ method: 'POST', data: param, url: urlForm }).done(callback);
-    return true;
-}
-function getDocCertidao(this_) {
-    var _this = $(this_);
-    var itemSelected = false;
-    var ifrVisualizacao = $($ifrVisualizacao).contents();
-    var ifrArvoreHtml = ifrVisualizacao.find($ifrArvoreHtml).contents();
-    var contentBody = ifrArvoreHtml.find('body').clone(true);
-        contentBody.find('img[alt="QRCode Assinatura"]').closest('table').remove();
-        contentBody.find('a[onclick*="alert"]').remove();
-    var contentHtml = contentBody[0].outerHTML;
-    var ifrArvore = $('#ifrArvore');
-    var arrayLinksArvore = ifrArvore[0].contentWindow.arrayLinksArvore;
-        arrayLinksArvore = (typeof arrayLinksArvore === 'undefined') ? parent.linksArvore : arrayLinksArvore;
-    // "| [0]": a partir do SEI 4.1 os links da barra entram duas vezes em arrayLinksArvore (arvore + listLinks).
-    // Sem ele o jmespath devolvia um array e o $.ajax pedia "url1,url2": o infra_hash corrompido gerava
-    // "Link sem assinatura" e o SEI encerrava a sessao do usuario.
-    var href = jmespath.search(arrayLinksArvore, "[?name=='Incluir Documento'] | [0].url");
-    // getConfigValue devolve false quando as opcoes nunca foram salvas (instalacao nova); sem o padrao, o
-    // nameDoc.replace do laco dos tipos lancava TypeError e a certidao falhava sem aviso.
-    var nameDoc = (checkConfigValue('certidaosigilo_nomedoc')) ? getConfigValue('certidaosigilo_nomedoc') : false;
-        nameDoc = (typeof nameDoc === 'string' && nameDoc.trim() !== '') ? nameDoc : 'Certid\u00E3o';
-
-    if (href !== null) {
-        alertaBoxPro('Sucess', 'sync fa-spin', 'Aguarde... Gerando Certid\u00E3o de Documento Oficial com Sigilo');
-        $.ajax({ url: href }).done(function (htmlInitDoc) {
-            var $htmlInitDoc = lerHtmlPro(htmlInitDoc);
-            var form = $htmlInitDoc.find('#frmDocumentoEscolherTipo');
-            var hrefForm = form.attr('action');
-            var param = {};
-                form.find("input[type=hidden]").each(function () {
-                    if ( $(this).attr('name') && $(this).attr('id').indexOf('hdn') !== -1) {
-                        param[$(this).attr('name')] = $(this).val(); 
-                    }
-                });
-                param.hdnFiltroSerie = 'T';
-            
-                $.ajax({
-                    method: 'POST',
-                    data: param,
-                    url: hrefForm
-                }).done(function (htmlFullList) {
-                    var $htmlFullList = lerHtmlPro(htmlFullList);
-                    $htmlFullList.find('#tblSeries tbody tr').each(function (v) {
-                        var text = $(this).data('desc').trim();
-                        var value = $(this).find('input').val();
-                        var urlDoc = $(this).find('a.ancoraOpcao').attr('href');
-                        if (text != '') {
-                            var nameOption = escapeRegExp(text.replace(/_|:/g, ' '));
-                                nameDoc = nameDoc.replace(/_|:/g, ' ');
-                            var reg = new RegExp('^\\b'+nameOption, "igm");
-                            if (reg.test(parent.removeAcentos(nameDoc.trim().toLowerCase()))) {
-                                if (typeof urlDoc !== 'undefined' && text != 'externo') {
-                                    itemSelected = getFormDocPro($htmlFullList, urlDoc, value, function (htmlDoc) {
-                                        var $htmlDoc = lerHtmlPro(htmlDoc);
-                                        var form = $htmlDoc.find('#frmDocumentoCadastro');
-                                        var hrefForm = form.attr('action');
-                                        var param = {};
-                                            form.find("input[type=hidden]").each(function () {
-                                                if ( $(this).attr('name') && $(this).attr('id').indexOf('hdn') !== -1) {
-                                                    param[$(this).attr('name')] = $(this).val(); 
-                                                }
-                                            });
-                                            form.find('input[type=text]').each(function () { 
-                                                if ( $(this).attr('id') && $(this).attr('id').indexOf('txt') !== -1) {
-                                                    param[$(this).attr('id')] = $(this).val();
-                                                }
-                                            });
-                                            form.find('select').each(function () { 
-                                                if ( $(this).attr('id') && $(this).attr('id').indexOf('sel') !== -1) {
-                                                    param[$(this).attr('id')] = $(this).val();
-                                                }
-                                            });
-                                            form.find('input[type=radio]').each(function () { 
-                                                if ( $(this).attr('name') && $(this).attr('name').indexOf('rdo') !== -1) {
-                                                    param[$(this).attr('name')] = $(this).val();
-                                                }
-                                            });
-                                            preencherHiddenLupasFormPro(form, param);
-                                            param.rdoNivelAcesso = '0';
-                                            param.selHipoteseLegal = ''; // hipotese pre-selecionada do tipo conflita com o nivel Publico forcado
-                                            param.hdnFlagDocumentoCadastro = '2';
-                                            param.txaObservacoes = '';
-                                            param.txtDescricao = 'de Documento Oficial com Sigilo';
-
-                                            var postData = '';
-                                            for (var k in param) {
-                                                if (postData !== '') postData = postData + '&';
-                                                // hdnInteressados vai escapado como os demais (ISO-8859-1): agora leva "id\u00B1nome".
-                                                var valor = (k=='hdnAssuntos') ? param[k] : escapeComponent(param[k]);
-                                                    valor = (k=='txtDataElaboracao') ? param[k] : escapeComponent(param[k]);
-                                                    valor = (k=='txtDescricao') ? parent.encodeURI_toHex(param[k].normalize('NFC')) : valor;
-                                                    valor = (k=='txtNumero') ? escapeComponent(param[k]) : valor;
-                                                    postData = postData + k + '=' + valor;
-                                            }
-
-                                            var xhr = new XMLHttpRequest();
-                                            $.ajax({
-                                                method: 'POST',
-                                                // data: param,
-                                                data: postData,
-                                                url: hrefForm,
-                                                contentType: 'application/x-www-form-urlencoded; charset=ISO-8859-1',
-                                                xhr: function() {
-                                                    return xhr;
-                                                },
-                                            }).done(function (htmlResult) {
-                                                var status = (xhr.responseURL.indexOf('controlador.php?acao=arvore_visualizar&acao_origem=documento_gerar') !== -1) ? true : false;
-                                                var class_icon = '';
-                                                var text_icon = '';
-                                                if (status) {
-                                                    alertaBoxPro('Sucess', 'check-circle', 'Certid\u00E3o gerada com sucesso');
-                                                    var $htmlResult = lerHtmlPro(htmlResult);
-                                                    var urlEditor = [];
-                                                    var idUser = false;
-                                                    var urlReload = false; // o SEI 4.1/5 nem sempre devolve atualizarArvore(): sem declarar, a leitura lancava ReferenceError
-                                                    $.each($htmlResult.text().split('\n'), function(i, v){
-                                                        if (v.indexOf("atualizarArvore('") !== -1) {
-                                                            urlReload = v.split("'")[1];
-                                                        }
-                                                        if (v.indexOf("acao=editor_montar") !== -1) {
-                                                            urlEditor.push(v.split("'")[1]);
-                                                        }
-                                                        if (v.indexOf("janelaEditor_") !== -1) {
-                                                            idUser = v.split("_")[1];
-                                                        }
-                                                    });
-                                                    if (urlEditor.length > 0) {
-                                                        sessionStorageStorePro('dadosDocCertidao',contentHtml);
-                                                        sessionStorageStorePro('nomeDocCertidao',ifrArvore.contents().find('.infraArvoreNoSelecionado').eq(0).text());
-                                                        openWindowEditor(urlEditor[0]+'#&acao_pro=set_certidao', idUser || 'pro');
-                                                    }
-                                                    if (urlReload) {
-                                                        ifrArvore.attr('src', urlReload);
-                                                    } else {
-                                                        ifrArvore[0].contentWindow.location.reload(true);
-                                                    }
-                                                } else {
-                                                    alertaBoxPro('Error', 'exclamation-triangle', 'Erro ao gerar o documento do tipo "'+nameDoc+'".');
-                                                }
-                                            });
-                                    });
-                                }
-                                return false;
-                            }
-                        }
-                });
-                if (!itemSelected) { 
-                    alertaBoxPro('Error', 'exclamation-triangle', 'Erro ao selecionar o tipo de documento "'+nameDoc+'". Verifique se o tipo est\u00E1 dispon\u00EDvel no sistema e tente novamente');
-                }
-            });
-        });
-    } else {
-        if (!itemSelected) { 
-            console.log('Erro ao localizar o link de inserir documento. Verifique se o processo encontra-se aberto em sua unidade!');
-        }
-    }
-}
+// getFormDocPro() -> barra-documento (plano 8)/ (extraido para modulo)
+// getDocCertidao() -> barra-documento (plano 8)/ (extraido para modulo)
 function getUrlNewDocArvore() {
     var ifrArvore = $('#ifrArvore');
     var arrayLinksArvore = ifrArvore[0].contentWindow.arrayLinksArvore;
@@ -5874,13 +4975,7 @@ function _infraTooltipMostrar(_this, text) {
         infraTooltipMostrar(text);
     }
 }
-function cleanHistoryPro(this_) {
-    confirmaBoxPro('Tem certeza que deseja apagar o hist\u00F3rico de processos?', function(){
-        localStorageRemovePro('dadosHistoricoProcessoPro');
-        resetDialogBoxPro('dialogBoxPro');
-        alertaBoxPro('Sucess', 'check-circle', 'Hist\u00F3rico apagado com sucesso!');
-    }, 'Apagar');
-}
+// cleanHistoryPro() -> barra-documento (plano 8)/ (extraido para modulo)
 function downloadTablePro(this_) {
     var _this = $(this_);
     var table = _this.closest('table');
@@ -6602,147 +5697,14 @@ const getImageBase64FromImgElement = async (imgElement) => {
         img.src = imgElement.src;
     });
 };
-function selectTextPro(el) {
-    var sel, range;
-    if (window.getSelection && document.createRange) { //Browser compatibility
-      sel = window.getSelection();
-      if(sel.toString() == ''){ //no text selection
-         window.setTimeout(function(){
-            range = document.createRange(); //range object
-            range.selectNodeContents(el); //sets Range
-            sel.removeAllRanges(); //remove all ranges from selection
-            sel.addRange(range);//add Range to a Selection.
-        },1);
-      }
-    }
-}
-function hashCompareDocToggle(this_) {
-    if ($(this_).find('i').hasClass('fa-chevron-circle-down')) {
-        $(this_).closest('#hashIntegrityPro').find('.hashCompareDoc').show();
-        $(this_).find('i').addClass('fa-chevron-circle-up').removeClass('fa-chevron-circle-down');
-    } else {
-        $(this_).closest('#hashIntegrityPro').find('.hashCompareDoc').hide();
-        $(this_).find('i').addClass('fa-chevron-circle-down').removeClass('fa-chevron-circle-up');
-    }
-}
-function updateChecksumPro(hash) {
-    var nameDoc = $('#ifrArvore').contents().find('.infraArvoreNoSelecionado').text();
-    var droppableDoc =   '  <div class="input">'+
-                         '      <div id="droppable-zone">'+
-                         '          <div id="droppable-zone-wrapper">'+
-                         '              <div id="droppable-zone-text"><i class="fa fa-upload cinzaColor" style="font-size: 16pt;"></i> Clique ou arraste para carregar um documento</div>'+
-                         '          </div>'+
-                         '          <input id="inputCompareDoc" type="file" placeholder="Clique ou arraste para carregar um documento" class="droppable-file">'+
-                         '      </div>'+
-                         '  </div>';
-    var tableIntegrity = '<table>'+
-                         '  <tr>'+
-                         '    <td colspan="2"><h3><i class="iconPopup fa fa-file azulColor" style="margin: 3px 3px 0 0;"></i>'+nameDoc+'</h3></td>'+
-                         '  </tr>'+
-                         '  <tr>'+
-                         '    <td><label>MD5:</label></td>'+
-                         '    <td><label class="hash hashMD5">'+hash.hashMD5+'</label></td>'+
-                         '  </tr>'+
-                         '  <tr>'+
-                         '    <td><label>SHA256:</label></td>'+
-                         '    <td><label class="hash hashSHA256">'+hash.hashSHA256+'</label></td>'+
-                         '  </tr>'+
-                         '</table>'+
-                         '<div><a data-spro-click="hashCompareDocToggle" class="newLink link_line" style="cursor:pointer"><i class="fa fa-chevron-circle-down cinzaColor" style="margin: 3px 3px 0 0;"></i> Comparar documento</a></div>'+
-                         '<div class="hashCompareDoc" style="display:none;">'+
-                         '          <input id="inputCompareDoc" style="font-size: 10pt; padding: 15px 10px;" type="file" placeholder="Clique ou arraste para carregar um documento">'+
-                         '  <div id="outputompareDoc" style="border-radius: 10px; padding: 0 10px;"></div>'+
-                         '</div>';
-    htmlPro($('#hashIntegrityPro'), tableIntegrity).find('label.hash').on('mouseup', function() { 
-        selectTextPro($(this)[0]);
-    });
-    $('#inputCompareDoc').on('change', function() {
-        var input = $('#inputCompareDoc')[0];
-        if (input.files && input.files[0]) {
-            centralizeDialogBox(dialogBoxPro);
-            htmlPro($('#outputompareDoc'), '<i class="fas fa-sync-alt fa-spin azulColor" style="float: left;margin: 0 8px 0 0;"></i> Carregando dados...').css('background', '#fff');
-            var global = global || window;
-            const reader = new global.FileReader();
-            reader.onload = event => {
-                var result = event.target.result;
-                var wordArray = CryptoJS.lib.WordArray.create(result),
-                    hashMD5 = CryptoJS.MD5(wordArray).toString(),
-                    hashSHA256 = CryptoJS.SHA256(wordArray).toString();
-                    compareChecksumPro({hashMD5: hashMD5, hashSHA256: hashSHA256});
-            };
-            reader.readAsArrayBuffer(input.files[0]);
-        }
-    });
-}
-function compareChecksumPro(hash) {
-    var hashMD5 = $('#hashIntegrityPro').find('.hashMD5').text();
-    var hashSHA256 = $('#hashIntegrityPro').find('.hashSHA256').text();
-    var statusCompare = (hashMD5 == hash.hashMD5 && hashSHA256 == hash.hashSHA256) ? {background: '#f8fdf7', icon: 'check-circle', color: 'verdeColor', text: 'Os c\u00F3digos de integridade s\u00E3o id\u00EAnticos'} : {background: '#fdf7f7', icon: 'times-circle', color: 'vermelhoColor', text: 'Os c\u00F3digos de integridade N\u00C3O s\u00E3o id\u00EAnticos'};
-    var tableIntegrityCompare =  '<table>'+
-                                 '  <tr>'+
-                                 '    <td colspan="2"><h3><i class="iconPopup fa fa-'+statusCompare.icon+' '+statusCompare.color+'" style="font-size: 18pt;"></i>'+statusCompare.text+'</h3></td>'+
-                                 '  </tr>'+
-                                 '  <tr>'+
-                                 '    <td><label>MD5:</label></td>'+
-                                 '    <td><label class="hash hashMD5_compare">'+hash.hashMD5+'</label></td>'+
-                                 '  </tr>'+
-                                 '  <tr>'+
-                                 '    <td><label>SHA256:</label></td>'+
-                                 '    <td><label class="hash hashSHA256_compare">'+hash.hashSHA256+'</label></td>'+
-                                 '  </tr>'+
-                                 '</table>';
-    htmlPro($('#outputompareDoc'), tableIntegrityCompare)
-        .css('background',statusCompare.background)
-        .find('label.hash').on('mouseup', function() { 
-            selectTextPro($(this)[0]);
-    });
-    centralizeDialogBox(dialogBoxPro);
-}
-function openChecksumPro() {
-    var htmlBox = '<div id="hashIntegrityPro"><i class="fas fa-sync-alt fa-spin azulColor" style="float: left;margin: 0 8px 0 0;"></i> Carregando dados...</div>';
-    resetDialogBoxPro('dialogBoxPro');
-    dialogBoxPro = htmlPro($('#dialogBoxPro'), '<div class="dialogBoxDiv">'+htmlBox+'</div>')
-            .dialog({
-                title: "Visualizar C\u00F3digo de Integridade",
-                width: 650
-        });
-}
-function calculateHashPro(blob) {
-    var reader = new FileReader();
-    reader.readAsArrayBuffer(blob);
-    reader.onloadend = function () {
-      var wordArray = CryptoJS.lib.WordArray.create(reader.result),
-          hashMD5 = CryptoJS.MD5(wordArray).toString(),
-          hashSHA256 = CryptoJS.SHA256(wordArray).toString();
-          updateChecksumPro({hashMD5: hashMD5, hashSHA256: hashSHA256});
-          centralizeDialogBox(dialogBoxPro);
-    };
-}
-function sendChecksumPro(url) {
-  var xhr = new XMLHttpRequest();
-  xhr.responseType = 'blob';
-
-  xhr.onreadystatechange = function (event) {
-    if (event.target.readyState == 4) {
-      if (event.target.status == 200 || event.target.status == 0) {
-        //Status 0 is setup when protocol is "file:///" or "ftp://"
-        var blob = this.response;
-        calculateHashPro(blob);
-      } else {
-      }
-    }
-  };
-  xhr.open('GET', url, true);
-  xhr.send();
-}
-function getChecksumPro() {
-    var linkAnexo = getContentsVisualizacaoPro().find(divInformacao+' a');
-    var url = (linkAnexo.length > 0 && linkAnexo.attr('href').indexOf('acao=documento_download_anexo') !== -1) ? linkAnexo.attr('href') : false;
-    if (url) { 
-        openChecksumPro();
-        sendChecksumPro(url);
-    }
-}
+// selectTextPro() -> barra-documento (plano 8)/ (extraido para modulo)
+// hashCompareDocToggle() -> barra-documento (plano 8)/ (extraido para modulo)
+// updateChecksumPro() -> barra-documento (plano 8)/ (extraido para modulo)
+// compareChecksumPro() -> barra-documento (plano 8)/ (extraido para modulo)
+// openChecksumPro() -> barra-documento (plano 8)/ (extraido para modulo)
+// calculateHashPro() -> barra-documento (plano 8)/ (extraido para modulo)
+// sendChecksumPro() -> barra-documento (plano 8)/ (extraido para modulo)
+// getChecksumPro() -> barra-documento (plano 8)/ (extraido para modulo)
 
 // GERA LISTA DE FERIADOS NACIONAIS
 function easterDay(y) {
@@ -6889,322 +5851,49 @@ function setNewDocDefault() {
 // linearmente com o numero de documentos abertos - nove cadeias perpetuas por navegacao.
 // O helper mantem UMA cadeia por icone: um novo agendamento cancela o anterior em vez de somar.
 var timersIconesBarraPro = {};
-function reagendarIconeBarraPro(nome, fn) {
-    if (timersIconesBarraPro[nome]) { clearTimeout(timersIconesBarraPro[nome]); }
-    timersIconesBarraPro[nome] = setTimeout(fn, 1500);
-}
-function insertIconBatchActions() {
-    waitLoadPro($($ifrVisualizacao).contents(), '#divArvoreAcoes', 'a[href*="controlador.php?acao="]', appendIconBatchActions);
-}
-function appendIconBatchActions(loop = true) {
-    var ifrVisualizacao = $($ifrVisualizacao).contents();
-    var htmlIconbatchActions =  '<a href="#" id="iconBatchActions" data-spro-click="parent.getDocumentosActions" data-spro-args="'+argsPro()+'" data-spro-tip="A\u00E7\u00F5es em Lote"  tabindex="452" class="botaoSEI">'+
-                                '<img class="infraCorBarraSistema" tabindex="452" src="'+URL_SPRO+'icons/menu/acao_lote.svg" alt="A\u00E7\u00F5es em Lote" title="A\u00E7\u00F5es em Lote">'+
-                                '</a>';
-    if (!ifrVisualizacao.find('#iconBatchActions').length) {
-        htmlPro(ifrVisualizacao.find('#divArvoreAcoes'), htmlIconbatchActions, 'append');
-    }
-    if (loop) { reagendarIconeBarraPro('appendIconBatchActions', appendIconBatchActions); }
-}
-function insertIconAIActions() {
-    waitLoadPro($($ifrVisualizacao).contents(), '#divArvoreAcoes', 'a[href*="controlador.php?acao="]', appendIconAIActions);
-}
-function appendIconAIActions(loop = true) {
-    var ifrVisualizacao = $($ifrVisualizacao).contents();
-    var htmlIconAIActions =  '<a href="#" id="iconAIActions" data-spro-click="parent.initBoxAIActions" data-spro-args="'+argsPro()+'" data-spro-tip="Agente de IA"  tabindex="452" class="botaoSEI">'+
-                                '<img class="infraCorBarraSistema" tabindex="452" src="'+URL_SPRO+'icons/menu/botpro_icon.svg" alt="Agente de IA" title="Agente de IA">'+
-                                '</a>';
-    if (!ifrVisualizacao.find('#iconAIActions').length) {
-        htmlPro(ifrVisualizacao.find('#divArvoreAcoes'), htmlIconAIActions, 'append');
-    }
-    if (loop) { reagendarIconeBarraPro('appendIconAIActions', appendIconAIActions); }
-}
+// reagendarIconeBarraPro() -> barra-documento (plano 8)/ (extraido para modulo)
+// insertIconBatchActions() -> barra-documento (plano 8)/ (extraido para modulo)
+// appendIconBatchActions() -> barra-documento (plano 8)/ (extraido para modulo)
+// insertIconAIActions() -> barra-documento (plano 8)/ (extraido para modulo)
+// appendIconAIActions() -> barra-documento (plano 8)/ (extraido para modulo)
 // Agente de IA (substitui as "Ferramentas de IA"): o icone e o botao do editor pedem ao
 // content script do agente (js/init_agente.js, mundo isolado) que abra o painel.
-function abrirAgenteIAPro() {
-    // window.top: no SEI 4.1 o icone esta em iframe aninhado; o agente escuta na janela de topo.
-    window.top.postMessage({ __seiProAgente: 'abrir' }, '*');
-}
-function initBoxAIActions() {
-    abrirAgenteIAPro();
-}
-function insertIconFerramentasPdf() {
-    waitLoadPro($($ifrVisualizacao).contents(), '#divArvoreAcoes', 'a[href*="controlador.php?acao="]', appendIconFerramentasPdf);
-}
-function appendIconFerramentasPdf(loop = true) {
-    var ifrVisualizacao = $($ifrVisualizacao).contents();
-    var titulo = 'Ferramentas de PDF';
-    var htmlIconFerramentasPdf =  '<a href="'+URL_SPRO+'html/ferramentas-pdf.html" target="_blank" rel="noopener" id="iconFerramentasPdf" data-spro-tip="'+titulo+'" tabindex="452" class="botaoSEI">'+
-                                '<img class="infraCorBarraSistema" tabindex="452" src="'+URL_SPRO+'icons/menu/ferramentas_pdf.svg" alt="'+titulo+'" title="'+titulo+'">'+
-                                '</a>';
-    if (ifrVisualizacao.find('#iconFerramentasPdf').length == 0) {
-        htmlPro(ifrVisualizacao.find('#divArvoreAcoes'), htmlIconFerramentasPdf, 'append');
-    }
-    // O iframe da visualizacao recarrega a cada clique num documento da arvore e
-    // leva os icones junto: o reagendamento e o que os traz de volta. Usar o
-    // helper, e nao setTimeout solto -- ele mantem UMA cadeia por icone, senao
-    // cada navegacao deixa mais uma viva e nenhuma morre.
-    if (loop) { reagendarIconeBarraPro('appendIconFerramentasPdf', appendIconFerramentasPdf); }
-}
+// abrirAgenteIAPro() -> barra-documento (plano 8)/ (extraido para modulo)
+// initBoxAIActions() -> barra-documento (plano 8)/ (extraido para modulo)
+// insertIconFerramentasPdf() -> barra-documento (plano 8)/ (extraido para modulo)
+// appendIconFerramentasPdf() -> barra-documento (plano 8)/ (extraido para modulo)
 // Estudio de Fluxo na barra de acoes DENTRO do processo. O icone da tela de
 // Controle de Processos (sei-pro.js) nao alcanca aqui: esta barra vive no
 // #divArvoreAcoes do iframe da visualizacao, que recarrega a cada clique na
 // arvore -- por isso o reagendamento, como nos outros icones desta barra.
-function insertIconEstudioFluxo() {
-    waitLoadPro($($ifrVisualizacao).contents(), '#divArvoreAcoes', 'a[href*="controlador.php?acao="]', appendIconEstudioFluxo);
-}
-function appendIconEstudioFluxo(loop = true) {
-    var ifrVisualizacao = $($ifrVisualizacao).contents();
-    var titulo = 'Est\u00FAdio de Fluxo';
-    var htmlIconEstudioFluxo =  '<a href="'+URL_SPRO+'html/fluxos.html" target="_blank" rel="noopener" id="iconEstudioFluxo" data-spro-tip="'+titulo+'" tabindex="452" class="botaoSEI">'+
-                                '<img class="infraCorBarraSistema" tabindex="452" src="'+URL_SPRO+'icons/menu/fluxos.svg" alt="'+titulo+'" title="'+titulo+'">'+
-                                '</a>';
-    if (ifrVisualizacao.find('#iconEstudioFluxo').length == 0) {
-        htmlPro(ifrVisualizacao.find('#divArvoreAcoes'), htmlIconEstudioFluxo, 'append');
-    }
-    if (loop) { reagendarIconeBarraPro('appendIconEstudioFluxo', appendIconEstudioFluxo); }
-}
+// insertIconEstudioFluxo() -> barra-documento (plano 8)/ (extraido para modulo)
+// appendIconEstudioFluxo() -> barra-documento (plano 8)/ (extraido para modulo)
 // Icone de traco do Historico de Processos Visitados, embutido (data URI): vale em todas as versoes e
 // dispensa liberar um arquivo no manifest. A marca <!--spro-historico--> deixa o Estilo Avancado troca-lo.
-function iconeHistoricoBarraPro() {
-    var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#0b5f91" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><!--spro-historico--><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5"/><path d="M3.5 4v4.5H8"/><path d="M12 7.5V12l3 1.8"/></svg>';
-    return 'data:image/svg+xml,' + encodeURIComponent(svg);
-}
+// iconeHistoricoBarraPro() -> barra-documento (plano 8)/ (extraido para modulo)
 // Historico de Processos Visitados na barra de acoes DENTRO do processo, ao lado do Estudio de Fluxo.
-function insertIconHistoricoProcessos() {
-    waitLoadPro($($ifrVisualizacao).contents(), '#divArvoreAcoes', 'a[href*="controlador.php?acao="]', appendIconHistoricoProcessos);
-}
-function appendIconHistoricoProcessos(loop = true) {
-    var ifrVisualizacao = $($ifrVisualizacao).contents();
-    var titulo = 'Hist\u00F3rico de Processos Visitados';
-    var htmlIconHistorico =  '<a href="#" id="iconHistoricoProcessos" data-spro-click="parent.getHistoryProcessosPro" data-spro-args="'+argsPro()+'" data-spro-tip="'+titulo+'" class="botaoSEI">'+
-                                '<img class="infraCorBarraSistema" tabindex="452" src="'+iconeHistoricoBarraPro()+'" alt="'+titulo+'" title="'+titulo+'">'+
-                                '</a>';
-    if (ifrVisualizacao.find('#iconHistoricoProcessos').length == 0) {
-        htmlPro(ifrVisualizacao.find('#divArvoreAcoes'), htmlIconHistorico, 'append');
-    }
-    if (loop) { reagendarIconeBarraPro('appendIconHistoricoProcessos', appendIconHistoricoProcessos); }
-}
-function insertIconCompareDocs() {
-    waitLoadPro($($ifrVisualizacao).contents(), '#divArvoreAcoes', 'a[href*="controlador.php?acao="]', appendIconCompareDocs);
-}
-function appendIconCompareDocs(loop = true) {
-    var ifrVisualizacao = $($ifrVisualizacao).contents();
-    var htmlIconCompareDocs =  '<a href="#" id="iconCompareDocs" data-spro-click="parent.initDialogCompareDocs" data-spro-args="'+argsPro()+'" data-spro-tip="Iniciar Comparador de Documentos"  tabindex="452" class="botaoSEI">'+
-                                '<img class="infraCorBarraSistema" tabindex="452" src="'+URL_SPRO+'icons/menu/compare_doc.svg" alt="Iniciar Comparador de Documentos" title="Iniciar Comparador de Documentos">'+
-                                '</a>';
-    if (ifrVisualizacao.find('#iconCompareDocs').length == 0) {
-        htmlPro(ifrVisualizacao.find('#divArvoreAcoes'), htmlIconCompareDocs, 'append');
-    }
-    if (loop) { reagendarIconeBarraPro('appendIconCompareDocs', appendIconCompareDocs); }
-}
-function insertIconBatchDocs() {
-    waitLoadPro($($ifrVisualizacao).contents(), '#divArvoreAcoes', 'a[href*="controlador.php?acao="]', appendIconBatchDocs);
-}
-function appendIconBatchDocs(loop = true) {
-    var ifrVisualizacao = $($ifrVisualizacao).contents();
-    var htmlIconBatchDocs =  '<a href="#" id="iconBatchDocs" data-spro-click="parent.initDocLoteModalSelecaoDoc" data-spro-args="'+argsPro()+'" data-spro-tip="Iniciar Documentos em Lote"  tabindex="452" class="botaoSEI">'+
-                                '<img class="infraCorBarraSistema" tabindex="452" src="'+URL_SPRO+'icons/menu/doc_lote.svg" alt="Iniciar Documentos em Lote" title="Iniciar Documentos em Lote">'+
-                                '</a>';
-    if (ifrVisualizacao.find('#iconBatchDocs').length == 0) {
-        htmlPro(ifrVisualizacao.find('#divArvoreAcoes'), htmlIconBatchDocs, 'append');
-    }
-    if (loop) { reagendarIconeBarraPro('appendIconBatchDocs', appendIconBatchDocs); }
-}
-function initDocLoteModalSelecaoDoc() {
-    if (document.documentElement.hasAttribute('data-seipro-documentos-lote')) { document.dispatchEvent(new CustomEvent('spro-documentos-lote-abrir')); return; }
-    alertaBoxPro('Error', 'exclamation-triangle', 'N\u00E3o foi poss\u00EDvel abrir os Documentos em Lote nesta tela. Recarregue a p\u00E1gina (F5) e tente de novo.');
-}
-function insertIconDocCertidao() {
-    waitLoadPro($($ifrVisualizacao).contents(), '#divArvoreAcoes', 'a[href*="controlador.php?acao="]', appendIconDocCertidao);
-}
-function appendIconDocCertidao(loop = true) {
-    if (checkConfigValue('certidaosigilo')) {
-        var _ifrVisualizacao = $($ifrVisualizacao);
-        var ifrVisualizacao = _ifrVisualizacao.contents();
-        var ifrArvore = $('#ifrArvore').contents();
-        var id_documento = getParamsUrlPro(ifrArvore.find('.infraArvoreNoSelecionado').eq(0).closest('a').attr('href')).id_documento;
-            id_documento = (typeof id_documento !== 'undefined') ? id_documento : getParamsUrlPro(_ifrVisualizacao.attr('src')).id_documento;
-            id_documento = (typeof id_documento !== 'undefined') ? id_documento : false;
-        var arrayLinksArvore = $('#ifrArvore')[0].contentWindow.arrayLinksArvore;
-            arrayLinksArvore = (typeof arrayLinksArvore === 'undefined') ? parent.linksArvore : arrayLinksArvore;
-
-        var newDocLink = jmespath.search(arrayLinksArvore, "[?name=='Incluir Documento'] | [0].url");
-        var base64IconDocCertidao = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAAAGXRFWHRTb2Z0d2FyZQBBZG9iZSBJbWFnZVJlYWR5ccllPAAAAxNpVFh0WE1MOmNvbS5hZG9iZS54bXAAAAAAADw/eHBhY2tldCBiZWdpbj0i77u/IiBpZD0iVzVNME1wQ2VoaUh6cmVTek5UY3prYzlkIj8+IDx4OnhtcG1ldGEgeG1sbnM6eD0iYWRvYmU6bnM6bWV0YS8iIHg6eG1wdGs9IkFkb2JlIFhNUCBDb3JlIDUuNi1jMTQ4IDc5LjE2NDAzNiwgMjAxOS8wOC8xMy0wMTowNjo1NyAgICAgICAgIj4gPHJkZjpSREYgeG1sbnM6cmRmPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5LzAyLzIyLXJkZi1zeW50YXgtbnMjIj4gPHJkZjpEZXNjcmlwdGlvbiByZGY6YWJvdXQ9IiIgeG1sbnM6eG1wTU09Imh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC9tbS8iIHhtbG5zOnN0UmVmPSJodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvc1R5cGUvUmVzb3VyY2VSZWYjIiB4bWxuczp4bXA9Imh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC8iIHhtcE1NOkRvY3VtZW50SUQ9InhtcC5kaWQ6RUQ3ODhDOEI5OUQyMTFFQzhDNkZBNEM3ODE5MUQ3RkQiIHhtcE1NOkluc3RhbmNlSUQ9InhtcC5paWQ6RUQ3ODhDOEE5OUQyMTFFQzhDNkZBNEM3ODE5MUQ3RkQiIHhtcDpDcmVhdG9yVG9vbD0iQWRvYmUgUGhvdG9zaG9wIDIwMjAgTWFjaW50b3NoIj4gPHhtcE1NOkRlcml2ZWRGcm9tIHN0UmVmOmluc3RhbmNlSUQ9IjVEODg1QzYyOTVGOENCN0Y5QzcxMzg0RUE0NzVCNTVEIiBzdFJlZjpkb2N1bWVudElEPSI1RDg4NUM2Mjk1RjhDQjdGOUM3MTM4NEVBNDc1QjU1RCIvPiA8L3JkZjpEZXNjcmlwdGlvbj4gPC9yZGY6UkRGPiA8L3g6eG1wbWV0YT4gPD94cGFja2V0IGVuZD0iciI/Pr+rRM0AAAs8SURBVHjatFh7cFTVHf7OvXd37z6S7CaY94uHiYRARCt2BIuKrdTqTLUWxz6oOjq1jlalHerYh9ZxRs1Ua6ctRfCFf0hpqdjpUChUnTIqihIMBTSUBELAYJLdTbLv++zvnN1sdrNJCEx7Zs7evXfPnvOd3+P7fecy27Yx1swDf2V0yT4IQk7f0BjDVwrDG4CkJ2BLingGSNQtTNcsy4YsM9RVNqXHW/pkowC1BIc69oDJcvbpgralYoXclgU3MAZuvC2i3mEzR4oWitJMI2As0+WpeoT+E6cNJen6gyl3YU+9QWWy0TJZh9ksfZuxqeX0dgoLMPHcOT5emtaC2bWdnnXQErQ5vIRzaAUAJQLXU9FCIK3xJWw08g9maGMAz6mxsbmc7heRjJAP2cZpzTYdQEYAZYozyc6bwLBl5bzAFTSXdwNScb7TTTMBKU203olZ8yaAYwI2bPu8Mdk2y5/P5X2FLnek5z4HgNwVWXfkRhGbamG7oJ/d3yzdnR4ei98/G8g8F/eWzZno2vFIZ7nUYcHhUOB2u8V3PkCSGEzTQiql5YDHNDQkLLkeqSgZyf7DjF08kybL9DdJgmEY6QAABzfGeTIZiCFLAvy7bU5tSbVoHQ24fUYA39p9CD2d3ahUJMRCySrG/M+EB+JvD/b235Hr1rq6euzb+xFqq1tw5Zeux7LlX0NLy+X4xk3fQ/fR49j/QQdCAyF4PCrtwwFd15CIhqfesSfwMn3eYZ3NxbpuCrdYkvJoStMeCx89ZGuQYkUu5apw7xmoFWVQVQc0LYGS4mJcveJLqKmuFIYYHhlBZVUVPF43UkYRFKcC3TTFhmSqPGcGe6AOB5AybXg9HvEfK4OIhwf55SVFkUcZk/4ygVXG3br11VdRV1+zutijbErFoj8/FTOe+LA/hruubamJDoRPmZoOd9UFIqkDgWKUltbwApnpXuEQTRsUrtNpLLccLQhFURCPRzEcGUbvsV709w/A63MXxLnH6d4Gid089mjlDbflW7CqeS4u8KqbTvSe2qwx5YkkAog6SsRv3soyDB7vhx4cRVlVKaLRBGKJbjCLQXHIBCxF3YBCfMk4t2dikF8N8ozL5USgqBTll1fh+PET6D1+kkLALWI2G2+WdcKezsVxU3WPDIephGJTDLNwkfQuFjs76Jcfp7OX3OsyDcpeFwYHQzhy+BM4nS7Mm9uIZ579HV56eTPqa6sL6KbvdD+efvJRrFy5AqdOnSaXy2JTvGmaRuBdgg0mI7Q8gH2DMUdRkY2QUhe60HgTreZayjJ6ngEoqaWIxUcFnfCdB/x+4T6JrLagdQFuvPE6VFaW5wG0yN1Dnw+hobEWLocDXq+Psl/H7IbZAtihjzuRpPGqSguZ5vRJ0qx0MUNeiGZ9j69VJ3DSHBWsFr7RY66IvwleMwjN1AXX+XwetC1uTScV7f6ee27HmjX35VEKB8pphjEXEokR6nFU1FRQUlCs0hwcfOvFi3D430cQiyVR5HEWFKw8gEvZK68gSqa3Tv4drNkE8xKJaQh0/Z4FpAQBJg8kLQyNrkCy7VsiS3m8cedEIlGMxkiFWfmRz/Wd2+UWmep0qhnATHBobDRKyeLB4kvbcOjgEYxGYuK33MqQLxZYUTXMbvpSosJy0K+0mocAjxoQ94xfNZQ6dHTRZF2f/geqyzmppqM6Qlb2CuBrH/4lWS9F7vUI8XrkyFGsXr0KGzf+Fr296WSZv2g+eug5myBI8gHaXAkVpReTeCpStQhrUFSiEC61wEFaMGkcj8FSikHJIU8pcniMcQsuW/ZFERpuSigOoLGxHs0tzUgmE+I+Hk+IsRfNv5Cynp1NsGasUe3Flo1deGzDAF77RTMWX1lHbJzK1mIvEfKCxS2wLbtArvFFJYUUOY2TKYnWL1ufKVpjxwSZXDxE1uujmu4Q4zXiTQZzJoo64/64gdk1bnxhHsNFdcV0rxcoGT2ZzEgpO/MsMymB8pC1JCqZfFw0Opg3uZZKIBpLCHB5QTGJFlCmrI8EqKrei6o5xXA3BYhr6HjhUjJiQUYkGsOxo90Ug66czLNRXFyEgcEhPP54OxyyQxC0ldkAz95j3Sfw3e98E/fdf5fYSCqln5uiznXzLAfDyjYCFybXKvlnD4lKGAfndDpyrApxr7pUVFReQPEnEfc5s4KVZ3KCrM7ruETVYCb6cUKS5ASoZsJdpuKa68qAM2beSIPY3+/3oWH5FYK0xxUUE1zXOKcR27dvHT9xZVOciRhMJmMIh0NIpkwCeg6CFY7U69AQopWGxFyc2WMa12we+NtuFjyYGETYvxA2AQuHh6lsSWkXM2TFK9eFp/s/yyTNRBlIPGglUTa8n46GQaTUagQd82HAJX6vL4mRBWI4GSufpNRd2P40XZ6eJGtqbEm6GUJ82mhoaMAb2/6GVavuRHPT3LRVLQNDQ2G0P/UYFi6cj4GBQSFkJza3ZGKR8j6B+xDwFcNlF6EaYZyRL4XGvJhYjvMAkg4k+jNxtgMSr6UekvutC5sJbL2Q9dx45eUjKC7xwUHB73KrBafAYrcDl408xBciT5NKcnmA4BAJ0RdQ6d+ChP/euVTBaH1zcj1o7WhHX8tXSfYYEzHV2pLcN7agSa7nPOgnoh47e/Cf+PdILAZTNwoqAm8Vh++l2CbXu6q4BgMCFN/8+DDQlwbrJwtW3D0Pvpbuk6EE6hsuzpf8FqkSAoJJVI+daw1OF1wwBINBcmuQriG6hhAKhZEgfuOky2VUbg+E9lL8HiQgteQ3ynw3gTm0gwBSqWxZQjU+DoSO0LX7QTj9U7y3IOqoP/EBeYC/l2GZLgl0uZZOH4TSRwSexdyivBuGmUc5ud2ZOk6m94kEQLAX6NoNRCkBP/oTcOBfVP5JqccIuN5zNQZ2NI4ZRJlYQvhkDQ1zspSQsa1zKHwGocGgqJnn1bjM0ZO0osYPSUB/hp4itGBjgJcf2glZ0wh5Sba7y2oqpyBqjvzwHtzyk2cpEVRBqJah9bW/uB5NTZfgszNHaS7HuQOMUbwxkmz8xYC/IlOVyOIaASylezoyiBiUyrvhCJzcu2UTrl29Nj9JjN2/AXP7IfMJmI7tz7dDoVLFXyS91q2++Pzrf/62lky4UnqigN/O1txaP9SOGwgoze3xprm7nA5dWkKcsaFSvbe66GB050OoXPXcNWUVeCto51uQ1LBIRoMAKbqOGNVJlYLY5XTi0zd3vjDXV2JccUlrRNdJpJ/Hu5pf//SmlQ3l21oxQEnAE4EkGEpmASQe4KXsTi5+G+atz6Gf4a29uwpdLC/4MrO694lXRRTxWHXfI9i67ilysxsP3/2VfeveeM/V/clBUlDMoEQ5Z4TFu74+B7WNrbieOFIj/vORWwMxnm3AO0QzB2f34yoCGumH2RiHXMCDJzs4P0l2ZNBmyahtE0fJJJu2bfgVnR+c2LB9H8KkpAngpDw3VXu3l5Kjp7scd//wcxjkyjaKvdY4j8EgysrK0EVn5A6K6+hp4MlHlmPJ0j3Gh1uhXHbLBJoRnGBZTC3i6SwRdzAzlcJN96ylr/pM3pZN3vZ/BGze/DOYZK06mqSHHPcyrzR33YYtgc/RSTDKCXQxgdz5z3vx8YGscpEmU6tkVkuqbhqLS17bhHI+79eXBw4sx86d94NLMyJxKAS0XtqORdW7Mb/kH2Bhii+FazXg/b238s3IRbMKS93/rf1xSxs6P76camMce/a0k5KowgMPXIcVK3aRPqvBj9acIoKNYMmSNVTUGcVQJx58aN/0gvV/2WSpEwsXdYILiHnz9uO99x7H0qW7CCglSeA0li9/He++8wKd/ncgOkpUFM/+9b8CDABPKOOfpzxXBAAAAABJRU5ErkJggg==';
-        var htmlIconNewDoc =    '<a href="#" data-spro-click="parent.getDocCertidao" data-spro-args="'+argsPro()+'" id="iconDocCertidao" class="botaoSEI">'+
-                                '   <img class="infraCorBarraSistema" src="'+base64IconDocCertidao+'" alt="Gerar Certid\u00E3o de Documento Oficial com Sigilo" title="Gerar Certid\u00E3o de Documento Oficial com Sigilo">'+
-                                '</a>';
-        var nativo = (id_documento && ifrArvore.find('#anchorImg'+id_documento+' img[src*="'+nameDocInterno+'"]').length) ? true : false;
-        var assinado = (id_documento && ifrArvore.find('#iconA'+id_documento).length) ? true : false;
-        if (newDocLink !== null && newDocLink != '' && ifrVisualizacao.find('#iconDocCertidao').length == 0 && nativo && assinado) {
-            htmlPro(ifrVisualizacao.find('#divArvoreAcoes'), htmlIconNewDoc, 'append');
-        }
-
-        if (loop) {
-            setTimeout(function () {
-                appendIconDocCertidao(false);
-            },1500);
-        }
-    }
-}
-function insertTooltipOnButtons() {
-    waitLoadPro($($ifrVisualizacao).contents(), '#divArvoreAcoes', 'a[href*="controlador.php?acao="]', appendTooltipOnButtons);
-}
-function appendTooltipOnButtons() {
-    var ifrVisualizacao = $($ifrVisualizacao).contents();
-    ifrVisualizacao.find('#divArvoreAcoes a img[title]').each(function(){
-        var _this = $(this);
-        var title = _this.attr('title');
-        var link = _this.closest('a');
-        if (typeof title !== 'undefined' && typeof link !== 'undefined') {
-            _this.removeAttr('title').attr('data-title-pro', title);
-            link.attr('onmouseover','return infraTooltipMostrar(\''+title+'\')').attr('onmouseout', 'return infraTooltipOcultar()');
-            
-        }
-    });
-    // SEI 5: seiAssociarRegistroExibicaoBotoes (sei.js) registra o clique em cada botao da barra pela CRC32 do title
-    // da <img> (seiCrc32(img.attr('title'))). Sem o title (tirado acima para nao somar a dica nativa a do SEI Pro)
-    // cada clique lancava TypeError e o SEI deixava de registrar os botoes mais usados. O title volta a <img> na
-    // fase de captura, antes do handler do SEI nos filhos da barra, e sai logo depois do clique. No SEI 4.1 o
-    // handler nao existe e o listener nao muda nada visivel.
-    var barra = ifrVisualizacao.find('#divArvoreAcoes')[0];
-    if (barra && !barra.hasAttribute('data-spro-title-clique')) {
-        barra.setAttribute('data-spro-title-clique', '1');
-        barra.addEventListener('click', function (e) {
-            var link = (e.target && e.target.closest) ? e.target.closest('a') : null;
-            var img = (link && link.parentNode === barra) ? link.querySelector('img') : null;
-            if (!img || img.hasAttribute('title') || !img.hasAttribute('data-title-pro')) return;
-            img.setAttribute('title', img.getAttribute('data-title-pro'));
-            setTimeout(function () { img.removeAttribute('title'); }, 0);
-        }, true);
-    }
-}
-function insertIconNewDoc() {
-    if (!isNewSEI) waitLoadPro($($ifrVisualizacao).contents(), '#divArvoreAcoes', "a.botaoSEI", appendIconNewDoc);
-}
-function appendIconNewDoc(loop = true) {
-    var ifrVisualizacao = $($ifrVisualizacao).contents();
-    var newDocLink = jmespath.search(linksArvore, "[?name=='Incluir Documento'] | [0].url");
-    var htmlIconNewDoc =    '<a href="'+newDocLink+'" tabindex="451" class="botaoSEI">'+
-                            '   <img class="infraCorBarraSistema" src="imagens/sei_incluir_documento.gif" alt="Incluir Documento" title="Incluir Documento">'+
-                            '</a>';
-    if (newDocLink !== null && newDocLink != '' && ifrVisualizacao.find('a.botaoSEI[href*="acao=documento_escolher_tipo"]').length == 0) {
-        htmlPro(ifrVisualizacao.find('#divArvoreAcoes'), htmlIconNewDoc, 'prepend');
-    }
-    if (loop) { reagendarIconeBarraPro('appendIconNewDoc', appendIconNewDoc); }
-}
+// insertIconHistoricoProcessos() -> barra-documento (plano 8)/ (extraido para modulo)
+// appendIconHistoricoProcessos() -> barra-documento (plano 8)/ (extraido para modulo)
+// insertIconCompareDocs() -> barra-documento (plano 8)/ (extraido para modulo)
+// appendIconCompareDocs() -> barra-documento (plano 8)/ (extraido para modulo)
+// insertIconBatchDocs() -> barra-documento (plano 8)/ (extraido para modulo)
+// appendIconBatchDocs() -> barra-documento (plano 8)/ (extraido para modulo)
+// initDocLoteModalSelecaoDoc() -> barra-documento (plano 8)/ (extraido para modulo)
+// insertIconDocCertidao() -> barra-documento (plano 8)/ (extraido para modulo)
+// appendIconDocCertidao() -> barra-documento (plano 8)/ (extraido para modulo)
+// insertTooltipOnButtons() -> barra-documento (plano 8)/ (extraido para modulo)
+// appendTooltipOnButtons() -> barra-documento (plano 8)/ (extraido para modulo)
+// insertIconNewDoc() -> barra-documento (plano 8)/ (extraido para modulo)
+// appendIconNewDoc() -> barra-documento (plano 8)/ (extraido para modulo)
 // O link de download fica no iframe interno a partir do SEI 4.1, que ainda pode estar carregando
 // quando a barra chama esta funcao: o conteudo e resolvido de novo a cada tentativa.
-function insertIconIntegrity(TimeOut = 6000) {
-    if (TimeOut <= 0) { return; }
-    setTimeout(function () {
-        if (getContentsVisualizacaoPro().find(divInformacao).find(ancoraArvoreDownload).length == 0) {
-            insertIconIntegrity(TimeOut - 100);
-        } else {
-            appendIconIntegrity();
-        }
-    }, 100);
-}
-function appendIconIntegrity(loop = true) {
-    var ifrVisualizacao = $($ifrVisualizacao).contents();
-    if (ifrVisualizacao.find('#iconIntegrityPro').length == 0 ) {
-        var htmlIconIntegrity =  '<a href="#" id="iconIntegrityPro" data-spro-click="parent.getChecksumPro" data-spro-args="'+argsPro()+'" tabindex="452" class="botaoSEI">'+
-                                 '<img class="infraCorBarraSistema" tabindex="452" src="'+URL_SPRO+'icons/menu/hashcode.svg" alt="Visualizar C\u00F3digo de Integridade (Hashcode)" title="Visualizar C\u00F3digo de Integridade (Hashcode)">'+
-                                 '</a>';
-            htmlPro(ifrVisualizacao.find('#divArvoreAcoes'), htmlIconIntegrity, 'append');
-    }
-    if (loop) { reagendarIconeBarraPro('appendIconIntegrity', appendIconIntegrity); }
-}
-function insertNewIcons() {
-    if (localStorage.getItem('seiSlim')) {
-        waitLoadPro($($ifrVisualizacao).contents(), '#divArvoreAcoes', 'a[href*="controlador.php?acao="]', appendNewIcons);
-    }
-}
-function appendStyleNewIcons(ifrVisualizacao, backgroundColor) {
-    ifrVisualizacao.find('#divArvoreAcoes a').addClass('botaoSEI');
-
-    if (ifrVisualizacao.find('style[data-style="seipro-styleicon"]').length == 0) {
-        var color = (backgroundColor && getBrightnessColor(backgroundColor) > 125) ? '#515151' : '#ffffff';
-        estiloPro(ifrVisualizacao, 'seipro-styleicon', ""
-                        +"   body.seiSlim .iconBoxSlim.botaoSEI:hover {\n"
-                        +"      background: "+backgroundColor+" !important;\n"
-                        +"   }\n"
-                        +"   .seiSlim .iconBoxSlim.botaoSEI:hover .newIconTitle, \n"
-                        +"   .seiSlim .iconBoxSlim.botaoSEI:hover::before {\n"
-                        +"      color: "+color+" !important;\n"
-                        +"   }\n"
-                        , { posicao: 'prepend' });
-        ifrVisualizacao.find('body').addClass('seiSlim').addClass('seiSlim_view');
-        if (localStorage.getItem('darkModePro')) {
-            ifrVisualizacao.find('body').addClass('dark-mode');
-        }
-        if (localStorage.getItem('seiBtnRight')) {
-            ifrVisualizacao.find('body').addClass('seiBtnRight');
-        }
-        if (localStorage.getItem('iconLabel')) {
-            ifrVisualizacao.find('body').addClass('seiIconLabel');
-        }
-    }
-}
-function appendNewIcons(loop = true) {
-    var ifrVisualizacao = $($ifrVisualizacao).contents();
-    var colorSlim = (getOptionsPro('colorSlimPro')) ? getOptionsPro('colorSlimPro') : rgbToHexString(ifrVisualizacao.find('.infraCorBarraSistema').css('background-color'));
-    
-    appendStyleNewIcons(ifrVisualizacao, colorSlim);
-    replaceNewIcons(ifrVisualizacao.find(`${infraBarraComandos} a.botaoSEI`));
-    if (loop) {
-        setTimeout(function () {
-            appendNewIcons(false);
-        },1500);
-    }
-}
-function replaceNewIcons(element) {
-        element.find('.newIconTitle').remove();
-        element.each(function(){
-            var title = $(this).find('img').attr('title');
-            $(this).addClass('iconBoxSlim');
-            if (localStorage.getItem('iconLabel') && typeof title !== 'undefined' && title != '') { 
-                htmlPro($(this).addClass('iconLabel'), '<span class="newIconTitle">'+title+'</span>', 'append'); 
-            } else {
-                $(this).attr('onmouseover', 'return infraTooltipMostrar(\''+title+'\')').attr('onmouseout', 'return infraTooltipOcultar()');
-            }
-        });
-}
-function replaceColorsIcons(element) {
-    element.each(function(){
-        var img = $(this).find('img').attr('src');
-        if(typeof img !== 'undefined' && img != '') {
-            var arrayTip = (typeof $(this).attr('onmouseover') !== 'undefined') ? extractTooltipToArray($(this).attr('onmouseover')) : ['',$(this).find('img').attr('title')];
-            var colorTag = (typeof arrayTip !== 'undefined' && typeof arrayTip[1] !== 'undefined' && extractHexColor(arrayTip[1]) !== null) ? extractHexColor(arrayTip[1])[0] : false;
-                colorTag = ($('#frmMarcadorLista').length) 
-                            ? (extractHexColor($(this).closest('td').next().text())) ? extractHexColor($(this).closest('td').next().text())[0] : false
-                            : colorTag;
-                colorTag = ($(this).hasClass('dd-option')) 
-                            ? (extractHexColor($(this).find('.dd-option-text').text())) ? extractHexColor($(this).find('.dd-option-text').text())[0] : false
-                            : colorTag;
-                colorTag = ($(this).hasClass('dd-selected')) 
-                            ? (extractHexColor($(this).find('.dd-selected-text').text())) ? extractHexColor($(this).find('.dd-selected-text').text())[0] : false
-                            : colorTag;
-            var color = false;
-                color = (img.indexOf('preto') !== -1) ? '#000000' : color;
-                color = (img.indexOf('branco') !== -1) ? '#fbfbfe' : color;
-                color = (img.indexOf('cinza') !== -1) ? '#c0c0c0' : color;
-                color = (img.indexOf('vermelho') !== -1) ? '#ed1c24' : color;
-                color = (img.indexOf('amarelo') !== -1) ? '#fff201' : color;
-                color = (img.indexOf('verde') !== -1) ? '#0aff00' : color;
-                color = (img.indexOf('azul') !== -1) ? '#4285f4' : color;
-                color = (img.indexOf('rosa') !== -1) ? '#ff1cae' : color;
-                color = (img.indexOf('roxo') !== -1) ? '#68329b' : color;
-                color = (img.indexOf('ciano') !== -1) ? '#09ffff' : color;
-                color = (colorTag) ? colorTag : color;
-            var shadow = false;
-                shadow = (img.indexOf('branco') !== -1) ? true : shadow;
-                shadow = (img.indexOf('amarelo') !== -1) ? true : shadow;
-            if (color) $(this).attr('data-color', true).css('color', color);
-            if (shadow) $(this).attr('data-shadow', shadow);
-        }
-    })
-}
+// insertIconIntegrity() -> barra-documento (plano 8)/ (extraido para modulo)
+// appendIconIntegrity() -> barra-documento (plano 8)/ (extraido para modulo)
+// insertNewIcons() -> barra-documento (plano 8)/ (extraido para modulo)
+// appendStyleNewIcons() -> barra-documento (plano 8)/ (extraido para modulo)
+// appendNewIcons() -> barra-documento (plano 8)/ (extraido para modulo)
+// replaceNewIcons() -> barra-documento (plano 8)/ (extraido para modulo)
+// replaceColorsIcons() -> barra-documento (plano 8)/ (extraido para modulo)
 
 
 function refreshDocViewArvorePro() {

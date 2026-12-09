@@ -38,7 +38,6 @@ import {
   ehQuadroDaArvore,
   ehTopoDoProcesso,
   marcarAtivo,
-  marcarCapa,
   marcarGantt,
   marcarLayoutNovo,
   marcarMenu,
@@ -68,7 +67,6 @@ const abrirPersonalizarMenu = criarAbertura({
 
 definirCss(`${base}\n${proprio}`);
 if (ehTopoDoProcesso(window)) {
-  marcarCapa(document);
   marcarTituloEAviso(document);
 }
 if (ehQuadroDaArvore(window)) {

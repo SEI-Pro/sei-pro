@@ -4,7 +4,7 @@
  * Observações, Bloco Interno). O content script roda no document_start, então o atributo existe antes de o
  * legado olhar. Só nos quadros da árvore (acao=procedimento_visualizar), nunca na janela de topo.
  */
-import { ATRIBUTO_AVISO, ATRIBUTO_CAPA, ATRIBUTO_GANTT, ATRIBUTO_MENU, ATRIBUTO_PAINEIS, ATRIBUTO_TITULO } from "./../modelo/constantes";
+import { ATRIBUTO_AVISO, ATRIBUTO_GANTT, ATRIBUTO_MENU, ATRIBUTO_PAINEIS, ATRIBUTO_TITULO } from "./../modelo/constantes";
 
 export function ehQuadroDaArvore(janela: Pick<Window, "location" | "top">): boolean {
   return janela !== janela.top && /[?&]acao=procedimento_visualizar(&|$)/.test(janela.location.search);
@@ -49,15 +49,6 @@ export function topoEhDoProcesso(topo: Window): boolean {
   } catch {
     return false;
   }
-}
-
-/**
- * Sinal para o legado: com este atributo, `setCapaProcesso` (a capa antiga, desenhada pela janela de topo no quadro do
- * visualizador) não desenha mais; quem desenha é `capa/`. Vai no <html> da JANELA DE TOPO, onde o legado roda, e é posto
- * em `document_start` para existir antes da primeira chamada dele. A capa nova também o reafirma ao montar.
- */
-export function marcarCapa(doc: Document): void {
-  doc.documentElement?.setAttribute(ATRIBUTO_CAPA, "1");
 }
 
 /**

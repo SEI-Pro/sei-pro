@@ -178,11 +178,26 @@ function abrirPainel(): void {
   chrome.runtime.sendMessage({ tipo: "abrirAgente" }).catch(() => window.open(chrome.runtime.getURL("html/agente.html"), "seiProAgente"));
 }
 
+/** O remetente é esta janela ou um quadro dela (a barra da visualização fica uns níveis abaixo)? */
+function veioDestaTela(fonte: MessageEventSource | null): boolean {
+  try {
+    let j = fonte as Window | null;
+    for (let i = 0; j && i < 8; i++) {
+      if (j === window) return true;
+      if (j.parent === j) return false;
+      j = j.parent;
+    }
+  } catch {
+    // cross-origin: não é desta tela
+  }
+  return false;
+}
+
 /** O legado (ícone da barra do processo, botão do editor) pede o painel por postMessage. */
 function escutarPedidoDeAbertura(): void {
   window.addEventListener("message", (ev: MessageEvent) => {
     const m = ev.data as { __seiProAgente?: string } | null;
-    if (m?.__seiProAgente === "abrir" && ev.origin === location.origin) abrirPainel();
+    if (m?.__seiProAgente === "abrir" && ev.origin === location.origin && veioDestaTela(ev.source)) abrirPainel();
   });
 }
 

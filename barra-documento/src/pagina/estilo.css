@@ -1,0 +1,14 @@
+/* Barra da visualização: só o que os botões do pacote precisam além do CSS do SEI e do Estilo Avançado. */
+#divArvoreAcoes a[data-spro-barra] > img { cursor: pointer; }
+
+/* Janela do código de integridade (hashcode). */
+.spro-hash-nome { margin: 0 0 12px; font-size: 1rem; overflow-wrap: anywhere; }
+.spro-hash-tabela { border-collapse: collapse; width: 100%; }
+.spro-hash-tabela th { text-align: left; padding: 4px 12px 4px 0; white-space: nowrap; vertical-align: top; }
+.spro-hash-valor { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.85rem; overflow-wrap: anywhere; cursor: text; }
+.spro-hash-alternar { margin: 12px 0 8px; padding: 0; border: 0; background: none; color: var(--spro-destaque, #1f5fbf); cursor: pointer; text-decoration: underline; font: inherit; }
+.spro-hash-comparar { margin-top: 8px; }
+.spro-hash-saida { margin-top: 8px; padding: 0 10px; border-radius: 8px; }
+.spro-hash-saida[data-resultado="igual"] { background: #f8fdf7; color: #1f6e43; }
+.spro-hash-saida[data-resultado="diferente"] { background: #fdf7f7; color: #a4262c; }
+.spro-hash-veredito { font-weight: bold; }
