@@ -26,6 +26,15 @@ export function siglaAtual(doc: Document): string {
   return limpar(a?.textContent ?? "");
 }
 
+/** Sigla da unidade atual em qualquer SEI: o link da barra (4 e 5) ou a caixa de unidades (3). */
+export function siglaDaUnidade(doc: Document): string {
+  const doLink = siglaAtual(doc);
+  if (doLink) return doLink;
+  const sel = doc.querySelector("#selInfraUnidades");
+  const op = sel ? ([...sel.querySelectorAll("option")].find((o) => o.hasAttribute("selected")) ?? sel.querySelector("option")) : null;
+  return limpar(op?.textContent ?? "");
+}
+
 export function idAtual(doc: Document): string {
   const u = urlDaTroca(doc) ?? "";
   return /infra_unidade_atual=(\d+)/.exec(u)?.[1] ?? "";
