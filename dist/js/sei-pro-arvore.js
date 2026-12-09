@@ -175,11 +175,6 @@ function getLinksArvore() {
                     linksArvore.push({ url: url, name: data.name, icon: data.icon, alt: data.alt}); 
                 }
             });
-            if ( typeof parent.dadosProcessoPro !== 'undefined' && typeof parent.dadosProcessoPro.listLinks !== 'undefined' && parent.dadosProcessoPro.listLinks.length > 0 ) {
-                $.each(parent.dadosProcessoPro.listLinks,function(index, value){
-                    linksArvore.push(value);
-                });
-            }
             $.each(text.split('\n'), function(ind, val){
                 if (val.indexOf("].acoes = '") !== -1) {
                     var arrayIconsAcoes = [];

@@ -2112,6 +2112,12 @@ function openCamposDinamicosForm() {
         	buttons: [{
                 text: "Adicionar",
                 click: function() { 
+                    // Sem a carga do iframe oculto (plano 4), so a janela do editor recebe os dados do processo.
+                    if (!dadosProcessoPro || typeof dadosProcessoPro.propProcesso === 'undefined') {
+                        resetDialogBoxPro('dialogBoxPro');
+                        alertaBoxPro('Error', 'exclamation-triangle', 'Os dados do processo n\u00E3o est\u00E3o dispon\u00EDveis nesta tela. Os campos din\u00E2micos n\u00E3o foram adicionados.');
+                        return;
+                    }
                     var stringNewDynamicField = extractDataFormulario('string');
                     var txaObservacoes = (typeof dadosProcessoPro.propProcesso.txaObservacoes !== 'undefined') ? jmespath.search(dadosProcessoPro.propProcesso.txaObservacoes, "[?unidade=='"+siglaUnidadeAtual+"'].observacao | [0]") : null;
                     var txtObsDynamicField = (txaObservacoes !== null) ? stringNewDynamicField+txaObservacoes : txtObsDynamicField;

@@ -47,6 +47,7 @@ export function verificarSemCadeia(): void {
   secao("plano 4: sem a cadeia do iframe oculto");
   const sp = dist("sei-pro.js");
   const sfp = dist("sei-functions-pro.js");
+  const arv = dist("sei-pro-arvore.js");
   const todos = [
     "sei-pro.js",
     "sei-functions-pro.js",
@@ -67,4 +68,12 @@ export function verificarSemCadeia(): void {
     /var\s+dadosProcessoPro\s*=\s*window\.dadosProcessoPro\s*\|\|\s*\{\s*\}/.test(sfp),
   );
   checar("getCheckerProcessoPro fica (sai no plano 9)", declara(sfp, "getCheckerProcessoPro"));
+  checar("getLinksArvore nao le dadosProcessoPro.listLinks", !/dadosProcessoPro\.listLinks/.test(arv));
+  const campos = sfp.slice(sfp.indexOf("function openCamposDinamicosForm"), sfp.indexOf("function getMarcadoresListagemPro"));
+  checar(
+    "openCamposDinamicosForm avisa e nao grava quando faltam os dados do processo",
+    /typeof dadosProcessoPro\.propProcesso === 'undefined'/.test(campos) &&
+      /n\\u00E3o est\\u00E3o dispon\\u00EDveis/.test(campos) &&
+      campos.indexOf("typeof dadosProcessoPro.propProcesso === 'undefined'") < campos.indexOf("updateDadosProcesso("),
+  );
 }
