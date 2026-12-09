@@ -1,0 +1,21 @@
+{
+  "name": "sei-pro-barra-documento",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Barra de acoes da visualizacao do documento do SEI Pro (botoes dos pacotes, codigo de integridade, nova aba e exportar, certidao de sigilo, video e imagem), sem o sei-pro-visualizacao.js legado",
+  "scripts": {
+    "build": "npm run verificar && node build.mjs",
+    "build:rapido": "node build.mjs",
+    "tipos": "tsc --noEmit",
+    "verificar": "tsx tests/verificar.ts"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.0.300",
+    "@types/node": "^22.20.4",
+    "esbuild": "^0.25.0",
+    "linkedom": "^0.18.13",
+    "tsx": "^4.19.2",
+    "typescript": "^5.9.3"
+  }
+}

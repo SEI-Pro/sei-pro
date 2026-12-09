@@ -1,0 +1,2 @@
+/* Barra da visualização: só o que os botões do pacote precisam além do CSS do SEI e do Estilo Avançado. */
+#divArvoreAcoes a[data-spro-barra] > img { cursor: pointer; }
