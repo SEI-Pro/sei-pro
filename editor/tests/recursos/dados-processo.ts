@@ -4,10 +4,10 @@ import { fileURLToPath } from "node:url";
 import { definirAnalisador } from "@nucleo/sessao/dom";
 import { DOMParser as DOMParserLinkedom, parseHTML } from "linkedom";
 import { criarAdaptador } from "../../src/adaptador";
-import { recurso as dadosProcesso, entidadesParaTexto, NOMES_RESERVADOS } from "../../src/recursos/dados-processo";
-import type { Contexto } from "../../src/recursos/tipos";
 import { CAMPO_MENSAGEM } from "../../src/dados/mensagens";
 import { receberDados } from "../../src/pagina/dados";
+import { recurso as dadosProcesso, entidadesParaTexto, NOMES_RESERVADOS } from "../../src/recursos/dados-processo";
+import type { Contexto } from "../../src/recursos/tipos";
 import { arvoreDeContagem } from "../dados/escritas";
 import { clicar, dialogoAberto, usarDocumento } from "../dialogo";
 import { type CasoEditor, type FalsoCk4, type FalsoCk5, nosDoisEditores, ultimoInserido } from "../falsos";
@@ -297,7 +297,11 @@ export async function verificarDadosProcesso(): Promise<void> {
     const memoriaAntes = JSON.stringify((w.dadosProcessoPro as { propProcesso: unknown }).propProcesso);
     clicar(e, "Salvar campo");
     await pausa();
-    checar(`dados-processo ${v}: gravacao que falha mostra a mensagem, sem "salvo com sucesso"`, aviso() !== "" && !/salvo com sucesso/.test(aviso()), aviso());
+    checar(
+      `dados-processo ${v}: gravacao que falha mostra a mensagem, sem "salvo com sucesso"`,
+      aviso() !== "" && !/salvo com sucesso/.test(aviso()),
+      aviso(),
+    );
     igual(
       `dados-processo ${v}: falha da gravacao nao altera a memoria`,
       JSON.stringify((w.dadosProcessoPro as { propProcesso: unknown }).propProcesso),
@@ -345,7 +349,9 @@ export async function verificarDadosProcesso(): Promise<void> {
       fechar3(d3);
       d3 = await abrirAba3();
       igual(`dados-processo ${v}: primeiro Personalizado da unidade sem tags aparece ao reabrir`, nomesDe(d3), ["a"]);
-      igual(`dados-processo ${v}: ... e a memoria ganhou a entrada da unidade`, tagsMemoria(), [{ unidade: "GPF", tags: [{ name: "a", value: "1" }] }]);
+      igual(`dados-processo ${v}: ... e a memoria ganhou a entrada da unidade`, tagsMemoria(), [
+        { unidade: "GPF", tags: [{ name: "a", value: "1" }] },
+      ]);
 
       // gravar #a, a reentrega traz o cache velho (sem #a), reabrir e gravar #b: o POST mantem #a e #b
       (w.dadosProcessoPro as { propProcesso: unknown }).propProcesso = {
@@ -358,11 +364,10 @@ export async function verificarDadosProcesso(): Promise<void> {
       d3 = await abrirAba3();
       igual(`dados-processo ${v}: com a memoria velha o dialogo nao mostra #a`, nomesDe(d3), []);
       await salvarCampo(d3, "b", "2");
-      igual(
-        `dados-processo ${v}: gravar #a, reabrir com cache velho e gravar #b mantem #a nas Observacoes`,
-        registro.atualizacoes.at(-1),
-        ["txaObservacoes", "#a: 1\n#b: 2\nobs antiga"],
-      );
+      igual(`dados-processo ${v}: gravar #a, reabrir com cache velho e gravar #b mantem #a nas Observacoes`, registro.atualizacoes.at(-1), [
+        "txaObservacoes",
+        "#a: 1\n#b: 2\nobs antiga",
+      ]);
       fechar3(d3);
 
       // remover so tira a chave pedida e preserva tags que o dialogo nao conhecia
@@ -379,10 +384,11 @@ export async function verificarDadosProcesso(): Promise<void> {
       d3 = await abrirAba3();
       clicar(d3, "Remover #gestor");
       await pausa();
-      igual(`dados-processo ${v}: remover so tira a chave pedida e preserva tags que o dialogo nao conhecia`, registro.atualizacoes.at(-1), [
-        "txaObservacoes",
-        "#x: 1\nobs",
-      ]);
+      igual(
+        `dados-processo ${v}: remover so tira a chave pedida e preserva tags que o dialogo nao conhecia`,
+        registro.atualizacoes.at(-1),
+        ["txaObservacoes", "#x: 1\nobs"],
+      );
       fechar3(d3);
 
       // editar com troca de nome: um POST so, o antigo sai e o novo entra
@@ -401,7 +407,10 @@ export async function verificarDadosProcesso(): Promise<void> {
       clicar(d3, "Editar #gestor");
       await salvarCampo(d3, "responsavel", "Ana");
       igual(`dados-processo ${v}: editar com troca de nome faz um POST so`, registro.atualizacoes.length - antes, 1);
-      igual(`dados-processo ${v}: ... trocando a chave antiga pela nova`, registro.atualizacoes.at(-1), ["txaObservacoes", "#responsavel: Ana\nobs"]);
+      igual(`dados-processo ${v}: ... trocando a chave antiga pela nova`, registro.atualizacoes.at(-1), [
+        "txaObservacoes",
+        "#responsavel: Ana\nobs",
+      ]);
       igual(`dados-processo ${v}: ... e a lista do dialogo so tem a nova`, nomesDe(d3), ["responsavel"]);
       fechar3(d3);
     }
@@ -436,7 +445,8 @@ export async function verificarDadosProcesso(): Promise<void> {
         return dialogoAberto(c.doc) as HTMLElement;
       };
       const textoAviso = (d: HTMLElement) => d.querySelector(".spro-aviso-lista label")?.textContent ?? "";
-      const botao = (d: HTMLElement) => [...d.querySelectorAll("button")].find((b) => /Carregar todos|Carregando pastas/.test(b.textContent ?? ""));
+      const botao = (d: HTMLElement) =>
+        [...d.querySelectorAll("button")].find((b) => /Carregar todos|Carregando pastas/.test(b.textContent ?? ""));
 
       w.dadosProcessoPro = base({ origem: false, listaParcial: false }, "Antes");
       let d2 = await abrir();
@@ -478,7 +488,11 @@ export async function verificarDadosProcesso(): Promise<void> {
         textoAviso(d2),
       );
       const antes = [...d2.querySelectorAll("#listDados option")].map((o) => o.textContent);
-      checar(`dados-processo ${v}: antes da carga so ha o interessado antigo`, antes.some((t) => /Interessado: Antes/.test(t ?? "")) && !antes.some((t) => /Interessado: Depois/.test(t ?? "")), antes);
+      checar(
+        `dados-processo ${v}: antes da carga so ha o interessado antigo`,
+        antes.some((t) => /Interessado: Antes/.test(t ?? "")) && !antes.some((t) => /Interessado: Depois/.test(t ?? "")),
+        antes,
+      );
       entrega = base({ origem: true, listaParcial: false }, "Depois");
       clicar(d2, "Carregar todos");
       checar(
@@ -494,11 +508,14 @@ export async function verificarDadosProcesso(): Promise<void> {
       );
       await pausa(100);
       const depois = [...d2.querySelectorAll("#listDados option")].map((o) => o.textContent);
-      checar(`dados-processo ${v}: ao terminar as opcoes sao refeitas com os dados novos`, depois.some((t) => /Interessado: Depois/.test(t ?? "")), depois);
+      checar(
+        `dados-processo ${v}: ao terminar as opcoes sao refeitas com os dados novos`,
+        depois.some((t) => /Interessado: Depois/.test(t ?? "")),
+        depois,
+      );
       checar(`dados-processo ${v}: ... e o aviso e o botao saem`, textoAviso(d2) === "" && !botao(d2), textoAviso(d2));
       desligar();
       fechar();
     }
-
   });
 }

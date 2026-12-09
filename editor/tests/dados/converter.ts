@@ -25,7 +25,12 @@ const origem = (extra: Partial<LidoDaOrigem> = {}): LidoDaOrigem => ({
   listaParcial: false,
   ...extra,
 });
-const cache = (m: MetadadosProcesso | null = meta(), extra: Partial<CacheDoEditor> = {}): CacheDoEditor => ({ meta: m, protocolo: "P-1", unidade: "SEAD", ...extra });
+const cache = (m: MetadadosProcesso | null = meta(), extra: Partial<CacheDoEditor> = {}): CacheDoEditor => ({
+  meta: m,
+  protocolo: "P-1",
+  unidade: "SEAD",
+  ...extra,
+});
 const base = { idProcedimento: "99", usuarios: [], siglaDaJanela: "", unidadeAtual: "SEAD" };
 
 export function verificarConversor(): void {
@@ -113,7 +118,11 @@ export function verificarConversor(): void {
   igual("so origem: seiPro.origem", soOrigem?.seiPro.origem, true);
 
   const soCache = paraLegado({ ...base, cache: cache(), origem: null });
-  igual("so cache: documentos e seiPro", [soCache?.listDocumentos, soCache?.seiPro, soCache?.propProcesso.txtProtocoloExibir], [[], { origem: false, listaParcial: false }, "P-1"]);
+  igual(
+    "so cache: documentos e seiPro",
+    [soCache?.listDocumentos, soCache?.seiPro, soCache?.propProcesso.txtProtocoloExibir],
+    [[], { origem: false, listaParcial: false }, "P-1"],
+  );
   igual("sem cache e sem origem", paraLegado({ ...base, cache: null, origem: null }), null);
   igual("origem sigilosa", paraLegado({ ...base, cache: cache(), origem: origem({ nivel: "sigiloso" }) }), null);
   igual("origem de outro processo e ignorada", paraLegado({ ...base, cache: cache(), origem: origem({ idProcedimento: "1" }) }), soCache);

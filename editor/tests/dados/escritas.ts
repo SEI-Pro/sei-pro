@@ -166,16 +166,28 @@ export async function verificarEscritas(): Promise<void> {
     );
     igual("sem tags na unidade, a nova abre o texto", montarObservacoes([def("a", "1")], "Texto"), "#a: 1\nTexto");
     igual("atual vazio: so a tag, sem linha em branco", montarObservacoes([def("a", "1")], ""), "#a: 1");
-    igual("definir de chave que existe troca no lugar e mantem a ordem", montarObservacoes([def("b", "9")], "#a: 1\n#b: 2\n#c: 3\nTxt"), "#a: 1\n#b: 9\n#c: 3\nTxt");
+    igual(
+      "definir de chave que existe troca no lugar e mantem a ordem",
+      montarObservacoes([def("b", "9")], "#a: 1\n#b: 2\n#c: 3\nTxt"),
+      "#a: 1\n#b: 9\n#c: 3\nTxt",
+    );
     igual(
       "linhas # sem ':' sao texto do usuario e sobrevivem",
       montarObservacoes([def("a", "1")], "#livre\n#velho: 1\n#123 verificar"),
       "#livre\n#velho: 1\n#a: 1\n#123 verificar",
     );
-    igual("remover so tira a chave pedida e preserva tags que o dialogo nao conhecia", montarObservacoes([rem("y")], "#x: 1\n#y: 2\n#livre\nTxt"), "#x: 1\n#livre\nTxt");
+    igual(
+      "remover so tira a chave pedida e preserva tags que o dialogo nao conhecia",
+      montarObservacoes([rem("y")], "#x: 1\n#y: 2\n#livre\nTxt"),
+      "#x: 1\n#livre\nTxt",
+    );
     igual("remover a unica tag", montarObservacoes([rem("a")], "#a: 1"), "");
     igual("remover chave que nao existe nao muda nada", montarObservacoes([rem("z")], "#a: 1\nTxt"), "#a: 1\nTxt");
-    igual("troca de nome (remover + definir) na mesma operacao", montarObservacoes([rem("a"), def("b", "1")], "#a: 1\n#c: 3\nTxt"), "#c: 3\n#b: 1\nTxt");
+    igual(
+      "troca de nome (remover + definir) na mesma operacao",
+      montarObservacoes([rem("a"), def("b", "1")], "#a: 1\n#c: 3\nTxt"),
+      "#c: 3\n#b: 1\nTxt",
+    );
     igual("aplicarOperacoes devolve as tags que ficaram", aplicarOperacoes([def("b", "2")], "#a: 1\nTxt").tags, [
       { name: "a", value: "1" },
       { name: "b", value: "2" },
@@ -237,7 +249,11 @@ export async function verificarEscritas(): Promise<void> {
     {
       const a = arvoreDeContagem(["contando:1/2"], { inicial: "pronto" });
       const { win } = janelaComArvore(a.doc);
-      igual("carregar todos: valor antigo 'pronto' e ignorado (sem resposta, erro)", await carregarTodasAsPastas(win, undefined, 40), "erro");
+      igual(
+        "carregar todos: valor antigo 'pronto' e ignorado (sem resposta, erro)",
+        await carregarTodasAsPastas(win, undefined, 40),
+        "erro",
+      );
     }
     {
       const a = arvoreDeContagem(["contando:2/3", "pronto"], { inicial: "contando:1/3" });

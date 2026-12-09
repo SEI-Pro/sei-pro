@@ -208,7 +208,10 @@ export async function verificarEntrega(): Promise<void> {
     igual("reentrega com o cache velho (carimbo anterior a gravacao) nao desfaz a gravacao", tagsDe(), [
       { unidade: "SEAD", tags: [{ name: "a", value: "1" }] },
     ]);
-    const novo = { ...ENTRADA, fatias: { dadosProcesso: { dado: { disponivel: true, valor: { ...META, observacoes: "#z: 9\nx" } }, em: Date.now() + 60000 } } };
+    const novo = {
+      ...ENTRADA,
+      fatias: { dadosProcesso: { dado: { disponivel: true, valor: { ...META, observacoes: "#z: 9\nx" } }, em: Date.now() + 60000 } },
+    };
     await area.gravar({ [chave]: novo });
     await pausa();
     igual("cache mais novo que a gravacao vale (o SEI e a fonte)", tagsDe(), [{ unidade: "SEAD", tags: [{ name: "z", value: "9" }] }]);

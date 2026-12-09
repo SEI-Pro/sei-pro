@@ -1,5 +1,5 @@
-import type { MetadadosProcesso } from "@nucleo/dominio/processo";
 import type { PropProcesso } from "@ed/nucleo/campos-dinamicos";
+import type { MetadadosProcesso } from "@nucleo/dominio/processo";
 
 /** Documento como o legado o guarda em `listDocumentos`. */
 export interface DocumentoLegado {

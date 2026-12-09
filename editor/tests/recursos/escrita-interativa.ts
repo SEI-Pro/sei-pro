@@ -1,12 +1,14 @@
+import { definirAnalisador } from "@nucleo/sessao/dom";
+import { DOMParser as DOMParserLinkedom } from "linkedom";
 import { criarAdaptador } from "../../src/adaptador";
 import {
   consultaValida,
   criarEscritaInterativa as criarEscritaReal,
-  type FonteDeUnidades,
   detectarGatilho,
   type EscritaInterativa,
   escaparHtml,
   recurso as escrita,
+  type FonteDeUnidades,
   type ItemEscrita,
   normalizar,
 } from "../../src/recursos/escrita-interativa";
@@ -14,8 +16,6 @@ import type { Contexto } from "../../src/recursos/tipos";
 import { dataLonga } from "../../src/util/data-por-extenso";
 import { bruto, fetchFalso, origemNaJanela } from "../dados/escritas";
 import { criarCk4, criarCk5, nosDoisEditores } from "../falsos";
-import { definirAnalisador } from "@nucleo/sessao/dom";
-import { DOMParser as DOMParserLinkedom } from "linkedom";
 import { checar, disparar, igual, secao, tique } from "../util";
 
 // biome-ignore lint/suspicious/noExplicitAny: os falsos e os globais do monolito sao dinamicos
@@ -31,7 +31,8 @@ const fonteDaJanela = (win: Window): FonteDeUnidades => {
   const w = win as unknown as Qualquer;
   return {
     async aquecer() {
-      if (typeof w.getInteressadosProcesso === "function" && w.linkPesquisaInteressado === undefined) w.getInteressadosProcesso("", () => {});
+      if (typeof w.getInteressadosProcesso === "function" && w.linkPesquisaInteressado === undefined)
+        w.getInteressadosProcesso("", () => {});
     },
     pesquisar: (_win, consulta) =>
       new Promise((resolve) => {
@@ -584,9 +585,17 @@ export async function verificarEscritaInterativa(): Promise<void> {
     const api = criarEscritaReal({ ...k.ctx, fetch }).api;
     await api.buscar("@", "");
     await tique(20);
-    checar("'@' sem consulta aquece com 1 GET de procedimento_enviar e nenhum POST", reg.gets.length === 1 && /acao=procedimento_enviar&/.test(reg.gets[0] ?? "") && reg.posts.length === 0, reg);
+    checar(
+      "'@' sem consulta aquece com 1 GET de procedimento_enviar e nenhum POST",
+      reg.gets.length === 1 && /acao=procedimento_enviar&/.test(reg.gets[0] ?? "") && reg.posts.length === 0,
+      reg,
+    );
     const itens = await api.buscar("@", "sfis");
-    igual("a consulta usa o POST do autocompletar e devolve as unidades", itens.map((i) => i.sigla), ["SFIS", "GAB"]);
+    igual(
+      "a consulta usa o POST do autocompletar e devolve as unidades",
+      itens.map((i) => i.sigla),
+      ["SFIS", "GAB"],
+    );
     checar("... sem outro GET", reg.gets.length === 1 && reg.posts.length === 1, reg);
     definirAnalisador(null);
   }

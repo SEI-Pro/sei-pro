@@ -418,7 +418,11 @@ function verificarBoot(): void {
   ] as const) {
     const p = paraBoot(o);
     avisos(() => iniciarNucleo(p.c));
-    igual(`${rotulo}: o boot nao chama mais a global do iframe oculto`, p.ordem.some((x) => x.startsWith("getDados")), false);
+    igual(
+      `${rotulo}: o boot nao chama mais a global do iframe oculto`,
+      p.ordem.some((x) => x.startsWith("getDados")),
+      false,
+    );
   }
 
   secao("nucleo/boot: boot repetido");

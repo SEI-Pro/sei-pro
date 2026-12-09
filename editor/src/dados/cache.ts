@@ -9,7 +9,11 @@ import type { CacheDoEditor } from "./tipos";
 export async function lerCache(area: Area, chave: string): Promise<CacheDoEditor | null> {
   try {
     const entrada = (await area.obter(chave))[chave] as
-      | { protocolo?: string; unidade?: string; fatias?: { dadosProcesso?: { em?: number; dado?: { disponivel?: boolean; valor?: MetadadosProcesso } } } }
+      | {
+          protocolo?: string;
+          unidade?: string;
+          fatias?: { dadosProcesso?: { em?: number; dado?: { disponivel?: boolean; valor?: MetadadosProcesso } } };
+        }
       | undefined;
     if (!entrada || typeof entrada !== "object") return null;
     const dado = entrada.fatias?.dadosProcesso?.dado;

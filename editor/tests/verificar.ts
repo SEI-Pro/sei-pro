@@ -1,10 +1,10 @@
 import { IDS_RECURSOS } from "../src/recursos/ids";
 import { verificarCache } from "./dados/cache";
+import { verificarConversor } from "./dados/converter";
 import { verificarEntrega } from "./dados/entrega";
 import { verificarEscritas } from "./dados/escritas";
-import { verificarTitulo } from "./dados/titulo";
-import { verificarConversor } from "./dados/converter";
 import { verificarOrigem } from "./dados/origem";
+import { verificarTitulo } from "./dados/titulo";
 import { verificarNucleoAutomaticos } from "./nucleo/automaticos";
 import { verificarNucleoBarra } from "./nucleo/barra";
 import { verificarNucleoBoot } from "./nucleo/boot";

@@ -234,11 +234,7 @@ export const recurso: Recurso = {
       atualizarAviso();
       const aba1 = formulario(
         avisoLista,
-        grupo(
-          "Dado do processo",
-          { para: "listDados", dica: "O valor escolhido entra no documento, no ponto do cursor." },
-          listaDados,
-        ),
+        grupo("Dado do processo", { para: "listDados", dica: "O valor escolhido entra no documento, no ponto do cursor." }, listaDados),
       );
 
       // ---------- aba 2: substituir hashtags ----------

@@ -11,7 +11,18 @@ const areaCom = (itens: Record<string, unknown>): Area => ({
   remover: async () => {},
   aoMudar: () => () => {},
 });
-const valor = { tipo: "T", idTipo: "1", especificacao: "", assuntos: [], interessados: [], observacoes: "", observacoesOutras: [], editavel: true, nivel: "publico", autuacao: "" };
+const valor = {
+  tipo: "T",
+  idTipo: "1",
+  especificacao: "",
+  assuntos: [],
+  interessados: [],
+  observacoes: "",
+  observacoesOutras: [],
+  editavel: true,
+  nivel: "publico",
+  autuacao: "",
+};
 
 export async function verificarCache(): Promise<void> {
   secao("dados: lerCache");
@@ -22,6 +33,11 @@ export async function verificarCache(): Promise<void> {
   igual("com meta, protocolo e unidade", await lerCache(a, "ok"), { meta: valor, protocolo: "P-1", unidade: "SEAD", em: 1 });
   igual("indisponivel: meta nulo, com protocolo", await lerCache(a, "indisp"), { meta: null, protocolo: "P-2" });
   igual("sem a chave", await lerCache(a, "nao"), null);
-  const quebra = { ...a, obter: async () => { throw new Error("storage"); } } as Area;
+  const quebra = {
+    ...a,
+    obter: async () => {
+      throw new Error("storage");
+    },
+  } as Area;
   igual("storage que lanca", await lerCache(quebra, "ok"), null);
 }

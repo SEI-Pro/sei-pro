@@ -7,7 +7,6 @@
 import { criarAdaptador } from "../adaptador";
 import { ATRIBUTO_BASE } from "../contrato";
 import { iniciarNucleo } from "../nucleo/boot";
-import { receberDados } from "./dados";
 import { instalarCompat } from "../nucleo/compat";
 import { checkOpcao, verifyOpcao } from "../opcoes";
 import { RECURSOS } from "../recursos/indice";
@@ -15,6 +14,7 @@ import { iniciarRecursos, instalarRecursos } from "../recursos/instalar";
 import type { Contexto } from "../recursos/tipos";
 import { avisarEditor } from "../ui"; // importar entrega o CSS base ao dialogo
 import { abrirHtml, type DefLegado, ligar } from "../ui/legado";
+import { receberDados } from "./dados";
 import { iniciarQuandoPronto } from "./iniciar";
 
 const marca = "__seiProEditorTs";
