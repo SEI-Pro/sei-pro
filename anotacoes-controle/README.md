@@ -16,8 +16,7 @@ que pesava:
 - **Coluna opcional.** `anotacaocontrolecoluna` (desligada por padrão) coloca
   o cartão entre os símbolos e o número. Os acessos posicionais do Controle
   excluíam `.spro-anotacao-coluna` (o `sei-pro.js` deixou de atuar no Controle no plano 6 do item 4, 09/12/2026; o evento
-  `spro-anotacao-colunas` e o ajuste do tablesorter saíram junto). Cabeçalhos e agrupamentos acompanham a coluna e são
-  restaurados ao desligar.
+  `spro-anotacao-colunas` e o ajuste do tablesorter saíram junto). Os cabeçalhos acompanham a coluna e são restaurados ao desligar (o agrupamento legado saiu).
 - **O ícone nativo fica** e continua abrindo a edição.
 - **Visão detalhada intocada:** o SEI já tem a coluna Anotação.
 

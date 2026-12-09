@@ -10,19 +10,11 @@ A tela **Controle de Processos** do SEI mostra os processos numa lista única. C
 
 ### Onde fica
 
-Logo acima das tabelas de processos recebidos e gerados aparecem três controles:
-
-| Controle | Para que serve |
-| -------- | -------------- |
-| **Filtrar processos...** | Mostra só uma parte da lista |
-| **Agrupar processos...** | Separa a lista em grupos |
-| **Tabela / Quadro** | Alterna entre a lista e o quadro de colunas |
-
-O ícone ![Exportar](../img/icon-listaprocessos.png) ao lado do agrupamento baixa a lista em planilha — veja [Exportar informações de processos em planilha CSV](../pages/LISTAPROCESSOS.md).
+Esses controles existem no [Novo Controle de Processos](../pages/GRADECONTROLE.md) (SEI Pro Lab, Chrome e Edge): a lista **nativa** do SEI não tem mais a caixa de agrupar, a de filtrar nem o quadro, e **nenhuma opção da página de configurações liga ou desliga o agrupamento** (a antiga opção *Agrupar lista de processos...* foi retirada). No Novo Controle, os botões **Agrupar por**, **Ordenar por**, a busca e as visões Tabela e Quadro ficam acima da grade. A planilha CSV sai do botão de exportar da grade — veja [Exportar informações de processos em planilha CSV](../pages/LISTAPROCESSOS.md).
 
 ### Agrupar processos
 
-Escolha um critério na caixa **Agrupar processos...**. A lista é reorganizada na hora, com um título para cada grupo e a quantidade de processos de cada um.
+No Novo Controle, escolha um critério em **Agrupar por**. A lista é reorganizada na hora, com um título para cada grupo e a quantidade de processos de cada um.
 
 | Critério | Como os processos são separados |
 | -------- | ------------------------------- |
@@ -49,7 +41,7 @@ Para voltar à lista normal, escolha **Sem agrupamento**. A escolha fica gravada
 
 ### Filtrar processos
 
-A caixa **Filtrar processos...** mostra apenas os processos que atendem a uma condição, sem mudar nada no SEI:
+A busca e os filtros do Novo Controle mostram apenas os processos que atendem a uma condição, sem mudar nada no SEI:
 
 * **Processos não visualizados** — os que ainda não foram abertos (em vermelho);
 * **Por atribuição** — sem atribuição, ou atribuídos a uma pessoa específica;
@@ -83,11 +75,11 @@ Para voltar à lista, clique em **Tabela**.
 
 ### Como ativar
 
-A função vem **ligada** de fábrica. Ela fica nas [Configurações do SEI Pro](../pages/DESATIVARFUNCOES.md), aba **Geral**, seção **Controle de Processos**, opção **Agrupar lista de processos por marcadores, tipo, responsável ou ponto de controle**.
+Ative o [Novo Controle de Processos](../pages/GRADECONTROLE.md). Não há opção separada para o agrupamento.
 
 ### Bom saber
 
-* Com a paginação do SEI ligada, o agrupamento considera apenas os processos da página atual. Para agrupar todos, use o botão [Carregar todas as páginas](../pages/REMOVEPAGINACAO.md).
+* Com a paginação do SEI, o agrupamento considera os processos já carregados; o Novo Controle carrega as demais páginas por clique.
 * No agrupamento por **acompanhamento especial**, o grupo de cada processo vem da lista **Acompanhamento Especial** da sua unidade, consultada no SEI toda vez que você abre a tela. Processo acompanhado sem grupo fica em **Sem Grupo**.
 * Mover um processo no quadro faz a mesma alteração que você faria pelo SEI — ela aparece para todos da unidade e fica registrada no andamento, quando o SEI registra.
 * No SEI 4.1 e no SEI 5, em que um processo pode ter vários marcadores, mover o cartão no quadro por marcadores só mexe no marcador da coluna de origem e no da coluna de destino: os outros continuam no processo. O texto do marcador de origem passa para o marcador de destino; se o processo já tinha o marcador de destino, o texto dele é substituído. Como o quadro põe cada processo numa coluna só, ao recarregar a tela ele aparece na coluna de um dos marcadores que tiver.

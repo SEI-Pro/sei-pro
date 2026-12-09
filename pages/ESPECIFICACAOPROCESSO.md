@@ -12,7 +12,7 @@ A função vem **desligada** de fábrica. Para ligar, abra as [Configurações d
 
 ### Bom saber
 
-* A especificação só aparece quando a lista está **sem agrupamento**. Ao escolher um agrupamento em [Agrupar lista de processos](../pages/AGRUPAR.md), ela é recolhida para os grupos ficarem compactos.
+* Na lista nativa do SEI a especificação aparece sempre; o agrupamento é do [Novo Controle de Processos](../pages/AGRUPAR.md), que tem a própria exibição.
 * Processos sem especificação continuam mostrando só o número.
 * Textos longos quebram em várias linhas e deixam a tabela mais alta. Se preferir uma lista mais enxuta, deixe a função desligada e use o tooltip do SEI.
 
