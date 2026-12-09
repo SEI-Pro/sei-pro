@@ -328,22 +328,6 @@
     },
     {
       "js": [
-        "js/lib/jquery-3.7.1.min.js",
-        "js/init_visualizacao.js"
-      ],
-      "all_frames": true,
-      "matches": [
-        "*://*.br/*controlador.php?acao=arvore_visualizar*",
-        "*://*.org/*controlador.php?acao=arvore_visualizar*",
-        "*://*.rio/*controlador.php?acao=arvore_visualizar*",
-        "*://sip-sei.ans.gov.br/controlador.php?acao=arvore_visualizar*"
-      ],
-      "exclude_matches": [
-        "*://sei.antaq1.gov.br/*"
-      ]
-    },
-    {
-      "js": [
         "js/init_visualizacao_zip.js"
       ],
       "all_frames": true,
@@ -369,26 +353,6 @@
         "*://*.org/*controlador.php?acao=arvore_visualizar*",
         "*://*.rio/*controlador.php?acao=arvore_visualizar*",
         "*://sip-sei.ans.gov.br/controlador.php?acao=arvore_visualizar*"
-      ],
-      "exclude_matches": [
-        "*://sei.antaq1.gov.br/*"
-      ]
-    },
-    {
-      "js": [
-        "js/lib/jquery-3.7.1.min.js",
-        "js/init_visualizacao_html.js"
-      ],
-      "all_frames": true,
-      "matches": [
-        "*://*.br/*controlador.php?acao=documento_visualizar&acao_origem=procedimento_visualizar&id_documento=*",
-        "*://*.br/*controlador.php?acao=arvore_processar_html*",
-        "*://*.org/*controlador.php?acao=documento_visualizar&acao_origem=procedimento_visualizar&id_documento=*",
-        "*://*.rio/*controlador.php?acao=documento_visualizar&acao_origem=procedimento_visualizar&id_documento=*",
-        "*://*.org/*controlador.php?acao=arvore_processar_html*",
-        "*://*.rio/*controlador.php?acao=arvore_processar_html*",
-        "*://sip-sei.ans.gov.br/controlador.php?acao=arvore_processar_html*",
-        "*://sip-sei.ans.gov.br/controlador.php?acao=documento_visualizar&acao_origem=procedimento_visualizar&id_documento=*"
       ],
       "exclude_matches": [
         "*://sei.antaq1.gov.br/*"
@@ -1557,7 +1521,6 @@
         "js/sei-pro.js",
         "js/modules/editor/*.js",
         "js/sei-pro-arvore.js",
-        "js/sei-pro-visualizacao.js",
         "js/sei-pro-icons.js",
         "icons/lab/icon-32.png",
         "css/sei-pro.css",

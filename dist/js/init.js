@@ -190,7 +190,7 @@ function getManifestExtension() {
  * mais cliente no SEI Pro: so o importador do Projetos usa o perfil.
  *
  * Quem le, e o que espera: checkConfigValue (sei-functions-pro.js),
- * verifyConfigValue (init_pwd.js, init_visualizacao.js) usam
+ * verifyConfigValue (init_pwd.js) usam
  * "[*].configGeral | [0]". O formato de array se mantem e nada mais muda.
  * As demais bases seguem por parametro, em memoria (ver loadScriptDataBasePro).
  */

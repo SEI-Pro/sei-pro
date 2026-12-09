@@ -52,7 +52,6 @@ export function verificarSemCadeia(): void {
     "sei-pro.js",
     "sei-functions-pro.js",
     "sei-pro-arvore.js",
-    "sei-pro-visualizacao.js",
     "init.js",
     "init_arvore.js",
   ].map(dist);
@@ -68,12 +67,10 @@ export function verificarSemCadeia(): void {
   );
   checar("getCheckerProcessoPro fica (sai no plano 9)", declara(sfp, "getCheckerProcessoPro"));
   checar("getLinksArvore nao le dadosProcessoPro.listLinks", !/dadosProcessoPro\.listLinks/.test(arv));
-  const vis = dist("sei-pro-visualizacao.js");
   for (const n of ["insertIconDynamicField", "appendIconDynamicField", "openCamposDinamicosForm", "updateDadosProcesso"]) {
     checar(`sei-functions-pro.js nao declara ${n} (campos dinamicos de formulario, 9.6)`, !declara(sfp, n));
     checar(`ninguem cita ${n}`, !todos.some((t) => cita(t, n)));
   }
-  checar("a barra da visualizacao nao chama mais insertIconDynamicField", !/insertIconDynamicField/.test(vis));
   checar("nenhum icone #iconDynamicField desenhado", !todos.some((t) => /iconDynamicField/.test(t)));
   checar("checkProcessoSigilosoId nao le processosSigilososPro (sem escritor)", !todos.some((t) => /processosSigilososPro/.test(t)));
 }
