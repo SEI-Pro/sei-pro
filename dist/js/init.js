@@ -184,18 +184,15 @@ function getManifestExtension() {
  * legiveis para qualquer script da pagina do SEI, e sobreviviam a
  * desinstalacao da extensao (localStorage e do site, nao da extensao).
  *
- * Por que a base de atividades CONTINUA aqui: sei-pro-atividades.js roda no
- * mundo da pagina (e carregado por $.getScript, nao e content script), nao
- * alcanca chrome.storage, e le daqui o URL_API/KEY_USER do perfil e o
- * baseName para montar o seletor de perfis. Tirar isso exige uma ponte de
- * mensagens com o mundo isolado - outra empreitada.
+ * Por que a base de atividades CONTINUA aqui: o Atividades (sei-pro-atividades.js) foi removido em 09/12/2026, mas
+ * o Projetos novo (pacote projetos/) importa projetos do servidor dele e le, do localStorage da pagina,
+ * configBasePro_atividades (URL_API/KEY_USER do perfil do tipo "Atividades" da Base de Dados). O servidor nao ganha
+ * mais cliente no SEI Pro: so o importador do Projetos usa o perfil.
  *
  * Quem le, e o que espera: checkConfigValue (sei-functions-pro.js),
  * verifyConfigValue (init_pwd.js, init_visualizacao.js) usam
- * "[*].configGeral | [0]"; sei-pro-atividades.js usa
- * "[?baseTipo=='atividades'] | [?conexaoTipo=='api']". O formato de array se
- * mantem e nada mais muda. As demais bases seguem por parametro, em memoria
- * (ver loadScriptDataBasePro).
+ * "[*].configGeral | [0]". O formato de array se mantem e nada mais muda.
+ * As demais bases seguem por parametro, em memoria (ver loadScriptDataBasePro).
  */
 function cacheConfigPaginaPro(texto) {
     try {
@@ -246,7 +243,7 @@ function loadScriptDataBasePro(dataValues) {
     var dataValues_OpenAI = jmespath.search(dataValues, "[?baseTipo=='openai'] | [?conexaoTipo=='api'] | [?KEY_USER!='']");
     var dataValues_Gemini = jmespath.search(dataValues, "[?baseTipo=='gemini'] | [?conexaoTipo=='api'] | [?KEY_USER!='']");
     var dataValues_AtividadesAPI = jmespath.search(dataValues, "[?baseTipo=='atividades'] | [?conexaoTipo=='api'||conexaoTipo=='googleapi']");
-    if (dataValues_AtividadesAPI.length > 0 && checkConfigValue('gerenciaratividades')) {
+    if (dataValues_AtividadesAPI.length > 0) {
         loadDataBaseApiAtividadesPro(dataValues_AtividadesAPI);
     } else {
         removeLocalStorageAtividades();
@@ -288,7 +285,7 @@ function loadDataBaseApiAtividadesPro(dataValues) {
                     ? dataValues[perfilSelected] 
                     : false;
     // console.log(perfil, perfilSelected, dataValues);
-    if (perfil && checkConfigValue('gerenciaratividades')) {
+    if (perfil) {
         localStorage.setItem('configBasePro_atividades', JSON.stringify({URL_API: perfil.URL_API, KEY_USER: perfil.KEY_USER, CLIENT_ID: perfil.CLIENT_ID}));
     } else {
         removeLocalStorageAtividades();
@@ -448,9 +445,7 @@ function loadScriptPro() {
             if (typeof Gantt === 'undefined') sproGetScript("js/lib/frappe-gantt.js");
             if (typeof jKanban === 'undefined') sproGetScript("js/lib/jkanban.min.js");
             if (typeof $().toolbar === 'undefined') sproGetScript("js/lib/jquery.toolbar.min.js");
-            if (typeof $().tagsInput === 'undefined') sproGetScript("js/lib/jquery.tagsinput-revisited.js");
             if (typeof $.tablesorter === 'undefined') sproGetScript("js/lib/jquery.tablesorter.combined.min.js");
-            if (typeof Chart === 'undefined') sproGetScript("js/lib/chart.min.js");
             if (typeof $().visible === 'undefined') sproGetScript("js/lib/jquery-visible.min.js");
         });
     }
