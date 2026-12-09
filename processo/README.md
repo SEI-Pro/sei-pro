@@ -113,6 +113,17 @@ Outros sinais entre peças (diagnóstico e ponte): `data-spro-capa-estado`, `dat
 
 ## O que sobra no legado
 
+> **Atualização de 09/12/2026 (plano 4, corte da carga, H1):** a cadeia automática do iframe oculto saiu. `initDadosProcesso` e as 17 funções que
+> só ela chamava (`getDadosIframeProcessoPro`, `checkDadosIframeProcessoPro`, `getDadosProcessoPro`, `getLinksProcessoPro`, `getLinksArvorePro`,
+> `getDadosPesquisaPro`, `getListaAtribuicaoProcesso`, `marcarProcessoSigilosoPro`, `ajaxDadosProcessoPro`, `ajaxDadosDocumentosPro`,
+> `checkDadosIframeDocumentosPro`, `arrayDadosIframeDocumentosPro`, `getDadosAndamentoPro`, `setHistoryProcessosPro`, `updateTitlePage`,
+> `getPartesTituloEditorPro`, `reverseArray`) foram apagadas: abrir o processo não monta mais o `#frmCheckerProcessoPro` nem dispara
+> `procedimento_gerar_pdf`, `protocolo_pesquisar`, `procedimento_consultar_historico`, `procedimento_atribuicao_cadastrar` e as cargas repetidas de
+> `procedimento_trabalhar`/`procedimento_alterar`. `dadosProcessoPro` só existe preenchido na janela do editor (calço do plano 3). O elemento
+> (`getCheckerProcessoPro`) continua, só para as funções por clique que sobram (`updateDadosArvore*`, `updateDadosProcesso`, `batchActionsPro`,
+> `openDialogDoc`, upload pela árvore e as do Controle), e sai no plano 9. Os consumidores que restam e o que acontece com cada um estão em
+> `docs/superpowers/plans/2026-12-09-arvore-controle-p4-corte-carga.md`; o texto abaixo é o histórico até o plano 3.
+
 O iframe oculto `#frmCheckerProcessoPro` (`initDadosProcesso`, `sei-pro.js:928`, chamado por `initSeiPro`) e a cadeia
 `dadosProcessoPro` NÃO foram desligados. A etapa 7 tirou mais dois consumidores (o título da aba e o aviso de não assinados) e a
 conta foi refeita função a função (`grep` em `dist/js` por `dadosProcessoPro`, `getDadosIframeProcessoPro`, `frmCheckerProcessoPro`,

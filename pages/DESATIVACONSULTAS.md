@@ -37,6 +37,7 @@ As demais funções continuam normais.
 ### Bom saber
 
 * Em alguns órgãos, a pedido da área de tecnologia, as consultas adicionais podem vir **bloqueadas de fábrica**. Nesse caso, o aviso **Bloqueada consultas adicionais** aparece mesmo sem você ter marcado a opção.
+* Ao abrir um processo, o SEI Pro **não carrega mais uma cópia escondida do processo** em segundo plano (eram mais de sete pedidos extras ao SEI a cada abertura): o que ele mostra sai da árvore que já está na tela e do que ele guardou na visita anterior.
 * As consultas usam o seu próprio acesso ao SEI: elas só leem o que você já poderia ver abrindo as telas à mão.
 
 ## Próximo item
