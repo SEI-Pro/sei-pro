@@ -1273,12 +1273,12 @@ function checkProcessoSigiloso(content = $('html')) {
 // rodar a validacao de senha no onload -- no SEI 3 e uma janela pop-up de verdade, com fundo modal na pagina de cima --,
 // entao quem carrega processo num iframe fora da pagina do processo precisa saber ANTES de carregar.
 // Fontes: a lista de sigilosos que o proprio Controle de Processos publica (hdnIdSigilosos, SEI 3, 4 e 5, com o mesmo
-// criterio de sigilo do procedimento_trabalhar) e os sigilosos ja descobertos nesta pagina (window.processosSigilososPro).
+// criterio de sigilo do procedimento_trabalhar).
+// (A lista dos sigilosos descobertos ao carregar o processo no iframe saiu com a cadeia, plano 4.)
 function checkProcessoSigilosoId(idProcedimento) {
     if (typeof idProcedimento === 'undefined' || idProcedimento === null) return false;
     var id = String(idProcedimento).trim();
     if (id == '' || id == '0') return false;
-    if (typeof window.processosSigilososPro !== 'undefined' && $.inArray(id, window.processosSigilososPro) !== -1) return true;
     var sigilosos = $('#hdnIdSigilosos').val();
     return (typeof sigilosos === 'string' && sigilosos != '' && $.inArray(id, sigilosos.split(',')) !== -1);
 }
@@ -1950,21 +1950,6 @@ function isDialogDraggable() {
         }
     });
 }
-function updateDadosProcesso(idElement, value, callback = false) {
-    if ( $('#frmCheckerProcessoPro').length == 0 ) { getCheckerProcessoPro(); }
-    var url = dadosProcessoPro.propProcesso.action;
-    if (typeof url !== 'undefined' && url != '') {
-        $('#frmCheckerProcessoPro').attr('src', url).unbind().on('load', function(){
-            var iframe = $(this).contents();
-                iframe.find('#'+idElement).val(value);
-                $(this).unbind();
-                iframe.find('#btnSalvar, #sbmSalvar').trigger('click');
-                if (typeof callback === 'function') callback();
-        });
-    } else {
-        return false;
-    }
-}
 function extractDataFormulario(output = 'obj', allFields = false) {
     var ifrArvoreHtml = $($ifrVisualizacao).contents().find($ifrArvoreHtml).contents();
     var arrayData = ifrArvoreHtml.find('#conteudo').html().split('\n');
@@ -2085,52 +2070,6 @@ function escolherTipoUploadArvorePro(nomeArquivo, tiposDoc, valorSugerido, callb
                 }
             }]
         });
-}
-function openCamposDinamicosForm() {
-    var arrayNewDynamicField = extractDataFormulario('array');
-    var htmlBox =   '<table class="tableInfo tableZebra" style="font-size: 10pt;width: 100%;">'+
-                    '   <thead>'+
-                    '        <tr>'+
-                    '            <th style="padding: 8px; background: #f3f3f3; font-weight: bold; border-top: 1px solid #b9b9b9;">Nome do campo din\u00E2mico</th>'+
-                    '            <th style="padding: 8px; background: #f3f3f3; font-weight: bold; border-top: 1px solid #b9b9b9;">Valor</th>'+
-                    '        </tr>'+
-                    '   </thead>'+
-                    '   <tbody>';
-    arrayNewDynamicField.map(function(v, i){
-        htmlBox +=  '       <tr>'+
-                    '          <td><span style="font-weight: bold;background: #e4e4e4; padding: 2px 5px; border-radius: 5px;">#'+v.name+'</span></td>'+
-                    '          <td><span style="background: #e4e4e4; padding: 2px 5px; border-radius: 5px;">'+v.value+'</span></td>'+
-                    '       </tr>';
-                    '   </tbody>';
-    });
-    htmlBox += '</table>';
-    resetDialogBoxPro('dialogBoxPro');
-    dialogBoxPro = htmlPro($('#dialogBoxPro'), '<div class="dialogBoxDiv"> '+htmlBox+'</div>')
-        .dialog({
-            title: "Adicionar campos din\u00E2micos",
-        	width: 600,
-        	buttons: [{
-                text: "Adicionar",
-                click: function() { 
-                    // Sem a carga do iframe oculto (plano 4), so a janela do editor recebe os dados do processo.
-                    if (!dadosProcessoPro || typeof dadosProcessoPro.propProcesso === 'undefined') {
-                        resetDialogBoxPro('dialogBoxPro');
-                        alertaBoxPro('Error', 'exclamation-triangle', 'Os dados do processo n\u00E3o est\u00E3o dispon\u00EDveis nesta tela. Os campos din\u00E2micos n\u00E3o foram adicionados.');
-                        return;
-                    }
-                    var stringNewDynamicField = extractDataFormulario('string');
-                    var txaObservacoes = (typeof dadosProcessoPro.propProcesso.txaObservacoes !== 'undefined') ? jmespath.search(dadosProcessoPro.propProcesso.txaObservacoes, "[?unidade=='"+siglaUnidadeAtual+"'].observacao | [0]") : null;
-                    var txtObsDynamicField = (txaObservacoes !== null) ? stringNewDynamicField+txaObservacoes : txtObsDynamicField;
-                    console.log(txtObsDynamicField);
-                    if (txtObsDynamicField && txtObsDynamicField != '') {
-                        updateDadosProcesso('txaObservacoes', txtObsDynamicField, function(){
-                            alertaBoxPro('Sucess', 'check-circle', 'Campos din\u00E2micos adicionados com sucesso!');
-                        });
-                    }
-                    resetDialogBoxPro('dialogBoxPro');
-                }
-            }]
-    });
 }
 // Marcadores da listagem "Marcadores do Processo" (SEI 4.1 e 5, "Gerenciar Marcador" de processo com marcador): id do
 // marcador (valor do checkbox), nome (title do checkbox), icone e texto, na ordem da tela.
@@ -9094,22 +9033,6 @@ function appendIconNewDoc(loop = true) {
         htmlPro(ifrVisualizacao.find('#divArvoreAcoes'), htmlIconNewDoc, 'prepend');
     }
     if (loop) { reagendarIconeBarraPro('appendIconNewDoc', appendIconNewDoc); }
-}
-function insertIconDynamicField() {
-    // waitLoadPro($($ifrVisualizacao).contents(), '#divArvoreAcoes', 'a[onclick*="alterarFormulario"]', appendIconDynamicField);
-    waitLoadPro($('#ifrArvore').contents(), '#divArvore', 'img[src*="formulario1.gif"]', appendIconDynamicField);
-}
-function appendIconDynamicField(loop = true) {
-    var ifrArvore = $('#ifrArvore').contents();
-    var ifrVisualizacao = $($ifrVisualizacao).contents();
-    if (ifrVisualizacao.find('#iconDynamicField').length == 0 && ifrArvore.find('span.infraArvoreNoSelecionado').closest('a').prev().find('img[src*="formulario1.gif"]').length > 0 ) {
-        var base64IconDynamicField = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAAAGXRFWHRTb2Z0d2FyZQBBZG9iZSBJbWFnZVJlYWR5ccllPAAAAyVpVFh0WE1MOmNvbS5hZG9iZS54bXAAAAAAADw/eHBhY2tldCBiZWdpbj0i77u/IiBpZD0iVzVNME1wQ2VoaUh6cmVTek5UY3prYzlkIj8+IDx4OnhtcG1ldGEgeG1sbnM6eD0iYWRvYmU6bnM6bWV0YS8iIHg6eG1wdGs9IkFkb2JlIFhNUCBDb3JlIDUuNi1jMTQ4IDc5LjE2NDAzNiwgMjAxOS8wOC8xMy0wMTowNjo1NyAgICAgICAgIj4gPHJkZjpSREYgeG1sbnM6cmRmPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5LzAyLzIyLXJkZi1zeW50YXgtbnMjIj4gPHJkZjpEZXNjcmlwdGlvbiByZGY6YWJvdXQ9IiIgeG1sbnM6eG1wPSJodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvIiB4bWxuczp4bXBNTT0iaHR0cDovL25zLmFkb2JlLmNvbS94YXAvMS4wL21tLyIgeG1sbnM6c3RSZWY9Imh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC9zVHlwZS9SZXNvdXJjZVJlZiMiIHhtcDpDcmVhdG9yVG9vbD0iQWRvYmUgUGhvdG9zaG9wIDIxLjAgKE1hY2ludG9zaCkiIHhtcE1NOkluc3RhbmNlSUQ9InhtcC5paWQ6OTcwNzVBRjk4MkE3MTFFQ0EwQzJFQkVGNzNCNzNCQzciIHhtcE1NOkRvY3VtZW50SUQ9InhtcC5kaWQ6OTcwNzVBRkE4MkE3MTFFQ0EwQzJFQkVGNzNCNzNCQzciPiA8eG1wTU06RGVyaXZlZEZyb20gc3RSZWY6aW5zdGFuY2VJRD0ieG1wLmlpZDo1ODVFRkVBMjgyOTExMUVDQTBDMkVCRUY3M0I3M0JDNyIgc3RSZWY6ZG9jdW1lbnRJRD0ieG1wLmRpZDo5NzA3NUFGODgyQTcxMUVDQTBDMkVCRUY3M0I3M0JDNyIvPiA8L3JkZjpEZXNjcmlwdGlvbj4gPC9yZGY6UkRGPiA8L3g6eG1wbWV0YT4gPD94cGFja2V0IGVuZD0iciI/PjLf6nQAAAXeSURBVHja7Fhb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';
-        var htmlIconDynamicField =  '<a href="#" id="iconDynamicField" data-spro-click="parent.openCamposDinamicosForm" data-spro-args="'+argsPro()+'" tabindex="452" class="botaoSEI">'+
-                                 '<img class="infraCorBarraSistema" tabindex="452" src="'+base64IconDynamicField+'" alt="Adicionar campos din\u00E2micos do formul\u00E1rio" title="Adicionar campos din\u00E2micos do formul\u00E1rio">'+
-                                 '</a>';
-            htmlPro(ifrVisualizacao.find('#divArvoreAcoes'), htmlIconDynamicField, 'append');
-    }
-    if (loop) { reagendarIconeBarraPro('appendIconDynamicField', appendIconDynamicField); }
 }
 // O link de download fica no iframe interno a partir do SEI 4.1, que ainda pode estar carregando
 // quando a barra chama esta funcao: o conteudo e resolvido de novo a cada tentativa.

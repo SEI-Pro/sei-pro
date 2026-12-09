@@ -69,11 +69,12 @@ export function verificarSemCadeia(): void {
   );
   checar("getCheckerProcessoPro fica (sai no plano 9)", declara(sfp, "getCheckerProcessoPro"));
   checar("getLinksArvore nao le dadosProcessoPro.listLinks", !/dadosProcessoPro\.listLinks/.test(arv));
-  const campos = sfp.slice(sfp.indexOf("function openCamposDinamicosForm"), sfp.indexOf("function getMarcadoresListagemPro"));
-  checar(
-    "openCamposDinamicosForm avisa e nao grava quando faltam os dados do processo",
-    /typeof dadosProcessoPro\.propProcesso === 'undefined'/.test(campos) &&
-      /n\\u00E3o est\\u00E3o dispon\\u00EDveis/.test(campos) &&
-      campos.indexOf("typeof dadosProcessoPro.propProcesso === 'undefined'") < campos.indexOf("updateDadosProcesso("),
-  );
+  const vis = dist("sei-pro-visualizacao.js");
+  for (const n of ["insertIconDynamicField", "appendIconDynamicField", "openCamposDinamicosForm", "updateDadosProcesso"]) {
+    checar(`sei-functions-pro.js nao declara ${n} (campos dinamicos de formulario, 9.6)`, !declara(sfp, n));
+    checar(`ninguem cita ${n}`, !todos.some((t) => cita(t, n)));
+  }
+  checar("a barra da visualizacao nao chama mais insertIconDynamicField", !/insertIconDynamicField/.test(vis));
+  checar("nenhum icone #iconDynamicField desenhado", !todos.some((t) => /iconDynamicField/.test(t)));
+  checar("checkProcessoSigilosoId nao le processosSigilososPro (sem escritor)", !todos.some((t) => /processosSigilososPro/.test(t)));
 }

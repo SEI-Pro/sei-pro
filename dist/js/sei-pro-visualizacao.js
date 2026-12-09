@@ -6,9 +6,6 @@ function initSeiProVisualizacao() {
     if (typeof parent.insertIconIntegrity === 'function' || typeof parent.insertIconIntegrity !== 'undefined') {
         parent.insertIconIntegrity();
     }
-    if (typeof parent.insertIconDynamicField === 'function' || typeof parent.insertIconDynamicField !== 'undefined') {
-        parent.insertIconDynamicField();
-    }
     if (typeof parent.initDocVideoPro === 'function' || typeof parent.initDocVideoPro !== 'undefined') {
         parent.initDocVideoPro();
         parent.initDocImagemPro();

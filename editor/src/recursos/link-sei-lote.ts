@@ -259,7 +259,9 @@ export const recurso: Recurso = {
 
     /**
      * Dados do processo em que o documento esta. Na janela do editor o `dadosProcessoPro` pode ainda estar vazio (SEI 5, na
-     * primeira abertura logo depois de criar o documento): vale a copia da sessao, achada pelo `id_procedimento` da URL.
+     * primeira abertura logo depois de criar o documento). A copia da sessao (`dadosSessionProcessoPro`), achada pelo
+     * `id_procedimento` da URL, so serve de reserva: desde o plano 4 a carga automatica do iframe oculto nao a grava mais, e
+     * so ha entrada nela se um escritor por clique do legado a tiver semeado. Sem nenhuma das duas, vale o que ha.
      */
     function dadosDoProcesso(): DadosDoProcesso {
       const local = w.dadosProcessoPro ?? {};
