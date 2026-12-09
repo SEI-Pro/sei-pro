@@ -1,4 +1,5 @@
 import { IDS_RECURSOS } from "../src/recursos/ids";
+import { verificarConversor } from "./dados/converter";
 import { verificarNucleoAutomaticos } from "./nucleo/automaticos";
 import { verificarNucleoBarra } from "./nucleo/barra";
 import { verificarNucleoBoot } from "./nucleo/boot";
@@ -120,5 +121,6 @@ await verificarNucleoCamposDinamicos();
 await verificarNucleoAutomaticos();
 verificarNucleoDialogosCk4();
 verificarSemMonolito();
+verificarConversor();
 
 resumo();
