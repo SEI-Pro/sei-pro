@@ -188,8 +188,8 @@ function textoBotao(b: HTMLElement, rotulo: string, ms = 1500): void {
 export function montarFerramentas(c: Contexto): void {
   const { doc, win } = c;
   const barra = doc.querySelector("#conteudo .pesquisaBarra");
-  const alvo = barra ?? doc.querySelector("#conteudo table.resultado")?.parentElement ?? null;
-  if (!alvo || doc.querySelector(".spro-pesquisa-ferramentas")) return;
+  const tabela = doc.querySelector("#conteudo table.pesquisaResultado, #conteudo table.resultado");
+  if ((!barra && !tabela) || doc.querySelector(".spro-pesquisa-ferramentas")) return;
   const botao = (rotulo: string, nome: "baixar" | "copiar", aoClicar: (b: HTMLElement) => void | Promise<void>) =>
     h(
       "button",
@@ -237,7 +237,7 @@ export function montarFerramentas(c: Contexto): void {
     }),
   );
   if (barra) barra.append(caixa);
-  else alvo.prepend(caixa);
+  else tabela?.before(caixa);
 }
 
 function icone_estado(doc: Document, l: LinhaPesquisa, e: "baixando" | "baixado" | "erro"): void {

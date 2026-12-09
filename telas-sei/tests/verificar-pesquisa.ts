@@ -32,6 +32,9 @@ export async function verificarPesquisa(): Promise<void> {
   checar("lê uma linha", l3.length === 1);
   checar("protocolo, numero SEI, unidade e data", l3[0]?.protocolo === "123.001/2026" && l3[0]?.numeroSei === "0001234" && l3[0]?.unidade === "UNID" && l3[0]?.data === "01/02/2026", l3[0]);
   checar("link do documento", !!l3[0]?.linkDocumento);
+  const ctx3 = { usarBase: () => {}, doc: d3, win: { location: { href: "http://x/sei/c.php" }, name: "", scrollTo: () => {} } as unknown as Window, config: {}, deps: {} } as never;
+  recursoPesquisa(ctx3);
+  checar("sem a barra do SEI, a de ferramentas entra antes da tabela", d3.querySelector("#conteudo > .spro-pesquisa-ferramentas + table.resultado") !== null);
 
   secao("baixar documentos");
   const doc2 = documento("sei41/pesquisa_resultado.html");
