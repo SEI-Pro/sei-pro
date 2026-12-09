@@ -15,7 +15,7 @@ import type { TipoAlerta } from "../ponte/tipos";
 import type { RepositorioProjetos } from "../repositorio";
 
 export const ID_PAINEL = "projetosPro";
-/** Id do painel legado (sei-pro-projetos.js): a ordem dele vale para o novo até o usuário mexer. */
+/** Id do painel legado (sei-pro-projetos.js, removido em 09/12/2026): a ordem que ele guardou vale para o novo até o usuário mexer. */
 export const ID_LEGADO = "projetosGantt";
 const PREFIXO = "spro-prj";
 

@@ -26,9 +26,9 @@ export function contextoProjetos(
 }
 
 /**
- * Servidor do Atividades configurado: o legado grava `configBasePro_atividades` com URL_API (e KEY_USER,
- * que fica vazio no login por host). Basta a URL_API preenchida: é a mesma regra da guarda do init.js
- * (`servidorAtividadesConfiguradoPro`), que decide se o legado carrega; as duas não podem divergir.
+ * Servidor do Atividades configurado: o `init.js` grava `configBasePro_atividades` a partir do perfil do tipo
+ * "Atividades" da Base de Dados (o cliente do Atividades saiu em 09/12/2026; o perfil só serve a esta importação),
+ * com URL_API (e KEY_USER, que fica vazio no login por host). Basta a URL_API preenchida.
  */
 export function atividadesConfigurado(armazenamento: Pick<Storage, "getItem">): boolean {
   try {

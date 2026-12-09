@@ -184,7 +184,7 @@ function getManifestExtension() {
  * legiveis para qualquer script da pagina do SEI, e sobreviviam a
  * desinstalacao da extensao (localStorage e do site, nao da extensao).
  *
- * Por que a base de atividades CONTINUA aqui: o Atividades (sei-pro-atividades.js) foi removido em 09/12/2026, mas
+ * Por que a base de atividades CONTINUA aqui: o Atividades foi removido em 09/12/2026, mas
  * o Projetos novo (pacote projetos/) importa projetos do servidor dele e le, do localStorage da pagina,
  * configBasePro_atividades (URL_API/KEY_USER do perfil do tipo "Atividades" da Base de Dados). O servidor nao ganha
  * mais cliente no SEI Pro: so o importador do Projetos usa o perfil.

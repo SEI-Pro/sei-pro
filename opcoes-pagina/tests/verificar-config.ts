@@ -77,11 +77,11 @@ export async function verificarConfig(): Promise<void> {
     legado: legado.length,
   });
   // 59 chaves (62 menos formularios, natjus e sincronizarprocessos) + 1 texto preenchido (certidaosigilo_nomedoc) + 3 numeros + 3 selects com valor (newdocsigilo, vazio, nao entra)
-  checar("66 itens legados na pagina intocada (69 menos as 3 removidas)", atualSemNovas.length === 66, atualSemNovas.length);
+  checar("64 itens legados na pagina intocada (69 menos as 5 removidas)", atualSemNovas.length === 64, atualSemNovas.length);
   const iProj = nomes(atual).indexOf("gerenciarprojetos");
   checar(
-    "gerenciardemandas gravada LIGADA (padrao novo), logo depois de gerenciarprojetos (83 itens)",
-    atual.length === 83 && atual[iProj + 1]?.name === "gerenciardemandas" && atual[iProj + 1]?.value === true,
+    "gerenciardemandas gravada LIGADA (padrao novo), logo depois de gerenciarprojetos (81 itens)",
+    atual.length === 81 && atual[iProj + 1]?.name === "gerenciardemandas" && atual[iProj + 1]?.value === true,
   );
 
   secao("config: dependencias");

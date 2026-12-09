@@ -24,7 +24,7 @@ const CAMPOS: Campo[] = [
     tipo: "selecao",
     obrigatorio: true,
     escolhas: [
-      ["atividades", "Atividades"],
+      ["atividades", "Atividades (só para importar no Projetos)"],
       ["openai", "Chat GPT (Open AI)"],
       ["gemini", "Gemini (Google)"],
     ],
