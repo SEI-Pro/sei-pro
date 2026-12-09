@@ -172,6 +172,48 @@ export async function verificarCitacao(): Promise<void> {
     );
   });
 
+  // lista vazia: o texto depende de o editor ter sido aberto a partir do processo
+  await nosDoisEditores("citacao: lista vazia", (c: CasoEditor) => {
+    usarDocumento(c.doc);
+    const v = `[CK${c.versao}]`;
+    const w = c.win as unknown as Record<string, unknown>;
+    w.checkProcessoSigiloso = () => false;
+    w.getCitacaoDoc = () => "SEI nº ";
+    w.getConfigValue = () => "citacaodoc_1";
+    w.textoParaHtmlPro = escapar;
+    const g = citacao.globais({
+      adaptador: criarAdaptador(c.win),
+      doc: c.doc,
+      win: c.win,
+      base: "",
+      checkOpcao: () => true,
+      verifyOpcao: () => false,
+    }) as Record<string, Fn>;
+    const resumo = (seiPro: unknown): string => {
+      w.dadosProcessoPro = { listDocumentos: [], ...(seiPro === undefined ? {} : { seiPro }) };
+      g.getCitacaoDocumento(null);
+      const d = dialogoAberto(c.doc) as HTMLElement;
+      const t = d.querySelector("#resumoCitacao")?.textContent ?? "";
+      (d.querySelector("button[aria-label='Fechar']") as HTMLElement | null)?.click();
+      return t;
+    };
+    igual(
+      `citacao ${v}: sem origem (fora do processo) manda abrir o editor pelo processo`,
+      resumo({ origem: false, listaParcial: false }),
+      "Abra o editor a partir do processo para listar os documentos.",
+    );
+    igual(
+      `citacao ${v}: com origem e lista vazia: o processo nao tem documentos`,
+      resumo({ origem: true, listaParcial: false }),
+      "O processo ainda não tem documentos para referenciar.",
+    );
+    igual(
+      `citacao ${v}: sem a marca seiPro o texto continua o antigo`,
+      resumo(undefined),
+      "O processo ainda não tem documentos para referenciar.",
+    );
+  });
+
   // ---- a entrega dos dados chega depois do clique (sem a cadeia do iframe oculto) ----
   const AVISO = /Os dados do processo não estão disponíveis nesta janela\./;
   const entrega = {

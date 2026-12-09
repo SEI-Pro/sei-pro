@@ -1,6 +1,6 @@
 import { h } from "@comum/ui/dom";
 import { htmlLinksProtocolo } from "../nucleo/campos-dinamicos";
-import { dadosDoProcesso, SEM_DADOS } from "../pagina/dados";
+import { dadosDoProcesso, SEM_DADOS, SEM_ORIGEM } from "../pagina/dados";
 import { abrirDialogo } from "../ui/abrir";
 import { avisarEditor } from "../ui/avisar";
 import { atualizarValor, caixa, dica, formulario, grupo } from "../ui/formulario";
@@ -21,7 +21,7 @@ interface DocumentoDoProcesso {
 
 /** Globais da pagina que este recurso usa (todos opcionais): `sei-functions-pro.js`, dados do processo e outros recursos. */
 interface Monolito {
-  dadosProcessoPro?: { listDocumentos?: DocumentoDoProcesso[] };
+  dadosProcessoPro?: { listDocumentos?: DocumentoDoProcesso[]; seiPro?: { origem: boolean } };
   checkProcessoSigiloso?(): boolean;
   getCitacaoDoc?(): string;
   getConfigValue?(chave: string): string | undefined;
@@ -103,7 +103,9 @@ export const recurso: Recurso = {
         }
         resumo.textContent =
           lista.length === 0
-            ? "O processo ainda não tem documentos para referenciar."
+            ? w.dadosProcessoPro?.seiPro?.origem === false
+              ? SEM_ORIGEM
+              : "O processo ainda não tem documentos para referenciar."
             : visiveis === 0
               ? "Nenhum documento corresponde ao filtro."
               : "";

@@ -8,7 +8,7 @@ import {
   substituirCampos,
   textoDosCampos,
 } from "../nucleo/campos-dinamicos";
-import { dadosDoProcesso, proximaEntrega, SEM_DADOS } from "../pagina/dados";
+import { dadosDoProcesso, proximaEntrega, SEM_DADOS, SEM_ORIGEM } from "../pagina/dados";
 import { abrirDialogo } from "../ui/abrir";
 import { avisarEditor } from "../ui/avisar";
 import { campoComPrefixo, criarAbas, dica, formulario, grupo } from "../ui/formulario";
@@ -192,7 +192,7 @@ export const recurso: Recurso = {
       const atualizarAviso = (): void => {
         const sp = w.dadosProcessoPro?.seiPro;
         const filhos: Array<HTMLElement | string> = [];
-        if (sp && !sp.origem) filhos.push(h("label", {}, "Abra o editor a partir do processo para listar os documentos."));
+        if (sp && !sp.origem) filhos.push(h("label", {}, SEM_ORIGEM));
         else if (sp?.listaParcial) {
           filhos.push(h("label", {}, "A lista de documentos está incompleta: há pastas fechadas na árvore."));
           if (falhaDaCarga) filhos.push(h("label", {}, falhaDaCarga));

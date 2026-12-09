@@ -10,6 +10,9 @@ import type { Contexto } from "../recursos/tipos";
 /** Aviso quando nenhuma entrega chega no prazo (o legado saia calado). */
 export const SEM_DADOS = "Os dados do processo não estão disponíveis nesta janela.";
 
+/** Aviso quando o editor foi aberto fora do processo (Controle, Pesquisa, bloco etc.): nao ha arvore para listar documentos. */
+export const SEM_ORIGEM = "Abra o editor a partir do processo para listar os documentos.";
+
 interface Estado {
   dados: DadosProcessoLegado | null;
   esperando: Array<(d: DadosProcessoLegado) => void>;

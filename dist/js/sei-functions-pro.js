@@ -50,7 +50,7 @@ if (!sproCedeAoModulo()) { (function silenciarUnloadDoJqueryPro() {
         }).observe(document.documentElement, { childList: true, subtree: true });
     } catch (e) { /* sem DOM ainda */ }
 })(); }
-var dadosProcessoPro = {};
+var dadosProcessoPro = window.dadosProcessoPro || {};
 var dadosProjetosObj = [];
 var dadosEtapasObj = [];
 var dadosProjetosUniq = [];
