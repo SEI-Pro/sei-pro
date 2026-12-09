@@ -962,27 +962,6 @@ function selectFilterTableHome() {
         html += '</select>';
     return html;
 }
-function initDadosProcesso(TimeOut = 9000) {
-    // isSEI_5, targetIframeVisualizacao_ e checkHostLimit vem do sei-functions-pro.js, que entra por
-    // $.getScript em paralelo com este arquivo e as vezes chega depois dele: so le quando ja existem.
-    const dependenciasPro = typeof getParamsUrlPro !== 'undefined' && typeof getDadosIframeProcessoPro !== 'undefined' && typeof checkHostLimit !== 'undefined' && typeof targetIframeVisualizacao_ !== 'undefined';
-    const targetUrl = !dependenciasPro ? undefined : isSEI_5 ? $("#ifrArvore").contents().find(`a[target="${targetIframeVisualizacao_}"]`).eq(0).attr('href') : $("#ifrArvore").contents().find('#topmenu').find(`a[target="${targetIframeVisualizacao_}"]`).eq(0).attr('href');
-    if (TimeOut <= 0) { return; }
-    if (dependenciasPro && typeof targetUrl !== 'undefined' ) {
-        if (checkHostLimit()) { return; }
-        var id_procedimento = getParamsUrlPro(window.location.href).id_procedimento;
-            id_procedimento = (typeof id_procedimento === 'undefined') ? getParamsUrlPro($('#ifrArvore').attr('src')).id_procedimento : id_procedimento;
-            id_procedimento = (typeof id_procedimento === 'undefined') ? getParamsUrlPro(window.location.href).id_protocolo : id_procedimento;
-            // idProcedimento = (typeof idProcedimento !== 'undefined') ? idProcedimento : getParamsUrlPro($("#ifrArvore").contents().find('#topmenu').find(`a[target="${targetIframeVisualizacao_}"]`).eq(0).attr('href')).id_procedimento;
-            // console.log(id_procedimento, 'processo');
-            getDadosIframeProcessoPro(id_procedimento, 'processo');
-    } else {
-        setTimeout(function(){ 
-            initDadosProcesso(TimeOut - 100); 
-            if(typeof verifyConfigValue !== 'undefined' && verifyConfigValue('debugpage'))console.log('Reload initDadosProcesso'); 
-        }, 500);
-    }
-}
 
 // REMOVE PAGINACAO DA PAGINA
 function getProcessosPaginacao(this_, index, tipo) {
@@ -3257,10 +3236,8 @@ function initSeiPro() {
         if (typeof checkDadosAcompEspecial !== 'undefined') checkDadosAcompEspecial();
         if (sessionStorage.getItem('configHost_Pro') === null && typeof getConfigHost !== 'undefined') getConfigHost();
 	} else if ( $("#ifrArvore").length > 0 ) {
-        // O teste de checkHostLimit fica dentro de initDadosProcesso, que espera o sei-functions-pro.js.
-        // Aqui ele dava falso quando este arquivo chegava primeiro, e os dados do processo (iframe
-        // oculto frmCheckerProcessoPro) nao eram carregados naquela abertura.
-        initDadosProcesso();
+        // A carga dos dados do processo pelo iframe oculto saiu no plano 4 da arvore/controle:
+        // os modulos de processo/ leem a arvore e o cache, sem requisicao.
 	}
     initReloadModalLink();
     if (typeof isNewSEI !== 'undefined' && isNewSEI) {

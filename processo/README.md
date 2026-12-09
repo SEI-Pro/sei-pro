@@ -113,6 +113,17 @@ Outros sinais entre peças (diagnóstico e ponte): `data-spro-capa-estado`, `dat
 
 ## O que sobra no legado
 
+> **Atualização de 09/12/2026 (plano 4, corte da carga, H1):** a cadeia automática do iframe oculto saiu. `initDadosProcesso` e as 17 funções que
+> só ela chamava (`getDadosIframeProcessoPro`, `checkDadosIframeProcessoPro`, `getDadosProcessoPro`, `getLinksProcessoPro`, `getLinksArvorePro`,
+> `getDadosPesquisaPro`, `getListaAtribuicaoProcesso`, `marcarProcessoSigilosoPro`, `ajaxDadosProcessoPro`, `ajaxDadosDocumentosPro`,
+> `checkDadosIframeDocumentosPro`, `arrayDadosIframeDocumentosPro`, `getDadosAndamentoPro`, `setHistoryProcessosPro`, `updateTitlePage`,
+> `getPartesTituloEditorPro`, `reverseArray`) foram apagadas: abrir o processo não monta mais o `#frmCheckerProcessoPro` nem dispara
+> `procedimento_gerar_pdf`, `protocolo_pesquisar`, `procedimento_consultar_historico`, `procedimento_atribuicao_cadastrar` e as cargas repetidas de
+> `procedimento_trabalhar`/`procedimento_alterar`. `dadosProcessoPro` só existe preenchido na janela do editor (calço do plano 3). O elemento
+> (`getCheckerProcessoPro`) continua, só para as funções por clique que sobram (`updateDadosArvore*`, `updateDadosProcesso`, `batchActionsPro`,
+> `openDialogDoc`, upload pela árvore e as do Controle), e sai no plano 9. Os consumidores que restam e o que acontece com cada um estão em
+> `docs/superpowers/plans/2026-12-09-arvore-controle-p4-corte-carga.md`; o texto abaixo é o histórico até o plano 3, inclusive as listas de consumidores; os nomes ~~riscados~~ nelas foram apagados no plano 4 (e `updateTitlePage`, que também saiu, dava o título do editor, hoje de `editor/src/pagina/dados.ts`).
+
 O iframe oculto `#frmCheckerProcessoPro` (`initDadosProcesso`, `sei-pro.js:928`, chamado por `initSeiPro`) e a cadeia
 `dadosProcessoPro` NÃO foram desligados. A etapa 7 tirou mais dois consumidores (o título da aba e o aviso de não assinados) e a
 conta foi refeita função a função (`grep` em `dist/js` por `dadosProcessoPro`, `getDadosIframeProcessoPro`, `frmCheckerProcessoPro`,
@@ -124,14 +135,14 @@ de Favoritos (`favorites`), do Editor (`editor`) e de Projetos (`projeto`). Cons
 
 | Consumidor | Onde lê `dadosProcessoPro` | Observação |
 | --- | --- | --- |
-| Editor | núcleo TS do editor (`editor/src/nucleo/campos-dinamicos.ts`, no lugar de `arrayDadosEditor`, `replaceDadosEditor`, `camposDinamicosProcesso` e `sumTagValue`, apagados em 06/12/2026) e os recursos `dados-processo`, `citacao`, `escrita-interativa`, `link-sei-lote`, `minuta-watermark` e `processo-publico` leem `window.dadosProcessoPro`; `sei-functions-pro.js`: `openCamposDinamicosForm`, `getInteressadosProcesso`, `getListaAtribuicaoProcesso`, título do editor (`updateTitlePage`, modo `editor`) | janela do editor, outro documento: o módulo não roda lá |
-| Edição legada de dados do processo | `updateDadosArvore*` (Iframe, Mult), `updateDadosProcesso`, `getSelectHipoteseLegal`, `getHipoteseLegal`, (o `addUrgenteProcessoPro` saiu com as Prescrições, em 09/12/2026) | chamada pelas Ações em lote; `editDadosArvorePro_`, `formControlerAlterarProcesso`, `getIsProcUrgente` e `confirmaDadosUrgencia` saíram no plano 2b |
-| Lista de documentos e Ações em lote | `getListDocumentosArvore`, `checkDadosIframeDocumentosPro`, `arrayDadosIframeDocumentosPro`, `getBatchActionsPro`, `fillDocumentosActionsPro`, `refreshDocumentosActionsPro`, `getDocumentosActions`, `resetDocsActions`, `openDialogDoc`, `setAppendIconsDocumentosActions` | o aviso antigo de não assinados (`initCheckNaoAssinados`) foi apagado no plano 2b |
-| Histórico legado | `mergeAllAndamentosProcesso`, `setHistoryProcessosPro` (opção `historicoproc`), `getDadosAndamentoPro`, `getBlocoProcessoHistorico`/`initBlocoProcessoHistorico`, `getDataRecebimentoPro` (esta alimenta o `configDataRecebimentoPro` que a capa nova lê) | o Gantt e os cards já usam o leitor do núcleo |
-| Controle de processos e pesquisa | `getDadosProcedimentosControlar`, `initCheckDadosProcedimentos`, `newTabDadosProcedimentosControlar`, `breakDadosProcedimentosControlar`, `getDadosPesquisaPro` | |
+| Editor | núcleo TS do editor (`editor/src/nucleo/campos-dinamicos.ts`, no lugar de `arrayDadosEditor`, `replaceDadosEditor`, `camposDinamicosProcesso` e `sumTagValue`, apagados em 06/12/2026) e os recursos `dados-processo`, `citacao`, `escrita-interativa`, `link-sei-lote`, `minuta-watermark` e `processo-publico` leem `window.dadosProcessoPro`; `sei-functions-pro.js`: ~~`openCamposDinamicosForm`~~, `getInteressadosProcesso`, ~~`getListaAtribuicaoProcesso`~~, título do editor (`updateTitlePage`, modo `editor`) | janela do editor, outro documento: o módulo não roda lá |
+| Edição legada de dados do processo | `updateDadosArvore*` (Iframe, Mult), ~~`updateDadosProcesso`~~, `getSelectHipoteseLegal`, `getHipoteseLegal`, (o `addUrgenteProcessoPro` saiu com as Prescrições, em 09/12/2026) | chamada pelas Ações em lote; `editDadosArvorePro_`, `formControlerAlterarProcesso`, `getIsProcUrgente` e `confirmaDadosUrgencia` saíram no plano 2b |
+| Lista de documentos e Ações em lote | `getListDocumentosArvore`, ~~`checkDadosIframeDocumentosPro`~~, ~~`arrayDadosIframeDocumentosPro`~~, `getBatchActionsPro`, `fillDocumentosActionsPro`, `refreshDocumentosActionsPro`, `getDocumentosActions`, `resetDocsActions`, `openDialogDoc`, `setAppendIconsDocumentosActions` | o aviso antigo de não assinados (`initCheckNaoAssinados`) foi apagado no plano 2b |
+| Histórico legado | `mergeAllAndamentosProcesso`, ~~`setHistoryProcessosPro`~~ (opção `historicoproc`), ~~`getDadosAndamentoPro`~~, `getBlocoProcessoHistorico`/`initBlocoProcessoHistorico`, `getDataRecebimentoPro` (esta alimenta o `configDataRecebimentoPro` que a capa nova lê) | o Gantt e os cards já usam o leitor do núcleo |
+| Controle de processos e pesquisa | `getDadosProcedimentosControlar`, `initCheckDadosProcedimentos`, `newTabDadosProcedimentosControlar`, `breakDadosProcedimentosControlar`, ~~`getDadosPesquisaPro`~~ | |
 | ~~Atividades, prescrição, projetos~~ | removidos em 09/12/2026 (`sei-pro-atividades.js`, `sei-pro-prescricoes.js`, `sei-pro-projetos.js`, `checkTipoPrescricaoProcesso`, `updateSelectConcluirProjetoEtapa`) | deixaram de ser consumidores da cadeia |
 | Upload pela árvore | `sei-pro.js`: `iniciarUploadArvoreProcessoPro`, `loadIframeProcessUpload`, `setUploadFilesInProcess` | |
-| Outros | `getLinksProcessoPro`, `getAjaxListaAtribuicao`, `setSessionProcessosPro`/`pullDadosProcessoSession`, `getLinksArvore` (árvore; o `initPanelPrescricaoProcesso` saiu em 09/12/2026) | |
+| Outros | ~~`getLinksProcessoPro`~~, `getAjaxListaAtribuicao`, `setSessionProcessosPro`/`pullDadosProcessoSession`, `getLinksArvore` (árvore; o `initPanelPrescricaoProcesso` saiu em 09/12/2026) | |
 
 Saíram da lista nesta etapa: o título da aba (modo `processo` de `updateTitlePage`), o aviso de não assinados do Enviar Processo
 (`initCheckNaoAssinados`, que também coletava o histórico completo sozinho) e a pesquisa "processos do interessado"
@@ -908,17 +919,17 @@ Ao vivo (SEI SP, tema `#0494c7`, trocado para verde, vermelho e amarelo, claro e
   - Editor: NÃO é mais consumidor do iframe (plano 3, 09/12/2026). O editor não carrega o `#frmCheckerProcessoPro`: o núcleo TS
     (`editor/src/nucleo/campos-dinamicos.ts`) e os recursos TS leem o `dadosProcessoPro` que o próprio editor monta a partir do
     cache do `processo/` e da árvore da janela de origem (ver "Dados do processo" no `editor/README.md`). No legado ficam
-    `openCamposDinamicosForm` (descontinuado) e `getListaAtribuicaoProcesso` (`getInteressadosProcesso` saiu no plano 3);
+    ~~`openCamposDinamicosForm`~~ (descontinuado) e ~~`getListaAtribuicaoProcesso`~~ (`getInteressadosProcesso` saiu no plano 3);
   - Edição legada de dados do processo: `editDadosArvorePro_`, `addUrgenteProcessoPro`, `getIsProcUrgente`,
-    `confirmaDadosUrgencia`, `updateDadosArvore*`, `updateDadosProcesso`, `formControlerAlterarProcesso`,
+    `confirmaDadosUrgencia`, `updateDadosArvore*`, ~~`updateDadosProcesso`~~, `formControlerAlterarProcesso`,
     `getSelectHipoteseLegal`, `getHipoteseLegal`;
   - Documentos assinados e lista de documentos: `initCheckNaoAssinados`/`boxCheckNaoAssinados` (o aviso de não assinados),
     `getListDocumentosArvore`, `fillDocumentosActionsPro`, `refreshDocumentosActionsPro`, `getDocumentosActions`, `openDialogDoc`,
     `getBatchActionsPro` (ações em lote);
-  - Histórico legado: `mergeAllAndamentosProcesso`, `setHistoryProcessosPro`, `getDadosAndamentoPro`, `getBlocoProcessoHistorico`,
+  - Histórico legado: `mergeAllAndamentosProcesso`, ~~`setHistoryProcessosPro`~~, ~~`getDadosAndamentoPro`~~, `getBlocoProcessoHistorico`,
     `getDataRecebimentoPro` (esta é quem alimenta o `configDataRecebimentoPro` que a capa nova lê);
   - Título do editor: `updateTitlePage` (modo `editor`; a URL amigável saiu do legado no plano 2);
-  - Controle de processos e pesquisa: `getDadosProcedimentosControlar`, `initCheckDadosProcedimentos`, `getDadosPesquisaPro`;
+  - Controle de processos e pesquisa: `getDadosProcedimentosControlar`, `initCheckDadosProcedimentos`, ~~`getDadosPesquisaPro`~~;
   - (Atividades e prescrição saíram em 09/12/2026, com a remoção dos dois.)
   - Upload pela árvore: `iniciarUploadArvoreProcessoPro`, `loadIframeProcessUpload`, `setUploadFilesInProcess` (`sei-pro.js`).
 
@@ -1343,7 +1354,7 @@ em um iframe OCULTO (`frmCheckerProcessoPro`): uma primeira versão do editor tr
 - Aviso: documentos de pastas fechadas só entram depois de "Verificar pastas" (o aviso diz quantas faltam). Circular conta como do editor.
 - Assuntos e interessados: não cria contato nem assunto; um contato que a pesquisa não acha continua precisando da tela do SEI.
 - Pesquisa do interessado: lê só o que o SEI devolve na primeira tela de cada página; um interessado com milhares de processos pede página a página.
-- O título do editor (`updateTitlePage`, modo `editor`) continua no legado; a URL amigável é deste pacote desde o plano 2.
+- O título do editor era do legado (`updateTitlePage`, apagada no plano 4) e hoje é de `editor/src/pagina/dados.ts`; a URL amigável é deste pacote desde o plano 2.
 - Anotação inline: SEI 5 não exercitado ao vivo (o editor só usa o formulário de `definirAnotacao`, já provado nos dois SEI nos testes do núcleo). O foco não volta ao campo quando a árvore se refaz e o painel é remontado.
   "Sair do campo grava" depende de `topo.activeElement` (quadro visível) para distinguir clique em outro quadro de captura de tela: em SEI com outra estrutura de quadros esse caso pode não gravar, o botão Salvar e o Ctrl+Enter continuam valendo.
 

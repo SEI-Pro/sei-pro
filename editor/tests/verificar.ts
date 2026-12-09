@@ -62,6 +62,7 @@ import { verificarContrato } from "./verificar-contrato";
 import { verificarInstalar } from "./verificar-instalar";
 import { verificarLegado } from "./verificar-legado";
 import { verificarOpcoes } from "./verificar-opcoes";
+import { verificarSemCadeia } from "./verificar-sem-cadeia";
 import { verificarSemMonolito } from "./verificar-sem-monolito";
 import { verificarUi } from "./verificar-ui";
 
@@ -126,6 +127,7 @@ await verificarNucleoCamposDinamicos();
 await verificarNucleoAutomaticos();
 verificarNucleoDialogosCk4();
 verificarSemMonolito();
+verificarSemCadeia();
 verificarConversor();
 verificarOrigem();
 await verificarCache();

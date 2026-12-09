@@ -1273,27 +1273,14 @@ function checkProcessoSigiloso(content = $('html')) {
 // rodar a validacao de senha no onload -- no SEI 3 e uma janela pop-up de verdade, com fundo modal na pagina de cima --,
 // entao quem carrega processo num iframe fora da pagina do processo precisa saber ANTES de carregar.
 // Fontes: a lista de sigilosos que o proprio Controle de Processos publica (hdnIdSigilosos, SEI 3, 4 e 5, com o mesmo
-// criterio de sigilo do procedimento_trabalhar) e os sigilosos ja descobertos nesta pagina (marcarProcessoSigilosoPro).
+// criterio de sigilo do procedimento_trabalhar).
+// (A lista dos sigilosos descobertos ao carregar o processo no iframe saiu com a cadeia, plano 4.)
 function checkProcessoSigilosoId(idProcedimento) {
     if (typeof idProcedimento === 'undefined' || idProcedimento === null) return false;
     var id = String(idProcedimento).trim();
     if (id == '' || id == '0') return false;
-    if (typeof window.processosSigilososPro !== 'undefined' && $.inArray(id, window.processosSigilososPro) !== -1) return true;
     var sigilosos = $('#hdnIdSigilosos').val();
     return (typeof sigilosos === 'string' && sigilosos != '' && $.inArray(id, sigilosos.split(',')) !== -1);
-}
-// Guarda, so enquanto esta pagina viver, o processo cuja validacao de senha o SEI escreveu no conteudo carregado.
-// Nao usa a marca de sessao da arvore (processo_sigiloso_<id>) de proposito: ela tambem bloqueia as funcoes na propria
-// pagina do processo depois que o usuario digita a senha.
-function marcarProcessoSigilosoPro(content) {
-    content.find('script').each(function(){
-        if (typeof $(this).attr('src') !== 'undefined') return;
-        var link = $(this).html().match(/usuario_validar_acesso[^'"]*?acao_destino=procedimento_trabalhar[^'"]*?id_procedimento=(\d+)/);
-        if (link) {
-            window.processosSigilososPro = window.processosSigilososPro || [];
-            if ($.inArray(link[1], window.processosSigilososPro) === -1) window.processosSigilososPro.push(link[1]);
-        }
-    });
 }
 function filterTextExtractDate(elem, table, cellIndex) {
     var text = $(elem).text();
@@ -1507,9 +1494,6 @@ function setResizeArvoreMaxWidth(indent, saveSize = false, jaEncolheu = false) {
             setResizeArvoreMaxWidth(indent, saveSize, true);
         }
     console.log('setResizeArvoreMaxWidth');
-}
-function reverseArray(array){
-    return array.map((item,idx) => array[array.length-1-idx])
 }
 function checkObjHasProperty(obj, key) {
     var return_ = true;
@@ -1966,21 +1950,6 @@ function isDialogDraggable() {
         }
     });
 }
-function updateDadosProcesso(idElement, value, callback = false) {
-    if ( $('#frmCheckerProcessoPro').length == 0 ) { getCheckerProcessoPro(); }
-    var url = dadosProcessoPro.propProcesso.action;
-    if (typeof url !== 'undefined' && url != '') {
-        $('#frmCheckerProcessoPro').attr('src', url).unbind().on('load', function(){
-            var iframe = $(this).contents();
-                iframe.find('#'+idElement).val(value);
-                $(this).unbind();
-                iframe.find('#btnSalvar, #sbmSalvar').trigger('click');
-                if (typeof callback === 'function') callback();
-        });
-    } else {
-        return false;
-    }
-}
 function extractDataFormulario(output = 'obj', allFields = false) {
     var ifrArvoreHtml = $($ifrVisualizacao).contents().find($ifrArvoreHtml).contents();
     var arrayData = ifrArvoreHtml.find('#conteudo').html().split('\n');
@@ -2101,46 +2070,6 @@ function escolherTipoUploadArvorePro(nomeArquivo, tiposDoc, valorSugerido, callb
                 }
             }]
         });
-}
-function openCamposDinamicosForm() {
-    var arrayNewDynamicField = extractDataFormulario('array');
-    var htmlBox =   '<table class="tableInfo tableZebra" style="font-size: 10pt;width: 100%;">'+
-                    '   <thead>'+
-                    '        <tr>'+
-                    '            <th style="padding: 8px; background: #f3f3f3; font-weight: bold; border-top: 1px solid #b9b9b9;">Nome do campo din\u00E2mico</th>'+
-                    '            <th style="padding: 8px; background: #f3f3f3; font-weight: bold; border-top: 1px solid #b9b9b9;">Valor</th>'+
-                    '        </tr>'+
-                    '   </thead>'+
-                    '   <tbody>';
-    arrayNewDynamicField.map(function(v, i){
-        htmlBox +=  '       <tr>'+
-                    '          <td><span style="font-weight: bold;background: #e4e4e4; padding: 2px 5px; border-radius: 5px;">#'+v.name+'</span></td>'+
-                    '          <td><span style="background: #e4e4e4; padding: 2px 5px; border-radius: 5px;">'+v.value+'</span></td>'+
-                    '       </tr>';
-                    '   </tbody>';
-    });
-    htmlBox += '</table>';
-    resetDialogBoxPro('dialogBoxPro');
-    dialogBoxPro = htmlPro($('#dialogBoxPro'), '<div class="dialogBoxDiv"> '+htmlBox+'</div>')
-        .dialog({
-            title: "Adicionar campos din\u00E2micos",
-        	width: 600,
-        	buttons: [{
-                text: "Adicionar",
-                click: function() { 
-                    var stringNewDynamicField = extractDataFormulario('string');
-                    var txaObservacoes = (typeof dadosProcessoPro.propProcesso.txaObservacoes !== 'undefined') ? jmespath.search(dadosProcessoPro.propProcesso.txaObservacoes, "[?unidade=='"+siglaUnidadeAtual+"'].observacao | [0]") : null;
-                    var txtObsDynamicField = (txaObservacoes !== null) ? stringNewDynamicField+txaObservacoes : txtObsDynamicField;
-                    console.log(txtObsDynamicField);
-                    if (txtObsDynamicField && txtObsDynamicField != '') {
-                        updateDadosProcesso('txaObservacoes', txtObsDynamicField, function(){
-                            alertaBoxPro('Sucess', 'check-circle', 'Campos din\u00E2micos adicionados com sucesso!');
-                        });
-                    }
-                    resetDialogBoxPro('dialogBoxPro');
-                }
-            }]
-    });
 }
 // Marcadores da listagem "Marcadores do Processo" (SEI 4.1 e 5, "Gerenciar Marcador" de processo com marcador): id do
 // marcador (valor do checkbox), nome (title do checkbox), icone e texto, na ordem da tela.
@@ -2404,21 +2333,6 @@ function getSelectAtribuicaoProcesso(callback = false, iframe = false) {
                 callback(selectAtribuicao);
             }
         });
-    }
-}
-function getListaAtribuicaoProcesso(iframe, mode) {
-    if (mode == 'processo' || mode == 'editor') {
-        getSelectAtribuicaoProcesso(function(html_result){
-            var select_result = $.map(html_result, function(v, i){
-                var username = (v.name.indexOf('-') !== -1) ? v.name.split('-')[0].trim() : false;
-                var name = (v.name.indexOf('-') !== -1) ? v.name.split('-')[1].trim() : false;
-                return {value: v.name, username: username, name: name};
-            });
-            var dadosProcessoPro = pullDadosProcessoSession();
-                dadosProcessoPro.listAtribuicaoProcesso = select_result;
-                // console.log('->seetSessionProcessosPro', dadosProcessoPro.listAndamento);
-                setSessionProcessosPro(dadosProcessoPro); 
-        }, iframe);
     }
 }
 function getLinhaNumerada() {
@@ -5983,142 +5897,7 @@ function getCheckerProcessoPro() {
         scrolling: 'no'
     }).appendTo('body');
 }
-function getDadosIframeProcessoPro(idProcedimento, mode) {
-    if (typeof idProcedimento !== 'undefined' && idProcedimento != '' && !checkProcessoSigiloso() && !checkProcessoSigilosoId(idProcedimento) ) {
-        if ( $('#frmCheckerProcessoPro').length == 0 ) { getCheckerProcessoPro(); }
-        var url = url_host.replace('controlador.php','')+'controlador.php?acao=procedimento_trabalhar&id_procedimento='+idProcedimento;
-        if (!checkProcessoSigiloso()) {
-            $('#frmCheckerProcessoPro').attr('src', url).unbind().on('load', function(){
-                checkDadosIframeProcessoPro(mode);
-            });
-        }
-    }
-}
-function checkDadosIframeProcessoPro(mode) {
-    var iframe = $('#frmCheckerProcessoPro').contents();  
-    var _ifrVisualizacao = iframe.find($ifrVisualizacao).contents();
-    var _ifrArvore = iframe.find('#ifrArvore').contents();  
-    var ifrArvoreElem = iframe.find('#ifrArvore');  
 
-    if (!checkProcessoSigiloso(iframe)) {
-        setTimeout(function () { 
-            if ( _ifrVisualizacao.find('#divArvoreAcoes').length > 0) {
-                getDadosProcessoPro(_ifrVisualizacao, _ifrArvore, mode);
-                getLinksProcessoPro(_ifrVisualizacao, _ifrArvore);
-                getLinksArvorePro(_ifrArvore);
-                getDadosPesquisaPro(iframe, mode);
-                getListaAtribuicaoProcesso(ifrArvoreElem, mode);
-                unidade = isNewSEI ? $('#lnkInfraUnidade').text() : $('#selInfraUnidades').find('option:selected').text().trim();
-            } else {
-                checkDadosIframeProcessoPro(mode);
-            }
-        }, 500);
-    } else {
-        marcarProcessoSigilosoPro(iframe);
-        $('#frmCheckerProcessoPro, .sparkling-modal-container, #divInfraModalFundo').remove();
-    }
-}
-function getDadosPesquisaPro(iframe, mode) {
-    var href = getLinkMenuAcaoPro('protocolo_pesquisar', iframe.find(mainMenu));
-    if (href != '') {
-        var tiposDocumentos = [];
-        $.ajax({ url: href }).done(function (html) {
-            let $html = lerHtmlPro(html);
-                $html.find("#selSeriePesquisa").find('option').each(function(){
-                    var id = $(this).attr('value');
-                    var name = $(this).text().trim();
-                    if ( name != '' ) { tiposDocumentos.push({id: id, name: name}) }
-                });
-                dadosProcessoPro.tiposDocumentos = tiposDocumentos;
-        });
-    }
-}
-
-function getDadosProcessoPro(_ifrVisualizacao, _ifrArvore, mode) {
-    var processo = {};
-
-    var acompEsp = _ifrArvore.find('a[target="ifrVisualizacao"][href*="controlador.php?acao=acompanhamento_cadastrar"]');
-    var arrayAcompEsp = (acompEsp.length > 0) ? {url: acompEsp.attr('href'), title: acompEsp.find('img').attr('title').split(/\r?\n|\r|\n/g)[1]} : '';
-
-    if (_ifrVisualizacao.find('#divArvoreAcoes a').length) {
-        _ifrVisualizacao.find('#divArvoreAcoes a').each(function(index){
-            var href = $(this).attr('href');
-            if ((href.indexOf('acao=procedimento_alterar') !== -1) || (href.indexOf('acao=procedimento_consultar') !== -1)) {
-                ajaxDadosProcessoPro(href, mode, arrayAcompEsp);
-            } else if (href.indexOf('acao=procedimento_gerar_pdf') !== -1) {
-                ajaxDadosDocumentosPro(href, mode);
-            }
-        });
-    } else {
-        var linkArvore = getLinksArvoreAjax(_ifrArvore.find('html').html());
-        if (linkArvore.length) {
-            $.each(linkArvore,function(i,v){
-                var href = v.url;
-                if ((href.indexOf('acao=procedimento_alterar') !== -1) || (href.indexOf('acao=procedimento_consultar') !== -1)) {
-                    ajaxDadosProcessoPro(href, mode, arrayAcompEsp);
-                } else if (href.indexOf('acao=procedimento_gerar_pdf') !== -1) {
-                    ajaxDadosDocumentosPro(href, mode);
-                }
-            });
-        }
-    }
-}
-function getLinksArvorePro(_ifrArvore) { 
-    
-    if (isNewSEI && getSeiVersionPro() && compareVersionNumbers(getSeiVersionPro(),'4.1.0') >= 0) {
-        var link = _ifrArvore.find('#divConsultarAndamento a').attr('onclick');
-            link = typeof link !== 'undefined' ? link.split("'")[1] : false;
-            if (link) getDadosAndamentoPro(link);
-    } else {
-        _ifrArvore.find('script').each(function(i){
-            if (typeof $(this).attr('src') === 'undefined' && $(this).html().indexOf('consultarAndamento') !== -1) { 
-                var text = $(this).html();
-                var link = $.map(text.split("'"), function(substr, i) {
-                return (i % 2 && substr.indexOf('controlador.php?acao=') !== -1) ? substr : null;
-                });
-                if ( link.length > 0 ) {
-                    $.each(link,function(index, value){
-                        var name = '';
-                        if ( value.indexOf('?acao=procedimento_consultar_historico') !== -1 ) { 
-                            getDadosAndamentoPro(value);
-                            // console.log('&&',value);
-                        }
-                    });
-                }
-            }
-        });
-    }
-}
-function getDadosAndamentoPro(href) {
-    //var andamento = [];
-        $.ajax({ url: href }).done(function (html) {
-            let $html = lerHtmlPro(html);
-                /*
-                $html.find("#tblHistorico").find('tr').each(function(){
-                    var datahora = $(this).find('td').eq(0).text().trim();
-                        datahora = moment(datahora,'DD/MM/YYYY HH:mm').format('YYYY-MM-DD HH:mm:ss');
-                    var unidade = $(this).find('td').eq(1).text();
-                    var usuario = $(this).find('td').eq(2).text();
-                    var descricao = $(this).find('td').eq(3).text();
-                    var descricao_alt = $(this).find('td').eq(3).find('a').attr('alt');
-                    if ( unidade != '' ) { andamento.push({datahora: datahora, unidade: unidade, usuario: usuario, descricao: descricao, descricao_alt: descricao_alt}) }
-                });
-                */
-            var andamento = getArrayHistorico($html);
-            var processo = $html.find('#divInfraBarraLocalizacao').text().trim().split(' ');
-                processo = processo[processo.length-1];
-            var id_procedimento = $html.find('#frmProcedimentoHistorico').attr('action'); 
-                id_procedimento = (typeof id_procedimento !== 'undefined' && id_procedimento != '') ? getParamsUrlPro(id_procedimento).id_procedimento : '';
-                
-            var listAndamento = {historico_completo: false, processo: processo, id_procedimento: id_procedimento, andamento: andamento};
-            if (typeof dadosProcessoPro.listAndamento !== 'undefined' && typeof dadosProcessoPro.listAndamento.historico_completo !== 'undefined' && dadosProcessoPro.listAndamento.historico_completo) {
-                console.log('Ignore getDataRecebimentoPro');
-            } else {
-                dadosProcessoPro.listAndamento = listAndamento;
-                getDataRecebimentoPro(listAndamento);
-            }
-        });
-}
 function randomDate(start, end, startHour, endHour) {
   var date = new Date(+start + Math.random() * (end - start));
   var hour = startHour + Math.random() * (endHour - startHour) | 0;
@@ -6180,183 +5959,6 @@ function getDataRecebimentoPro(listAndamento, listProc = false, acompanhamentoEs
     }
     // console.log('#### dataRecebimento', listAndamento, dataRecebimento, unidade);
 }
-function getLinksProcessoPro(_ifrVisualizacao, _ifrArvore) {
-    var linksArvore = [];
-    _ifrVisualizacao.find('script').each(function(i){
-        if (typeof $(this).attr('src') === 'undefined' && $(this).html().indexOf('objAjaxVerificacaoAssinatura') !== -1) { 
-            var text = $(this).html();
-            var link = $.map(text.split("'"), function(substr, i) {
-               return (i % 2 && substr.indexOf('controlador.php?acao=') !== -1) ? substr : null;
-            });
-            if ( link.length > 0 ) {
-                $.each(link,function(index, value){
-                        var name = '';
-                        //var icon = '';
-                        //var alt = '';
-                        if ( value.indexOf('?acao=procedimento_concluir') !== -1 && _ifrVisualizacao.find('img[title="Concluir Processo"]').length > 0 ) { 
-                            name = 'Concluir Processo';
-                        } else if ( value.indexOf('?acao=procedimento_ciencia') !== -1 && _ifrVisualizacao.find('img[title="Ci\u00EAncia"]').length > 0 ) { 
-                            name = 'Ci\u00EAncia'; 
-                        } else if ( value.indexOf('?acao=procedimento_enviar_email') !== -1 && _ifrVisualizacao.find('img[title="Enviar Correspond\u00EAncia Eletr\u00F4nica"]').length > 0 ) { 
-                            name = 'Enviar Correspond\u00EAncia Eletr\u00F4nica';
-                        } else if ( value.indexOf('?acao=bloco_selecionar_processo') !== -1 && _ifrVisualizacao.find('img[title="Incluir em Bloco"]').length > 0 ) { 
-                            name = 'Incluir em Bloco';
-                        } else if ( value.indexOf('?acao=procedimento_reabrir') !== -1 && _ifrVisualizacao.find('img[title="Reabrir Processo"]').length > 0 ) { 
-                            name = 'Reabrir Processo';
-                        } else if ( value.indexOf('?acao=procedimento_atualizar_andamento') !== -1 && _ifrVisualizacao.find('img[title="Atualizar Andamento"]').length > 0 ) { 
-                            name = 'Atualizar Andamento';
-                        } 
-                        var data = jmespath.search(parent.iconsFlashMenu, "[?name=='"+name+"'] | [0]");
-                        if ( name != '' ) { linksArvore.push({ url: value, name: data.name, icon: data.icon, alt: data.alt}); }
-                });
-            }
-        }
-    });
-    if (isNewSEI && getSeiVersionPro() && compareVersionNumbers(getSeiVersionPro(),'4.1.0') >= 0) {
-        linksArvore = getLinksArvoreAjax(_ifrArvore.find('html').html());
-        dadosProcessoPro.listLinks = linksArvore;
-    } else {
-        dadosProcessoPro.listLinks = linksArvore;
-    }
-    if ( $('#ifrArvore').length > 0 ) { $('#ifrArvore')[0].contentWindow.initSeiProArvore(); }
-}
-function ajaxDadosDocumentosPro(href, mode, callback = false) {
-    var documentos = [];
-    $.ajax({ url: href }).done(function (html) {
-        let $html = lerHtmlPro(html);
-        $html.find('#tblDocumentos tbody tr.infraTrClara').each(function () { 
-            var a = $(this).find('td').eq(1).find('a');
-            if ( a.attr('href') ) {
-                documentos.push({
-                    id_documento: getParamsUrlPro(a.attr('href')).id_documento,
-                    id_protocolo: getParamsUrlPro(href).id_procedimento,
-                    nr_sei: a.text(),
-                    nome_documento: $(this).find('td').eq(2).text(),
-                    documento: $(this).find('td').eq(2).text(),
-                    data_assinatura: $(this).find('td').eq(3).text(),
-                    assinatura: undefined,
-                    sigilo: undefined,
-                    nativo: undefined
-                });
-            }
-        });
-        dadosProcessoPro.listDocumentosAssinados = documentos;
-        if (typeof callback === 'function') callback(documentos);
-    });
-}
-function ajaxDadosProcessoPro(href, mode, arrayAcompEsp) {
-    var processo = {};
-    $.ajax({ url: href }).done(function (html) {
-        let $html = lerHtmlPro(html);
-        processo.action = $html.find("#frmProcedimentoCadastro").attr('action');
-        processo.acompanhamentoEsp = arrayAcompEsp;
-        processo.selAssuntos_select = $html.find("#selAssuntos option").map(function () { return $(this).text(); }).get();
-        processo.selTipoProcedimento_select = $html.find("#selTipoProcedimento option").map(function () { return {id: $(this).val(), name: $(this).text() }; }).get();
-        processo.selHipoteseLegal_select = $html.find("#selHipoteseLegal option").map(function () { return {id: $(this).val(), name: $(this).text() }; }).get();
-        $html.find('form input[type=hidden]').each(function () { 
-            if ( $(this).attr('id') && $(this).attr('id').indexOf('hdn') !== -1) {
-                processo[$(this).attr('id')] = $(this).val();
-            }
-        });
-        // SEI 4.1.5 e 5.0: o #hdnNomeTipoProcedimento do procedimento_alterar sai vazio (no 5.0 o value e o id da
-        // prioridade). O nome do tipo e o da opcao de #selTipoProcedimento com o id do tipo (#hdnIdTipoProcedimento);
-        // sem ela, o titulo #lblTipoProcedimentoTitulo. So preenche quando o hidden nao traz um nome.
-        if (typeof processo.hdnNomeTipoProcedimento === 'undefined' || /^\d*$/.test(String(processo.hdnNomeTipoProcedimento).trim())) {
-            var nomeTipoProcesso = $html.find('#selTipoProcedimento option').filter(function () { return $(this).val() == processo.hdnIdTipoProcedimento; }).first().text().trim();
-                nomeTipoProcesso = nomeTipoProcesso || $html.find('#lblTipoProcedimentoTitulo').text().trim();
-            if (nomeTipoProcesso) processo.hdnNomeTipoProcedimento = nomeTipoProcesso;
-        }
-        $html.find('form input[type=text]').each(function () { 
-            if ( $(this).attr('id') && $(this).attr('id').indexOf('txt') !== -1) {
-                processo[$(this).attr('id')] = $(this).val();
-            }
-        });
-        $html.find('form select').each(function () { 
-            if ( $(this).attr('id') && $(this).attr('id').indexOf('sel') !== -1) {
-                processo[$(this).attr('id')] = $(this).val();
-            }
-        });
-        processo.selInteressadosProcedimento = $html.find("#selInteressadosProcedimento option").map(function () { return $(this).text(); }).get();
-        processo.selInteressadosProcedimento_list = $html.find("#selInteressadosProcedimento option").map(function () { return {name: $(this).text(), value: $(this).attr('value')} }).get();
-        processo.selAssuntos = $html.find("#selAssuntos option").map(function () { return $(this).text(); }).get();
-        processo.rdoNivelAcesso = $html.find('input[name=rdoNivelAcesso]:checked').val();
-        processo.urlHipoteseLegal = getUrlHipoteseLegal(html);
-
-        /*
-        var arrayObs = [{unidade: unidade, observacao: $html.find('#txaObservacoes').val()}];
-        if ($html.find('#divObservacoesOutras').length > 0) { 
-            var arrayObs1 = $html.find('#divObservacoesOutras').find('tbody tr').map(function () { if ($(this).find('td').eq(0).text() != '') { return {unidade: $(this).find('td').eq(0).text(), observacao: $(this).find('td').eq(1).text()} } }).get();
-            Array.prototype.push.apply(arrayObs,arrayObs1);
-        }
-        processo.txaObservacoes = arrayObs;
-        */        
-
-        var txtObs = $html.find('#txaObservacoes').val();
-            txtObs = (txtObs.indexOf('\n') !== -1) 
-                    ? $.map(txtObs.split('\n'), function(substr, i) { if (substr.charAt(0) != '#') { return substr.trim() } }).join(' ') 
-                    : (txtObs.charAt(0) != '#') ? txtObs : '';
-        var arrayObs = [{unidade: siglaUnidadeAtual, observacao: txtObs}];
-        if ($html.find('#divObservacoesOutras').length > 0) { 
-            var arrayObsList = $html.find('#divObservacoesOutras').find('tbody tr').map(function () { 
-                                    if ($(this).find('td').eq(0).text() != '') { 
-                                        var txtObsTd = $(this).find('td').eq(1).text();
-                                            txtObsTd = (txtObsTd.indexOf('\n') !== -1) 
-                                                    ? $.map(txtObsTd.split('\n'), function(substr, i) { if (substr.charAt(0) != '#') { return substr.trim() } }).join(' ') 
-                                                    : (txtObsTd.charAt(0) != '#') ? txtObsTd : '';
-                                        return {unidade: $(this).find('td').eq(0).text(), observacao: txtObsTd} 
-                                    } 
-                                }).get();
-                if (arrayObsList.length > 0) { Array.prototype.push.apply(arrayObs,arrayObsList) }
-        }
-        processo.txaObservacoes = arrayObs;
-        
-        var tagsObs = $html.find('#txaObservacoes').val();
-            tagsObs = (tagsObs.indexOf('\n') !== -1) 
-                    ?   $.map(tagsObs.split('\n'), function(substr, i) { if (substr.charAt(0) == '#') { 
-                            return (substr.indexOf(':') !== -1) ? [{name: removeAcentos(substr.split(':')[0].replace('#','')).replace(/\ /g, '').toLowerCase().trim(), value: substr.split(':')[1].trim()}] : null;
-                        } })
-                    : (tagsObs.charAt(0) == '#') 
-                           ? (tagsObs.indexOf(':') !== -1) ? [{name: removeAcentos(tagsObs.split(':')[0].replace('#','')).replace(/\ /g, '').toLowerCase().trim(), value: tagsObs.split(':')[1].trim()}] : null
-                           : null;
-        var arrayTags = (tagsObs !== null) ? [{unidade: siglaUnidadeAtual, tags: tagsObs}] : null; 
-        if ($html.find('#divObservacoesOutras').length > 0) { 
-            var arrayTagsList = $html.find('#divObservacoesOutras').find('tbody tr').map(function () { 
-                                    if ($(this).find('td').eq(0).text() != '') { 
-                                        var tagsObsTd = $(this).find('td').eq(1).text();
-                                            tagsObsTd = (tagsObsTd.indexOf('\n') !== -1) 
-                                                    ? $.map(tagsObsTd.split('\n'), function(substr, i) { 
-                                                        if (substr.charAt(0) == '#') { 
-                                                            return (substr.indexOf(':') !== -1) ? [{name: removeAcentos(substr.split(':')[0].replace('#','')).replace(/\ /g, '').toLowerCase().trim(), value: substr.split(':')[1].trim()}] : null;
-                                                        } })
-                                                    : (tagsObsTd.charAt(0) == '#') 
-                                                        ? (tagsObsTd.indexOf(':') !== -1) ? [{name: removeAcentos(tagsObsTd.split(':')[0].replace('#','')).replace(/\ /g, '').toLowerCase().trim(), value: tagsObsTd.split(':')[1].trim()}] : null
-                                                        : null;
-                                        return (tagsObsTd !== null) ? {unidade: $(this).find('td').eq(0).text(), tags: tagsObsTd} : null
-                                    } 
-                                }).get();
-                if (typeof arrayTags !== 'undefined' && arrayTags !== null && typeof arrayTagsList !== 'undefined' && arrayTagsList !== null && arrayTagsList.length > 0) { Array.prototype.push.apply(arrayTags,arrayTagsList) }
-        }
-        processo.txaTagsObservacoes = arrayTags;
-        
-        dadosProcessoPro.propProcesso = processo;
-
-        if (checkConfigValue('historicoproc')) {
-            setHistoryProcessosPro(dadosProcessoPro);
-        }
-
-        setTimeout(function(){ 
-            updateTitlePage(mode);
-        }, 500);
-        if (mode == 'editor' || mode == 'dados' || mode == 'processo') { 
-            checkDadosIframeDocumentosPro(mode);
-        }
-        if (mode == 'processo') { 
-            setTimeout(function(){ resizeArvoreMaxWidth() }, 500);
-        }
-    }).fail(function(data){
-        console.log(dadosProcessoPro.propProcesso, 'Erro ao acessar dadosProcessoPro.propProcesso');
-    });
-}
 function getUrlHipoteseLegal(html) {
     var word = 'hipotese_legal_select_nome_base_legal';
     var reg = new RegExp("'(.*?"+word+".*?)'", 'g');
@@ -6386,43 +5988,6 @@ function getHipoteseLegal(urlHipoteseLegal = dadosProcessoPro.propProcesso.urlHi
             }
         }
     });
-}
-function checkDadosIframeDocumentosPro(mode) {
-    var i = 0;
-    var ifrArvore = $('#frmCheckerProcessoPro').contents().find('#ifrArvore').contents();
-        ifrArvore.find('#topmenu a').each(function(index){
-            var href = $(this).attr('href');
-            if (typeof href !== 'undefined' && href.indexOf('&abrir_pastas=1') !== -1) {
-                i = 1;
-                $('#frmCheckerProcessoPro').attr('src', href).unbind().on('load', function(){
-                    var ifrArvoreOpen = $('#frmCheckerProcessoPro').contents();
-                        var docChecker = this.contentDocument, scChecker = docChecker.createElement('script');
-                        scChecker.setAttribute('data-config', 'config-seipro-checker');
-                        scChecker.textContent = 'function atualizarVisualizacao(){ return; }';
-                        (docChecker.head || docChecker.documentElement).appendChild(scChecker);
-                        arrayDadosIframeDocumentosPro(ifrArvoreOpen, mode);
-                });
-            }
-        });
-        if ( i == 0 ) { arrayDadosIframeDocumentosPro(ifrArvore, mode) }
-}
-function arrayDadosIframeDocumentosPro(ifrArvore, mode) {
-    getListDocumentosArvore(ifrArvore);
-    if (mode == 'editor') { 
-        // getDialogCitacaoDocumento();
-        setTimeout(function(){ 
-            getDialogDadosEditor();
-        }, 1000);
-        insertAutomaticMinutaWatermark();
-    } else if (mode == 'dados') {
-        //loopIDProcedimentos();
-    }
-    var dadosProcessoPro = pullDadosProcessoSession();
-    // console.log('->seetSessionProcessosPro', dadosProcessoPro.listAndamento);
-    setSessionProcessosPro(dadosProcessoPro);
-    if ($('#actionsTablePro').length) {
-        getDocumentosActions();
-    }
 }
 function getListDocumentosArvore(ifrArvore) {
     var processo = [];
@@ -8237,49 +7802,6 @@ function filterTablePro(this_) {
         },500);
     }
 }
-function setHistoryProcessosPro(dadosProcessoPro) {
-    // Historico novo (js/init_historico.js): a captura e dele, pela arvore.
-    if (document.documentElement.hasAttribute('data-seipro-historico')) return;
-    var prop = dadosProcessoPro.propProcesso;
-    var dadosProcessoPro_push = {
-            datetime: moment().format('YYYY-MM-DD HH:mm:ss'),
-            data_geracao: prop.hdnDtaGeracao,
-            id_procedimento: prop.hdnIdProcedimento,
-            tipo_processo: prop.hdnNomeTipoProcedimento,
-            protocolo: ((typeof prop.txtProtocoloExibir === 'undefined') ? prop.hdnProtocoloFormatado : prop.txtProtocoloExibir),
-            nivel_acesso: prop.rdoNivelAcesso,
-            assuntos: prop.selAssuntos_select,
-            observacoes: prop.txaObservacoes,
-            descricao: prop.txtDescricao
-        };
-    var dadosHistoricoProcessoPro = localStorageRestorePro('dadosHistoricoProcessoPro');
-
-    if (dadosHistoricoProcessoPro !== null) {
-        dadosHistoricoProcessoPro = reverseArray(dadosHistoricoProcessoPro);
-        dadosHistoricoProcessoPro = dadosHistoricoProcessoPro.filter((thing, index, self) =>
-          index === self.findIndex((t) => (
-            t.id_procedimento === thing.id_procedimento
-          ))
-        );
-        dadosHistoricoProcessoPro = reverseArray(dadosHistoricoProcessoPro);
-    }
-    if (dadosHistoricoProcessoPro !== null) {
-        for (i = 0; i < dadosHistoricoProcessoPro.length; i++) {
-            if( i > 500 || dadosHistoricoProcessoPro[i].id_procedimento == dadosProcessoPro_push.id_procedimento) {
-                dadosHistoricoProcessoPro.splice(i,1);
-                i--;
-            }
-        }
-    }
-
-    if (dadosHistoricoProcessoPro) {
-        dadosHistoricoProcessoPro.push(dadosProcessoPro_push);
-    } else {
-        dadosHistoricoProcessoPro = [dadosProcessoPro_push];
-    }
-
-    localStorageStorePro('dadosHistoricoProcessoPro', dadosHistoricoProcessoPro);
-}
 function pullDadosProcessoSession() {
     const return_dadosProcessoPro = (dadosProcessoPro && typeof dadosProcessoPro === 'object' && Object.keys(dadosProcessoPro).length > 0) ? dadosProcessoPro : false;
     return getDadosProcessoSession() ? getDadosProcessoSession() : return_dadosProcessoPro;
@@ -8329,36 +7851,6 @@ function setSessionProcessosPro(dadosProcessoPro) {
         dadosSessionProcessoPro = [dadosProcessoPro_push];
     }
     sessionStorageStorePro('dadosSessionProcessoPro', dadosSessionProcessoPro);
-}
-// Titulo da pagina do editor no SEI (igual do 3.1 ao 5.0, DocumentoINT::montarTitulo):
-// "SIGLA_SISTEMA/SIGLA_ORGAO - NUMERO_SEI - TIPO_DO_DOCUMENTO". Separar por '-' deslocava tudo
-// quando a sigla do orgao tem hifen (ex.: "SEI/GESP-TREINAMENTO - 0103948 - Despacho" dava
-// numero "TREINAMENTO") ou o tipo tem hifen. O numero SEI do documento e sempre so digitos.
-function getPartesTituloEditorPro(title) {
-    var partes = (typeof title === 'string') ? $.map(title.split(' - '), function(v){ return v.trim() }) : [];
-    for (var i = 1; i < partes.length - 1; i++) {
-        if (/^\d+$/.test(partes[i])) {
-            return {nr_sei: partes[i], nome_documento: partes.slice(i + 1).join(' - ')};
-        }
-    }
-    return false;
-}
-function updateTitlePage(mode, dadosProcesso = false) {
-    var processo = (dadosProcesso) ? dadosProcesso.propProcesso : dadosProcessoPro.propProcesso;
-    if ( typeof processo.txtDescricao !== 'undefined'  ) {
-        var protocolo = (typeof processo !== 'undefined' && typeof processo.txtProtocoloExibir === 'undefined') ? processo.hdnProtocoloFormatado : processo.txtProtocoloExibir;
-        if (mode == 'processo') {
-            // O titulo da aba agora e do modulo processo/ (a partir da loja do processo, sem o iframe oculto).
-            if (!document.documentElement.hasAttribute('data-seipro-processo-titulo')) {
-                $('head title').text(processo.txtDescricao+' | SEI - Processo '+protocolo);
-            }
-        } else if (mode == 'editor') {
-            var title = $('head title').text();
-            var partesTitulo = getPartesTituloEditorPro(title);
-                title = (partesTitulo) ? partesTitulo.nome_documento+' '+partesTitulo.nr_sei : title;
-            $('head title').text('Editor: '+title+' - '+processo.txtDescricao+' | SEI - Processo '+protocolo);
-        }
-    }
 }
 function getNrSei(nameDoc) {
     var nr_sei = nameDoc.split(' ');
@@ -9541,22 +9033,6 @@ function appendIconNewDoc(loop = true) {
         htmlPro(ifrVisualizacao.find('#divArvoreAcoes'), htmlIconNewDoc, 'prepend');
     }
     if (loop) { reagendarIconeBarraPro('appendIconNewDoc', appendIconNewDoc); }
-}
-function insertIconDynamicField() {
-    // waitLoadPro($($ifrVisualizacao).contents(), '#divArvoreAcoes', 'a[onclick*="alterarFormulario"]', appendIconDynamicField);
-    waitLoadPro($('#ifrArvore').contents(), '#divArvore', 'img[src*="formulario1.gif"]', appendIconDynamicField);
-}
-function appendIconDynamicField(loop = true) {
-    var ifrArvore = $('#ifrArvore').contents();
-    var ifrVisualizacao = $($ifrVisualizacao).contents();
-    if (ifrVisualizacao.find('#iconDynamicField').length == 0 && ifrArvore.find('span.infraArvoreNoSelecionado').closest('a').prev().find('img[src*="formulario1.gif"]').length > 0 ) {
-        var base64IconDynamicField = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAAAGXRFWHRTb2Z0d2FyZQBBZG9iZSBJbWFnZVJlYWR5ccllPAAAAyVpVFh0WE1MOmNvbS5hZG9iZS54bXAAAAAAADw/eHBhY2tldCBiZWdpbj0i77u/IiBpZD0iVzVNME1wQ2VoaUh6cmVTek5UY3prYzlkIj8+IDx4OnhtcG1ldGEgeG1sbnM6eD0iYWRvYmU6bnM6bWV0YS8iIHg6eG1wdGs9IkFkb2JlIFhNUCBDb3JlIDUuNi1jMTQ4IDc5LjE2NDAzNiwgMjAxOS8wOC8xMy0wMTowNjo1NyAgICAgICAgIj4gPHJkZjpSREYgeG1sbnM6cmRmPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5LzAyLzIyLXJkZi1zeW50YXgtbnMjIj4gPHJkZjpEZXNjcmlwdGlvbiByZGY6YWJvdXQ9IiIgeG1sbnM6eG1wPSJodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvIiB4bWxuczp4bXBNTT0iaHR0cDovL25zLmFkb2JlLmNvbS94YXAvMS4wL21tLyIgeG1sbnM6c3RSZWY9Imh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC9zVHlwZS9SZXNvdXJjZVJlZiMiIHhtcDpDcmVhdG9yVG9vbD0iQWRvYmUgUGhvdG9zaG9wIDIxLjAgKE1hY2ludG9zaCkiIHhtcE1NOkluc3RhbmNlSUQ9InhtcC5paWQ6OTcwNzVBRjk4MkE3MTFFQ0EwQzJFQkVGNzNCNzNCQzciIHhtcE1NOkRvY3VtZW50SUQ9InhtcC5kaWQ6OTcwNzVBRkE4MkE3MTFFQ0EwQzJFQkVGNzNCNzNCQzciPiA8eG1wTU06RGVyaXZlZEZyb20gc3RSZWY6aW5zdGFuY2VJRD0ieG1wLmlpZDo1ODVFRkVBMjgyOTExMUVDQTBDMkVCRUY3M0I3M0JDNyIgc3RSZWY6ZG9jdW1lbnRJRD0ieG1wLmRpZDo5NzA3NUFGODgyQTcxMUVDQTBDMkVCRUY3M0I3M0JDNyIvPiA8L3JkZjpEZXNjcmlwdGlvbj4gPC9yZGY6UkRGPiA8L3g6eG1wbWV0YT4gPD94cGFja2V0IGVuZD0iciI/PjLf6nQAAAXeSURBVHja7Fhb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';
-        var htmlIconDynamicField =  '<a href="#" id="iconDynamicField" data-spro-click="parent.openCamposDinamicosForm" data-spro-args="'+argsPro()+'" tabindex="452" class="botaoSEI">'+
-                                 '<img class="infraCorBarraSistema" tabindex="452" src="'+base64IconDynamicField+'" alt="Adicionar campos din\u00E2micos do formul\u00E1rio" title="Adicionar campos din\u00E2micos do formul\u00E1rio">'+
-                                 '</a>';
-            htmlPro(ifrVisualizacao.find('#divArvoreAcoes'), htmlIconDynamicField, 'append');
-    }
-    if (loop) { reagendarIconeBarraPro('appendIconDynamicField', appendIconDynamicField); }
 }
 // O link de download fica no iframe interno a partir do SEI 4.1, que ainda pode estar carregando
 // quando a barra chama esta funcao: o conteudo e resolvido de novo a cada tentativa.

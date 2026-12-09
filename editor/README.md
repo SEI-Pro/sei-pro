@@ -30,6 +30,8 @@ legado ficam so `dist/js/modules/editor/tabela-colunas.js` (gerado de `tabela-co
 
 ## Dados do processo (plano 3, 09/12/2026)
 
+> Plano 4 (09/12/2026): a carga automática do iframe oculto saiu do legado também fora do editor. Nenhuma janela, além da do editor, recebe `dadosProcessoPro`.
+
 O editor nao carrega mais o iframe oculto (`#frmCheckerProcessoPro`) nem chama `getDadosIframeProcessoPro` no boot: abrir
 o editor faz zero requisicao ao SEI. Os dados chegam por duas fontes, montadas no lado isolado (`init_editor.js`) e
 entregues ao mundo da pagina por `postMessage`:
