@@ -72,3 +72,27 @@ export async function verificarMarcas(): Promise<void> {
   (w5 as { top?: unknown }).top = w5;
   checar("sem tabelas nao age", (await iniciar(d5, w5 as Window, { lerDataValues: async () => undefined, produto: "", estilo: "" })) === null);
 }
+
+export async function verificarAvisoPaginacao(): Promise<void> {
+  secao("aviso da lista paginada");
+  const { avisoDePaginacao } = await import("../src/pagina/paginacao");
+  const d = caixa();
+  const paginada = d.querySelector('select[id$="PaginacaoSuperior"] option:nth-child(2)') !== null;
+  checar("fixture e paginada", paginada);
+  checar("opcao desligada nao avisa", avisoDePaginacao(d, false) === false && d.querySelector(".spro-aviso-paginacao") === null);
+  checar("ligada, paginada e sem grade avisa uma vez", avisoDePaginacao(d, true) === true && avisoDePaginacao(d, true) === true && d.querySelectorAll(".spro-aviso-paginacao").length === 1);
+  d.documentElement.setAttribute("data-spro-grade", "");
+  checar("com a grade ligada o aviso some", avisoDePaginacao(d, true) === false && d.querySelector(".spro-aviso-paginacao") === null);
+}
+
+export async function verificarLocalizar(): Promise<void> {
+  secao("localizar pelo link da linha");
+  const { prelocalizar, linkSeguro } = await import("../src/pagina/localizar");
+  const vistos: string[] = [];
+  await prelocalizar({ localizarPorLink: async (n: string, l: string) => { vistos.push(`${n}|${l}`); } } as never, "1", "controlador.php?x");
+  checar("usa o href da linha", vistos[0] === "1|controlador.php?x", vistos);
+  await prelocalizar({ localizarPorLink: async () => { throw new Error("x"); } } as never, "1", "controlador.php?x");
+  await prelocalizar({} as never, "1", undefined);
+  checar("falha ou sem href nao quebra (o nucleo cai na pesquisa)", true);
+  checar("link de reabertura so http(s) ou controlador", linkSeguro("javascript:alert(1)") === "#" && linkSeguro("controlador.php?acao=x").startsWith("controlador") && linkSeguro("https://sei/x") === "https://sei/x");
+}

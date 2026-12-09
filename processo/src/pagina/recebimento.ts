@@ -9,6 +9,8 @@ type Armazenamento = Pick<Storage, "getItem" | "setItem">;
 
 const CHAVE = "configDataRecebimentoPro";
 const REMETIDO = "Processo remetido pela unidade";
+/** A lista não cresce sem fim: passando disso, saem os registros mais antigos (pelo `datetime` da coleta). */
+export const LIMITE_REGISTROS = 2000;
 
 export interface RegistroRecebimento {
   id_procedimento: string;
@@ -85,10 +87,16 @@ export function gravarRecebimento(a: Armazenamento, r: RegistroRecebimento): voi
   try {
     const bruto = a.getItem(CHAVE);
     const atual: unknown = bruto ? JSON.parse(bruto) : [];
-    const lista = Array.isArray(atual) ? (atual as Array<{ id_procedimento?: string }>) : [];
+    const lista = Array.isArray(atual) ? (atual as Array<{ id_procedimento?: string; datetime?: string }>) : [];
     const i = lista.findIndex((x) => x.id_procedimento === r.id_procedimento);
     if (i === -1) lista.push(r);
     else lista[i] = r;
+    if (lista.length > LIMITE_REGISTROS) {
+      const quando = (x: { datetime?: string }): string => x.datetime ?? "";
+      const ordenada = lista.map((x, n) => ({ x, n })).sort((a, b) => (quando(a.x) < quando(b.x) ? 1 : quando(a.x) > quando(b.x) ? -1 : b.n - a.n));
+      const ficam = new Set(ordenada.slice(0, LIMITE_REGISTROS).map((o) => o.n));
+      lista.splice(0, lista.length, ...lista.filter((_, n) => ficam.has(n)));
+    }
     a.setItem(CHAVE, JSON.stringify(lista));
   } catch {
     // sem localStorage ou JSON antigo corrompido: o recebimento só não é lembrado

@@ -22,6 +22,8 @@ export interface ConfigControle {
   agenteIa: boolean;
   estudioFluxo: boolean;
   historico: boolean;
+  /** `removepaginacao`: com ela ligada, o aviso da lista paginada sem o Novo Controle. */
+  removerPaginacao: boolean;
   /** Produto "SEI Pro Lab": só nele existe a marca de trancado. */
   lab: boolean;
 }
@@ -48,6 +50,7 @@ export function configControle(dataValues: unknown, produto = ""): ConfigControl
     agenteIa: restrito("ferramentasia"),
     estudioFluxo: restrito("estudiofluxo"),
     historico: opcaoLegadaLigada(dataValues, "historicoproc"),
+    removerPaginacao: opcaoLegadaMarcada(dataValues, "removepaginacao"),
     lab: produto === "SEI Pro Lab",
   };
 }

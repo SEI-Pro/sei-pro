@@ -1573,21 +1573,6 @@ function extractTooltipToArray(elem) {
     var array = (elem != '' && isJson('['+elem+']')) ? JSON.parse('['+elem+']') : [];
     return (array.length > 0) ? array : false;
 }
-function changePanelSortPro(this_) {
-    var _this = $(this_);
-    if (_this.is(':checked')) {
-        setOptionsPro('panelSortPro', true);
-        if ($('#panelHomePro').hasClass('ui-sortable')) {
-            $('#panelHomePro').sortable('enable');
-        } else {
-            setSortDivPanel();
-        }
-    } else {
-        removeOptionsPro('panelSortPro');
-        $('#panelHomePro').sortable('disable');
-        $('#panelHomePro .titlePanelHome').unbind();
-    }
-}
 function checkboxRangerSelectShift(elemSelect = false) {
     var elem = (elemSelect) ? $(elemSelect) : $('body');
     var $chkboxes = $('input[type="checkbox"]'); 
@@ -1654,59 +1639,6 @@ function isDialogDraggable() {
             dialogIsDraggable = true;
         }
     });
-}
-function extractDataFormulario(output = 'obj', allFields = false) {
-    var ifrArvoreHtml = $($ifrVisualizacao).contents().find($ifrArvoreHtml).contents();
-    var arrayData = ifrArvoreHtml.find('#conteudo').html().split('\n');
-    var nr_sei = ifrArvoreHtml.find('#titulo label').text();
-        nr_sei = (typeof nr_sei !== 'undefined' && nr_sei != '' && nr_sei.indexOf('-') !== -1) ? nr_sei.split('-')[nr_sei.split('-').length-1].trim() : false;
-    var data_assinatura = ifrArvoreHtml.find('#assinaturas').text();
-        data_assinatura = (typeof data_assinatura !== 'undefined' && data_assinatura != '') 
-            ? data_assinatura.split('\n').map(function(txt) {
-                    var reg = new RegExp('documento assinado eletronicamente', "i");
-                    var p = false;
-                    if (reg.test(txt)) { 
-                        var date = txt.match(/(0[1-9]|[1-2][0-9]|3[0-1])\/(0[1-9]|1[0-2])\/[0-9]{4}/img);
-                        var time = txt.match(/(\d{1,2}:\d{2})/img);
-                        return (date !== null && time !== null) ? date[0]+' '+time[0] : false; 
-                    }
-                }).join('') 
-            : false;
-    var processo = getNumProcesso();
-    var objOut = {};
-    var arrayOut = [];
-    var fieldsOut = [];
-    var stringOut = '';
-    var dataForm = arrayData.map(function(v, i){
-        if (v.indexOf(':') !== -1 && v.indexOf('<b>') !== -1 ) {
-            var name = removeAcentos(lerHtmlPro('<div>'+v+'</div>').text().trim()).toLowerCase();
-                name = (name.indexOf(' (') !== -1) ? name.split('(')[0].trim() : name;
-                name = extractOnlyAlphaNum(name).replace(/ /g, '_');
-            var value = (typeof arrayData[i+1] !== 'undefined') ? lerHtmlPro('<div>'+arrayData[i+1]+'</div>').text().trim() : null;
-            objOut[name] = value;
-            arrayOut.push({name: name, value: value});
-            fieldsOut.push(name);
-            stringOut += '#'+name+': '+value+'\n';
-        }
-    });
-    if (allFields) {
-        arrayOut.push({name: 'data_assinatura', value: data_assinatura});
-        arrayOut.push({name: 'nr_sei', value: nr_sei});
-        arrayOut.push({name: 'processo', value: processo});
-        objOut[data_assinatura] = data_assinatura;
-        objOut[nr_sei] = nr_sei;
-        objOut[processo] = processo;
-        stringOut += '#data_assinatura: '+data_assinatura+'\n';
-        stringOut += '#nr_sei: '+nr_sei+'\n';
-        stringOut += '#processo: '+processo+'\n';
-    }
-    return (output == 'obj') 
-            ? objOut 
-            : (output == 'array') 
-                ? arrayOut
-                : (output == 'fields') 
-                    ? fieldsOut
-                    : stringOut;
 }
 // O Comparador de Documentos e o modulo TS (comparador-documentos/, content script init_comparador.js): este botao
 // so dispara o evento dele. Sem o content script na pagina, avisa em vez de sumir.
@@ -1805,7 +1737,6 @@ function getSelectHipoteseLegal(elementHipotese = $('#dialogBoxProcesso_hipotese
 // no meio da outra, que terminava com paginas faltando. O pedido feito durante uma leitura espera por ela e e atendido
 // com a lista que ela gravou. Se a leitura nao terminar em 60 s (falha de rede), a trava deixa de valer. (Mantem a
 // leitura em curso se este arquivo for carregado de novo na mesma pagina.)
-var leituraListAcompanhamentoEspPro = (typeof leituraListAcompanhamentoEspPro !== 'undefined') ? leituraListAcompanhamentoEspPro : false;
 // INICIA O REDIMENSIONAMENTO AUTOMATICO DE IMAGENS NO VISUALIZADOR DE DOCUMENTOS
 function initDocImagemPro() {
     var ifrVisualizacao = $($ifrVisualizacao).contents(); // seleciona o conteudo do iframe de visualizacao de documentos
@@ -2257,25 +2188,6 @@ function arrayIDProcedimentos() {
 function setArrayIDProcedimentos(newArray) {
     localStorageStorePro('arrayIDProcedimentos', newArray);
     if(typeof newArray !== 'undefined' && newArray.length > 0) { console.log('setArrayIDProcedimentos', '->', window.name, '->', 'count->'+newArray.length, 'time->'+totalSecondsTestText) }
-    parent.updateCountnewFiltro(newArray);
-}
-function updateCountnewFiltro(newArray) {
-    var max = parseInt($('#selectProgressoBar_GroupTable').attr('aria-valuemax'));
-        max = (typeof max !== 'undefined') ? max : 0;
-    var index = (typeof newArray !== 'undefined' && newArray.length > 0 && max > 0) ? max-newArray.length : 0;
-    var i = (index >  0 && max > 0) ? index+'/'+max : '';
-    $('#newFiltroCounter').text(i);
-}
-function updateProcessGroupTable() {
-    if ($('#selectProgressoBar_GroupTable .ui-progressbar-value').length) {
-        var maxProgress = parseFloat($('#selectProgressoBar_GroupTable').attr('aria-valuemax'));
-        var valueProgress = maxProgress-arrayIDProcedimentos().length;
-        $('#selectProgressoBar_GroupTable').progressbar({ value: valueProgress });
-        if (maxProgress < 10 ) { 
-            parent.initTableTag($('#selectGroupTablePro', window.parent.document).val()); 
-            //console.log('#### updateProcessGroupTable', maxProgress);
-        }
-    }
 }
 function cleanTimeTest() {
     clearInterval(timerTest);
@@ -2291,20 +2203,11 @@ function getUrlAcaoPro(param) {
         return false;
     }
 }
-function endProcessGroupTable() {
-    $('#newFiltroProgress').hide();
-    setTimeout(function(){ 
-        parent.updateGroupTable($('#selectGroupTablePro', window.parent.document));
-        if (getUrlAcaoPro('pesquisa_agrupamento')) { window.close(); }
-    }, 800);
-}
 function loopIDProcedimentos() {
     if (statusPesquisaDadosProcedimentos) {
         if (arrayIDProcedimentos() !== null && arrayIDProcedimentos().length > 0) {
                 getArrayDadosHistorico(0);
-                parent.updateProcessGroupTable();
         } else {
-            parent.endProcessGroupTable();
             cleanTimeTest();
         }
     }
@@ -3180,66 +3083,6 @@ function getProgressPreview(config) {
         htmlProgress = '';
     }
     return htmlProgress;
-}
-function updateTablePrazoProcesso() {
-    var tblProcessos = $('#tblProcessosRecebidos, #tblProcessosGerados, #tblProcessosDetalhado');
-    if (tblProcessos.find('tbody tr').not('.tableHeader').find('td.prazosBoxDisplay').length == 0) {
-            tblProcessos.find('tbody tr').not('.tableHeader').append('<td class="prazosBoxDisplay" style="text-align: right;"></td>');
-
-        if ( tblProcessos.find('thead').length > 0 ) {
-            tblProcessos.find('thead tr').append('<th class="tituloControle tablesorter-header prazosBoxDisplay">Prazos</th>');
-        } else {
-            $('#tblProcessosRecebidos tbody tr:first, #tblProcessosGerados tbody tr:first, #tblProcessosDetalhado tbody tr:first').find('.prazosBoxDisplay').remove();
-            $('#tblProcessosRecebidos tbody tr:first, #tblProcessosGerados tbody tr:first, #tblProcessosDetalhado tbody tr:first').not('.tableHeader').append('<th class="tituloControle tablesorter-header prazosBoxDisplay">Prazos</th>');
-        }
-        if ($('.tabelaControle').find('tr').hasClass('tableHeader')) { 
-            $('.tabelaControle').find('tr.tableHeader').each(function(){ 
-                var td = $(this).find('th.tituloControle').eq(1);
-                var colspan = parseInt(td.attr('colspan'));
-                if (colspan == 6) {
-                    td.attr('colspan',colspan+1);
-                }
-            });
-        }
-        if ($('.tabelaControle').hasClass('tablesorter')) {
-            $('#tblProcessosRecebidos, #tblProcessosGerados, #tblProcessosDetalhado').trigger("destroy");
-            setTableSorterHome();
-        }
-    }
-    tblProcessos.find('tbody tr').each(function(){
-        var tag = $(this).find('a[href*="acao=andamento_marcador_gerenciar"]');
-        if (tag.length > 0) {
-            var linkTag = tag.attr('href');
-            var textTag = (typeof tag.attr('onmouseover') !== 'undefined') ? extractTooltip(tag.attr('onmouseover')) : '';
-
-            var regexDue = /(ate )(\d{1,2})\/(\d{1,2})\/(\d{4})/i;
-            var checkDateDue = regexDue.exec(removeAcentos(textTag.trim()).toLowerCase().replaceAll('  ',' '));
-            var datePrazoDue = (checkDateDue !== null) ? moment(checkDateDue[0], 'DD/MM/YYYY').format('YYYY-MM-DD HH:mm:ss') : false;
-
-            var regex = /(\d{1,2})\/(\d{1,2})\/(\d{4})/i;
-            var checkDate = regex.exec(removeAcentos(textTag.trim()));
-            var datePrazo = (checkDateDue === null && checkDate !== null) ? moment(checkDate[0], 'DD/MM/YYYY').format('YYYY-MM-DD HH:mm:ss') : false;
-            
-            var htmlDatePrazo = (datePrazo) ? getDatesPreview({date: datePrazo}) : false;
-                htmlDatePrazo = (datePrazoDue) ? getDatesPreview({date: datePrazoDue}) : htmlDatePrazo;
-                htmlDatePrazo = (htmlDatePrazo) ? lerHtmlPro('<div>'+htmlDatePrazo+'</div>').find('.dateboxDisplay').html(): htmlDatePrazo;
-
-            var dateSorter = (htmlDatePrazo) ? (datePrazo || datePrazoDue): '';
-
-
-            var htmlPrazo = (htmlDatePrazo) 
-                            ?   '<span class="info_dates_fav">'+
-                                '    <span class="dateboxDisplay">'+
-                                '        '+htmlDatePrazo+
-                                '    </span>'+
-                                '</span>'
-                            : ''; 
-
-            $(this).find('td.prazosBoxDisplay').html(htmlPrazo).attr('data-time-sorter', dateSorter);
-
-            console.log({url: linkTag, text: textTag, data: datePrazo, datadue: datePrazoDue, html: htmlDatePrazo});
-        }
-    });
 }
 function openBoxIconsFA(action, nametag, mode) {
     var htmlBox = '<div id="listIconsFontAwesome">'+
@@ -7364,125 +7207,6 @@ function replaceColorsIcons(element) {
 }
 
 
-function setNewDoc(id_procedimento, id_tipo_documento, insertHtml = false, openProc = true) {
-    if (!checkProcessoSigiloso()) {
-        var href = url_host.replace('controlador.php','')+'controlador.php?acao=procedimento_trabalhar&id_procedimento='+String(id_procedimento);
-        $.ajax({ url: href }).done(function (html) {
-            let $html = lerHtmlPro(html);
-            var urlArvore = $html.find("#ifrArvore").attr('src');
-            $.ajax({ url: urlArvore }).done(function (htmlArvore) {
-                var $htmlArvore = lerHtmlPro(htmlArvore);
-                var textLink = $htmlArvore.filter('script').not('[src*="js"]').text();
-                var arrayLinksArvoreDoc = getLinksInText(textLink);
-                var urlNewDoc = arrayLinksArvoreDoc.filter(function(v){ return v.indexOf('acao=documento_escolher_tipo') !== -1 });
-                if (urlNewDoc) {
-                    $.ajax({ url: urlNewDoc }).done(function (htmlNewDoc) {
-                        let $htmlNewDoc = lerHtmlPro(htmlNewDoc);
-                        var urlDoc = $htmlNewDoc.find('a[href*="&id_serie='+id_tipo_documento+'&"]').attr('href');
-                        console.log(urlDoc, id_tipo_documento);
-                            if (!getFormDocPro($htmlNewDoc, urlDoc, id_tipo_documento, function (htmlDoc) {
-                                    var $htmlDoc = lerHtmlPro(htmlDoc);
-                                    var form = $htmlDoc.find('#frmDocumentoCadastro');
-                                    var hrefForm = form.attr('action');
-                                    var param = {};
-                                        form.find("input[type=hidden]").each(function () {
-                                            if ( $(this).attr('name') && $(this).attr('id').indexOf('hdn') !== -1) {
-                                                param[$(this).attr('name')] = $(this).val(); 
-                                            }
-                                        });
-                                        form.find('input[type=text]').each(function () { 
-                                            if ( $(this).attr('id') && $(this).attr('id').indexOf('txt') !== -1) {
-                                                param[$(this).attr('id')] = $(this).val();
-                                            }
-                                        });
-                                        form.find('select').each(function () { 
-                                            if ( $(this).attr('id') && $(this).attr('id').indexOf('sel') !== -1) {
-                                                param[$(this).attr('id')] = $(this).val();
-                                            }
-                                        });
-                                        form.find('input[type=radio]').each(function () { 
-                                            if ( $(this).attr('name') && $(this).attr('name').indexOf('rdo') !== -1) {
-                                                param[$(this).attr('name')] = $(this).val();
-                                            }
-                                        });
-                                        preencherHiddenLupasFormPro(form, param);
-                                        param.rdoNivelAcesso = '0';
-                                        param.selHipoteseLegal = ''; // hipotese pre-selecionada do tipo conflita com o nivel Publico forcado
-                                        param.hdnFlagDocumentoCadastro = '2';
-                                        param.txaObservacoes = '';
-                                        param.txtDescricao = '';
-
-                                        var postData = '';
-                                        for (var k in param) {
-                                            if (postData !== '') postData = postData + '&';
-                                            // hdnInteressados vai escapado como os demais (ISO-8859-1): agora leva "id\u00B1nome".
-                                            var valor = (k=='hdnAssuntos') ? param[k] : escapeComponent(param[k]);
-                                                valor = (k=='txtDataElaboracao') ? param[k] : escapeComponent(param[k]);
-                                                valor = (k=='txtDescricao') ? parent.encodeURI_toHex(param[k].normalize('NFC')) : valor;
-                                                valor = (k=='txtNumero') ? escapeComponent(param[k]) : valor;
-                                                postData = postData + k + '=' + valor;
-                                        }
-
-                                        var xhr = new XMLHttpRequest();
-                                        $.ajax({
-                                            method: 'POST',
-                                            // data: param,
-                                            data: postData,
-                                            url: hrefForm,
-                                            contentType: 'application/x-www-form-urlencoded; charset=ISO-8859-1',
-                                            xhr: function() {
-                                                return xhr;
-                                            },
-                                        }).done(function (htmlResult) {
-                                            var status = (xhr.responseURL.indexOf('controlador.php?acao=arvore_visualizar&acao_origem=documento_gerar') !== -1) ? true : false;
-                                            var ifrArvore = $('#ifrArvore');
-                                            if (status) {
-                                                console.log('Documento gerado com sucesso');
-                                                var $htmlResult = lerHtmlPro(htmlResult);
-                                                var urlEditor = [];
-                                                var idUser = false;
-                                                var urlReload = false; // o SEI 4.1/5 nem sempre devolve atualizarArvore(): sem declarar, a leitura lancava ReferenceError
-                                                $.each($htmlResult.text().split('\n'), function(i, v){
-                                                    if (v.indexOf("atualizarArvore('") !== -1) {
-                                                        urlReload = v.split("'")[1];
-                                                    }
-                                                    if (v.indexOf("acao=editor_montar") !== -1) {
-                                                        urlEditor.push(v.split("'")[1]);
-                                                    }
-                                                    if (v.indexOf("janelaEditor_") !== -1) {
-                                                        idUser = v.split("_")[1];
-                                                    }
-                                                });
-                                                if (urlEditor.length > 0) {
-                                                    var acao_pro = insertHtml ? 'set_automatico' : 'set_new_doc';
-                                                    if (openProc) openLinkNewTab(href);
-                                                    openWindowEditor(urlEditor[0]+'#&acao_pro='+acao_pro, idUser || 'pro');
-                                                    if (insertHtml) alertaBoxPro('Sucess', 'check-circle', 'Documento gerado com sucesso', refreshDocViewArvorePro);
-                                                }
-                                                if (ifrArvore.length) {
-                                                    if (urlReload) {
-                                                        ifrArvore.attr('src', urlReload);
-                                                    } else {
-                                                        ifrArvore[0].contentWindow.location.reload(true);
-                                                    }
-                                                }
-                                            } else {
-                                                alertaBoxPro('Error', 'exclamation-triangle', 'Erro ao gerar o documento.');
-                                            }
-                                        });
-                                })) {
-                                alertaBoxPro('Error', 'exclamation-triangle', 'Erro ao selecionar o tipo de documento. Verifique se o tipo est\u00E1 dispon\u00EDvel no sistema e tente novamente');
-                            }
-                    });
-                } else {
-                    alertaBoxPro('Error', 'exclamation-triangle', 'Erro ao localizar o link de inserir documento. Verifique se o processo encontra-se aberto em sua unidade!')
-                }
-            });
-        });
-    } else {
-        alertaBoxPro('Error', 'exclamation-triangle', 'Funcionalidade n\u00E3o dispon\u00EDvel para processos sigilosos!')
-    }
-}
 function refreshDocViewArvorePro() {
     $('#ifrArvore').contents().find('.infraArvoreNoSelecionado').trigger('click');
 }

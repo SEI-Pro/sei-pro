@@ -102,4 +102,7 @@ export async function verificarAcompanhamento(): Promise<void> {
   checar("dentro do periodo nao le de novo", aberto === 1);
   await reab.verificar(true);
   checar("por clique le de novo", aberto === 2);
+  const antes = aberto;
+  const quando = await reab.atualizar();
+  checar("atualizar le sem abrir dialogo e guarda a data", aberto === antes && quando === JSON.parse(guardado.optionsPro!).lastread_AcompEspLista && reab.ultimaLeitura() === quando, quando);
 }

@@ -14,6 +14,7 @@ import { daUnidade, candidatosReabertura, type ItemAcompanhamento, type Reabertu
 import { gravarLista, gravarOpcaoPro, lerLista, lerOpcaoPro, type Armazenamento } from "../modelo/armazenamento";
 import { linhasDeProcesso } from "../modelo/linhas";
 import { aplicarIconesAcompanhamento } from "./acompanhamento";
+import { linkSeguro, prelocalizar } from "./localizar";
 import { lerListaDoSei } from "./lista";
 
 const dois = (n: number): string => String(n).padStart(2, "0");
@@ -52,6 +53,10 @@ export interface DepsReabertura {
 }
 
 export interface Reabertor {
+  /** Por clique no botão "Atualizar acompanhamentos": relê a lista, grava e refaz os ícones. Devolve a data da leitura. */
+  atualizar(): Promise<string>;
+  /** Data da última leitura da lista guardada ("aaaa-mm-dd hh:mm:ss"), ou "". */
+  ultimaLeitura(): string;
   /** Relê a lista (1 requisição por página), grava, refaz os ícones e abre o diálogo se houver o que reabrir. */
   verificar(forcar: boolean): Promise<Reabertura[]>;
   /** A checagem periódica da abertura da tela. */
@@ -75,9 +80,12 @@ export function criarReabertor(d: DepsReabertura): Reabertor {
   const daTela = (): ItemAcompanhamento[] => daUnidade(lerLista(d.armazenamento) ?? [], unidade());
   const abertos = (): Set<string> => new Set(linhasDeProcesso(d.doc).map((l) => (l.link.textContent ?? "").replace(/\s+/g, "").trim()));
 
+  const paginada = (): boolean => !!d.doc.querySelector('select[id$="PaginacaoSuperior"] option:nth-child(2), select[id$="PaginacaoInferior"] option:nth-child(2)');
   const candidatos = (): Reabertura[] => candidatosReabertura(daTela(), abertos(), agora());
 
-  async function verificar(forcar: boolean): Promise<Reabertura[]> {
+  const ultimaLeitura = (): string => String(lerOpcaoPro(d.armazenamento, "lastread_AcompEspLista") ?? "");
+
+  async function atualizar(): Promise<string> {
     const s = sei();
     const link = s.linkMenu("acompanhamento_listar");
     const itens = await (d.ler ?? lerListaDoSei)(s, link);
@@ -87,6 +95,11 @@ export function criarReabertor(d: DepsReabertura): Reabertor {
     gravarOpcaoPro(d.armazenamento, "lastread_AcompEspLista", t);
     gravarOpcaoPro(d.armazenamento, "lastread_AcompEspLista_unidade", s.contexto().unidade.id);
     aplicarIconesAcompanhamento(d.doc, daTela());
+    return t;
+  }
+
+  async function verificar(forcar: boolean): Promise<Reabertura[]> {
+    await atualizar();
     const lista = candidatos();
     if (forcar) gravarOpcaoPro(d.armazenamento, "hideDialogReaberturaProcesso", "");
     if (lista.length && (forcar || !ocultoAinda(lerOpcaoPro(d.armazenamento, "hideDialogReaberturaProcesso"), agora()))) abrirDialogo(lista);
@@ -110,7 +123,7 @@ export function criarReabertor(d: DepsReabertura): Reabertor {
       caixas.set(r.id_protocolo, caixa);
       const estado = h("td", { class: "spro-reab-estado" });
       estados.set(r.id_protocolo, estado);
-      return h("tr", {}, h("td", {}, caixa), h("td", {}, h("a", { href: r.url, target: "_blank", rel: "noopener" }, r.processo)), h("td", {}, r.observacoes), h("td", {}, r.reabertura), estado);
+      return h("tr", {}, h("td", {}, caixa), h("td", {}, h("a", { href: linkSeguro(r.url), target: "_blank", rel: "noopener" }, r.processo)), h("td", {}, r.observacoes), h("td", {}, r.reabertura), estado);
     });
     const reabrirBtn = h("button", { type: "button", class: "spro-botao primario" }, icone("restaurar", 16), "Reabrir");
     const ocultarBtn = h("button", { type: "button", class: "spro-botao" }, "Ocultar hoje");
@@ -118,6 +131,7 @@ export function criarReabertor(d: DepsReabertura): Reabertor {
     const corpo = h(
       "div",
       {},
+      ...(paginada() ? [h("p", { class: "spro-reab-aviso" }, "A lista do Controle tem várias páginas: um processo aberto em outra página pode aparecer aqui e não ser reaberto (o SEI recusa).")] : []),
       h("p", {}, "Estes acompanhamentos especiais chegaram à data de reabertura e o processo está concluído na sua unidade."),
       h(
         "table",
@@ -143,6 +157,7 @@ export function criarReabertor(d: DepsReabertura): Reabertor {
           const celula = estados.get(r.id_protocolo)!;
           celula.textContent = "reabrindo…";
           try {
+            await prelocalizar(s, r.processo, r.url);
             const res = await (d.reabrir ?? reabrirProcesso)(s, r.processo, { aplicar: true });
             celula.textContent = res.aplicado ? "reaberto" : res.resumo;
             if (res.aplicado) feitos += 1;
@@ -160,6 +175,8 @@ export function criarReabertor(d: DepsReabertura): Reabertor {
 
   return {
     verificar,
+    atualizar,
+    ultimaLeitura,
     candidatos,
     icones: () => aplicarIconesAcompanhamento(d.doc, daTela()),
     async checagemPeriodica() {

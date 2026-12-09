@@ -13,6 +13,7 @@ import type { Sei } from "@nucleo/sei";
 import type { ConfigControle } from "../modelo/opcoes";
 import { processosMarcados, type ProcessoMarcado } from "../modelo/linhas";
 import { abrirDialogoTipo } from "./tipo";
+import { prelocalizar } from "./localizar";
 import type { Reabertor } from "./reabertura";
 
 const BARRAS = "#divBotoesControleProcessos.barraBotoesSEI, #divComandos.infraBarraComandos";
@@ -36,7 +37,7 @@ export interface DepsBarra {
   };
 }
 
-type Acao = "novaaba" | "prazo" | "tipo" | "naolido" | "agente" | "historico" | "reabertura";
+type Acao = "novaaba" | "prazo" | "tipo" | "naolido" | "agente" | "historico" | "reabertura" | "acompanhamentos";
 
 interface Def {
   classe: string;
@@ -51,6 +52,7 @@ interface Def {
 
 export function definicoes(c: ConfigControle): Def[] {
   const r: Def[] = [];
+  r.push({ classe: "iconAcompPro", rotulo: "Atualizar acompanhamentos", acao: "acompanhamentos", icone: "atualizar" });
   if (c.reabertura) r.push({ classe: "iconReaberturaPro", rotulo: "Reabertura Programada de Processos", acao: "reabertura", icone: "restaurar" });
   r.push({ classe: "iconPro_newtab", rotulo: "Abrir Processos em Nova Aba", acao: "novaaba", marcado: true, icone: "saida" });
   if (c.prazos) {
@@ -65,6 +67,12 @@ export function definicoes(c: ConfigControle): Def[] {
   return r;
 }
 
+/** "Atualizar acompanhamentos" com a data da última leitura guardada (ou a informação de que não houve). */
+function rotuloAcompanhamentos(d: DepsBarra): string {
+  const quando = d.reabertor.ultimaLeitura();
+  return `Atualizar acompanhamentos (última leitura: ${quando || "nunca"})`;
+}
+
 function montar(d: DepsBarra, def: Def): HTMLElement {
   const conteudo = def.imagem ? h("img", { class: "infraCorBarraSistema", src: d.urlExtensao(def.imagem), alt: def.rotulo }) : icone(def.icone ?? "mais", 24);
   const a = h(
@@ -75,7 +83,7 @@ function montar(d: DepsBarra, def: Def): HTMLElement {
       target: def.link ? "_blank" : undefined,
       rel: def.link ? "noopener" : undefined,
       class: `botaoSEI ${CLASSE} ${def.classe}${def.marcado ? " iconPro_Observe" : ""}`,
-      title: def.rotulo,
+      title: def.acao === "acompanhamentos" ? rotuloAcompanhamentos(d) : def.rotulo,
       "aria-label": def.rotulo,
       tabindex: "451",
       "data-spro-acao": def.acao,
@@ -98,6 +106,7 @@ export async function marcarNaoLidos(d: DepsBarra, processos: ProcessoMarcado[],
       continue;
     }
     try {
+      await prelocalizar(sei, p.numero, p.href);
       await andamento(sei, p.numero, TEXTO_NAO_LIDO, { aplicar: true });
       await enviar(sei, p.numero, { unidades: [sei.contexto().unidade.sigla] }, { aplicar: true });
       feitos += 1;
@@ -184,6 +193,17 @@ export function ligarBarra(d: DepsBarra): HTMLElement[] {
         case "historico":
           if (doc.documentElement.hasAttribute("data-seipro-historico")) avisarModulo(doc, "spro-historico-abrir");
           else avisar("O histórico de processos visitados não está disponível nesta instalação.");
+          break;
+        case "acompanhamentos":
+          alvo.setAttribute("aria-busy", "true");
+          void d.reabertor
+            .atualizar()
+            .then((quando) => {
+              alvo.setAttribute("title", `Atualizar acompanhamentos (última leitura: ${quando})`);
+              avisar("Acompanhamentos atualizados.");
+            })
+            .catch((e) => avisar(`Não foi possível ler os acompanhamentos: ${e instanceof Error ? e.message : "erro"}`))
+            .finally(() => alvo.removeAttribute("aria-busy"));
           break;
         case "reabertura":
           alvo.setAttribute("aria-busy", "true");

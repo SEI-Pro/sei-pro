@@ -9,6 +9,7 @@ import { gravarOpcaoPro } from "../modelo/armazenamento";
 import { Sei } from "@nucleo/sei";
 import { paginaDe } from "@nucleo/sessao/pagina";
 import { ligarBarra } from "./barra";
+import { acompanharAviso, avisoDePaginacao } from "./paginacao";
 import { aplicarContador } from "./contador";
 import { garantirEstilo } from "./estilo";
 import { criarReabertor, type Reabertor } from "./reabertura";
@@ -49,7 +50,9 @@ export async function iniciar(doc: Document, win: Window, deps: Dependencias): P
   }
   const config = configControle(dataValues, deps.produto);
 
-  const reabertor = criarReabertor({ doc, armazenamento: win.localStorage, periodoHoras: config.reabertura ? config.periodoReaberturaHoras : 0 });
+  // Um `Sei` por tela: o cache de processos localizados (pelo link da linha) vale entre as chamadas de uma mesma ação.
+  let seiUnico: Sei | undefined;
+  const reabertor = criarReabertor({ doc, armazenamento: win.localStorage, periodoHoras: config.reabertura ? config.periodoReaberturaHoras : 0, criarSei: () => (seiUnico ??= new Sei(doc.location?.href ?? "https://sei.invalido/sei/controlador.php", () => paginaDe(doc))) });
   // O nome do usuario do sistema (title do link do topo) vai para `optionsPro.usuarioSistema`: a revisao do editor o le dali.
   const usuario = doc.querySelector("#lnkUsuarioSistema")?.getAttribute("title");
   if (usuario) gravarOpcaoPro(win.localStorage, "usuarioSistema", usuario);
@@ -58,14 +61,16 @@ export async function iniciar(doc: Document, win: Window, deps: Dependencias): P
     if (config.nomesUsuarios) aplicarNomes(doc);
     aplicarUrgenteTrancado(doc, config.lab);
     reabertor.icones();
+    avisoDePaginacao(doc, config.removerPaginacao);
   };
   reaplicar();
+  acompanharAviso(doc, win, config.removerPaginacao);
   ligarBarra({
     doc,
     win,
     config,
     urlExtensao: deps.urlExtensao ?? ((c) => c),
-    sei: () => new Sei(doc.location?.href ?? "https://sei.invalido/sei/controlador.php", () => paginaDe(doc)),
+    sei: () => (seiUnico ??= new Sei(doc.location?.href ?? "https://sei.invalido/sei/controlador.php", () => paginaDe(doc))),
     reabertor,
   });
   if (config.contador) void aplicarContador(doc);

@@ -8,6 +8,7 @@ import { alterarProcesso } from "@nucleo/dominio/processo";
 import { listarOpcoes, type OpcaoSei } from "@nucleo/dominio/opcoes";
 import type { Sei } from "@nucleo/sei";
 import type { ProcessoMarcado } from "../modelo/linhas";
+import { prelocalizar } from "./localizar";
 
 export interface DepsTipo {
   doc: Document;
@@ -46,6 +47,7 @@ export function abrirDialogoTipo(d: DepsTipo): void {
 
   void (async () => {
     try {
+      await prelocalizar(d.sei(), alvo[0]!.numero, alvo[0]!.href);
       const tipos: OpcaoSei[] = await (d.listar ?? listarOpcoes)(d.sei(), "tipos_processo", alvo[0]!.numero);
       seletor.replaceChildren(h("option", { value: "" }, "Escolha o tipo…"), ...tipos.map((t) => h("option", { value: t.nome }, t.nome)));
       alterar.disabled = false;
@@ -64,6 +66,7 @@ export function abrirDialogoTipo(d: DepsTipo): void {
         const estado = estados.get(p.id)!;
         estado.textContent = "alterando…";
         try {
+          await prelocalizar(d.sei(), p.numero, p.href);
           const r = await (d.alterar ?? alterarProcesso)(d.sei(), p.numero, { tipo }, { aplicar: true });
           estado.textContent = r.aplicado ? "alterado" : r.resumo;
           if (r.aplicado) feitos += 1;

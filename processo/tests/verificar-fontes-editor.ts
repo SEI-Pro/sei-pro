@@ -5,7 +5,7 @@ import { chaveCache } from "../src/modelo/constantes";
 import type { HistoricoGuardado } from "../src/modelo/dados";
 import { LojaProcesso } from "../src/modelo/loja";
 import { operacoesDe } from "../src/pagina/operacoes";
-import { gravarRecebimento, registroDeRecebimento } from "../src/pagina/recebimento";
+import { gravarRecebimento, LIMITE_REGISTROS, registroDeRecebimento } from "../src/pagina/recebimento";
 import { checar, secao } from "./util";
 
 const sem = async () => {};
@@ -164,6 +164,12 @@ export async function verificarFontesEditor(): Promise<void> {
     );
     const vazio = armazemFalso();
     if (r) gravarRecebimento(vazio, r);
+    const cheia = armazemFalso({
+      configDataRecebimentoPro: JSON.stringify(Array.from({ length: LIMITE_REGISTROS }, (_, n) => ({ id_procedimento: `x${n}`, datetime: `2026-01-01 00:00:${String(n % 60).padStart(2, "0")}` }))),
+    });
+    if (r) gravarRecebimento(cheia, { ...r, id_procedimento: "novo", datetime: "2026-12-01 00:00:00" });
+    const podada = cheia.lido("configDataRecebimentoPro") as Array<Record<string, string>>;
+    checar("gravarRecebimento passa do limite e descarta os mais antigos", podada.length === LIMITE_REGISTROS && podada.some((x) => x.id_procedimento === "novo") && !podada.some((x) => x.id_procedimento === "x0"), podada.length);
     checar("gravarRecebimento cria a lista", (vazio.lido("configDataRecebimentoPro") as unknown[]).length === 1);
   }
 }

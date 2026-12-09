@@ -32,7 +32,7 @@ function esperadoDoLegado(): ItemConfig[] {
   const naoVazios = (sel: string) =>
     [...d.querySelectorAll(`#options-functions ${sel}`)].filter((e) => (e.getAttribute("value") ?? "") !== "");
   return [
-    ...chaves("#options-functions"),
+    ...chaves("#options-functions").filter(sobrevive),
     ...chaves("#options-complements").filter(sobrevive),
     ...naoVazios('input[type="text"]').map((e) => ({ name: nome(e), value: e.getAttribute("value") as string })),
     ...naoVazios('input[type="number"]').map((e) => ({ name: nome(e), value: Number.parseInt(e.getAttribute("value") as string, 10) })),
@@ -77,11 +77,11 @@ export async function verificarConfig(): Promise<void> {
     legado: legado.length,
   });
   // 59 chaves (62 menos formularios, natjus e sincronizarprocessos) + 1 texto preenchido (certidaosigilo_nomedoc) + 3 numeros + 3 selects com valor (newdocsigilo, vazio, nao entra)
-  checar("64 itens legados na pagina intocada (69 menos as 5 removidas)", atualSemNovas.length === 64, atualSemNovas.length);
+  checar("63 itens legados na pagina intocada (69 menos as 6 removidas)", atualSemNovas.length === 63, atualSemNovas.length);
   const iProj = nomes(atual).indexOf("gerenciarprojetos");
   checar(
-    "gerenciardemandas gravada LIGADA (padrao novo), logo depois de gerenciarprojetos (81 itens)",
-    atual.length === 81 && atual[iProj + 1]?.name === "gerenciardemandas" && atual[iProj + 1]?.value === true,
+    "gerenciardemandas gravada LIGADA (padrao novo), logo depois de gerenciarprojetos (80 itens)",
+    atual.length === 80 && atual[iProj + 1]?.name === "gerenciardemandas" && atual[iProj + 1]?.value === true,
   );
 
   secao("config: dependencias");

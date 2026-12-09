@@ -19,9 +19,9 @@ function janela(doc: Document, abertas: string[], mensagens: unknown[]): Window 
 export async function verificarBarra(): Promise<void> {
   secao("definicoes");
   const tudo = definicoes(configControle(JSON.stringify([{ configGeral: [{ name: "reaberturaprogramada", value: true }] }]), "SEI Pro"));
-  checar("todos os botoes na ordem do legado", tudo.map((x) => x.classe).join() === "iconReaberturaPro,iconPro_newtab,iconPrazo_new,iconPro_tipo,iconPro_ferramentaspdf,iconPro_agenteia,iconPro_estudiofluxo,iconPro_historico,iconNaoLido", tudo.map((x) => x.classe));
+  checar("todos os botoes na ordem do legado", tudo.map((x) => x.classe).join() === "iconAcompPro,iconReaberturaPro,iconPro_newtab,iconPrazo_new,iconPro_tipo,iconPro_ferramentaspdf,iconPro_agenteia,iconPro_estudiofluxo,iconPro_historico,iconNaoLido", tudo.map((x) => x.classe));
   const dv = JSON.stringify([{ configGeral: [{ name: "gerenciarprazos", value: false }, { name: "marcar_naolido", value: false }, { name: "ferramentaspdf", value: false }] }]);
-  checar("opcoes desligadas tiram os botoes", definicoes(configControle(dv, "ANTAQ Pro")).map((x) => x.classe).join() === "iconPro_newtab,iconPro_historico");
+  checar("opcoes desligadas tiram os botoes", definicoes(configControle(dv, "ANTAQ Pro")).map((x) => x.classe).join() === "iconAcompPro,iconPro_newtab,iconPro_historico");
 
   secao("barra");
   const doc = instalarDom(html);
@@ -32,7 +32,7 @@ export async function verificarBarra(): Promise<void> {
   let tipoAberto = 0;
   const bt = ligarBarra({
     doc, win, config: configControle(undefined, "SEI Pro"), urlExtensao: (c) => `chrome-extension://x/${c}`, sei: () => ({}) as Sei,
-    reabertor: { verificar: async () => { criados.push("verificou"); return []; }, checagemPeriodica: async () => {}, icones: () => 0, candidatos: () => [] },
+    reabertor: { verificar: async () => { criados.push("verificou"); return []; }, atualizar: async () => { criados.push("atualizou"); return "2026-12-09 10:00:00"; }, ultimaLeitura: () => "", checagemPeriodica: async () => {}, icones: () => 0, candidatos: () => [] },
     operacoes: { abrirTipo: () => { tipoAberto += 1; } },
   });
   const barra = doc.querySelector("#divBotoesControleProcessos")!;
@@ -56,6 +56,11 @@ export async function verificarBarra(): Promise<void> {
   doc.addEventListener("spro-prazos-abrir", () => { evento += 1; });
   clicar("iconPrazo_new");
   checar("prazo despacha o evento do prazos/", evento === 1 && doc.documentElement.getAttribute("data-spro-prazos-alvo") === "");
+  const acomp = barra.querySelector<HTMLElement>(".iconAcompPro")!;
+  checar("Atualizar acompanhamentos sempre presente e sem exigir marcacao", !!acomp && !acomp.hidden && /nunca/.test(acomp.getAttribute("title") ?? ""), acomp?.getAttribute("title"));
+  clicar("iconAcompPro");
+  await tique(10);
+  checar("clique relê (nada automatico) e mostra a data", criados.includes("atualizou") && /2026-12-09 10:00:00/.test(acomp.getAttribute("title") ?? ""), acomp.getAttribute("title"));
   clicar("iconPro_agenteia");
   checar("agente avisa a janela de topo", JSON.stringify(msgs) === '[{"__seiProAgente":"abrir"}]', msgs);
   clicar("iconPro_tipo");

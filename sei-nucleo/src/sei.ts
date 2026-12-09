@@ -134,6 +134,26 @@ export class Sei {
     const form = Formulario.de(this.base(), "#frmProtocoloPesquisaRapida", this.http);
     form.definir({ txtPesquisaRapida: ref });
     const pagina = await form.enviar(op);
+    return this.guardarLocalizado(ref, pagina);
+  }
+
+  /**
+   * Como `localizar`, mas abre o processo pelo link assinado que o SEI já pôs na tela (por exemplo, o do número do
+   * processo na linha do Controle), sem a pesquisa rápida. Link sem assinatura é recusado antes de sair.
+   */
+  async localizarPorLink(referencia: string, linkProcesso: string, op?: OpcoesHttp): Promise<Localizado> {
+    const ref = referencia.trim();
+    const emCache = this.localizados.get(ref);
+    if (emCache) return emCache;
+    const lp = parametros(linkProcesso);
+    if (lp.get("acao") !== "procedimento_trabalhar" || !/^[0-9a-f]{64,192}$/.test(lp.get("infra_hash") ?? "")) {
+      return this.localizar(ref, op);
+    }
+    const pagina = await this.http.obter(linkProcesso, op);
+    return this.guardarLocalizado(ref, pagina);
+  }
+
+  private guardarLocalizado(ref: string, pagina: Pagina): Localizado {
     const p = parametros(pagina.url);
     if (p.get("acao") !== "procedimento_trabalhar") {
       throw new ErroSei("SEI_NAO_ENCONTRADO", `Nada encontrado no SEI para "${ref}", ou voc\u00EA n\u00E3o tem acesso a ele.`);
