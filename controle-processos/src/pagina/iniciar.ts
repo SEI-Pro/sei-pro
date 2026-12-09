@@ -5,6 +5,7 @@
 import { extensaoDeveCeder } from "@comum/pagina/moduloSei";
 import { configControle, type ConfigControle } from "../modelo/opcoes";
 import { temControle } from "../modelo/linhas";
+import { gravarOpcaoPro } from "../modelo/armazenamento";
 import { Sei } from "@nucleo/sei";
 import { paginaDe } from "@nucleo/sessao/pagina";
 import { ligarBarra } from "./barra";
@@ -49,6 +50,9 @@ export async function iniciar(doc: Document, win: Window, deps: Dependencias): P
   const config = configControle(dataValues, deps.produto);
 
   const reabertor = criarReabertor({ doc, armazenamento: win.localStorage, periodoHoras: config.reabertura ? config.periodoReaberturaHoras : 0 });
+  // O nome do usuario do sistema (title do link do topo) vai para `optionsPro.usuarioSistema`: a revisao do editor o le dali.
+  const usuario = doc.querySelector("#lnkUsuarioSistema")?.getAttribute("title");
+  if (usuario) gravarOpcaoPro(win.localStorage, "usuarioSistema", usuario);
   const reaplicar = (): void => {
     if (config.especificacao) aplicarEspecificacao(doc);
     if (config.nomesUsuarios) aplicarNomes(doc);

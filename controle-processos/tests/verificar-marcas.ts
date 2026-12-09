@@ -61,6 +61,12 @@ export async function verificarMarcas(): Promise<void> {
   const ctl = await iniciar(d4, win as Window, { lerDataValues: async () => dv, produto: "SEI Pro", estilo: "" });
   checar("inicia e marca o documento", !!ctl && d4.documentElement.hasAttribute("data-seipro-controle-processos") && d4.querySelectorAll(".especifProc").length > 0);
   checar("segunda chamada nao refaz", (await iniciar(d4, win as Window, { lerDataValues: async () => dv, produto: "", estilo: "" })) === null);
+  const d6 = caixa();
+  const guardado: Record<string, string> = {};
+  const w6 = Object.assign(d6.defaultView ?? ({} as Window), { localStorage: { getItem: (k: string) => guardado[k] ?? null, setItem: (k: string, v: string) => { guardado[k] = v; } } });
+  (w6 as { top?: unknown }).top = w6;
+  await iniciar(d6, w6 as Window, { lerDataValues: async () => dv, produto: "SEI Pro", estilo: "" });
+  checar("grava usuarioSistema em optionsPro", JSON.parse(guardado.optionsPro ?? "{}").usuarioSistema === d6.querySelector("#lnkUsuarioSistema")!.getAttribute("title"), guardado);
   const d5 = instalarDom("<html><body><p>nada</p></body></html>");
   const w5 = Object.assign(d5.defaultView ?? ({} as Window), {});
   (w5 as { top?: unknown }).top = w5;

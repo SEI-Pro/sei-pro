@@ -137,7 +137,7 @@ export function renderizar(doc: Document, ligada: boolean, emColuna = false): vo
   const visiveis: HTMLElement[] = [];
   for (const tabela of doc.querySelectorAll(TABELAS)) {
     const coluna = ligada && emColuna;
-    let mudou = ajustarCabecalhos(tabela, coluna);
+    ajustarCabecalhos(tabela, coluna);
     for (const linha of tabela.querySelectorAll('tr')) {
       const celula = linha.querySelector(PROCESSO)?.closest('td');
       let destino: HTMLElement | null | undefined = celula;
@@ -147,7 +147,6 @@ export function renderizar(doc: Document, ligada: boolean, emColuna = false): vo
         destino.className = 'spro-anotacao-coluna';
         if (destino.parentElement !== linha || destino.nextElementSibling !== celula) {
           linha.insertBefore(destino, celula);
-          mudou = true;
         }
       }
       const nota = ligada && celula ? lerAnotacaoDaLinha(linha) : null;
@@ -155,13 +154,12 @@ export function renderizar(doc: Document, ligada: boolean, emColuna = false): vo
       const cartoes = [...linha.querySelectorAll<HTMLElement>('.spro-anotacao')];
       const manter = cartoes.find(c => c.getAttribute('data-spro-chave') === chave);
       for (const cartao of cartoes) if (cartao !== manter) cartao.remove();
-      for (const antiga of colunas) { antiga.remove(); mudou = true; }
+      for (const antiga of colunas) antiga.remove();
       if (!nota || !destino) continue;
       const cartao = manter ?? criarCartao(doc, nota);
       if (cartao.parentElement !== destino) destino.append(cartao);
       visiveis.push(cartao);
     }
-    if (mudou) tabela.dispatchEvent(new doc.defaultView!.Event('spro-anotacao-colunas', { bubbles: true }));
   }
   atualizarSetas(visiveis);
 }
