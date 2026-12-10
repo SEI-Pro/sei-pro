@@ -676,12 +676,16 @@ test("pesquisa rapida 1. filtrar a pagina pelo campo de pesquisa rapida esconde 
   expect(await a.page.locator("#tblProcessosGerados tbody tr[id^=P]:visible").count()).toBe(antes);
 });
 
-test("remover paginacao 1. o Controle traz todos os processos de uma vez, sem seletor de paginas", async () => {
+test("remover paginacao 1. com o Novo Controle desligado, a lista nativa fica paginada e avisa que todas as paginas estao no Novo Controle (decisao 9.1)", async () => {
   await fecharGrade(a.page);
-  const total = await a.page.evaluate(() => Number((document.querySelector("#hdnGeradosNroItens") as HTMLInputElement).value));
-  const linhasN = await a.page.locator("#tblProcessosGerados tbody tr[id^=P]").count();
-  expect(linhasN, `hdnGeradosNroItens=${total}`).toBeGreaterThanOrEqual(Math.min(total, 150));
-  await expect(a.page.locator("select[id^='sel'][id$='PaginacaoSuperior']:visible"), "seletor de paginas escondido com Remover paginacao").toHaveCount(0);
+  const paginada = await a.page.locator("select[id$='PaginacaoSuperior'] option:nth-child(2)").count();
+  if (paginada) {
+    await expect(a.page.locator(".spro-aviso-paginacao"), "aviso de paginacao abaixo da area de paginacao").toHaveText("Para ver todas as páginas, use o Novo Controle.");
+  } else {
+    const total = await a.page.evaluate(() => Number((document.querySelector("#hdnGeradosNroItens") as HTMLInputElement).value));
+    expect(await a.page.locator("#tblProcessosGerados tbody tr[id^=P]").count()).toBe(total);
+    await expect(a.page.locator(".spro-aviso-paginacao"), "sem paginacao, sem aviso").toHaveCount(0);
+  }
 });
 
 test("Iniciar Processo: o clique no Salvar cria o processo (sem precisar chamar confirmarDados)", async () => {
