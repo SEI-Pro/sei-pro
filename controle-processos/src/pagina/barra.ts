@@ -94,8 +94,7 @@ function montar(d: DepsBarra, def: Def): HTMLElement {
   return a;
 }
 
-const SEM_PROPRIA_UNIDADE =
-  "o Enviar Processo deste SEI não oferece a sua própria unidade como destino (é assim no SEI 3), então não dá para marcar como não visualizado";
+const SEM_UNIDADE = "não foi possível identificar a unidade atual (infra_unidade_atual) para devolver o processo a ela";
 
 /** Marca como não visualizado: o andamento e o envio à própria unidade, como o legado (um processo por vez). */
 export async function marcarNaoLidos(d: DepsBarra, processos: ProcessoMarcado[], aoAndar?: (p: ProcessoMarcado, ok: boolean, msg: string) => void): Promise<number> {
@@ -103,7 +102,13 @@ export async function marcarNaoLidos(d: DepsBarra, processos: ProcessoMarcado[],
   const andamento = d.operacoes?.registrarAndamento ?? registrarAndamento;
   const enviar = d.operacoes?.enviarProcesso ?? enviarProcesso;
   let feitos = 0;
+  const u = sei.contexto().unidade;
+  const unidade = { id: u.id, texto: u.nome ? `${u.sigla} - ${u.nome}` : u.sigla };
   for (const p of processos) {
+    if (!u.id) {
+      aoAndar?.(p, false, SEM_UNIDADE);
+      break;
+    }
     if (p.sigiloso) {
       aoAndar?.(p, false, "processo sigiloso");
       continue;
@@ -111,17 +116,9 @@ export async function marcarNaoLidos(d: DepsBarra, processos: ProcessoMarcado[],
     try {
       await prelocalizar(sei, p.numero, p.href);
       await andamento(sei, p.numero, TEXTO_NAO_LIDO, { aplicar: true });
-      try {
-        await enviar(sei, p.numero, { unidades: [sei.contexto().unidade.sigla] }, { aplicar: true });
-      } catch (e) {
-        // A busca de unidades do Enviar Processo nao oferece a propria unidade (SEI 3): nenhum processo vai dar certo,
-        // e antes o envio caia na unica unidade parecida (TESTE -> TESTE2). Para no primeiro.
-        if ((e as { codigo?: string })?.codigo === "ARGUMENTO_INVALIDO") {
-          aoAndar?.(p, false, SEM_PROPRIA_UNIDADE);
-          break;
-        }
-        throw e;
-      }
+      // Direto para a propria unidade, pelo id da sessao, como o legado: a busca de unidades do Enviar Processo nunca a
+      // oferece (SEI 3, 4 e 5), e resolver a sigla por ela caia noutra unidade ou dava erro.
+      await enviar(sei, p.numero, { unidades: [], destinos: [unidade] }, { aplicar: true });
       feitos += 1;
       for (const caixa of p.caixas) {
         caixa.closest("tr")?.querySelector("a[href*='acao=procedimento_trabalhar']")?.setAttribute("class", "processoNaoVisualizado");

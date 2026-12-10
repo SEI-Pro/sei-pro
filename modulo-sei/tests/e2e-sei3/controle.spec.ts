@@ -501,21 +501,29 @@ test("prazos 1. coluna Prazos e janela Prazo (Adicionar prazo) abrem sem erro", 
   await a.page.keyboard.press("Escape");
 });
 
-test("nao lido 1. Marcar como nao visualizado no SEI 3: o processo fica na unidade e o aviso explica que o SEI 3 nao permite", async () => {
+test("nao lido 1. Marcar como nao visualizado: o processo fica na unidade, volta em vermelho e o icone da aba recebe o contador", async () => {
   const proc = await criar(a.page, `e2e nao lido ${unico()}`);
   await fecharGrade(a.page);
+  await expect(linhaNativa(a.page, proc).locator("a.processoNaoVisualizado")).toHaveCount(0);
   const icone = await selecionarEIcone(a.page, proc, "naolido");
   await expect(icone).toBeVisible();
   await responderDialogos(a.page, true);
   await jsClick(icone);
-  // O recurso registra o andamento e envia o processo a propria unidade. No SEI 3 a busca de unidades do Enviar Processo
-  // nao oferece a propria unidade (so a TESTE2): antes o envio caia na TESTE2 e o processo SAIA da unidade
-  // (resolverUnidade aceitava a unica opcao). Agora o nucleo recusa a sigla sem casamento exato e o Controle para e avisa.
-  await expect(a.page.getByText(/não oferece a sua própria unidade/)).toBeVisible({ timeout: 30_000 });
+  // andamento + envio a propria unidade pelo id da sessao (a busca do Enviar Processo nunca oferece a propria unidade;
+  // antes o porte resolvia a sigla por ela e no SEI 3 o processo ia para a TESTE2)
+  await expect(a.page.getByText("1 processo(s) marcado(s) como não visualizado(s).")).toBeVisible({ timeout: 30_000 });
   await espera(1500);
   await irParaControle(a.page);
   await espera(2500);
-  await expect(linhaNativa(a.page, proc), "o processo continua na unidade (nao pode ir para a TESTE2)").toHaveCount(1);
+  await expect(linhaNativa(a.page, proc), "o processo continua na unidade").toHaveCount(1);
+  await expect(linhaNativa(a.page, proc).locator("a.processoNaoVisualizado"), "processo em vermelho (nao visualizado)").toHaveCount(1);
+  let favicon: string[] = [];
+  for (let i = 0; i < 12; i++) {
+    favicon = await a.page.evaluate(() => Array.from(document.querySelectorAll<HTMLLinkElement>("link[rel*='icon']")).map((l) => l.href.slice(0, 30)));
+    if (favicon.some((h) => h.startsWith("data:"))) break;
+    await espera(1000);
+  }
+  expect(favicon.some((h) => h.startsWith("data:")), `contador no icone da aba (links: ${favicon})`).toBe(true);
 });
 
 test("reabertura 1. icone Reabertura Programada na barra e caixa 'Reabrir processo em data certa' no Enviar Processo (SEI 3)", async () => {

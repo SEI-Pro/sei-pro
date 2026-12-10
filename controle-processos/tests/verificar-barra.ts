@@ -77,31 +77,32 @@ export async function verificarBarra(): Promise<void> {
   const chamadas: string[] = [];
   // O linkedom nao implementa click() de caixa: o navegador a desmarca e dispara o onclick do SEI.
   caixas[1]!.click = () => { caixas[1]!.checked = false; };
-  const seiFalso = { contexto: () => ({ unidade: { sigla: "TESTE" } }) } as unknown as Sei;
+  const seiFalso = { contexto: () => ({ unidade: { id: "110000834", sigla: "TESTE", nome: "Unidade de Teste" } }) } as unknown as Sei;
   const n = await marcarNaoLidos(
     { doc, win, config: configControle(undefined), urlExtensao: (c) => c, sei: () => seiFalso, reabertor: {} as never,
       operacoes: {
         registrarAndamento: async (_s, ref, txt) => { chamadas.push(`andamento ${ref} ${txt}`); return {} as never; },
-        enviarProcesso: async (_s, ref, e) => { chamadas.push(`enviar ${ref} ${e.unidades.join()}`); return {} as never; },
+        enviarProcesso: async (_s, ref, e) => { chamadas.push(`enviar ${ref} ${e.unidades.join()}${(e.destinos ?? []).map((x) => `${x.id}:${x.texto}`).join()}`); return {} as never; },
       } },
     processosMarcados(doc),
   );
-  checar("andamento e envio a propria unidade", n === 1 && chamadas.join("|") === "andamento 012.00000178/2025-23 Processo marcado como não visualizado|enviar 012.00000178/2025-23 TESTE", chamadas);
+  checar("andamento e envio a propria unidade pelo id da sessao (sem a busca da tela)", n === 1 && chamadas.join("|") === "andamento 012.00000178/2025-23 Processo marcado como não visualizado|enviar 012.00000178/2025-23 110000834:TESTE - Unidade de Teste", chamadas);
   {
-    // SEI 3: o envio a propria unidade nao acha a unidade (ARGUMENTO_INVALIDO do nucleo): para no primeiro, sem tentar os outros
+    // sem o id da unidade atual na sessao: nao tenta (nem andamento), para no primeiro
     const tentativas: string[] = [];
     const msgs: string[] = [];
+    const semId = { contexto: () => ({ unidade: { id: "", sigla: "TESTE", nome: "" } }) } as unknown as Sei;
     const falso = [1, 2].map((i) => ({ id: String(i), numero: `P${i}`, href: "", caixas: [] as HTMLInputElement[], sigiloso: false })) as never[];
     const m = await marcarNaoLidos(
-      { doc, win, config: configControle(undefined), urlExtensao: (c) => c, sei: () => seiFalso, reabertor: {} as never,
+      { doc, win, config: configControle(undefined), urlExtensao: (c) => c, sei: () => semId, reabertor: {} as never,
         operacoes: {
           registrarAndamento: async (_s, ref) => { tentativas.push(`andamento ${ref}`); return {} as never; },
-          enviarProcesso: async () => { throw Object.assign(new Error("Nenhuma unidade"), { codigo: "ARGUMENTO_INVALIDO" }); },
+          enviarProcesso: async () => { tentativas.push("enviar"); return {} as never; },
         } },
       falso,
       (_p, ok, msg) => { if (!ok) msgs.push(msg); },
     );
-    checar("sem a propria unidade: nenhum marcado e para no primeiro", m === 0 && tentativas.length === 1 && msgs.length === 1 && /SEI 3/.test(msgs[0]!), { tentativas, msgs });
+    checar("sem o id da unidade: nada feito, um aviso", m === 0 && tentativas.length === 0 && msgs.length === 1, { tentativas, msgs });
   }
   checar("linha vira nao visualizada e desmarca", doc.querySelector("tr#P150098 a[href*=\"procedimento_trabalhar\"]")!.getAttribute("class") === "processoNaoVisualizado" && !caixas[1]!.checked);
 
