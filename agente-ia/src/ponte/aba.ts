@@ -171,8 +171,8 @@ function abrirCanal(
 
 /**
  * Abre o painel. Chrome: o service worker chama sidePanel.open (o clique do
- * usuário é o gesto exigido). Firefox (sem service worker): abre a página do
- * painel numa aba.
+ * usuário é o gesto exigido). Firefox (sem service worker): o relé de fundo
+ * abre a página do painel numa aba.
  */
 function abrirPainel(): void {
   chrome.runtime.sendMessage({ tipo: "abrirAgente" }).catch(() => window.open(chrome.runtime.getURL("html/agente.html"), "seiProAgente"));
@@ -321,21 +321,14 @@ function instalarEntradaNoMenu(): void {
   rotulo.textContent = "Agente de IA";
   if (menu.id === "infraMenu") a.append(iconeDoMenu());
   a.append(rotulo);
-  // Firefox (manifest v2, sem service worker): o item é um link comum para a
-  // página do painel (web_accessible_resource) — o Firefox recusa window.open
-  // de endereço da extensão feito pelo content script. Chrome: o service
-  // worker abre o painel lateral, e o clique precisa ser o gesto do usuário.
-  const painel = chrome.runtime.getURL("html/agente.html");
-  if (painel.startsWith("moz-extension://")) {
-    a.href = painel;
-    a.target = "seiProAgente";
-    a.rel = "noopener";
-  } else {
-    a.addEventListener("click", (ev) => {
-      ev.preventDefault();
-      abrirPainel();
-    });
-  }
+  // Chrome: o service worker abre o painel lateral, e o clique precisa ser o
+  // gesto do usuário. Firefox: o relé de fundo (sei-comum/src/ponte/
+  // abrirAgenteFirefox.ts) abre a página do painel numa aba; um link para
+  // moz-extension:// exigiria a página entre os web_accessible_resources.
+  a.addEventListener("click", (ev) => {
+    ev.preventDefault();
+    abrirPainel();
+  });
   li.append(a);
   lista.append(li);
 }

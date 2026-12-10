@@ -9,6 +9,7 @@
  * Telas: só uma. A conversa é a tela; a configuração é um <dialog> modal por
  * cima dela (na primeira vez, sem como fechar antes de salvar a chave).
  */
+import "./compatFirefox";
 
 import { Pseudonimos } from "@nucleo/privacidade/anonimizar";
 import { Motor, type TelaAtual } from "../motor/motor";

@@ -13,6 +13,7 @@
  * O DOM é montado com o `h` do painel, sem innerHTML com texto externo: nome de
  * fluxo, título de documento e proposta do modelo entram como nó de texto.
  */
+import "../painel/compatFirefox";
 
 import { h, icone } from "../painel/dom";
 import { PontePainel } from "../ponte/cliente";
