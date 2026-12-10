@@ -2,8 +2,7 @@
 
 ## ![SEI Pro Histórico de Versões](../img/icon-historico.png) Histórico de versões
 
-### Versão 3.9.8
-09/12/2026
+### Versão 3.9.8 (em preparação)
 
 - **Melhorado — abrir um processo ou o editor ficou mais leve para o SEI.** Antes, o SEI Pro carregava cada processo uma segunda vez, escondido, para ler os dados dele (de 7 a 9 cargas a cada abertura do processo e outras tantas a cada abertura do editor). Agora os dados vêm da própria tela e do que o SEI Pro já guardou, sem essa carga escondida. Isso reduz a espera, as falhas intermitentes e o risco de o órgão bloquear o SEI Pro por excesso de acessos.
 - **Melhorado — no editor, os campos dinâmicos, a citação de documentos e os Personalizados usam os dados da árvore do processo de onde o editor foi aberto.** Quando a lista de documentos do processo não estiver toda à vista (pastas fechadas na árvore), o editor avisa e oferece o botão *Carregar todos*, que lê as pastas só quando você clica. Os Personalizados passam a gravar só o campo alterado e não apagam mais as outras marcações das Observações.
