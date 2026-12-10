@@ -2,6 +2,24 @@
 
 ## ![SEI Pro Histórico de Versões](../img/icon-historico.png) Histórico de versões
 
+### Versão 3.9.8
+09/12/2026
+
+- **Melhorado — abrir um processo ou o editor ficou mais leve para o SEI.** Antes, o SEI Pro carregava cada processo uma segunda vez, escondido, para ler os dados dele (de 7 a 9 cargas a cada abertura do processo e outras tantas a cada abertura do editor). Agora os dados vêm da própria tela e do que o SEI Pro já guardou, sem essa carga escondida. Isso reduz a espera, as falhas intermitentes e o risco de o órgão bloquear o SEI Pro por excesso de acessos.
+- **Melhorado — no editor, os campos dinâmicos, a citação de documentos e os Personalizados usam os dados da árvore do processo de onde o editor foi aberto.** Quando a lista de documentos do processo não estiver toda à vista (pastas fechadas na árvore), o editor avisa e oferece o botão *Carregar todos*, que lê as pastas só quando você clica. Os Personalizados passam a gravar só o campo alterado e não apagam mais as outras marcações das Observações.
+- **Melhorado — [envio de documentos externos](../pages/UPLOADDOCS.md) refeito.** Arrastar arquivos para a árvore, o item *Enviar Documento Externo* do menu da árvore e o botão do Controle de Processos abrem uma janela nova de envio. No Controle, o envio para vários processos lista os processos e pede confirmação antes de começar, e cada processo é aberto pelo link da própria linha.
+- **Melhorado — Controle de Processos sem a carga escondida:** as marcas da lista (especificação, nomes, urgência, processo trancado), a barra de ações (abrir em nova aba, prazo, tipo, não visualizado, reabertura programada e atalhos) e o contador da aba continuam, agora pelo que está na tela. A lista de acompanhamentos especiais fica guardada e só é lida de novo no botão *Atualizar acompanhamentos*. A [Grade do Controle](../pages/GRADECONTROLE.md) passa a ser o caminho para agrupar, filtrar e montar o quadro: a lista nativa volta a ser a do SEI, com só os realces leves, e a opção de agrupar a lista nativa sai.
+- **Melhorado — na Pesquisa do SEI, retirar a paginação vira o botão *Carregar todas as páginas*, por clique.** A rolagem infinita continua (equivale a clicar em *Próxima*) e respeita a opção de desligar as consultas automáticas. Visualização rápida e baixar documentos da Pesquisa continuam.
+- **Melhorado — o que o SEI Pro faz em todas as telas do SEI foi refeito:** ordenar e filtrar tabelas, copiar e baixar, Shift para marcar um intervalo de caixas (também no Controle de Processos), caixas de seleção com busca, troca de unidade pela barra, cor do marcador do usuário, itens e ordem do menu do SEI e barra de comandos fixa. Os valores padrão ao iniciar um processo, que antes só funcionavam no SEI 3, passam a valer também no SEI 4 e 5.
+- **Melhorado — a barra da visualização do documento foi refeita:** nova aba, baixar em HTML ou DOCX, Exportar para o Google Docs, código de integridade (hash, com comparação com um arquivo do seu computador), vídeo, zoom de imagem, linha numerada e certidão de sigilo. Os links da barra abrem a aba certa também no SEI 5.
+- **Removido — Atividades, Projetos (versão antiga), Prescrições e o login pelo Google**, que dependiam de um servidor que não está mais em uso. Saem também das Configurações. A [Política de Privacidade](../PRIVACY_POLICY.md) foi atualizada (versão 3.8).
+- **Removido — campos dinâmicos de formulário, as opções do SEI Pro dentro da tela Configurações do SEI (use a página de opções da extensão) e o atalho *Incluir Documento* na barra do SEI 3.**
+- **Novo — SEI Pro nas telas do usuário externo**: o Estilo Avançado e o preenchimento automático da senha passam a valer também no login e na assinatura do usuário externo.
+- **Corrigido — o botão de marca de minuta no editor do SEI 4.1** às vezes não achava o editor e não fazia nada.
+- **Corrigido — no Firefox, o Agente de IA não abria pelo item do menu do SEI nem pelo botão da barra do documento.** Agora ele abre numa aba ao lado da do SEI.
+- **Corrigido — no SEI 3, a Grade do Controle ocupa a largura toda, o Documento de abertura do processo é reconhecido na árvore e os botões do editor voltam a ter imagem.**
+- **Corrigido — a certidão não era criada quando as opções do SEI Pro nunca tinham sido salvas** (instalação nova), e a árvore não recarregava sozinha depois de criar a certidão ou outro documento pelo SEI Pro.
+
 ### Versão 3.9.7
 05/12/2026
 
