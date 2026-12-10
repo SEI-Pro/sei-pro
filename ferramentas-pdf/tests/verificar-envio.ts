@@ -450,28 +450,18 @@ checar(
   checar("o corpo inteiro e ASCII", /^[\x20-\x7E]*$/.test(corpoWord), corpoWord);
 }
 
-// A mesma tabela do Processos em Lote (`procLote_paraLatin1`), que o upload pela
-// arvore e o controle de prazo usam: o mesmo arquivo arrastado para a arvore e
-// devolvido pela ferramenta tem de entrar com o mesmo nome. Esta conferencia
-// avalia a funcao do dist e compara as duas, para as copias nao divergirem.
+// A mesma tabela do Processos em Lote (era `procLote_paraLatin1` do legado; hoje
+// `paraLatin1` de sei-comum/src/texto/latin1.ts, que o Processos e os Documentos em
+// Lote usam): o mesmo arquivo arrastado para a arvore e devolvido pela ferramenta tem
+// de entrar com o mesmo nome. Esta conferencia compara as duas copias, para nao divergirem.
 {
-  const { readFileSync } = await import("node:fs");
-  const { runInNewContext } = await import("node:vm");
-  const js = readFileSync(new URL("../../dist/js/sei-functions-pro.js", import.meta.url), "utf8");
-  const tabela = /var PROCLOTE_TROCAS = \{[\s\S]*?\n\};/.exec(js)?.[0];
-  const funcao = /var procLote_paraLatin1 = \(texto\) => \{[\s\S]*?\n\};/.exec(js)?.[0];
-  checar("a funcao procLote_paraLatin1 foi encontrada no dist (sei-functions-pro.js)", Boolean(tabela && funcao));
-  if (tabela && funcao) {
-    const ctx: { PROCLOTE_TROCAS?: Record<string, string>; procLote_paraLatin1?: (t: string) => string } = {};
-    runInNewContext(`${tabela}\n${funcao}\nthis.PROCLOTE_TROCAS = PROCLOTE_TROCAS; this.procLote_paraLatin1 = procLote_paraLatin1;`, ctx);
-    const chaves = Object.keys(ctx.PROCLOTE_TROCAS ?? {});
-    const amostra = `${chaves.join("|")}|${NOME_WORD}|Of\u00EDcio\u00A0n\u00BA|\u015Cao|\u{1F600}|\u0107|abc`;
-    checar(
-      "e as duas copias dao o mesmo resultado",
-      ctx.procLote_paraLatin1?.(amostra) === paraLatin1(amostra),
-      `${JSON.stringify(ctx.procLote_paraLatin1?.(amostra))} != ${JSON.stringify(paraLatin1(amostra))}`,
-    );
-  }
+  const { paraLatin1: paraLatin1Comum } = await import("../../sei-comum/src/texto/latin1");
+  const amostra = `\u2013|\u2014|\u2018|\u2019|\u201C|\u201D|\u2026|\u2022|${NOME_WORD}|Of\u00EDcio\u00A0n\u00BA|\u015Cao|\u{1F600}|\u0107|abc`;
+  checar(
+    "a copia do ferramentas-pdf e a do sei-comum (Processos/Documentos em Lote) dao o mesmo resultado",
+    paraLatin1Comum(amostra) === paraLatin1(amostra),
+    `${JSON.stringify(paraLatin1Comum(amostra))} != ${JSON.stringify(paraLatin1(amostra))}`,
+  );
 }
 
 /* ------------------------------------------------------------------ *
