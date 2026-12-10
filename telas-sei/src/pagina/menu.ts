@@ -39,14 +39,20 @@ export interface ItemDoMenu {
   icone: keyof typeof ICONES;
   /** Só o item de PDF abre uma página da extensão. */
   href?: string;
+  /** Os demais abrem um pacote da página: o evento que ele escuta e o atributo que ele põe quando está pronto. */
+  abre?: { evento: string; pronto: string; rotulo: string };
 }
+
+const ABRE_LINK = { evento: "spro-link-permanente-abrir", pronto: "data-seipro-processos-lote", rotulo: "a Pesquisa de Link Permanente" };
+const ABRE_HISTORICO = { evento: "spro-historico-abrir", pronto: "data-seipro-historico", rotulo: "o Histórico de Processos Visitados" };
+const ABRE_LOTE = { evento: "spro-processos-lote-abrir", pronto: "data-seipro-processos-lote", rotulo: "os Processos em Lote" };
 
 /** Os itens que a configuração pede, na ordem do legado. */
 export function itensDoMenu(c: { menuHistorico: boolean; menuPdf: boolean; menuLote: boolean }, urlPdf: string | null): ItemDoMenu[] {
-  const itens: ItemDoMenu[] = [{ id: "pesquisaLinkPermanentePro", rotulo: "Pesquisar Link Permanente", icone: "link" }];
-  if (c.menuHistorico) itens.push({ id: "historicoProcessosPro", rotulo: "Histórico de Processos Visitados", icone: "historico" });
+  const itens: ItemDoMenu[] = [{ id: "pesquisaLinkPermanentePro", rotulo: "Pesquisar Link Permanente", icone: "link", abre: ABRE_LINK }];
+  if (c.menuHistorico) itens.push({ id: "historicoProcessosPro", rotulo: "Histórico de Processos Visitados", icone: "historico", abre: ABRE_HISTORICO });
   if (c.menuPdf && urlPdf) itens.push({ id: "ferramentasPdfPro", rotulo: "Ferramentas de PDF", icone: "pdf", href: urlPdf });
-  if (c.menuLote) itens.push({ id: "processosLotePro", rotulo: "Processos em Lote", icone: "lote" });
+  if (c.menuLote) itens.push({ id: "processosLotePro", rotulo: "Processos em Lote", icone: "lote", abre: ABRE_LOTE });
   return itens;
 }
 
@@ -74,7 +80,12 @@ function icone(doc: Document, nome: keyof typeof ICONES): SVGSVGElement {
 }
 
 /** Põe os itens no fim do menu, uma vez só (a trava é o primeiro item, não a classe: o agente usa a mesma classe). */
-export function inserirItens(doc: Document, menu: { lista: HTMLElement; novo: boolean }, itens: readonly ItemDoMenu[]): boolean {
+export function inserirItens(
+  doc: Document,
+  menu: { lista: HTMLElement; novo: boolean },
+  itens: readonly ItemDoMenu[],
+  avisar: (texto: string) => void = () => {},
+): boolean {
   if (menu.lista.querySelector("#pesquisaLinkPermanentePro")) return false;
   for (const item of itens) {
     const a = doc.createElement("a");
@@ -85,6 +96,14 @@ export function inserirItens(doc: Document, menu: { lista: HTMLElement; novo: bo
       a.setAttribute("target", "_blank");
       a.setAttribute("rel", "noopener");
     }
+    const abre = item.abre;
+    if (abre) {
+      a.setAttribute("href", "#");
+      a.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        abrirPacoteDoMenu(doc, abre, avisar);
+      });
+    }
     if (menu.novo) a.append(icone(doc, item.icone));
     const span = doc.createElement("span");
     span.textContent = item.rotulo;
@@ -93,6 +112,17 @@ export function inserirItens(doc: Document, menu: { lista: HTMLElement; novo: bo
     li.append(a);
     menu.lista.append(li);
   }
+  return true;
+}
+
+/** Dispara o evento do pacote; sem o pacote na tela, avisa (o legado fazia o mesmo pelo `sei-pro-all.js`, apagado no plano 7). */
+export function abrirPacoteDoMenu(doc: Document, abre: { evento: string; pronto: string; rotulo: string }, avisar: (texto: string) => void): boolean {
+  if (!doc.documentElement.hasAttribute(abre.pronto)) {
+    avisar(`Não foi possível abrir ${abre.rotulo} nesta tela. Recarregue a página (F5) e tente de novo.`);
+    return false;
+  }
+  const Evento = (doc.defaultView as (Window & { CustomEvent?: typeof CustomEvent }) | null)?.CustomEvent ?? CustomEvent;
+  doc.dispatchEvent(new Evento(abre.evento));
   return true;
 }
 
@@ -188,7 +218,11 @@ export function recursoMenu({ doc, config, deps }: Contexto): void {
   versaoNaLogo(doc, deps.nomeDaExtensao, deps.versao);
   const menu = acharMenu(doc);
   if (!menu) return;
-  inserirItens(doc, menu, itensDoMenu(config, urlPdf()));
+  inserirItens(doc, menu, itensDoMenu(config, urlPdf()), (texto) => {
+    const w = doc.defaultView as (Window & { alertaBoxPro?: (tipo: string, icone: string, texto: string) => void }) | null;
+    if (w?.alertaBoxPro) w.alertaBoxPro("Error", "exclamation-triangle", texto);
+    else console.warn(`[SEI Pro] ${texto}`);
+  });
   if (config.ordenarMenu) {
     aplicarOrdem(menu.lista, lerOrdem(localStorage));
     ligarArrastar(doc, menu.lista, localStorage);
