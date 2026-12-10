@@ -1959,8 +1959,15 @@ function enableButtonSavePro() {
     if (typeof CKEDITOR === 'undefined' || !CKEDITOR.instances) { return; }
     if (frmEditor.length) {
         var idEditor = $('#idEditor').val();
-        $('div#cke_'+idEditor).find('.cke_button__save').removeClass('cke_button_disabled').addClass('cke_button_off').removeAttr('aria-disabled').css('background-color','');
-        CKEDITOR.instances[idEditor].commands.save.state = undefined;
+        // No SEI 4.1 o #idEditor nem sempre e o nome da instancia: cai na primeira que tem o comando salvar.
+        var instSalvar = CKEDITOR.instances[idEditor];
+        if (!instSalvar || !instSalvar.commands || !instSalvar.commands.save) {
+            instSalvar = null;
+            $.each(CKEDITOR.instances, function (nome, inst) { if (!instSalvar && inst && inst.commands && inst.commands.save) { instSalvar = inst; } });
+        }
+        var nomeEditor = instSalvar ? instSalvar.name : idEditor;
+        $('div#cke_'+nomeEditor).find('.cke_button__save').removeClass('cke_button_disabled').addClass('cke_button_off').removeAttr('aria-disabled').css('background-color','');
+        if (instSalvar) { instSalvar.commands.save.state = undefined; }
         if (CKEDITOR.dialog.getCurrent() != null ) {
             CKEDITOR.dialog.getCurrent().hide();
         }
