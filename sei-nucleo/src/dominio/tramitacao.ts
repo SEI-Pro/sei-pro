@@ -136,6 +136,15 @@ async function telaAssinatura(sei: Sei, numero: string, sinal?: AbortSignal) {
 }
 
 /**
+ * O usuário está entre as linhas do tooltip de assinatura? O SEI 4/5 põe nome, cargo e unidade
+ * em linhas separadas; o SEI 3 põe "Nome / Cargo" numa linha só.
+ */
+export function assinadoPor(linhas: string[], usuario: string): boolean {
+  const u = normalizar(usuario);
+  return linhas.some((l) => normalizar(l) === u || normalizar(l.split(" / ")[0]) === u);
+}
+
+/**
  * Assina um documento. Sem `senha`, é a prévia: devolve os cargos disponíveis
  * em `dados.cargos` (separados por "|") e quem já assinou.
  */
@@ -143,7 +152,7 @@ export async function assinarDocumento(sei: Sei, numero: string, a: Assinatura, 
   const { d, form } = await telaAssinatura(sei, numero, op.sinal);
   const cargos = form.opcoes("selCargoFuncao").filter((o) => o.valor && o.valor !== "null").map((o) => o.texto);
   const usuario = sei.contexto().usuario.nome;
-  const jaAssinou = d.documento.assinaturas.some((l) => normalizar(l) === normalizar(usuario));
+  const jaAssinou = assinadoPor(d.documento.assinaturas, usuario);
   const base: ResultadoEscrita = {
     alvo: d.documento.numero,
     mudancas: jaAssinou ? [] : [{ campo: "Assinatura", antes: d.documento.assinado ? "assinado por outros" : "sem assinatura", depois: `assinado por ${usuario}${a.cargo ? ` (${a.cargo})` : ""}` }],
@@ -163,7 +172,7 @@ export async function assinarDocumento(sei: Sei, numero: string, a: Assinatura, 
 
   sei.invalidar(d.arvore.idProcedimento);
   const depois = await localizarDocumento(sei, numero, { sinal: op.sinal });
-  if (!depois.documento.assinaturas.some((l) => normalizar(l) === normalizar(usuario))) {
+  if (!assinadoPor(depois.documento.assinaturas, usuario)) {
     throw new ErroSei("SEI_RESPOSTA_INESPERADA", `O SEI n\u00E3o registrou a assinatura do documento ${d.documento.numero} (senha ou cargo incorretos?).`);
   }
   return { ...base, aplicado: true, resumo: `Documento ${d.documento.numero} assinado.`, dados: {} };

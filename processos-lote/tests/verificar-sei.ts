@@ -315,20 +315,33 @@ async function verificarCriacao(form: FormTipo): Promise<void> {
   const e = await lanca(() => criarProcesso(seiCom(volta), form, { especificacao: "A", nivelAcesso: "0", hipoteseLegal: "" }));
   checar("URL final do formulario: SEI_RESPOSTA_INESPERADA", e?.codigo === "SEI_RESPOSTA_INESPERADA", e);
 
-  const semNumero = httpFalso([
-    {
-      metodo: "POST",
-      contem: "acao=procedimento_gerar",
-      resposta: () => {
-        const p = fixture("criado.html");
-        return pagina(p.url, p.html.replace(/<title>[^<]*<\/title>/, "<title>SEI - Processo</title>"));
-      },
+  const postSemNumero: Rota = {
+    metodo: "POST",
+    contem: "acao=procedimento_gerar",
+    resposta: () => {
+      const p = fixture("criado.html");
+      return pagina(p.url, p.html.replace(/<title>[^<]*<\/title>/, "<title>SEI - Processo</title>"));
     },
-  ]);
+  };
+  const semNumero = httpFalso([postSemNumero]);
   const sn = await criarProcesso(seiCom(semNumero), form, { especificacao: "A", nivelAcesso: "0", hipoteseLegal: "" });
   igual("<title> sem numero ('Processo' e descartado)", sn.numero, "");
   igual("confirmado + id + sem numero: retorna com aviso", sn.aviso, "numero nao identificado");
   igual("e o id segue", sn.idProcedimento, "4242");
+
+  // SEI 3: o <title> e so "SEI - Processo"; o numero sai da arvore do #ifrArvore da propria resposta.
+  const arvoreSei3 = (id: string) =>
+    readFileSync(join(AQUI, "..", "..", "sei-nucleo", "tests", "fixtures", "sei3", "arvore_sem_acompanhamento.html"), "latin1").replace('"PROCESSO","16"', `"PROCESSO","${id}"`);
+  const sei3 = (id: string) =>
+    httpFalso([
+      postSemNumero,
+      { metodo: "GET", contem: "acao=procedimento_visualizar", resposta: () => pagina("https://sei.exemplo.gov.br/sei/controlador.php?acao=procedimento_visualizar&id_procedimento=4242", arvoreSei3(id)) },
+    ]);
+  const s3 = await criarProcesso(seiCom(sei3("4242")), form, { especificacao: "A", nivelAcesso: "0", hipoteseLegal: "" });
+  igual("SEI 3: numero lido da arvore", s3.numero, "26.0.000000003-4");
+  igual("SEI 3: sem aviso de numero", s3.aviso, undefined);
+  const s3outro = await criarProcesso(seiCom(sei3("99")), form, { especificacao: "A", nivelAcesso: "0", hipoteseLegal: "" });
+  igual("arvore de outro processo: numero nao vale", s3outro.numero, "");
 
   // Confirmado (URL de prova) sem id: nem #ifrArvore nem id_procedimento na URL final.
   const semId = (titulo: string) =>

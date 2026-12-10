@@ -357,6 +357,19 @@ export async function verificarUrlAmigavel(): Promise<void> {
     );
   }
 
+  secao("URL amigável: SEI 3 põe #ID-<item do menu> no endereço (não é hash de outro uso)");
+  {
+    const arvore = montarArvore();
+    const topo = topoFalso(undefined, undefined, "#ID-217");
+    ligarUrlAmigavel(topo.janela, arvore, "123/2025");
+    disparar(arvore.getElementById("span160224") as Element, "click");
+    checar(
+      "o #ID- do menu do SEI 3 dá lugar ao endereço amigável",
+      JSON.stringify(topo.chamadas.at(-1)) === JSON.stringify(["replace", "/sei/#123/2025@0103989"]),
+      topo.chamadas,
+    );
+  }
+
   secao("URL amigável: hash com codificação do navegador");
   {
     const arvore = montarArvore();

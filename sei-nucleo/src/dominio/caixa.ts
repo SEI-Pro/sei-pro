@@ -52,6 +52,16 @@ function lerTipoEEspecificacao(rotulo: string, link: Element): { tipo: string; e
 }
 
 /**
+ * A célula "(usuário)" do atribuído: a do link `procedimento_atribuicao_listar`. Não é a
+ * última da linha, porque o SEI Pro acrescenta colunas no fim (Prazos, `td.prazoBoxDisplay`).
+ */
+function celulaDoAtribuido(tr: Element, tds: Element[]): Element | undefined {
+  const link = tr.querySelector("a[href*='procedimento_atribuicao_listar']");
+  if (link) return link.closest("td") ?? undefined;
+  return tds.filter((td) => !td.classList.contains("prazoBoxDisplay")).at(-1);
+}
+
+/**
  * Uma linha da caixa (`tr#P<id>`). É exportada porque o content script do
  * favoritos lê a MESMA tela que o usuário vê, sem requisição nenhuma, e põe
  * a estrela na linha.
@@ -74,7 +84,7 @@ export function lerLinhaCaixa(tr: Element, grupo: "recebidos" | "gerados"): Proc
     especificacao: sigiloso ? "" : tipoEEspecificacao.especificacao,
     sigiloso,
     novo: /NaoVisualizado/.test(link.getAttribute("class") ?? ""),
-    atribuido: textoDe(tds[tds.length - 1]).replace(/^\(|\)$/g, ""),
+    atribuido: textoDe(celulaDoAtribuido(tr, tds)).replace(/^\(|\)$/g, ""),
     sinais,
     documentoNovo: !!tds[1]?.querySelector("img[src*='exclamacao']") || sinais.some((s) => /documento foi inclu/i.test(s)),
   };

@@ -28,4 +28,16 @@ export async function verificarCaixaSei40(): Promise<void> {
   checar("aria-label do SEI 4.1 continua mandando", d?.tipo === "Pregão" && d.especificacao === "Objeto", d);
   const e = lerLinhaCaixa(linha(`onmouseover="return infraTooltipMostrar('Segredo', 'Tipo X');"`, "Sigiloso Tipo X"), "recebidos");
   checar("sigiloso não expõe a especificação", e?.sigiloso === true && e.especificacao === "", e);
+
+  secao("caixa da unidade: atribuído com coluna do SEI Pro depois");
+  const atrib = `<td>(<a href="controlador.php?acao=procedimento_atribuicao_listar&id_usuario_atribuicao=9" class="ancoraSigla">teste</a>)</td>`;
+  const prazo = `<td class="prazoBoxDisplay"><a> Adicionar prazo</a></td>`;
+  const tr = (cauda: string) => new DOMParser().parseFromString(`<table><tr id="P1"><td><input type="checkbox" value="1" title="1"></td><td></td>
+    <td><a href="controlador.php?acao=procedimento_trabalhar&id_procedimento=1">1</a></td>${cauda}</tr></table>`, "text/html").querySelector("tr") as unknown as Element;
+  const f = lerLinhaCaixa(tr(atrib + prazo), "recebidos");
+  checar("lê o atribuído pelo link, não pela última coluna", f?.atribuido === "teste", f);
+  const g = lerLinhaCaixa(tr(`<td></td>` + prazo), "recebidos");
+  checar("sem atribuição e com a coluna de prazo: vazio", g?.atribuido === "", g);
+  const h = lerLinhaCaixa(tr(atrib), "recebidos");
+  checar("sem coluna do SEI Pro continua lendo", h?.atribuido === "teste", h);
 }

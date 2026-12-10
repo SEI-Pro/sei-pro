@@ -9,6 +9,7 @@
  */
 
 import { paraLatin1 } from "@comum/texto/latin1";
+import { lerArvore } from "@nucleo/dominio/arvore";
 import { lerLupa } from "@nucleo/formulario/formulario";
 import { parametros } from "@nucleo/links/links";
 import type { Sei } from "@nucleo/sei";
@@ -105,6 +106,22 @@ export function criacaoIncerta(e: unknown): boolean {
 }
 
 /**
+ * SEI 3: o `<title>` da resposta e so "SEI - Processo". O protocolo sai da arvore do `#ifrArvore` da propria
+ * resposta (a pagina que o navegador carregaria em seguida), conferindo que e a do processo criado. Qualquer
+ * falha devolve "" (o processo esta criado; fica o aviso de numero nao identificado).
+ */
+async function numeroDaArvore(sei: Sei, resposta: Pagina, id: string): Promise<string> {
+  const src = resposta.doc.querySelector("#ifrArvore")?.getAttribute("src");
+  if (!src) return "";
+  try {
+    const arvore = lerArvore(await sei.http.obter(src));
+    return arvore.idProcedimento === id ? arvore.protocolo : "";
+  } catch {
+    return "";
+  }
+}
+
+/**
  * Cria UM processo. Contrato de falha (o envio e a primeira coisa que acontece; todo erro e no envio ou depois):
  *
  * Retorno normal = criado. `aviso` pode trazer "interessado ignorado" e/ou "numero nao identificado" (o SEI
@@ -130,9 +147,10 @@ export async function criarProcesso(sei: Sei, form: FormTipo, p: DadosProcesso):
       `${textoDe(resposta.doc.querySelector("title"))}, ${resposta.url.replace(/infra_hash=\w+/, "infra_hash=...")}`,
     );
   }
-  const numero = numeroDoTitulo(resposta.html);
+  let numero = numeroDoTitulo(resposta.html);
   const id = idDoProcesso(resposta);
   if (!id) throw new ErroProcessoCriado(numero, resposta.url.replace(/infra_hash=\w+/, "infra_hash=..."));
+  if (!numero) numero = await numeroDaArvore(sei, resposta, id);
   const criado: Criado & { aviso?: string } = {
     numero,
     idProcedimento: id,

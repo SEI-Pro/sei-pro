@@ -120,7 +120,8 @@ export function ligarUrlAmigavel(top: Window, arvore: Document, protocolo: strin
   const escrever = (numero: string): void => {
     const hash = top.location.hash;
     const atual = pedidoDoHash(hash, protocolo);
-    if (hash && hash !== "#" && atual === null) return;
+    // `#ID-<n>` é o item do menu lateral que o SEI 3 põe no endereço: não é de ninguém do SEI Pro.
+    if (hash && hash !== "#" && !/^#ID-\d+$/.test(hash) && atual === null) return;
     mostrado = numero;
     if (atual === numero) return;
     top.history.replaceState({ seiPro: "urlamigavel" }, "", enderecoAmigavel(top.location.pathname, protocolo, numero));

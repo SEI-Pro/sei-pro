@@ -28,12 +28,23 @@ import { linkDaAcao, parametros } from "../links/links";
 import { ErroSei } from "../sessao/erros";
 import type { Sei } from "../sei";
 
-/** Link de uma das variáveis `var linkX = '...'` da tela do documento. */
+/**
+ * Link de `var linkX = '...'` (SEI 4 e 5) ou, no SEI 3, o `location.href = '...'` de dentro
+ * da função `x()` (`linkExcluirDocumento` → `function excluirDocumento(){ ... }`).
+ */
+export function linkNaTela(html: string, variavel: string): string | null {
+  const funcao = variavel.replace(/^link(.)/, (_, c: string) => c.toLowerCase());
+  const m =
+    new RegExp(`var\\s+${variavel}\\s*=\\s*'([^']+)'`).exec(html) ??
+    new RegExp(`function\\s+${funcao}\\s*\\(\\s*\\)\\s*\\{[^}]*?location\\.href\\s*=\\s*'([^']+)'`).exec(html);
+  return m ? m[1].replace(/&amp;/g, "&") : null;
+}
+
 async function linkDaTela(sei: Sei, d: DocumentoLocalizado, variavel: string, sinal?: AbortSignal): Promise<string> {
   const tela = await sei.http.obter(d.documento.link, { sinal });
-  const m = new RegExp(`var\\s+${variavel}\\s*=\\s*'([^']+)'`).exec(tela.html);
-  if (!m) throw new ErroSei("SEI_VERSAO_NAO_SUPORTADA", `A tela do documento n\u00E3o tem ${variavel}.`);
-  return m[1].replace(/&amp;/g, "&");
+  const link = linkNaTela(tela.html, variavel);
+  if (!link) throw new ErroSei("SEI_VERSAO_NAO_SUPORTADA", `A tela do documento n\u00E3o tem ${variavel}.`);
+  return link;
 }
 
 const temBotao = (d: DocumentoLocalizado, ...titulos: string[]) =>
@@ -117,9 +128,9 @@ export async function darCiencia(sei: Sei, referencia: string, o: { processo?: b
     const base: ResultadoEscrita = { alvo: arv.protocolo, mudancas: [{ campo: "Ci\u00EAncia", antes: "", depois: "registrada no processo" }], aplicado: false, resumo: `Vai dar ci\u00EAncia no processo ${arv.protocolo}.` };
     if (!op.aplicar) return base;
     const tela = await sei.http.obter(arv.linkProcesso, { sinal: op.sinal });
-    const link = /var\s+linkCienciaProcesso\s*=\s*'([^']+)'/.exec(tela.html)?.[1];
+    const link = linkNaTela(tela.html, "linkCienciaProcesso");
     if (!link) throw new ErroSei("SEI_VERSAO_NAO_SUPORTADA", "A tela do processo n\u00E3o tem linkCienciaProcesso.");
-    await sei.http.obter(link.replace(/&amp;/g, "&"), { sinal: op.sinal });
+    await sei.http.obter(link, { sinal: op.sinal });
     await confirmarCiencia(sei, arv.protocolo, null, op.sinal);
     return { ...base, aplicado: true, resumo: `Ci\u00EAncia registrada no processo ${arv.protocolo}.` };
   }
