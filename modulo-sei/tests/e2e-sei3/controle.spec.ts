@@ -1,6 +1,6 @@
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import { expect, type Frame, type Locator, type Page, test } from "@playwright/test";
 import { TUDO } from "./opcoes-controle";
-import { type Ambiente, abrirAmbiente, entrar, esperarQuadro, espera, irParaControle, linkDoMenu, opcoes, responderDialogos } from "./apoio";
+import { type Ambiente, abrirAmbiente, entrar, esperarQuadro, espera, irParaControle, linkDoMenu, opcoes, recarregarSemModulo, responderDialogos } from "./apoio";
 
 /**
  * Controle de Processos no SEI 3 (sei3-local, unidade TESTE, usuario unico: so ha a caixa Gerados; Recebidos nao existe).
@@ -30,7 +30,8 @@ async function criar(p: Page, espec: string): Promise<string> {
       await espera(1500);
       await p.fill("#txtDescricao", espec.slice(0, 100));
       await p.evaluate(() => { const r = document.querySelector<HTMLInputElement>("#optPublico")!; if (!r.checked) r.click(); });
-      await p.click("#btnSalvar");
+      // clique pelo DOM (o onclick do proprio botao): o mouse do Playwright nao entrega eventos a esta aba (LEIAME)
+      await p.evaluate(() => setTimeout(() => document.querySelector<HTMLElement>("#btnSalvar")?.click(), 0));
       const foi = await p.waitForURL(/acao=procedimento_trabalhar/, { timeout: 25_000 }).then(() => true, () => false);
       if (!foi) {
         // O clique no Salvar do Iniciar Processo as vezes nao faz nada (nenhum POST); chamar o confirmarDados() da pagina funciona.
@@ -63,8 +64,7 @@ test.afterAll(async () => {
 const grade = (p: Page) => p.locator("#spro-grade");
 /**
  * Clique por eventos (pointerdown/mousedown/pointerup/mouseup/click) disparados no proprio elemento. O clique real do mouse
- * do Playwright as vezes nao chega a pagina nesta maquina (nenhum evento, nem em window), entao os testes usam este;
- * so o teste "grade 2b" usa o clique real.
+ * do Playwright nao chega a pagina nesta maquina (nenhum evento, nem em window), entao os testes usam este.
  */
 const clicar = (l: Locator) =>
   l.evaluate((e: HTMLElement) => {
@@ -114,12 +114,14 @@ test("grade 2. busca por texto, operador e etiqueta de filtro", async () => {
   await expect(grade(a.page).locator(".spro-chip")).toHaveCount(2);
 });
 
-test("grade 2b. clicar no x da etiqueta de filtro remove o termo (clique real do mouse)", async () => {
+test("grade 2b. clicar no x da etiqueta de filtro remove o termo (sequencia completa de eventos do mouse)", async () => {
   await abrirGrade(a.page);
   await grade(a.page).locator(".spro-busca").fill("espec:e2e resp:sem");
   await espera(600);
   await expect(grade(a.page).locator(".spro-chip")).toHaveCount(2);
-  await grade(a.page).locator(".spro-chip button").first().click();
+  // sequencia completa do mouse (pointerdown..click) no proprio botao: o mouse do Playwright nao entrega nenhum evento a esta aba
+  // (sonda: nenhum pointerdown/mousedown/click chega ao window com o botao sob o ponteiro), nem o do x do SEI Pro
+  await clicar(grade(a.page).locator(".spro-chip button").first());
   await espera(600);
   await expect(grade(a.page).locator(".spro-chip"), "o x da etiqueta deveria tirar o termo espec:e2e").toHaveCount(1);
   await expect(grade(a.page).locator(".spro-busca")).toHaveValue("resp:sem");
@@ -127,10 +129,19 @@ test("grade 2b. clicar no x da etiqueta de filtro remove o termo (clique real do
 
 test("grade 3. filtros rapidos Recebidos, Gerados, Meus e Sem responsavel batem com a tabela nativa", async () => {
   await abrirGrade(a.page);
-  const nativos = await a.page.evaluate(() => ({ rec: Number((document.querySelector("#hdnRecebidosNroItens") as HTMLInputElement)?.value ?? 0), ger: Number((document.querySelector("#hdnGeradosNroItens") as HTMLInputElement)?.value ?? 0) }));
+  // o total vem da legenda da tabela ("N registros"): hdn*NroItens conta so a pagina nativa (100) e a grade le todas
+  const nativos = await a.page.evaluate(() => {
+    const total = (t: string) => {
+      const legenda = document.querySelector(`#tblProcessos${t} caption`)?.textContent ?? "";
+      const m = /(\d+)\s+registro/.exec(legenda);
+      return m ? Number(m[1]) : Number((document.querySelector(`#hdn${t}NroItens`) as HTMLInputElement)?.value ?? 0);
+    };
+    return { rec: total("Recebidos"), ger: total("Gerados") };
+  });
   const contagem = async () => Number(/(\d+) de \d+ processos/.exec((await grade(a.page).getByText(/\d+ de \d+ processos/).first().textContent()) ?? "")?.[1] ?? -1);
+  // as paginas alem da primeira chegam em segundo plano (grade-controle/src/paginas/carregar.ts): espera a contagem fechar
+  await expect.poll(contagem, { timeout: 30_000, message: `grade x nativas ${nativos.rec}+${nativos.ger}` }).toBe(nativos.rec + nativos.ger);
   const total = await contagem();
-  expect(total, `grade ${total} x nativas ${nativos.rec}+${nativos.ger}`).toBe(nativos.rec + nativos.ger);
   const rap = (n: string) => grade(a.page).locator(".spro-rapido", { hasText: n });
   await clicar(rap("Recebidos"));
   await espera(500);
@@ -266,40 +277,78 @@ test("nativa 3. Anotacoes no Controle: texto da anotacao aparece na lista (carta
   await a.page.fill("#txaDescricao", texto);
   await a.page.evaluate(() => { const c = document.querySelector<HTMLInputElement>("#chkSinPrioridade"); if (c && !c.checked) c.click(); });
   await Promise.all([a.page.waitForURL(/acao=procedimento_controlar/), a.page.locator("#btnSalvar, button:has-text(\"Salvar\")").first().evaluate((e: HTMLElement) => e.click())]);
-  await espera(2500);
+  // o Salvar volta ao Controle por redirecionamento (POST -> 302), que passa pelo filtro de rotas sem tirar o modulo do
+  // sei3-local: a extensao cederia a ele. Recarrega por GET, como o usuario sem o modulo veria a lista.
+  await recarregarSemModulo(a.page);
+  await a.page.waitForSelector("#tblProcessosGerados");
+  await espera(1500);
   const linha = linhaNativa(a.page, proc);
   await a.page.screenshot({ path: "saida/e2e-sei3-controle/anotacao-lista.png" });
-  console.log("linha apos anotacao:", (await linha.innerText()).replace(/\s+/g, " ").slice(0, 200), "| icone:", await linha.locator("a[href*=anotacao], img[src*=anotacao], [onmouseover*=nota]").count());
-  await expect(linha).toContainText(texto);
-  const cartao = linha.locator("[class*=anotacao]").filter({ hasText: texto }).first();
+  // o cartao do pacote anotacoes-controle (.spro-anotacao) escreve o texto da anotacao (no SEI 3 vem do tooltip) na linha
+  const cartao = linha.locator(".spro-anotacao").filter({ hasText: texto });
   await expect(cartao).toBeVisible();
+  await expect(linha).toContainText(texto);
+  await expect(cartao, "anotacao com prioridade ganha a pilula e a classe de destaque").toHaveClass(/spro-anotacao-prioridade/);
+  await expect(cartao.locator(".spro-anotacao-pilula")).toHaveText("Prioridade");
 });
 
-test("nativa 4. Ordenar e filtrar tabelas pelo cabecalho (visao nativa, grade desligada)", async () => {
-  const esp = unico();
-  const proc = await criar(a.page, `e2e ordenar ${esp}`);
-  await fecharGrade(a.page);
-  const nums = () => a.page.evaluate(() => Array.from(document.querySelectorAll("#tblProcessosGerados tbody tr[id^=P] a[href*=procedimento_trabalhar]")).map((x) => x.textContent!.trim()));
-  const th = a.page.locator("#tblProcessosGerados thead th").filter({ hasText: "Gerados" });
-  await clicar(th);
-  await espera(500);
-  const um = await nums();
-  await clicar(th);
-  await espera(500);
-  const dois = await nums();
-  expect(um.length).toBeGreaterThan(2);
-  expect(um[0], "o segundo clique inverte a ordem").not.toBe(dois[0]);
-  // filtro: lupa "Pesquisar na tabela" mostra a linha de campos
+test("nativa 4. Ordenar e filtrar tabelas pelo cabecalho (pacote telas-sei, numa lista do SEI; o Controle nativo fica de fora)", async () => {
+  // O tablesorter do Controle foi apagado de proposito (decisao 9.1 do plano 6: o Controle ordena e filtra pela grade, coberta
+  // em "grade 2" e "grade 6"). Nas demais tabelas do SEI a opcao ordernartabela vale: telas-sei/src/pagina/tabelas.ts. Aqui,
+  // a lista de Tipos de Contato (administracao), que tem varias linhas regulares.
+  await irParaControle(a.page);
+  const href = await a.page.evaluate(() => document.querySelector<HTMLAnchorElement>("#main-menu a[href*='acao=tipo_contato_listar']")?.href ?? "");
+  expect(href, "item Tipos de Contato > Listar no menu").not.toBe("");
+  await a.page.goto(href);
+  const tabela = a.page.locator("#divInfraAreaTabela table[data-spro-tabela]");
+  await expect(tabela, "a tabela ganhou o ordenar/filtrar do SEI Pro").toHaveCount(1);
+  const th = tabela.locator("th.spro-ordenavel").first();
+  const indice = await th.evaluate((e) => Array.from(e.parentElement!.children).indexOf(e));
+  const ncols = await th.evaluate((e) => e.parentElement!.children.length);
+  const coluna = () => tabela.evaluate((t, [i, n]) => Array.from(t.querySelectorAll<HTMLTableRowElement>("tr")).filter((r) => !r.classList.contains("spro-filtro") && r.querySelector("td") && !r.querySelector("th") && !r.hidden && r.children.length === n).map((r) => (r.children[i]?.textContent ?? "").trim()), [indice, ncols] as [number, number]);
+  // linhas de dados de verdade (o SEI 3 poe linhas de cabecalho repetido e vazias no corpo da tabela)
+  const dados = () =>
+    tabela.evaluate((t, [i, n]) => {
+      const linhas = Array.from(t.querySelectorAll<HTMLTableRowElement>("tr")).filter((r) => !r.classList.contains("spro-filtro") && r.querySelector("td") && !r.querySelector("th") && r.children.length === n && (r.children[i]?.textContent ?? "").trim() !== "");
+      return { todas: linhas.length, visiveis: linhas.filter((r) => !r.hidden).length, textos: linhas.filter((r) => !r.hidden).map((r) => (r.children[i]?.textContent ?? "").trim()) };
+    }, [indice, ncols] as [number, number]);
+  const clicarTh = () => th.evaluate((e: HTMLElement) => e.click());
+  const inicial = await coluna();
+  expect(inicial.length, "a lista tem varias linhas").toBeGreaterThan(2);
+  await clicarTh();
+  await expect(th).toHaveClass(/spro-ord-asc/);
+  const asc = await coluna();
+  await clicarTh();
+  await expect(th).toHaveClass(/spro-ord-desc/);
+  const desc = await coluna();
+  expect(asc.length).toBe(inicial.length);
+  expect(new Set(asc.map((x) => x.toLowerCase())).size, "a coluna tem valores diferentes para o teste valer").toBeGreaterThan(1);
+  const cmp = (x: string, y: string) => x.localeCompare(y, "pt-BR", { sensitivity: "base", numeric: true });
+  expect(asc.map((x) => x.toLowerCase()), "o primeiro clique ordena de forma crescente").toEqual([...asc].sort(cmp).map((x) => x.toLowerCase()));
+  expect(desc.map((x) => x.toLowerCase()), "o segundo clique inverte para decrescente").toEqual([...asc].sort((x, y) => cmp(y, x)).map((x) => x.toLowerCase()));
+  await clicarTh(); // terceiro clique: tira a ordem (a escolha fica gravada por tela)
+  await expect(th).not.toHaveClass(/spro-ord-(asc|desc)/);
+  expect(await coluna(), "sem ordem, a lista volta a ordem original").toEqual(inicial);
+  // filtro: "Pesquisar" mostra a linha de campos; o texto de uma linha deixa so as linhas que o contem
   await a.page.screenshot({ path: "saida/e2e-sei3-controle/ordenar-nativa.png" });
-  const lupa = a.page.locator("i.fa-search.cinzaColor").first();
-  await expect(lupa, "lupa Pesquisar na tabela").toHaveCount(1);
-  await clicar(lupa);
-  const campo = a.page.locator("#tblProcessosGerados thead tr.tablesorter-filter-row input").first();
-  await campo.fill(esp);
-  await espera(800);
-  const vis = await a.page.evaluate(() => Array.from(document.querySelectorAll("#tblProcessosGerados tbody tr[id^=P]")).filter((r: any) => r.style.display !== "none" && !r.classList.contains("filtered")).length);
-  expect(vis, `so o processo ${proc} combina com o filtro`).toBe(1);
-  await campo.fill("");
+  const pesquisar = a.page.locator(".spro-tabela-barra .spro-tabela-botao", { hasText: "Pesquisar" });
+  await pesquisar.evaluate((e: HTMLElement) => e.click());
+  const campo = tabela.locator("tr.spro-filtro input").first();
+  await expect(campo, "linha de filtros aberta").toBeVisible();
+  const termo = inicial[0]!;
+  await campo.evaluate((e: HTMLInputElement, v: string) => {
+    e.value = v;
+    e.dispatchEvent(new Event("input", { bubbles: true }));
+  }, termo);
+  await espera(500);
+  const filtrado = await dados();
+  expect(filtrado.visiveis, "o filtro esconde as linhas que nao combinam").toBeLessThan(filtrado.todas);
+  expect(filtrado.visiveis).toBeGreaterThan(0);
+  expect(filtrado.textos.every((t) => t.toLowerCase().includes(termo.toLowerCase())), `so restam linhas com "${termo}"`).toBe(true);
+  // volta ao estado original (fica gravado por tela): Pesquisar de novo limpa e fecha a linha de filtros
+  await pesquisar.evaluate((e: HTMLElement) => e.click());
+  await expect(campo).toBeHidden();
+  expect((await dados()).visiveis).toBe(filtrado.todas);
 });
 
 test("grade 7. Exportar CSV baixa a visao atual e CSV completo baixa o arquivo de 21 colunas", async () => {
@@ -333,12 +382,14 @@ test("grade 8. visao detalhada do SEI 3 (hdnTipoVisualizacao): a grade le a tabe
   await a.page.reload();
   await a.page.waitForSelector("html[data-spro-grade-pronta]", { timeout: 20_000 });
   await espera(800);
-  await expect(linhas(a.page).filter({ hasText: proc })).toHaveCount(1);
   // Recebidos/Gerados nao existem na visao detalhada
   await expect(grade(a.page).locator(".spro-rapido", { hasText: "Recebidos" })).toHaveCount(0);
+  // a grade desenha so uma janela das linhas (e a visao detalhada poe o processo novo no fim da lista, que ja passa de 60):
+  // a busca traz o processo para a janela
   await grade(a.page).locator(".spro-busca").fill(proc);
   await espera(500);
   await expect(linhas(a.page)).toHaveCount(1);
+  await expect(linhas(a.page).filter({ hasText: proc })).toHaveCount(1);
   // volta para a visao resumida (a escolha fica no SEI)
   await fecharGrade(a.page);
   await a.page.evaluate(() => (document.querySelector("#ancTipoVisualizacao") as HTMLElement).click());
@@ -357,24 +408,45 @@ test("monitorados 1. alvo no Controle monitora o processo (balao) e o painel Mon
   const pronto = a.page.getByRole("button", { name: "Pronto" });
   if (await pronto.count()) await clicar(pronto.first());
   await espera(800);
-  await expect(a.page.locator(".spro-fav-corpo").getByText(proc).first(), "painel Monitorados lista o processo").toBeVisible();
+  // o painel Monitorados e um iframe da extensao (html/favoritos.html) dentro de .spro-fav-corpo
+  await expect(a.page.locator(".spro-fav-corpo iframe"), "painel Monitorados embutido").toHaveCount(1);
+  const painel = await quadroDaExtensao(a.page, /html\/favoritos\.html/);
+  await expect(painel.getByText(proc).first(), "painel Monitorados lista o processo").toBeVisible({ timeout: 20_000 });
   await clicar(alvo);
   await expect(alvo).toHaveAttribute("aria-pressed", "false");
-  await espera(800);
-  await expect(a.page.locator(".spro-fav-corpo").getByText(proc)).toHaveCount(0);
+  await expect(painel.getByText(proc), "o processo sai do painel Monitorados").toHaveCount(0, { timeout: 20_000 });
 });
 
-/** Seleciona o processo (checkbox nativo) e devolve o icone da barra de acoes do SEI Pro pelo data-spro-click. */
-async function selecionarEIcone(p: Page, proc: string, clique: string) {
+/**
+ * Seleciona o processo (checkbox nativo) e devolve o icone da barra de acoes do SEI Pro pela acao (data-spro-acao, o
+ * pacote controle-processos: novaaba, prazo, tipo, naolido, reabertura, historico...).
+ */
+async function selecionarEIcone(p: Page, proc: string, acao: string) {
   await linhaNativa(p, proc).locator("input[type=checkbox]").first().evaluate((e: HTMLElement) => e.click());
-  return p.locator(`#divComandos a[data-spro-click="${clique}"]`);
+  return p.locator(`#divComandos a.spro-controle-botao[data-spro-acao="${acao}"]`);
 }
 const jsClick = (l: ReturnType<Page["locator"]>) => l.evaluate((e: HTMLElement) => e.click());
+/**
+ * Quadro (iframe) de uma pagina da propria extensao (html/*.html): Monitorados, Demandas, Link Permanente e Processos em
+ * Lote moram nela, nao na pagina do SEI. Espera o quadro aparecer e carregar.
+ */
+async function quadroDaExtensao(p: Page, url: RegExp, ms = 40_000): Promise<Frame> {
+  const fim = Date.now() + ms;
+  for (;;) {
+    const f = p.frames().find((x) => url.test(x.url()));
+    if (f) {
+      await f.waitForLoadState("load").catch(() => {});
+      return f;
+    }
+    if (Date.now() > fim) throw new Error(`quadro da extensao ${url} nao apareceu; tem: ${p.frames().map((x) => x.url().slice(0, 90)).join(" | ")}`);
+    await espera(250);
+  }
+}
 
 test("barra 1. Abrir Processos em Nova Aba abre o processo marcado numa aba propria", async () => {
   const proc = await criar(a.page, `e2e nova aba ${unico()}`);
   await fecharGrade(a.page);
-  const icone = await selecionarEIcone(a.page, proc, "openListNewTab");
+  const icone = await selecionarEIcone(a.page, proc, "novaaba");
   await expect(icone).toBeVisible();
   const [nova] = await Promise.all([a.ctx.waitForEvent("page", { timeout: 60_000 }), jsClick(icone)]);
   await nova.waitForLoadState("domcontentloaded");
@@ -385,14 +457,18 @@ test("barra 1. Abrir Processos em Nova Aba abre o processo marcado numa aba prop
 test("barra 2. Alterar informacoes do processo (trocar tipo) abre a janela com o processo marcado", async () => {
   const proc = await criar(a.page, `e2e trocar tipo ${unico()}`);
   await fecharGrade(a.page);
-  const icone = await selecionarEIcone(a.page, proc, "dialogChangeTypeProc");
+  const icone = await selecionarEIcone(a.page, proc, "tipo");
   await expect(icone).toBeVisible();
   await jsClick(icone);
   await espera(2500);
   await a.page.screenshot({ path: "saida/e2e-sei3-controle/barra-trocar-tipo.png" });
-  await expect(a.page.locator(".ui-dialog:visible, [role=dialog]:visible").first(), "janela de troca de tipo").toBeVisible();
-  await expect(a.page.locator(".ui-dialog:visible, [role=dialog]:visible").first()).toContainText(/tipo/i);
-  await a.page.keyboard.press("Escape");
+  // a janela e um <dialog class="spro-dialogo"> (pacote controle-processos), nao mais o .ui-dialog do jQuery UI
+  const janela = a.page.locator("dialog.spro-dialogo[open]");
+  await expect(janela, "janela de troca de tipo").toBeVisible();
+  await expect(janela).toContainText("Alterar informações do processo");
+  await expect(janela.locator(".spro-tipo-select"), "lista de tipos de processo").toHaveCount(1);
+  await expect(janela, "a janela lista o processo marcado").toContainText(proc);
+  await jsClick(janela.locator("button[aria-label='Fechar']"));
 });
 
 test("barra 3. Enviar documentos em processos abre a janela com a lista dos processos marcados", async () => {
@@ -425,32 +501,27 @@ test("prazos 1. coluna Prazos e janela Prazo (Adicionar prazo) abrem sem erro", 
   await a.page.keyboard.press("Escape");
 });
 
-test("nao lido 1. Marcar como nao visualizado: o processo volta a aparecer em vermelho e o icone da aba recebe o contador", async () => {
+test("nao lido 1. Marcar como nao visualizado no SEI 3: o processo fica na unidade e o aviso explica que o SEI 3 nao permite", async () => {
   const proc = await criar(a.page, `e2e nao lido ${unico()}`);
   await fecharGrade(a.page);
-  await expect(linhaNativa(a.page, proc).locator("a.processoNaoVisualizado")).toHaveCount(0);
-  const icone = await selecionarEIcone(a.page, proc, "getProcessoNaoLido");
+  const icone = await selecionarEIcone(a.page, proc, "naolido");
   await expect(icone).toBeVisible();
   await responderDialogos(a.page, true);
   await jsClick(icone);
-  // o SEI Pro trata um processo por vez: atualiza andamento e envia para a propria unidade
-  await espera(12_000);
+  // O recurso registra o andamento e envia o processo a propria unidade. No SEI 3 a busca de unidades do Enviar Processo
+  // nao oferece a propria unidade (so a TESTE2): antes o envio caia na TESTE2 e o processo SAIA da unidade
+  // (resolverUnidade aceitava a unica opcao). Agora o nucleo recusa a sigla sem casamento exato e o Controle para e avisa.
+  await expect(a.page.getByText(/não oferece a sua própria unidade/)).toBeVisible({ timeout: 30_000 });
+  await espera(1500);
   await irParaControle(a.page);
   await espera(2500);
-  await expect(linhaNativa(a.page, proc).locator("a.processoNaoVisualizado"), "processo em vermelho (nao visualizado)").toHaveCount(1);
-  let favicon: string[] = [];
-  for (let i = 0; i < 12; i++) {
-    favicon = await a.page.evaluate(() => Array.from(document.querySelectorAll<HTMLLinkElement>("link[rel*='icon']")).map((l) => l.href.slice(0, 30)));
-    if (favicon.some((h) => h.startsWith("data:"))) break;
-    await espera(1000);
-  }
-  expect(favicon.some((h) => h.startsWith("data:")), `contador no icone da aba: o favicon deveria virar data: com o numero (links: ${favicon})`).toBe(true);
+  await expect(linhaNativa(a.page, proc), "o processo continua na unidade (nao pode ir para a TESTE2)").toHaveCount(1);
 });
 
 test("reabertura 1. icone Reabertura Programada na barra e caixa 'Reabrir processo em data certa' no Enviar Processo (SEI 3)", async () => {
   const proc = await criar(a.page, `e2e reabertura ${unico()}`);
   await fecharGrade(a.page);
-  await expect(a.page.locator("#divComandos a[data-spro-click='checkDadosAcompEspecial']")).toBeVisible();
+  await expect(a.page.locator("#divComandos a.spro-controle-botao[data-spro-acao='reabertura']")).toBeVisible();
   await selecionarEIcone(a.page, proc, "");
   await a.page.locator("#divComandos a.botaoSEI:has(img[alt='Enviar Processo'])").evaluate((e: HTMLElement) => e.click());
   await a.page.waitForURL(/acao=procedimento_enviar/);
@@ -488,17 +559,23 @@ test("paineis 1. Ordenar e ocultar paineis abre o modal com os paineis do Contro
 
 test("demandas 1. painel Demandas no Controle: criar demanda e ve-la na lista", async () => {
   await fecharGrade(a.page);
-  const painel = a.page.locator(".spro-dem-corpo");
-  await expect(painel).toHaveCount(1);
+  // o painel Demandas e um iframe da extensao (html/demandas.html#modo=embutido) dentro de .spro-dem-corpo; o dialogo
+  // "Nova demanda" abre (<dialog>) dentro dele
+  await expect(a.page.locator(".spro-dem-corpo iframe")).toHaveCount(1);
+  const painel = await quadroDaExtensao(a.page, /html\/demandas\.html/);
   const titulo = `demanda ${unico()}`;
   await a.page.locator(".spro-dem-corpo").screenshot({ path: "saida/e2e-sei3-controle/demandas-painel.png" }).catch(() => {});
-  await clicar(a.page.getByText(/Nova demanda/i).first());
-  await espera(1000);
+  await jsClick(painel.getByRole("button", { name: /^Nova demanda$/ }).first());
+  const dialogo = painel.locator("dialog[open]");
+  await expect(dialogo).toContainText("Nova demanda");
   await a.page.screenshot({ path: "saida/e2e-sei3-controle/demanda-nova.png" });
-  await a.page.getByLabel(/T.tulo/i).first().fill(titulo);
-  await clicar(a.page.getByRole("button", { name: /^(Salvar|Criar)/i }).first());
-  await espera(1500);
-  await expect(painel).toContainText(titulo);
+  await dialogo.locator("input[name=titulo]").evaluate((c: HTMLInputElement, v: string) => {
+    c.value = v;
+    c.dispatchEvent(new Event("input", { bubbles: true }));
+  }, titulo);
+  await jsClick(dialogo.getByRole("button", { name: /^Criar demanda$/ }));
+  await expect(dialogo).toHaveCount(0, { timeout: 20_000 });
+  await expect(painel.getByText(titulo).first(), "a demanda criada aparece na lista do painel").toBeVisible({ timeout: 20_000 });
 });
 
 test("base de conhecimento 1. painel de pastas na tela Base de Conhecimento", async () => {
@@ -520,7 +597,7 @@ test("historico 1. Historico de Processos Visitados lista o processo aberto", as
   const proc = await criar(a.page, `e2e historico ${unico()}`);
   await irParaControle(a.page);
   await espera(1500);
-  await jsClick(a.page.locator("#divComandos a[data-spro-click='getHistoryProcessosPro']"));
+  await jsClick(a.page.locator("#divComandos a.spro-controle-botao[data-spro-acao='historico']"));
   await espera(2500);
   await a.page.screenshot({ path: "saida/e2e-sei3-controle/historico.png" });
   await expect(a.page.getByText(proc).first(), "processo visitado aparece no historico").toBeVisible();
@@ -530,27 +607,34 @@ test("historico 1. Historico de Processos Visitados lista o processo aberto", as
 test("link permanente 1. Pesquisar Link Permanente devolve o link do processo", async () => {
   const proc = await criar(a.page, `e2e link perm ${unico()}`);
   await irParaControle(a.page);
-  await a.page.waitForSelector("#infraMenu a:has-text('Pesquisar Link Permanente')", { timeout: 60_000 });
-  await clicar(a.page.locator("#infraMenu a", { hasText: "Pesquisar Link Permanente" }).first());
-  await espera(2000);
-  const caixa = a.page.locator("textarea").first();
-  await caixa.fill(proc);
-  await clicar(a.page.getByRole("button", { name: /^Pesquisar$/ }).first());
-  await espera(6000);
+  // no SEI 3 o menu e o #main-menu (nao o #infraMenu); o item e do pacote telas-sei e abre o modal do pacote link-permanente
+  const item = a.page.locator("#main-menu a#pesquisaLinkPermanentePro");
+  await item.waitFor({ state: "attached", timeout: 60_000 });
+  await jsClick(item);
+  const modal = await quadroDaExtensao(a.page, /html\/link-permanente\.html/);
+  await expect(modal.getByRole("heading", { name: "Pesquisar Link Permanente" })).toBeVisible();
+  await modal.locator("#lp-entrada").evaluate((c: HTMLTextAreaElement, v: string) => {
+    c.value = v;
+    c.dispatchEvent(new Event("input", { bubbles: true }));
+  }, proc);
+  await jsClick(modal.locator("button.spro-botao.primario", { hasText: "Pesquisar" }));
+  await espera(3000);
   await a.page.screenshot({ path: "saida/e2e-sei3-controle/link-permanente.png" });
-  const linha = a.page.locator("tr", { hasText: proc }).first();
-  await expect(linha).toBeVisible();
+  const linha = modal.locator("tr", { hasText: proc }).first();
+  await expect(linha).toBeVisible({ timeout: 30_000 });
   await expect(linha).toContainText(/https?:\/\//);
 });
 
 test("processos em lote 1. tela Processos em Lote abre com o formulario", async () => {
   await irParaControle(a.page);
-  await a.page.waitForSelector("#infraMenu a:has-text('Processos em Lote')", { timeout: 60_000 });
-  await clicar(a.page.locator("#infraMenu a", { hasText: "Processos em Lote" }).first());
-  await espera(2500);
+  const item = a.page.locator("#main-menu a#processosLotePro");
+  await item.waitFor({ state: "attached", timeout: 60_000 });
+  await jsClick(item);
+  const modal = await quadroDaExtensao(a.page, /html\/processos-lote\.html/);
   await a.page.screenshot({ path: "saida/e2e-sei3-controle/processos-lote.png" });
-  await expect(a.page.getByText(/Tipo de processo/i).first()).toBeVisible();
-  await expect(a.page.getByText(/N.vel de acesso/i).first()).toBeVisible();
+  await expect(modal.getByRole("heading", { name: "Processos em Lote" })).toBeVisible();
+  await expect(modal.getByText("Tipo de processo a ser aberto")).toBeVisible();
+  await expect(modal.getByText("Nível de acesso dos processos")).toBeVisible();
 });
 
 test("cores marcadores 1. cadastro de marcador tem o campo Cor Personalizada", async () => {
@@ -574,9 +658,12 @@ test("pesquisa rapida 1. filtrar a pagina pelo campo de pesquisa rapida esconde 
   expect(antes).toBeGreaterThan(1);
   expect(depois, "so a linha do processo combina").toBe(1);
   await expect(linhaNativa(a.page, proc)).toBeVisible();
-  await a.page.locator("#txtPesquisaRapida").click();
-  await a.page.keyboard.press("Control+A");
-  await a.page.keyboard.press("Backspace");
+  // limpar o campo pelo DOM (valor vazio + evento input): o teclado do Playwright nao chega a esta aba (Control+A tambem nao
+  // seleciona tudo no macOS) e o fill("") deixou o valor antigo no campo (sonda)
+  await a.page.locator("#txtPesquisaRapida").evaluate((i: HTMLInputElement) => {
+    i.value = "";
+    i.dispatchEvent(new Event("input", { bubbles: true }));
+  });
   await espera(1500);
   expect(await a.page.locator("#tblProcessosGerados tbody tr[id^=P]:visible").count()).toBe(antes);
 });

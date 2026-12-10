@@ -18,7 +18,7 @@ import {
   pesquisarAssuntos,
   pesquisarContatos,
 } from "@nucleo/dominio/documento";
-import { hipotesesDoFormulario, type OpcoesEscrita, type ResultadoEscrita } from "@nucleo/dominio/escrita";
+import { hipoteseObrigatoria, hipotesesDoFormulario, type OpcoesEscrita, type ResultadoEscrita } from "@nucleo/dominio/escrita";
 import { type Andamento, andamentos } from "@nucleo/dominio/historico";
 import { moverDocumento, resolverProcessoDestino } from "@nucleo/dominio/moverDocumento";
 import { gerarPdfDocumentos } from "@nucleo/dominio/pdfProcesso";
@@ -31,7 +31,7 @@ import type { Arquivo } from "@nucleo/sessao/http";
 import { documentoTopo } from "@nucleo/sessao/pagina";
 import { ACOES, type AcaoId } from "../modelo/acoes";
 import { type LinhaDoc, linhasDaArvore, MOTIVO_SIGILOSO } from "../modelo/documentos";
-import { BLOCO_NAO_CONFIRMADO, type ItemLista, type ParamsEtapa } from "../modelo/fila";
+import { BLOCO_NAO_CONFIRMADO, type Hipoteses, type ItemLista, type ParamsEtapa } from "../modelo/fila";
 import { AcumuladorZip, baixarBytes, extensaoDe, htmlEmUtf8, nomeArquivo } from "../sei/download";
 import type { ContextoAcoes } from "./contexto";
 
@@ -59,8 +59,8 @@ export interface ChamadasSei {
   /** Conteúdo bruto do documento (arquivo do anexo ou HTML do documento interno), com a recusa de sigiloso. */
   conteudo(sei: Sei, numero: string): Promise<{ titulo: string; numero: string; arquivo?: Arquivo; html?: string }>;
   baixarLink(sei: Sei, link: string): Promise<Arquivo>;
-  /** Hipóteses legais, lidas da tela de alteração do documento `numero` (`nivel` "1" restrito). */
-  hipoteses(sei: Sei, numero: string, nivel: string): Promise<ItemLista[]>;
+  /** Hipóteses legais, lidas da tela de alteração do documento `numero` (`nivel` "1" restrito), e se a tela as exige. */
+  hipoteses(sei: Sei, numero: string, nivel: string): Promise<Hipoteses>;
 }
 
 export const chamadasPadrao: ChamadasSei = {
@@ -99,7 +99,7 @@ export const chamadasPadrao: ChamadasSei = {
       linkDaAcao(d.documento.acoes, /^documento_alterar/);
     if (!link) throw new Error(`O SEI não oferece alterar o documento ${d.documento.numero} para você.`);
     const form = await Formulario.abrir(sei.http, link, "#frmDocumentoCadastro");
-    return hipotesesDoFormulario(sei, form, nivel);
+    return { itens: await hipotesesDoFormulario(sei, form, nivel), obrigatoria: hipoteseObrigatoria(form) };
   },
 };
 
@@ -528,7 +528,7 @@ export function tratadoresAcoesLote(d: DepsExecutor): Record<string, Tratador> {
     hipoteses: async (args) => {
       const a = (args ?? {}) as Record<string, unknown>;
       const codigo = a.nivel === "restrito" || a.nivel === "1" ? "1" : "";
-      if (!codigo) return [];
+      if (!codigo) return { itens: [], obrigatoria: false } satisfies Hipoteses;
       return c.hipoteses(d.sei, await documentoDeReferencia(a.numero), codigo);
     },
     contatos: async (args) => {

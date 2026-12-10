@@ -25,7 +25,12 @@ const marcasDoHtml = (alvo: Page | Frame) => alvo.evaluate(() => Array.from(docu
 /** Textos visiveis com contraste abaixo do limite contra o primeiro fundo opaco acima deles (ignora desabilitados). */
 const textosIlegiveis = (alvo: Page | Frame, limite: number) =>
   alvo.evaluate((limite) => {
-    const rgb = (c: string) => (c.match(/[\d.]+/g) ?? []).map(Number);
+    // rgb(r, g, b[, a]) em 0-255; color(srgb r g b [/ a]) (o que o color-mix devolve) em 0-1
+    const rgb = (c: string) => {
+      const n = (c.match(/[\d.]+/g) ?? []).map(Number);
+      if (!/^color\(srgb/.test(c)) return n;
+      return [n[0]! * 255, n[1]! * 255, n[2]! * 255, ...(n.length > 3 ? [n[3]!] : [])];
+    };
     const lum = ([r, g, b]: number[]) => {
       const f = (v: number) => {
         const s = v / 255;
@@ -62,7 +67,7 @@ const textosIlegiveis = (alvo: Page | Frame, limite: number) =>
       if (fd[0] === -1) continue;
       const [x, y] = [lum(cor), lum(fd)];
       const razao = (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
-      if (razao < limite) ruins.push(`${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""} "${texto.slice(0, 30)}" ${razao.toFixed(2)}`);
+      if (razao < limite) ruins.push(`${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""} "${texto.slice(0, 30)}" ${razao.toFixed(2)} cor=${getComputedStyle(el).color} fundo=rgb(${fd.join(",")}) .${String(el.className).slice(0, 50)} <${el.parentElement?.tagName.toLowerCase()}.${String(el.parentElement?.className ?? "").slice(0, 40)}>`);
     }
     return ruins;
   }, limite);
@@ -139,8 +144,9 @@ test("Menu Suspenso: o menu vira camada aberta e fechada pelo botao da barra", a
   await espera(600);
   const caixaAberto = await a.page.evaluate(() => document.getElementById("divInfraAreaTelaE")!.getBoundingClientRect().right);
   expect(caixaAberto, "menu entra na tela ao abrir").toBeGreaterThan(caixaFechado);
-  await a.page.keyboard.press("Escape");
-  await a.page.waitForFunction(() => document.documentElement.getAttribute("data-spro-menu") === "fechado");
+  // Esc pelo DOM: no headless deste ambiente o keyboard.press nao chega a janela do SEI 3 (sonda: nenhum keydown no window)
+  await a.page.evaluate(() => (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })));
+  await a.page.waitForFunction(() => document.documentElement.getAttribute("data-spro-menu") === "fechado", null, { timeout: 10_000 });
   // desligar ao vivo: some a marca sem recarregar
   await opcoes(a.sw, { menususpenso: false });
   await a.page.waitForFunction(() => !document.documentElement.hasAttribute("data-spro-menu-suspenso"), null, { timeout: 10_000 });
@@ -176,22 +182,27 @@ test("Ordenar itens do menu: arrastar um item muda a ordem e ela vale depois de 
   expect(await ler(), "ordem persistida apos recarregar").toEqual(depois);
 });
 
-test("Caixas de selecao inteligentes: select vira caixa pesquisavel (Chosen) e a unidade continua trocavel", async () => {
+test("Caixas de selecao inteligentes: select vira caixa pesquisavel (combo do SEI Pro, antes Chosen) e a unidade continua trocavel", async () => {
   await opcoes(a.sw, { substituiselecao: true, trocaunidade: true });
   await irParaControle(a.page);
   await a.page.reload();
   await espera(3500);
   const info = await a.page.evaluate(() => ({
-    chosen: document.querySelectorAll(".chosen-container").length,
+    chosen: document.querySelectorAll("select[data-spro-caixa]").length,
     selects: Array.from(document.querySelectorAll("select")).map((s) => `${s.id}:${s.options.length}`),
   }));
   console.log("selects do Controle:", JSON.stringify(info));
-  // abre a tela de Iniciar Processo (tem varios selects) e confere que o Chosen aparece
+  // So vira caixa o select com 2 opcoes ou mais (telas-sei/src/pagina/caixas.ts). No Controle o da unidade pode ter uma so;
+  // a tela de Pesquisa sempre tem varios (orgao, tipo de processo, serie...).
   const { linkDoMenu } = await import("./apoio");
-  await a.page.goto(await linkDoMenu(a.page, "Iniciar Processo"));
+  await a.page.goto(await linkDoMenu(a.page, "Pesquisa"));
   await espera(3000);
-  const emIniciar = await a.page.evaluate(() => ({ chosen: document.querySelectorAll(".chosen-container").length, selects: document.querySelectorAll("select").length }));
-  expect(info.chosen + emIniciar.chosen, `caixas Chosen (Controle ${info.chosen}, Iniciar Processo ${emIniciar.chosen} de ${emIniciar.selects} selects)`).toBeGreaterThan(0);
+  const naPesquisa = await a.page.evaluate(() => ({
+    caixas: document.querySelectorAll("select[data-spro-caixa]").length,
+    elegiveis: Array.from(document.querySelectorAll("select")).filter((s) => s.options.length >= 2).length,
+  }));
+  expect(naPesquisa.elegiveis, "a Pesquisa tem select com 2+ opcoes").toBeGreaterThan(0);
+  expect(info.chosen + naPesquisa.caixas, `caixas com busca (Controle ${info.chosen}, Pesquisa ${naPesquisa.caixas} de ${naPesquisa.elegiveis} elegiveis)`).toBeGreaterThan(0);
   // troca rapida de unidade: o select da unidade segue funcionando (mesma unidade, sem derrubar a sessao)
   await irParaControle(a.page);
   const unidade = a.page.locator("#selInfraUnidades");

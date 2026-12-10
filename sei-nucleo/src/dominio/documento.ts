@@ -8,7 +8,7 @@
  */
 
 import { acaoNaArvore, type Arvore, type DocumentoArvore } from "./arvore";
-import { hipotesesDoFormulario, mudanca, NIVEIS, NOME_NIVEL, type OpcoesEscrita, type ResultadoEscrita } from "./escrita";
+import { hipoteseObrigatoria, hipotesesDoFormulario, mudanca, NIVEIS, NOME_NIVEL, type OpcoesEscrita, type ResultadoEscrita } from "./escrita";
 import { escolherItem, Formulario, type ItemLupa } from "../formulario/formulario";
 import { type AlteracaoLista, aplicarModo, linkAutoCompletar, pesquisarNoAutoCompletar, valorCodificadoNoAutoCompletar } from "./lupas";
 import { linkDaAcao, parametros } from "../links/links";
@@ -80,6 +80,9 @@ async function aplicarNivel(sei: Sei, form: Formulario, alt: AlteracaoDocumento,
     form.definir({ rdoNivelAcesso: nivel, hdnStaNivelAcessoLocal: nivel });
   }
   if (nivel === "0") {
+    form.definir({ selHipoteseLegal: "null", hdnIdHipoteseLegal: "" });
+  } else if (!alt.hipotese && (alt.hipotese !== undefined || (alt.nivel === "restrito" && nivel !== nivelAtual)) && !hipoteseObrigatoria(form)) {
+    // SEI sem hipótese legal obrigatória (parâmetro 0 ou 1): restrito sem hipótese, como o próprio SEI grava.
     form.definir({ selHipoteseLegal: "null", hdnIdHipoteseLegal: "" });
   } else if (alt.hipotese !== undefined || (alt.nivel === "restrito" && nivel !== nivelAtual)) {
     if (!alt.hipotese) throw new ErroSei("ARGUMENTO_INVALIDO", "Documento restrito exige hip\u00F3tese legal. Informe a hip\u00F3tese.");

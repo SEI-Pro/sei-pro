@@ -17,6 +17,8 @@ export function verificarBaseCss(): void {
     .slice(0, -1)
     .map((b) => b.split("}").pop() ?? "")
     // as vírgulas de dentro de :is()/:has()/:not() não separam seletores
+    // :where(:root[...]) (especificidade zero, ainda sob o tema) conta como o proprio :root[...]
+    .map((b) => b.replace(/^(\s*):where\((:root\[data-spro-tema[^\]]*\])\)/, "$1$2"))
     .map((b) => b.replace(/\((?:[^()]|\([^()]*\))*\)/g, "()"))
     .join(",")
     .split(",")
@@ -124,6 +126,8 @@ function verificarFolhaSemExcecoes(arquivo: string): void {
     .slice(0, -1)
     .map((b) => b.split("}").pop() ?? "")
     // as vírgulas de dentro de :is()/:has()/:not() não separam seletores
+    // :where(:root[...]) (especificidade zero, ainda sob o tema) conta como o proprio :root[...]
+    .map((b) => b.replace(/^(\s*):where\((:root\[data-spro-tema[^\]]*\])\)/, "$1$2"))
     .map((b) => b.replace(/\((?:[^()]|\([^()]*\))*\)/g, "()"))
     .join(",")
     .split(",")

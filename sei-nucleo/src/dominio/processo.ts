@@ -12,7 +12,7 @@
  */
 
 import { acaoNaArvore, type Arvore, type NivelAcesso } from "./arvore";
-import { hipotesesDoFormulario, mudanca, NIVEIS, NOME_NIVEL, type OpcoesEscrita, type ResultadoEscrita } from "./escrita";
+import { hipoteseObrigatoria, hipotesesDoFormulario, mudanca, NIVEIS, NOME_NIVEL, type OpcoesEscrita, type ResultadoEscrita } from "./escrita";
 import { escolherItem, Formulario, type ItemLupa } from "../formulario/formulario";
 import { lerNegados } from "./lupas";
 import { linkDaAcao, parametros } from "../links/links";
@@ -215,7 +215,7 @@ export async function alterarProcesso(
     form.definir({ selHipoteseLegal: h.id });
     mudancas.push(...mudanca("Hip\u00F3tese legal", antes, h.texto));
   }
-  if ((form.valor("rdoNivelAcesso") === "1") && (form.valor("selHipoteseLegal") ?? "null") === "null") {
+  if ((form.valor("rdoNivelAcesso") === "1") && (form.valor("selHipoteseLegal") ?? "null") === "null" && hipoteseObrigatoria(form)) {
     throw new ErroSei("ARGUMENTO_INVALIDO", "Processo restrito exige hip\u00F3tese legal. Informe a hip\u00F3tese.");
   }
   const observacoes = alt.observacoes ?? alt.observacoesDe?.(form.valor("txaObservacoes") ?? "");

@@ -37,7 +37,14 @@ const rotulo = (id: AcaoId): string => ACOES.find((a) => a.id === id)!.rotulo;
 const vazio = (s: string | undefined): boolean => !s?.trim();
 
 /** Erros da fila (vazia quando válida). Cada regra acusa uma vez; a ordem segue a da lista de regras. */
-export function validarFila(etapas: ParamsEtapa[]): string[] {
+/** Resposta de `hipoteses`: a lista e se o SEI exige escolher uma (parâmetro SEI_HABILITAR_HIPOTESE_LEGAL = 2). */
+export interface Hipoteses {
+  itens: ItemLista[];
+  obrigatoria: boolean;
+}
+
+/** `hipoteseDispensada`: o SEI não exige hipótese legal (parâmetro SEI_HABILITAR_HIPOTESE_LEGAL 0 ou 1; o SEI 3 vem com 0). */
+export function validarFila(etapas: ParamsEtapa[], opcoes: { hipoteseDispensada?: boolean } = {}): string[] {
   if (etapas.length === 0) return ["Escolha ao menos uma ação."];
   const erros: string[] = [];
   const vistas = new Set<AcaoId>();
@@ -50,7 +57,7 @@ export function validarFila(etapas: ParamsEtapa[]): string[] {
   if (vistas.has("alterar-nivel") && vistas.has("alterar-dados"))
     erros.push("Use só Alterar dados para mudar o nível junto com outros campos.");
   for (const e of etapas) {
-    if ((e.acao === "alterar-nivel" || e.acao === "alterar-dados") && e.nivel === "restrito" && vazio(e.hipotese)) {
+    if ((e.acao === "alterar-nivel" || e.acao === "alterar-dados") && e.nivel === "restrito" && vazio(e.hipotese) && !opcoes.hipoteseDispensada) {
       erros.push("Nível restrito exige hipótese legal.");
     }
     if (e.acao === "cancelar-documento" && vazio(e.motivo)) erros.push("Informe o motivo do cancelamento.");

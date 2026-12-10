@@ -30,6 +30,7 @@ function cenario() {
     fn: {
       jquery: "1.12.4",
       collapse() {}, // Bootstrap (#111)
+      smartmenus() {}, // menu do SEI 3
       tablesorter() {}, // tablesorter, carregado antes do init.js no modo modulo
       dialog() {}, // jQuery UI antiga
       each() {}, // o novo tambem tem: nao pode ser substituido
@@ -43,31 +44,43 @@ function cenario() {
     versaoTexto: "1.12.4",
   }) as unknown as Qualquer;
   w.jQuery = w.$ = antigo;
-  // jQuery novo: como o jquery-3.7.1.min.js ao carregar, guarda o window.jQuery/$ anteriores, toma os dois e devolve
-  // o antigo no noConflict(true) (mesma logica do jQuery 3.7.1).
-  const _jQuery = w.jQuery;
-  const _$ = w.$;
+  const ctx = vm.createContext(w);
+  w.window = ctx;
+  // O gancho roda ANTES do jQuery novo (init.js: preservar -> jquery-3.7.1 -> jquery-ui).
+  vm.runInContext(PRESERVAR, ctx);
+  // jQuery novo: como o jquery-3.7.1.min.js ao carregar, guarda o window.jQuery/$ anteriores, toma os dois
+  // (`window.jQuery = window.$ = jQuery`) e devolve o antigo no noConflict(true) (mesma logica do 3.7.1).
   const novo = Object.assign(function novo() {}, {
     fn: { jquery: "3.7.1", each() {} },
     each() {},
     support: { novo: true },
-    noConflict(deep?: boolean) {
-      if (w.$ === novo) w.$ = _$;
-      if (deep && w.jQuery === novo) w.jQuery = _jQuery;
-      return novo;
-    },
-  }) as unknown as Qualquer;
-  w.jQuery = w.$ = novo;
-  const ctx = vm.createContext(w);
-  w.window = ctx;
+  }) as unknown as Qualquer & { noConflict?: (deep?: boolean) => unknown };
   const eachNovo = novo.each;
   const fnEachNovo = novo.fn.each;
   const supportNovo = novo.support;
-  vm.runInContext(PRESERVAR, ctx);
-  return { w, antigo, novo, eachNovo, fnEachNovo, supportNovo };
+  ctx.__novo = novo;
+  // Logo depois da troca, no MESMO script (sem nada rodar entre os dois), os plugins ja estao no novo: e o que
+  // fecha o intervalo em que o SEI 3 chamava $(...).smartmenus e o plugin nao existia.
+  const logoDepois = vm.runInContext(
+    `(function () {
+      var _jQuery = window.jQuery, _$ = window.$, jQuery = __novo;
+      jQuery.noConflict = function (deep) {
+        if (window.$ === jQuery) window.$ = _$;
+        if (deep && window.jQuery === jQuery) window.jQuery = _jQuery;
+        return jQuery;
+      };
+      window.jQuery = window.$ = jQuery;
+      return { smartmenus: typeof window.jQuery.fn.smartmenus, cifrao: window.$ === window.jQuery };
+    })()`,
+    ctx,
+  ) as { smartmenus: string; cifrao: boolean };
+  return { w, antigo, novo, eachNovo, fnEachNovo, supportNovo, logoDepois };
 }
 
-const { w, antigo, novo, eachNovo, fnEachNovo, supportNovo } = cenario();
+const { w, antigo, novo, eachNovo, fnEachNovo, supportNovo, logoDepois } = cenario();
+
+assert.equal(logoDepois.smartmenus, "function", "no instante da troca o $.fn.smartmenus do SEI 3 ja esta no novo");
+assert.equal(logoDepois.cifrao, true, "window.$ e window.jQuery sao o novo logo depois da troca");
 
 assert.equal(w.jQuery, novo, "window.jQuery continua o novo");
 assert.equal(w.$, novo, "window.$ continua o novo");

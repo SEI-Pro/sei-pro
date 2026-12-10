@@ -16,7 +16,7 @@ import { type Combo, criarCombo, type OpcaoCombo } from "@comum/ui/combobox";
 import { h, icone } from "@comum/ui/dom";
 import { ACOES, type AcaoId } from "../modelo/acoes";
 import { elegivel } from "../modelo/documentos";
-import { type ItemLista, type ModoLista, type ParamsEtapa, validarFila } from "../modelo/fila";
+import { type Hipoteses, type ItemLista, type ModoLista, type ParamsEtapa, validarFila } from "../modelo/fila";
 import { type EstadoApp, etapaInicial } from "./app";
 
 export interface AcoesConfiguracao {
@@ -68,6 +68,8 @@ export function montarConfiguracao(_doc: Document, e: EstadoApp, acoes: AcoesCon
   const erros = h("ul", { class: "al-erros", role: "alert" });
   const previa = h("button", { type: "button", class: "spro-botao primario", disabled: true }, "Ver prévia");
   const cache = new Map<string, Promise<unknown>>();
+  /** O SEI não exige hipótese legal: vem da resposta de `hipoteses` (a tela do documento traz a regra). */
+  let hipoteseDispensada = false;
   /** Modo (acrescentar...) e mensagem do destino por ação: as ações são únicas na fila, e a ordem muda. */
   const modos = new Map<string, ModoLista>();
   const statusDestino = new Map<string, { texto: string; erro: boolean }>();
@@ -101,7 +103,7 @@ export function montarConfiguracao(_doc: Document, e: EstadoApp, acoes: AcoesCon
   }
 
   function atualizarErros(): void {
-    const msgs = [...validarFila(e.etapas), ...errosLocais(e.etapas)];
+    const msgs = [...validarFila(e.etapas, { hipoteseDispensada }), ...errosLocais(e.etapas)];
     erros.replaceChildren(...msgs.map((m) => h("li", {}, m)));
     previa.disabled = msgs.length > 0;
   }
@@ -199,8 +201,14 @@ export function montarConfiguracao(_doc: Document, e: EstadoApp, acoes: AcoesCon
       comboRemoto(
         "Hipótese legal",
         `hipoteses|${numero}`,
-        async () =>
-          (await acoes.rpc.chamar<ItemLista[]>("hipoteses", { nivel: "restrito", numero })).map((x) => ({ valor: x.id, rotulo: x.texto })),
+        async () => {
+          const r = await acoes.rpc.chamar<Hipoteses>("hipoteses", { nivel: "restrito", numero });
+          if (!r.obrigatoria) {
+            hipoteseDispensada = true;
+            queueMicrotask(atualizarErros);
+          }
+          return r.itens.map((x) => ({ valor: x.id, rotulo: x.texto }));
+        },
         atual ?? "",
         (valor) => editar(acao, (et) => ({ ...et, hipotese: valor })),
         "selecione a hipótese legal",

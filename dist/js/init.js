@@ -80,11 +80,12 @@ if (!sproCedeAoModulo()) {
     // jQuery 3.7.1 oficial (antes era um 3.4.1 alterado, com as CVE-2020-11022/11023; docs/bibliotecas-terceiros.md).
     if (!versaoJqueryPaginaPro || compareVersionNumbers_init(versaoJqueryPaginaPro, '3.4.1') < 0) {
         var liberarPortaoJqueryPro = function () { sproPortaoJqueryPro.abrir(); };
-        // O preservar leva para o jQuery novo os plugins do jQuery da pagina (ex.: $.fn.collapse do
-        // Bootstrap, usado pela pesquisa do menu lateral - #111) antes de a nossa jQuery UI chegar.
+        // O preservar vem ANTES: e um gancho no window.jQuery que leva para o jQuery novo os plugins do jQuery da
+        // pagina ($.fn.collapse do Bootstrap - #111; $.fn.smartmenus do menu do SEI 3) no instante da troca, sem o
+        // intervalo em que o SEI chamava $(...).smartmenus e o plugin nao existia. Depois vem a nossa jQuery UI.
         // Se um pedido falhar (o callback nao vem), a trava abre pelo tempo limite.
-        sproGetScript("js/lib/jquery-3.7.1.min.js", function () {
-            sproGetScript("js/lib/jquery-preservar-plugins-pro.js", function () {
+        sproGetScript("js/lib/jquery-preservar-plugins-pro.js", function () {
+            sproGetScript("js/lib/jquery-3.7.1.min.js", function () {
                 sproGetScript("js/lib/jquery-ui.min.js", liberarPortaoJqueryPro);
             });
         });

@@ -44,9 +44,11 @@ export function verificarMenu(): void {
     checar("sem o pacote na tela, o clique avisa e nao dispara", avisos.length === 1 && avisos[0]!.includes("Processos em Lote"));
     doc.documentElement.setAttribute("data-seipro-processos-lote", "1");
     doc.documentElement.setAttribute("data-seipro-historico", "1");
+    doc.documentElement.setAttribute("data-seipro-link-permanente", "1");
     for (const id of ["pesquisaLinkPermanentePro", "historicoProcessosPro", "processosLotePro"]) (doc.getElementById(id) as HTMLElement).click();
     checar("com os pacotes prontos, cada item dispara o evento do seu pacote", eventos.join() === "spro-link-permanente-abrir,spro-historico-abrir,spro-processos-lote-abrir", eventos);
   }
+  checar("Link Permanente espera o atributo do proprio pacote", itens.find((i) => i.id === "pesquisaLinkPermanentePro")?.abre?.pronto === "data-seipro-link-permanente");
   checar("sem opcoes de PDF e lote: so os dois primeiros", itensDoMenu({ menuHistorico: true, menuPdf: false, menuLote: false }, null).length === 2);
   checar("PDF sem URL da extensao nao entra", !itensDoMenu({ menuHistorico: false, menuPdf: true, menuLote: false }, null).some((i) => i.id === "ferramentasPdfPro"));
   const primeiro = [...menu.lista.children][0]!.querySelector("a")!.textContent!.trim();

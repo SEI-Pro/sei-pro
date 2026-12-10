@@ -87,6 +87,22 @@ export async function verificarBarra(): Promise<void> {
     processosMarcados(doc),
   );
   checar("andamento e envio a propria unidade", n === 1 && chamadas.join("|") === "andamento 012.00000178/2025-23 Processo marcado como não visualizado|enviar 012.00000178/2025-23 TESTE", chamadas);
+  {
+    // SEI 3: o envio a propria unidade nao acha a unidade (ARGUMENTO_INVALIDO do nucleo): para no primeiro, sem tentar os outros
+    const tentativas: string[] = [];
+    const msgs: string[] = [];
+    const falso = [1, 2].map((i) => ({ id: String(i), numero: `P${i}`, href: "", caixas: [] as HTMLInputElement[], sigiloso: false })) as never[];
+    const m = await marcarNaoLidos(
+      { doc, win, config: configControle(undefined), urlExtensao: (c) => c, sei: () => seiFalso, reabertor: {} as never,
+        operacoes: {
+          registrarAndamento: async (_s, ref) => { tentativas.push(`andamento ${ref}`); return {} as never; },
+          enviarProcesso: async () => { throw Object.assign(new Error("Nenhuma unidade"), { codigo: "ARGUMENTO_INVALIDO" }); },
+        } },
+      falso,
+      (_p, ok, msg) => { if (!ok) msgs.push(msg); },
+    );
+    checar("sem a propria unidade: nenhum marcado e para no primeiro", m === 0 && tentativas.length === 1 && msgs.length === 1 && /SEI 3/.test(msgs[0]!), { tentativas, msgs });
+  }
   checar("linha vira nao visualizada e desmarca", doc.querySelector("tr#P150098 a[href*=\"procedimento_trabalhar\"]")!.getAttribute("class") === "processoNaoVisualizado" && !caixas[1]!.checked);
 
   secao("dialogo do tipo");

@@ -235,8 +235,8 @@ test.describe("Ações em Lote", () => {
     await espera(800);
     await clicar(f, "input[type=radio][value=restrito]");
     await espera(500);
-    // A base do sei3-local nao tem hipoteses legais (#selHipoteseLegal vazio no formulario do documento): o SEI 3 aceita
-    // restrito sem hipotese quando o orgao nao a usa. O app diz "Nivel restrito exige hipotese legal."
+    // O sei3-local tem SEI_HABILITAR_HIPOTESE_LEGAL=0 (rotulo lblHipoteseLegal sem infraLabelObrigatorio): o SEI aceita
+    // restrito sem hipotese e o app passou a aceitar tambem (hipoteseObrigatoria, sei-nucleo/src/dominio/escrita.ts).
     const hip = await opcoesDoCombo(f, "Hipótese legal");
     console.log("[info] hipoteses legais oferecidas:", hip);
     if (hip.length) {
@@ -244,7 +244,7 @@ test.describe("Ações em Lote", () => {
       await espera(500);
     } else await clicar(f, "button[aria-label='Hipótese legal']"); // fecha a lista
     const previa = await f.evaluate(() => Array.from(document.querySelectorAll("button")).find((b) => /^Ver prévia/.test((b.textContent ?? "").trim()))?.disabled);
-    expect(previa, "com o SEI 3 sem hipoteses legais, Restrito deveria poder seguir para a previa (o app a exige mesmo assim)").toBe(false);
+    expect(previa, "SEI sem hipotese legal obrigatoria: Restrito segue para a previa sem hipotese").toBe(false);
     const fim = await executarFila(f, false);
     console.log("[info] fim da fila Nivel:", fim.replace(/\s+/g, " ").slice(0, 300));
     expect(fim).not.toMatch(/erro|falha|n[ãa]o foi poss/i);

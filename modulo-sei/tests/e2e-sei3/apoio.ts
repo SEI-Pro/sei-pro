@@ -130,11 +130,21 @@ export async function abrirAmbiente(o: { largura?: number; altura?: number } = {
 export async function entrar(page: Page): Promise<void> {
   await page.goto(RAIZ_SEI3);
   await page.waitForSelector("#txtUsuario");
+  await page.waitForLoadState("load");
+  await espera(800);
+  await page.waitForSelector("#txtUsuario");
   await page.fill("#txtUsuario", "teste");
   await page.evaluate(() => {
     for (const i of Array.from(document.querySelectorAll<HTMLInputElement>('input[type="password"]'))) i.value = "teste";
   });
-  await Promise.all([page.waitForURL(/acao=procedimento_controlar/, { timeout: 30_000 }), page.click("#sbmLogin")]);
+  // clique pelo DOM: depois que um teste abre e fecha a janela do editor, os eventos de entrada do Playwright deixam
+  // de chegar a esta aba (sem requisicao, sem console, sem dialogo); o login em si funciona
+  await Promise.all([
+    page.waitForURL(/acao=procedimento_controlar/, { timeout: 30_000 }).catch((e) => {
+      throw new Error(`login nao chegou ao Controle; parou em ${page.url()}: ${String(e).slice(0, 80)}`);
+    }),
+    page.evaluate(() => setTimeout(() => (document.querySelector("#sbmLogin") as HTMLElement).click(), 0)),
+  ]);
 }
 
 /** Grava as opcoes do painel (configGeral) como a pagina de opcoes faria. */
@@ -243,7 +253,11 @@ export async function criarProcesso(page: Page, especificacao: string, tipo = /^
   // sem page.check(): com "Valores padronizados" ligada o SEI Pro marca Publico sozinho, e o check() do Playwright, que corre
   // com essa marcacao, falha com "did not change its state"
   await page.evaluate(() => { const r = document.querySelector<HTMLInputElement>("#optPublico")!; if (!r.checked) r.click(); });
-  await Promise.all([page.waitForURL(/acao=procedimento_trabalhar/, { timeout: 30_000 }), page.click("#btnSalvar")]);
+  // clique pelo DOM: o do Playwright as vezes nao chega a aba do SEI e a navegacao nunca vem
+  await Promise.all([
+    page.waitForURL(/acao=procedimento_trabalhar/, { timeout: 30_000 }),
+    page.evaluate(() => setTimeout(() => document.querySelector<HTMLElement>("#btnSalvar")?.click(), 0)),
+  ]);
   await recarregarSemModulo(page);
   const arvore = await esperarQuadro(page, "ifrArvore", /acao=(?:arvore|procedimento)_visualizar/);
   const protocolo = await arvore.evaluate(() => {
@@ -264,7 +278,7 @@ export async function irParaControle(page: Page): Promise<void> {
  * A visualizacao com a barra do PROCESSO (onde fica "Incluir Documento"). Depois de criar um documento o SEI 3 deixa
  * a visualizacao no documento novo: abre a raiz da arvore.
  */
-async function visualizacaoDoProcesso(page: Page): Promise<Frame> {
+export async function visualizacaoDoProcesso(page: Page): Promise<Frame> {
   const vis = await esperarQuadro(page, "ifrVisualizacao", /acao=/);
   if (await vis.locator("a[href*='documento_escolher_tipo']").count()) return vis;
   const arvore = await esperarQuadro(page, "ifrArvore", /acao=(?:arvore|procedimento)_visualizar/);

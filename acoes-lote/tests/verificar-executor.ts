@@ -116,7 +116,7 @@ function falso(sobrescrever: Partial<ChamadasSei> = {}, extra: Partial<DepsExecu
     invalidar: reg("invalidar", () => undefined),
     conteudo: reg("conteudo", async () => ({ titulo: "Despacho 1", numero: "0001234", html: "<p>oi</p>" })),
     baixarLink: reg("baixarLink", async () => ({ bytes: new Uint8Array([1, 2, 3]), tipo: "application/pdf", nome: "x.pdf" })),
-    hipoteses: reg("hipoteses", async () => [{ id: "5", texto: "Hipotese" }]),
+    hipoteses: reg("hipoteses", async () => ({ itens: [{ id: "5", texto: "Hipotese" }], obrigatoria: true })),
     ...sobrescrever,
   } as unknown as ChamadasSei;
   const t = tratadoresAcoesLote({
@@ -538,9 +538,9 @@ export async function verificarExecutor(): Promise<void> {
       "fu",
     ]);
     igual("assuntos", await t.assuntos({ termo: "a", numero: "0000123" }), [{ id: "2", texto: "Assunto" }]);
-    igual("hipoteses restrito", await t.hipoteses({ nivel: "restrito" }), [{ id: "5", texto: "Hipotese" }]);
+    igual("hipoteses restrito", await t.hipoteses({ nivel: "restrito" }), { itens: [{ id: "5", texto: "Hipotese" }], obrigatoria: true });
     igual("hipoteses leva nivel 1", log.find((x) => x.fn === "hipoteses")?.args, ["0001234", "1"]);
-    igual("hipoteses publico e vazio", await t.hipoteses({ nivel: "publico" }), []);
+    igual("hipoteses publico e vazio", await t.hipoteses({ nivel: "publico" }), { itens: [], obrigatoria: false });
     igual("fechar e minimizar sem modal", [await t.fechar(undefined), await t.minimizar({ minimizado: true })], [false, false]);
   }
   {

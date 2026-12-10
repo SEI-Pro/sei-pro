@@ -57,7 +57,11 @@ export async function resolverUnidade(sei: Sei, ajax: string, termo: string, sin
   const alvo = normalizar(termo);
   const sigla = (t: string) => normalizar(t.split(" - ")[0]);
   const exatos = itens.filter((i) => sigla(i.texto) === alvo || normalizar(i.texto) === alvo);
-  const escolhido = exatos.length === 1 ? exatos[0] : itens.length === 1 ? itens[0] : null;
+  // Resultado único sem casamento exato só vale quando o termo é um NOME (tem espaço e aparece no texto): uma sigla que
+  // não casou não pode virar outra. No SEI 3 a busca da tela de envio não oferece a própria unidade, e "TESTE" achava
+  // só "TESTE2 - ...": o processo ia para a unidade errada.
+  const unico = itens.length === 1 && /\s/.test(termo.trim()) && normalizar(itens[0].texto).includes(alvo) ? itens[0] : null;
+  const escolhido = exatos.length === 1 ? exatos[0] : unico;
   if (!escolhido) {
     throw new ErroSei(
       "ARGUMENTO_INVALIDO",

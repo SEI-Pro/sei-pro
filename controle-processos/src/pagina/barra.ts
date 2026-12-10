@@ -94,6 +94,9 @@ function montar(d: DepsBarra, def: Def): HTMLElement {
   return a;
 }
 
+const SEM_PROPRIA_UNIDADE =
+  "o Enviar Processo deste SEI não oferece a sua própria unidade como destino (é assim no SEI 3), então não dá para marcar como não visualizado";
+
 /** Marca como não visualizado: o andamento e o envio à própria unidade, como o legado (um processo por vez). */
 export async function marcarNaoLidos(d: DepsBarra, processos: ProcessoMarcado[], aoAndar?: (p: ProcessoMarcado, ok: boolean, msg: string) => void): Promise<number> {
   const sei = d.sei();
@@ -108,7 +111,17 @@ export async function marcarNaoLidos(d: DepsBarra, processos: ProcessoMarcado[],
     try {
       await prelocalizar(sei, p.numero, p.href);
       await andamento(sei, p.numero, TEXTO_NAO_LIDO, { aplicar: true });
-      await enviar(sei, p.numero, { unidades: [sei.contexto().unidade.sigla] }, { aplicar: true });
+      try {
+        await enviar(sei, p.numero, { unidades: [sei.contexto().unidade.sigla] }, { aplicar: true });
+      } catch (e) {
+        // A busca de unidades do Enviar Processo nao oferece a propria unidade (SEI 3): nenhum processo vai dar certo,
+        // e antes o envio caia na unica unidade parecida (TESTE -> TESTE2). Para no primeiro.
+        if ((e as { codigo?: string })?.codigo === "ARGUMENTO_INVALIDO") {
+          aoAndar?.(p, false, SEM_PROPRIA_UNIDADE);
+          break;
+        }
+        throw e;
+      }
       feitos += 1;
       for (const caixa of p.caixas) {
         caixa.closest("tr")?.querySelector("a[href*='acao=procedimento_trabalhar']")?.setAttribute("class", "processoNaoVisualizado");

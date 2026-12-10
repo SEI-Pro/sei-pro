@@ -346,7 +346,8 @@ const CENARIOS: Record<(typeof ARQUIVOS)[number], Omit<Cenario, "modo">[]> = {
  * Pedidos $.getScript esperados no modo extensao, na ordem, com a aridade (1 = so a URL, 2 = URL e callback).
  * Tirados da versao anterior a esta mudanca (a0226239) com este mesmo harness: o comportamento sem o modulo nao muda.
  * init.js: refeito do init.js da master com o jquery-preservar-plugins-pro.js (#111) e a trava dos plugins do jQuery
- * (sproPortaoJqueryPro, 04/12/2026; o tablesorter saiu da trava no plano 9 do item 4, 09/12/2026) (VERIFICAR_LEGADOS_DUMP=1).
+ * (sproPortaoJqueryPro, 04/12/2026; o tablesorter saiu da trava no plano 9 do item 4, 09/12/2026; o preservar passou a vir
+ * ANTES do jQuery novo, como gancho, 10/12/2026: smartmenus do SEI 3) (VERIFICAR_LEGADOS_DUMP=1).
  * Editor: sem o adapter legado e o monolito (apagados; o editor vem do pacote TS, js/init_editor.js).
  */
 const X = "chrome-extension://idext/";
@@ -362,24 +363,24 @@ const PEDIDOS_EXTENSAO: Record<string, string[][]> = {
   ],
   "init.js": [
     [
-      "2 js/lib/jquery-3.7.1.min.js",
+      "2 js/lib/jquery-preservar-plugins-pro.js",
       "1 js/lib/jmespath.min.js",
       "1 js/lib/purify.min.js",
       "1 js/lib/moment.min.js",
       "1 js/sei-functions-pro.js",
-      "2 js/lib/jquery-preservar-plugins-pro.js",
+      "2 js/lib/jquery-3.7.1.min.js",
       "1 js/lib/jquery-ui.min.js",
       "1 js/sei-pro.js",
       "1 js/sei-pro-ferramentaspdf.js",
       "2 js/lib/jquery-ui.min.js",
     ],
     [
-      "2 js/lib/jquery-3.7.1.min.js",
+      "2 js/lib/jquery-preservar-plugins-pro.js",
       "1 js/lib/jmespath.min.js",
       "1 js/lib/purify.min.js",
       "1 js/lib/moment.min.js",
       "1 js/sei-functions-pro.js",
-      "2 js/lib/jquery-preservar-plugins-pro.js",
+      "2 js/lib/jquery-3.7.1.min.js",
       "2 js/lib/jquery-ui.min.js",
       "1 js/lib/moment.min.js",
       "1 js/lib/jquery-qrcode-0.18.0.min.js",

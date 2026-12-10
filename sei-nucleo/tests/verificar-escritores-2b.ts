@@ -17,7 +17,7 @@ import { listarOpcoes } from "../src/dominio/opcoes";
 import { acoesDoPainel, lerAcompanhamento, linkAcompanhamento } from "../src/dominio/painelProcesso";
 import { copiarDocumentoPara, duplicarDocumento } from "../src/dominio/documento";
 import { alterarProcesso } from "../src/dominio/processo";
-import { linkAutocompletarEnvio } from "../src/dominio/tramitacao";
+import { linkAutocompletarEnvio, resolverUnidade } from "../src/dominio/tramitacao";
 import { Sei } from "../src/sei";
 import { checar, fixture, lanca, secao } from "./util";
 
@@ -490,6 +490,15 @@ async function observacoesDe(): Promise<void> {
     const html = '<html><script>x = "controlador_ajax.php?acao_ajax=unidade_auto_completar_envio_processo&amp;id_orgao=0&amp;infra_hash=abc";</script></html>';
     checar("linkAutocompletarEnvio acha o link e devolve com as entidades ainda codificadas", /^controlador_ajax\.php\?acao_ajax=unidade_auto_completar_envio_processo/.test(linkAutocompletarEnvio(html) ?? ""), linkAutocompletarEnvio(html));
     checar("linkAutocompletarEnvio sem o link: undefined", linkAutocompletarEnvio("<html></html>") === undefined);
+  }
+  {
+    // SEI 3: a busca da tela de envio nao oferece a propria unidade; "TESTE" so achava "TESTE2 - ..." e o processo ia para la
+    const com = (itens: Array<{ id: string; texto: string }>) => ({ ajax: async () => itens }) as unknown as Sei;
+    const teste2 = [{ id: "2", texto: "TESTE2 - Unidade de Teste 2" }];
+    const e = await lanca(() => resolverUnidade(com(teste2), "x", "TESTE"));
+    checar("sigla sem casamento exato nao vira a unica opcao", e?.codigo === "ARGUMENTO_INVALIDO", e);
+    checar("sigla exata continua valendo", (await resolverUnidade(com(teste2), "x", "TESTE2")).id === "2");
+    checar("nome com espaco e resultado unico que o contem vale", (await resolverUnidade(com([{ id: "9", texto: "OUV - Ouvidoria Geral" }]), "x", "Ouvidoria Geral")).id === "9");
   }
 }
 

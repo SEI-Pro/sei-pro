@@ -66,10 +66,13 @@ function rpcFalso(respostas: Record<string, (a: Record<string, unknown>) => unkn
       { id: "7", texto: "7 - Bloco A" },
       { id: "8", texto: "8 - Bloco B" },
     ],
-    hipoteses: () => [
-      { id: "11", texto: "Informacao Pessoal" },
-      { id: "12", texto: "Sigilo Fiscal" },
-    ],
+    hipoteses: () => ({
+      itens: [
+        { id: "11", texto: "Informacao Pessoal" },
+        { id: "12", texto: "Sigilo Fiscal" },
+      ],
+      obrigatoria: true,
+    }),
     contatos: (a) => [{ id: "c1", texto: `Contato ${a.termo}` }],
     assuntos: (a) => [{ id: "a1", texto: `Assunto ${a.termo}` }],
     destino: (a) => ({ situacao: "ok", destino: { protocolo: a.protocolo, idProcedimento: "777", tipo: "Licitacao" } }),
@@ -226,6 +229,15 @@ export async function verificarAppConfiguracao(): Promise<void> {
     igual("publico limpa a hipotese", e.etapas[0], { acao: "alterar-nivel", nivel: "publico" });
     checar("sem combo de hipotese", !combo(el, "Hipótese legal"));
     checar("sem opcao Sigiloso", !el.querySelector('input[value="sigiloso"]'));
+  }
+
+  secao("configuracao: SEI sem hipotese legal obrigatoria (SEI 3 com o parametro 0)");
+  {
+    const e = estado([{ acao: "alterar-nivel", nivel: "restrito" }], { selecionados: new Set(["1002", "1003"]) });
+    const { el } = montar(e, { hipoteses: () => ({ itens: [], obrigatoria: false }) });
+    await tique();
+    await tique();
+    igual("restrito sem hipotese aceito", erros(el), []);
   }
 
   secao("configuracao: cancelar documento e baixar");

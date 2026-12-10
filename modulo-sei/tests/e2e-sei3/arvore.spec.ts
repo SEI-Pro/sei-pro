@@ -95,27 +95,28 @@ test("Menu e icones rapidos: icones ao lado do documento e menu ao passar o mous
   const arv = quadro(a.page, "ifrArvore")!;
   const icones = await arv.evaluate(() => Array.from(document.querySelectorAll(".spro-pm-icone")).map((e) => e.getAttribute("data-action")));
   expect(icones).toEqual(expect.arrayContaining(["copy", "link", "clone"]));
-  // menu do documento
-  const doc = arv.locator("#divArvore a[id^=anchor]:not([id^=anchorImg])").first();
-  await doc.hover();
-  let modo = "passando o mouse";
-  if (!(await arv.locator(".spro-pm[role=menu]").first().waitFor({ timeout: 4000 }).then(() => true, () => false))) {
-    // o legado abre pelo clique quando a personalizacao pede; tenta o clique no icone/nome do documento
-    modo = "clicando no documento";
-    await doc.click();
-    await arv.locator(".spro-pm[role=menu]").first().waitFor({ timeout: 6000 });
-  }
+  // menu do documento: abre no ICONE do documento (anchorImg), nao no nome. Evento pelo DOM: as coordenadas do
+  // Playwright nao acertam o quadro da arvore do SEI 3.
+  const passarMouse = (sel: string) =>
+    arv.evaluate((s) => {
+      const el = document.querySelector(s);
+      if (!el) throw new Error(`sem ${s}`);
+      (el.querySelector("img") ?? el).dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+    }, sel);
+  await passarMouse("#divArvore a[id^=anchorImg]");
+  const modo = "passando o mouse no icone";
+  await arv.locator(".spro-pm[role=menu]").first().waitFor({ timeout: 6000 });
   console.log("menu do documento abriu", modo);
   const itensDoc = (await arv.locator(".spro-pm .spro-menu-rotulo").allTextContents()).map((t) => t.trim());
   expect(itensDoc.length, `itens do menu do documento: ${itensDoc.join("|")}`).toBeGreaterThan(2);
-  await arv.locator("body").click({ position: { x: 5, y: 600 } });
-  await a.page.keyboard.press("Escape");
-  // menu do processo
-  await arv.locator("#topmenu a[id^=anchor]:not([id^=anchorImg])").first().hover();
+  await arv.evaluate(() => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
+  // menu do processo: no nome do processo (raiz da arvore)
+  await passarMouse("#topmenu a[id^=anchor]:not([id^=anchorImg])");
   await arv.locator(".spro-pm[role=menu]").first().waitFor({ timeout: 8000 });
   const itensProc = (await arv.locator(".spro-pm .spro-menu-rotulo").allTextContents()).map((t) => t.trim()).join("|");
-  expect(itensProc).toMatch(/Incluir Documento/);
-  expect(itensProc).toMatch(/Consultar\/Alterar Processo/);
+  // padrao de fabrica do menu do processo (PADRAO_MENU_PROCESSO); Atribuir Processo vem do link da barra do SEI 3
+  expect(itensProc).toMatch(/Copiar número do processo/);
+  expect(itensProc).toMatch(/Atribuir Processo/);
 });
 
 test("Duplicar documentos com 1 clique: cria um segundo Despacho do mesmo tipo na arvore e no SEI", async () => {
@@ -253,7 +254,7 @@ test("Redimensionar a arvore: com nome comprido, a coluna da arvore ganha a larg
     const arv = await esperarQuadro(a.page, "ifrArvore", /acao=(?:arvore|procedimento)_visualizar/);
     await espera(4000);
     const coluna = await a.page.evaluate(() => ({ coluna: document.querySelector<HTMLElement>("#ifrArvore")!.getBoundingClientRect().width, tela: window.innerWidth }));
-    const conteudo = await arv.evaluate(() => ({ scroll: document.documentElement.scrollWidth, cliente: document.documentElement.clientWidth, itens: document.querySelectorAll("#divArvore a[id^=anchor]:not([id^=anchorImg])").length }));
+    const conteudo = await arv.evaluate(() => ({ scroll: document.documentElement.scrollWidth, cliente: document.documentElement.clientWidth, itens: document.querySelectorAll("#divArvore a[id^=anchor]:not([id^=anchorImg])").length, div: document.getElementById("divArvore")?.scrollWidth, ws: getComputedStyle(document.querySelector("#divArvore a[id^=anchor]:not([id^=anchorImg])") ?? document.body).whiteSpace, slim: document.defaultView?.parent.document.body.className }));
     return { ...coluna, ...conteudo };
   };
   await opcoes(a.sw, BASE);

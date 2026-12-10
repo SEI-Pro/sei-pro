@@ -1,5 +1,5 @@
 import { expect, type Frame, type Page, test } from "@playwright/test";
-import { type Ambiente, abrirAmbiente, abrirEditorNovoDocumento, criarProcesso, entrar, esperarQuadro, espera, opcoes, quadro, restosDoModulo } from "./apoio";
+import { type Ambiente, abrirAmbiente, abrirEditorNovoDocumento, criarProcesso, entrar, esperarQuadro, espera, opcoes, quadro, restosDoModulo, visualizacaoDoProcesso } from "./apoio";
 import { clicarBotao, cursorEm, definirHtml, descreverDialogo, dialogo, escutarConsole, fecharDialogos, html, prepararEditor, selecionar } from "./apoio-editor";
 
 /**
@@ -454,7 +454,10 @@ test.describe("2. formatacao e tabelas", () => {
   });
 
   test("Modelo limpo: botao Salvar com modelo limpo e do SEI 5; na tela Gerar Documento do SEI 3 nao aparece (por desenho)", async () => {
+    // no SEI 3 a barra da visualizacao segue o no selecionado: o "Incluir Documento" so aparece com a raiz da arvore
+    await visualizacaoDoProcesso(a.page);
     const vis = await esperarQuadro(a.page, "ifrVisualizacao", /acao=/);
+    await vis.waitForSelector("a[href*='documento_escolher_tipo']", { state: "attached", timeout: 15_000 });
     const href = await vis.evaluate(() => Array.from(document.querySelectorAll<HTMLAnchorElement>("a[href*='documento_escolher_tipo']"))[0]?.href ?? "");
     expect(href).not.toBe("");
     await vis.evaluate((h) => { location.href = h; }, href);
@@ -627,7 +630,21 @@ test.describe("3. imagens e links", () => {
     console.log("[info] menu da imagem:", itens.join(" | "));
     expect(itens.join("|")).toMatch(/Formatar Imagem/);
     expect(itens.join("|")).toMatch(/Editar Imagem/);
-    await painel.locator("a.cke_menubutton").filter({ hasText: /Formatar Imagem/ }).first().click();
+    // O Playwright recusa o clique ("element is inside a hidden frame") embora o item esteja no painel aberto: clica pelo
+    // DOM, no painel visivel (ou no ultimo), como o onclick do CK4 (CKEDITOR.tools.callFunction) espera.
+    const clicou = await ed.evaluate(() => {
+      const quadros = Array.from(document.querySelectorAll<HTMLIFrameElement>("iframe.cke_panel_frame"));
+      const visiveis = quadros.filter((f) => f.offsetParent !== null);
+      for (const f of [...visiveis.reverse(), ...quadros.reverse()]) {
+        const item = Array.from(f.contentDocument?.querySelectorAll<HTMLAnchorElement>("a.cke_menubutton") ?? []).find((x) => /Formatar Imagem/.test(x.textContent ?? ""));
+        if (item) {
+          setTimeout(() => item.click(), 0);
+          return true;
+        }
+      }
+      return false;
+    });
+    expect(clicou, "item Formatar Imagem no painel").toBe(true);
     await espera(1200);
     await expect(dialogo(ed)).toBeVisible();
     console.log("[info] formatar:", (await descreverDialogo(ed)).slice(0, 300));

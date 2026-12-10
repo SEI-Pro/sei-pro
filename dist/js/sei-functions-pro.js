@@ -2267,6 +2267,20 @@ function setSizeIframePro(tLeft, saveSize = true) {
                           , { posicao: 'prepend' });
     if (saveSize) setOptionsPro('iframeSizeSlimPro',tLeft);
     if (isNewSEI) $('#divIframeArvore').css('width',tLeft);
+    else if (!$('body').hasClass('seiSlim')) setSizeIframeClassicoPro(tLeft);
+}
+// Layout classico (SEI 3 e 4.0 sem o SEI Slim): o proprio SEI poe a largura em px nos dois iframes (redimensionar() do
+// procedimento_trabalhar.php) e o CSS do .seiSlim acima nao vale. Troca as duas larguras mantendo a soma; a
+// visualizacao fica com pelo menos 300px. Um resize da janela devolve as larguras do SEI (como o arraste dele).
+function setSizeIframeClassicoPro(tLeft) {
+    var arv = document.getElementById('ifrArvore');
+    var vis = document.getElementById('ifrVisualizacao');
+    if (!arv || !vis) return;
+    var total = arv.offsetWidth + vis.offsetWidth;
+    var esquerda = Math.min(Math.round(tLeft), total - 300);
+    if (!total || esquerda <= 0) return;
+    arv.style.width = esquerda + 'px';
+    vis.style.width = (total - esquerda) + 'px';
 }
 
 function setInfraImg(target = $('html')) {

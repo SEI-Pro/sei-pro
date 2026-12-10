@@ -43,7 +43,7 @@ export interface ItemDoMenu {
   abre?: { evento: string; pronto: string; rotulo: string };
 }
 
-const ABRE_LINK = { evento: "spro-link-permanente-abrir", pronto: "data-seipro-processos-lote", rotulo: "a Pesquisa de Link Permanente" };
+const ABRE_LINK = { evento: "spro-link-permanente-abrir", pronto: "data-seipro-link-permanente", rotulo: "a Pesquisa de Link Permanente" };
 const ABRE_HISTORICO = { evento: "spro-historico-abrir", pronto: "data-seipro-historico", rotulo: "o Histórico de Processos Visitados" };
 const ABRE_LOTE = { evento: "spro-processos-lote-abrir", pronto: "data-seipro-processos-lote", rotulo: "os Processos em Lote" };
 

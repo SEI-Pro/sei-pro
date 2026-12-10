@@ -53,7 +53,14 @@ test("pesquisa 1. ferramentas: Baixar Lista, Copiar e visualizacao rapida aparec
 test("pesquisa 2. Baixar Lista baixa um CSV com os resultados da pagina", async () => {
   const achou = await comResultados(a.page);
   test.skip(!achou, "Solr nao devolveu resultados");
-  const [d] = await Promise.all([a.page.waitForEvent("download"), a.page.getByText(/Baixar Lista/i).first().click()]);
+  // clique pelo DOM: o clique do Playwright nem sempre chega a aba do SEI (LEIAME)
+  const [d] = await Promise.all([
+    a.page.waitForEvent("download"),
+    a.page.evaluate(() => {
+      const b = Array.from(document.querySelectorAll<HTMLElement>(".spro-pesquisa-ferramentas button")).find((x) => /Baixar Lista/i.test(x.textContent ?? ""));
+      setTimeout(() => b?.click(), 0);
+    }),
+  ]);
   expect(d.suggestedFilename()).toMatch(/\.csv$/i);
   const txt = await (await import("node:fs/promises")).readFile((await d.path())!, "utf8");
   expect(txt.split(/\r?\n/).filter(Boolean).length, "cabecalho + resultados").toBeGreaterThan(1);

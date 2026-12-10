@@ -13,6 +13,8 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { alterarDocumento, pesquisarAssuntos, pesquisarContatos } from "../src/dominio/documento";
+import { hipoteseObrigatoria } from "../src/dominio/escrita";
+import type { Formulario } from "../src/formulario/formulario";
 import { aplicarModo, linkAutoCompletar } from "../src/dominio/lupas";
 import type { Arvore, DocumentoArvore } from "../src/dominio/arvore";
 import { lerLupa } from "../src/formulario/formulario";
@@ -334,5 +336,14 @@ async function provasSei5(): Promise<void> {
     await pesquisarAssuntos(sei, "0104100", "administra\u00E7\u00E3o");
     const ajax = estado.posts.find((p) => p.url.includes("acao_ajax=assunto_auto_completar"));
     checar("5: termo com acento em UTF-8 uma vez", ajax?.corpo === "palavras_pesquisa=administra%C3%A7%C3%A3o", ajax?.corpo);
+  }
+
+  secao("hip\u00F3tese legal: obrigat\u00F3ria s\u00F3 com o par\u00E2metro 2 (classe do r\u00F3tulo)");
+  {
+    const tela = (html: string) => ({ pagina: { html } }) as unknown as Formulario;
+    checar("2: infraLabelObrigatorio", hipoteseObrigatoria(tela('<label id="lblHipoteseLegal" for="selHipoteseLegal" accesskey="" class="infraLabelObrigatorio">H</label>')));
+    checar("1: infraLabelOpcional", !hipoteseObrigatoria(tela('<label id="lblHipoteseLegal" for="selHipoteseLegal" accesskey="" class="infraLabelOpcional">H</label>')));
+    checar("0: sem classe (SEI 3 e 5 locais)", !hipoteseObrigatoria(tela('<label id="lblHipoteseLegal" for="selHipoteseLegal" accesskey="" class="">H</label>')));
+    checar("sem o r\u00F3tulo: regra antiga", hipoteseObrigatoria(tela("<form></form>")));
   }
 }

@@ -10,7 +10,7 @@ const SUPERFICIES: Record<Esquema, Record<string, string>> = {
     "--spro-pagina": "#f3f4f7",
     "--spro-texto": "#1b1f24",
     "--spro-suave": "#5d6772",
-    "--spro-fraco": "#8b939c",
+    "--spro-fraco": "#6e767f",
     "--spro-borda": "#e3e6eb",
     "--spro-borda-forte": "#cfd4db",
     "--spro-perigo": "#d1352b",

@@ -55,16 +55,16 @@ test("Verificar Hashcode: o botao aparece no documento externo e a conferencia c
   const vis = quadro(a.page, "ifrVisualizacao")!;
   await vis.waitForSelector("#iconIntegrityPro", { timeout: 15_000 });
   await vis.evaluate(() => setTimeout(() => (document.querySelector("#iconIntegrityPro") as HTMLElement).click(), 0));
-  // o dialogo (jQuery UI) abre na pagina de topo ou no quadro
+  // o modal do SEI Pro (<dialog class="spro-dialogo">, barra-documento/src/hash) abre na pagina de topo ou num quadro
   const fim = Date.now() + 30_000;
-  let onde: typeof vis | typeof a.page = a.page;
-  for (;;) {
-    for (const f of [a.page, ...a.page.frames()]) if (await f.locator(".ui-dialog").count().catch(() => 0)) onde = f as never;
-    if ((await (onde as typeof a.page).locator(".ui-dialog:visible").count().catch(() => 0)) > 0) break;
+  let onde: typeof vis | typeof a.page | null = null;
+  while (!onde) {
+    for (const f of [a.page.mainFrame(), ...a.page.frames()]) if (await f.locator("dialog.spro-dialogo[open]").count().catch(() => 0)) onde = f as never;
+    if (onde) break;
     if (Date.now() > fim) throw new Error("dialogo do Hashcode nao abriu");
     await espera(500);
   }
-  const dlg = (onde as typeof a.page).locator(".ui-dialog:visible").last();
+  const dlg = (onde as typeof a.page).locator("dialog.spro-dialogo[open]").last();
   await expect(dlg).toContainText(/[0-9a-f]{32,}/i, { timeout: 30_000 });
   const hash = (await dlg.innerText()).match(/[0-9a-f]{64}/i)?.[0] ?? (await dlg.innerText()).match(/[0-9a-f]{32,}/i)?.[0];
   console.log("dialogo Hashcode:", (await dlg.innerText()).replace(/\s+/g, " ").slice(0, 300));

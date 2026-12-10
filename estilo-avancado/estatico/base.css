@@ -71,6 +71,15 @@
 :root[data-spro-tema-ativo] div.infraAreaTela {
   background-image: none;
 }
+/*
+ * SEI 3 (infra-global-esquema.css): `* { color: #000 }` pinta todo elemento de preto e anula a herança da cor do
+ * tema. No escuro dava texto preto sobre fundo escuro nos painéis da árvore, na capa e na tabela do Controle.
+ * Especificidade de elemento (0,0,1, pelo :not(font)): vence o `*` do SEI mesmo quando a folha dele vem depois (nos
+ * quadros), e perde para qualquer regra do SEI com classe ou id. <font color> fica de fora (dica de apresentação).
+ */
+:where(:root[data-spro-tema="escuro"]) *:not(font) {
+  color: inherit;
+}
 :root[data-spro-tema-ativo] div.infraBarraLocalizacao,
 :root[data-spro-tema-ativo] label,
 :root[data-spro-tema-ativo] .infraLegend,
@@ -205,6 +214,10 @@
 }
 
 /* Linhas de status das listas (o SEI Pro injeta o fundo rosado das atrasadas com !important) */
+/* Processo urgente: o SEI Pro (sei-slim.css) pinta a linha de rosa claro com !important; no tema, o tom do perigo */
+:root[data-spro-tema-ativo] table.infraTable tr.urgentePro {
+  background-color: color-mix(in srgb, var(--spro-perigo) 16%, var(--spro-fundo)) !important;
+}
 :root[data-spro-tema-ativo] tr.infraTrAtrasada,
 :root[data-spro-tema-ativo] td.infraTdAtrasada,
 :root[data-spro-tema-ativo] tr.infraTrVermelha {
