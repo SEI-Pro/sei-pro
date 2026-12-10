@@ -2,7 +2,8 @@
 
 ## ![SEI Pro Histórico de Versões](../img/icon-historico.png) Histórico de versões
 
-### Versão 3.9.8 (em preparação)
+### Versão 3.9.8
+10/12/2026
 
 - **Melhorado — abrir um processo ou o editor ficou mais leve para o SEI.** Antes, o SEI Pro carregava cada processo uma segunda vez, escondido, para ler os dados dele (de 7 a 9 cargas a cada abertura do processo e outras tantas a cada abertura do editor). Agora os dados vêm da própria tela e do que o SEI Pro já guardou, sem essa carga escondida. Isso reduz a espera, as falhas intermitentes e o risco de o órgão bloquear o SEI Pro por excesso de acessos.
 - **Melhorado — no editor, os campos dinâmicos, a citação de documentos e os Personalizados usam os dados da árvore do processo de onde o editor foi aberto.** Quando a lista de documentos do processo não estiver toda à vista (pastas fechadas na árvore), o editor avisa e oferece o botão *Carregar todos*, que lê as pastas só quando você clica. Os Personalizados passam a gravar só o campo alterado e não apagam mais as outras marcações das Observações.
@@ -16,7 +17,12 @@
 - **Novo — SEI Pro nas telas do usuário externo**: o Estilo Avançado e o preenchimento automático da senha passam a valer também no login e na assinatura do usuário externo.
 - **Corrigido — o botão de marca de minuta no editor do SEI 4.1** às vezes não achava o editor e não fazia nada.
 - **Corrigido — no Firefox, o Agente de IA não abria pelo item do menu do SEI nem pelo botão da barra do documento.** Agora ele abre numa aba ao lado da do SEI.
-- **Corrigido — no SEI 3, a Grade do Controle ocupa a largura toda, o Documento de abertura do processo é reconhecido na árvore e os botões do editor voltam a ter imagem.**
+- **Corrigido — no SEI 3, voltam a funcionar as Ações em Lote (excluir, assinar e dar ciência), os Documentos em Lote com um processo novo por linha, o aviso de atribuição e o endereço amigável do processo.** A Grade do Controle passa a ocupar a largura toda, o Documento de abertura do processo é reconhecido na árvore e os botões do editor voltam a ter imagem.
+- **Corrigido — "Marcar como não visualizado" no Controle de Processos voltou a funcionar.** Em vez de devolver o processo à sua unidade, o SEI Pro dava erro e, no SEI 3, podia enviá-lo para outra unidade de nome parecido. Agora, como na versão anterior, o processo volta para a sua unidade e aparece em vermelho, sem sair dela.
+- **Corrigido — no SEI 3, o menu do SEI deixava de abrir ("smartmenus is not a function")** quando o SEI Pro trocava o jQuery da página, na extensão e, principalmente, no [Módulo SEI Pro](https://github.com/SEI-Pro/modulo-seipro). Os complementos do jQuery do SEI agora passam para o jQuery novo no momento da troca.
+- **Corrigido — no SEI 3, com o Estilo Avançado no tema escuro, textos ficavam pretos sobre fundo escuro**, e redimensionar a árvore do processo no layout clássico não funcionava.
+- **Corrigido — Ações em Lote e Agente de IA exigiam hipótese legal no nível de acesso Restrito mesmo nos SEIs em que o órgão não a exige.**
+- **Corrigido — o item *Pesquisar Link Permanente* do menu do SEI** só abria com o pacote Processos em Lote ativo.
 - **Corrigido — a certidão não era criada quando as opções do SEI Pro nunca tinham sido salvas** (instalação nova), e a árvore não recarregava sozinha depois de criar a certidão ou outro documento pelo SEI Pro.
 
 ### Versão 3.9.7
