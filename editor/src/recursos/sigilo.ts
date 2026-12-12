@@ -89,11 +89,33 @@ const ed = (e: object): EditorSigilo => e as EditorSigilo;
 // ---------------------------------------------------------------------------
 
 const escaparRegExp = (s: string): string => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const palavra = (texto: string, flags: string): RegExp => new RegExp(`\\b${escaparRegExp(texto)}\\b`, flags);
+const CHAR_PALAVRA = /[\p{L}\p{N}_]/u;
+/** Fronteira Unicode de palavra: `\b` do JS só reconhece ASCII e falha em nomes acentuados (José, Conceição) ou pontuação. */
+const palavra = (texto: string, flags: string): RegExp => {
+  const esc = escaparRegExp(texto);
+  const chars = [...texto];
+  const ini = chars.length > 0 && CHAR_PALAVRA.test(chars[0] ?? "") ? "(?<![\\p{L}\\p{N}_])" : "";
+  const fim = chars.length > 0 && CHAR_PALAVRA.test(chars[chars.length - 1] ?? "") ? "(?![\\p{L}\\p{N}_])" : "";
+  const f = flags.includes("u") ? flags : `${flags}u`;
+  return new RegExp(`${ini}${esc}${fim}`, f);
+};
 const plural = (n: number, um: string, varios: string): string => (n === 1 ? um : varios);
 
+function cpfValido(cpf: string): boolean {
+  const d = cpf.replace(/\D/g, "");
+  if (d.length !== 11 || /^(\d)\1{10}$/.test(d)) return false;
+  for (let passo = 9; passo <= 10; passo++) {
+    let soma = 0;
+    for (let i = 0; i < passo; i++) soma += Number(d[i]) * (passo + 1 - i);
+    const resto = (soma * 10) % 11;
+    if ((resto === 10 ? 0 : resto) !== Number(d[passo])) return false;
+  }
+  return true;
+}
+
 export const extrairEmails = (texto: string): string[] => texto.match(/([a-zA-Z0-9._+-]+@[a-zA-Z0-9._-]+\.[a-zA-Z0-9._-]+)/gi) ?? [];
-export const extrairCpfs = (texto: string): string[] => texto.match(/(([0-9]{3}.[0-9]{3}.[0-9]{3}-[0-9]{2}))/gi) ?? [];
+export const extrairCpfs = (texto: string): string[] =>
+  (texto.match(/(?<!\d)[0-9]{3}\.[0-9]{3}\.[0-9]{3}-[0-9]{2}(?!\d)/g) ?? []).filter(cpfValido);
 /** Ordena e tira os repetidos (o `uniqPro` do monolito). */
 export const unicos = (lista: string[]): string[] => [...lista].sort().filter((x, i, a) => !i || x !== a[i - 1]);
 
@@ -105,9 +127,74 @@ function desembrulhar(el: Element): void {
   pai.removeChild(el);
 }
 
-/** Envolve cada ocorrencia da palavra (`\b`) dos nos de texto de `el` num `span.sigiloSEI`; nao reentra em marcas nem tarjas. */
-function envolverPalavras(el: Element, alvo: string): void {
+const TAGS_IGNORADAS = new Set(["STYLE", "SCRIPT", "NOSCRIPT"]);
+const TAGS_BLOCO = new Set([
+  "ADDRESS",
+  "ARTICLE",
+  "ASIDE",
+  "BLOCKQUOTE",
+  "BR",
+  "DD",
+  "DIV",
+  "DL",
+  "DT",
+  "FIGCAPTION",
+  "FIGURE",
+  "FOOTER",
+  "H1",
+  "H2",
+  "H3",
+  "H4",
+  "H5",
+  "H6",
+  "HEADER",
+  "HR",
+  "LI",
+  "MAIN",
+  "NAV",
+  "OL",
+  "P",
+  "PRE",
+  "SECTION",
+  "TABLE",
+  "TBODY",
+  "TD",
+  "TFOOT",
+  "TH",
+  "THEAD",
+  "TR",
+  "UL",
+]);
+
+/** Extrai texto separando blocos e celulas com quebra de linha, para nao colar e-mail/CPF de celulas vizinhas. */
+function textoSeparado(el: Element): string {
+  const partes: string[] = [];
+  const percorrer = (no: Node): void => {
+    if (no.nodeType === 3) {
+      partes.push(no.nodeValue ?? "");
+      return;
+    }
+    if (no.nodeType !== 1) return;
+    const e = no as Element;
+    const tag = e.tagName?.toUpperCase() ?? "";
+    if (TAGS_IGNORADAS.has(tag) || e.classList?.contains("sigiloSEI_sigilo_mark")) return;
+    if (tag === "BR") {
+      partes.push("\n");
+      return;
+    }
+    const bloco = TAGS_BLOCO.has(tag);
+    if (bloco) partes.push("\n");
+    for (const filho of e.childNodes) percorrer(filho);
+    if (bloco) partes.push("\n");
+  };
+  percorrer(el);
+  return partes.join("");
+}
+
+/** Envolve cada ocorrencia da palavra nos nos de texto de `el` num `span.sigiloSEI`; nao reentra em marcas, tarjas nem rodape. */
+function envolverPalavras(el: Element, alvo: string): number {
   const rx = palavra(alvo, "igm");
+  let inseridas = 0;
   for (const no of [...el.childNodes]) {
     if (no.nodeType === 3) {
       const txt = no.nodeValue ?? "";
@@ -128,6 +215,7 @@ function envolverPalavras(el: Element, alvo: string): void {
           span.className = CLASSE_MARCA;
           span.textContent = m[0];
           frag.appendChild(span);
+          inseridas++;
           ultimo = m.index + m[0].length;
         }
         m = rx.exec(txt);
@@ -137,10 +225,18 @@ function envolverPalavras(el: Element, alvo: string): void {
       no.parentNode?.removeChild(no);
     } else if (no.nodeType === 1) {
       const e = no as Element;
-      if (e.classList?.contains(CLASSE_MARCA) || e.classList?.contains(CLASSE_TARJA)) continue;
-      envolverPalavras(e, alvo);
+      if (
+        TAGS_IGNORADAS.has(e.tagName?.toUpperCase() ?? "") ||
+        e.classList?.contains(CLASSE_MARCA) ||
+        e.classList?.contains(CLASSE_TARJA) ||
+        e.classList?.contains("sigiloSEI_sigilo_mark")
+      ) {
+        continue;
+      }
+      inseridas += envolverPalavras(e, alvo);
     }
   }
+  return inseridas;
 }
 
 // ---------------------------------------------------------------------------
@@ -421,7 +517,9 @@ export const recurso: Recurso = {
       const e = editor ?? A.getInstance();
       if (!e) return;
       const corpo = A.getBodyContainer(e);
-      const n = corpo ? corpo.querySelectorAll(`p span.${CLASSE_MARCA}`).length : 0;
+      const n = corpo
+        ? [...corpo.querySelectorAll(`span.${CLASSE_MARCA}`)].filter((sp) => !sp.closest(".sigiloSEI_sigilo_mark")).length
+        : 0;
       mostrar(
         achar(raiz, "tabSigilo1_result"),
         n === 0
@@ -485,14 +583,15 @@ export const recurso: Recurso = {
           let encontradas = 0;
           A.transformBodyHtml(e, (html) =>
             comCorpo(html, (corpo) => {
-              for (const p of corpo.querySelectorAll("p")) {
-                // desfaz as marcas ja existentes do mesmo texto antes de remarcar (evita aninhar)
-                for (const sp of p.querySelectorAll(`span.${CLASSE_MARCA}`))
-                  if (palavra(procurado, "igm").test(sp.textContent ?? "")) desembrulhar(sp);
-                envolverPalavras(p, procurado);
+              // desfaz as marcas ja existentes do mesmo texto antes de remarcar (evita aninhar)
+              const rxExistente = palavra(procurado, "igm");
+              for (const sp of corpo.querySelectorAll(`span.${CLASSE_MARCA}`)) {
+                if (sp.closest(".sigiloSEI_sigilo_mark")) continue;
+                rxExistente.lastIndex = 0;
+                if (rxExistente.test(sp.textContent ?? "")) desembrulhar(sp);
               }
-              const textoTodo = [...corpo.querySelectorAll("p")].map((el) => el.textContent).join(" ");
-              total = textoTodo.match(palavra(procurado, "igm"))?.length ?? 0;
+              if (typeof corpo.normalize === "function") corpo.normalize();
+              total = envolverPalavras(corpo, procurado);
             }),
           );
           if (modelo && total > 0) {
@@ -503,7 +602,9 @@ export const recurso: Recurso = {
             total = 0;
             if (typeof depois === "string") {
               comCorpo(depois, (corpo) => {
-                for (const sp of corpo.querySelectorAll(`p span.${CLASSE_MARCA}`)) if (rx.test(sp.textContent ?? "")) total++;
+                for (const sp of corpo.querySelectorAll(`span.${CLASSE_MARCA}`)) {
+                  if (!sp.closest(".sigiloSEI_sigilo_mark") && rx.test(sp.textContent ?? "")) total++;
+                }
               });
             }
           }
@@ -605,7 +706,7 @@ export const recurso: Recurso = {
       } else if (mode === "email_cpf") {
         if (raiz) ocultar(r2);
         const corpo = A.getBodyContainer(e);
-        const texto = corpo?.textContent ?? "";
+        const texto = corpo ? textoSeparado(corpo) : "";
         const emails = unicos(extrairEmails(texto));
         const cpfs = unicos(extrairCpfs(texto));
         const dados = [...cpfs, ...emails];

@@ -187,6 +187,8 @@ export interface OpcoesVerificacao {
   totalDePaginas: number;
   /** Ausente, as provas 1 e 2 não rodam e isso fica registrado em `provas`. */
   lerTexto?: LeitorDeTexto;
+  /** Quando true, blocos substitutos █ (U+2588) dentro da tarja não contam como vazamento. */
+  marcadorBloco?: boolean;
   cancelado?: () => boolean;
 }
 
@@ -200,7 +202,7 @@ export async function verificarTarja(
   bytesSaida: Uint8Array,
   opcoes: OpcoesVerificacao,
 ): Promise<ResultadoVerificacao> {
-  const { alvos, termos, lerTexto } = opcoes;
+  const { alvos, termos, lerTexto, marcadorBloco } = opcoes;
   const falhas: FalhaVerificacao[] = [];
   const provas: string[] = [];
 
@@ -241,6 +243,9 @@ export async function verificarTarja(
       // Nesta prova a margem é ZERO: aqui o teste é estrito de propósito, para
       // não herdar a mesma folga que o motor usou ao decidir o descarte.
       for (const item of tp.itens) {
+        // Blocos █ (U+2588) gravados por `escreverBlocos` são marcadores de
+        // acessibilidade colocados propositalmente sobre a tarja.
+        if (marcadorBloco && /^\s*\u2588[\u2588\s]*$/.test(item.str)) continue;
         const caixa = item.caixa ?? caixaDoItemDeTexto(item);
         if (!caixa) continue;
         if (tarjas.some((t) => seIntersectam(t, caixa))) {

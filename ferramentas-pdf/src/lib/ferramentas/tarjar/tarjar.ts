@@ -76,7 +76,7 @@ import {
 import { criarFonteMarcador, quantidadeDeBlocos } from "./fonteMarcador";
 import type { ConteudoDeTexto } from "./textoPagina";
 import { construirTextoPagina } from "./textoPagina";
-import type { ResultadoVerificacao } from "./verificarTarja";
+import type { LeitorDeTexto, ResultadoVerificacao } from "./verificarTarja";
 import { verificarTarja } from "./verificarTarja";
 
 /** Uma área a suprimir. Coordenadas em pontos do espaço do usuário. */
@@ -157,6 +157,14 @@ export interface OpcoesTarja {
   confirmarPerdaDeAssinatura?: boolean;
   /** Padrão: true. Desligar exige motivo, e o relatório registra. */
   verificar?: boolean;
+  /**
+   * Abre os bytes finais para as provas 1 (geometria) e 2 (termos) da
+   * conferência. Ausente, apenas a prova 3 (varredura de bytes) executa.
+   */
+  abrirSaidaParaVerificacao?: (bytesSaida: Uint8Array) => Promise<{
+    lerTexto: LeitorDeTexto;
+    destruir?: () => Promise<void> | void;
+  }>;
   senha?: string;
   nome?: string;
   aoProgredir?: ProgressoCallback;
@@ -513,15 +521,30 @@ export async function tarjarPdf(
         .map((t) => t.textoSuprimido?.trim())
         .filter((t): t is string => Boolean(t && t.length >= 4));
 
-      verificacao = await verificarTarja(bytes, {
-        alvos: paginasRasterizadas.map((p) => ({
-          pagina: p,
-          tarjas: caixasDaPagina(tarjas, p),
-        })),
-        termos,
-        totalDePaginas: total,
-        cancelado,
-      });
+      const leitorSaida = opcoes.abrirSaidaParaVerificacao
+        ? await opcoes.abrirSaidaParaVerificacao(bytes)
+        : null;
+      try {
+        verificacao = await verificarTarja(bytes, {
+          alvos: paginasRasterizadas.map((p) => ({
+            pagina: p,
+            tarjas: caixasDaPagina(tarjas, p),
+          })),
+          termos,
+          totalDePaginas: total,
+          lerTexto: leitorSaida?.lerTexto,
+          marcadorBloco,
+          cancelado,
+        });
+      } finally {
+        try {
+          await leitorSaida?.destruir?.();
+        } catch {
+          /* encerrar é melhor esforço e não pode derrubar um tarjamento bem-sucedido */
+        }
+      }
+
+      conferirCancelamento(cancelado);
 
       // Reprovou: NÃO entrega. Entregar com aviso seria pior do que não ter a
       // ferramenta, porque o usuário protocola assim mesmo.
@@ -550,11 +573,5 @@ export async function tarjarPdf(
     if (e instanceof OperacaoCancelada) throw e;
     if (e instanceof ErroFerramenta) throw e;
     throw comoErroFerramenta(e, "FALHA_INESPERADA", { nome: entrada.nome });
-  } finally {
-    try {
-      await opcoes.fonte.destruir?.();
-    } catch {
-      /* encerrar é melhor esforço e não pode derrubar um tarjamento bem-sucedido */
-    }
   }
 }
