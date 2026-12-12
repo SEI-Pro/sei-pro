@@ -55,7 +55,7 @@ import {
   tamanhoDoViewport,
 } from "@/lib/ferramentas/tarjar/geometria";
 import * as V from "@/lib/ferramentas/tarjar/validadores";
-import { validarCpf } from "@/lib/cpf";
+import { mascararCpfLgpd, validarCpf } from "@/lib/cpf";
 import { higienizarTexto, suportadoEmWinAnsi } from "@/lib/ferramentas/textoWinAnsi";
 
 let passou = 0;
@@ -621,6 +621,53 @@ async function main() {
       globalThis.document = docAnterior;
       globalThis.window = winAnterior;
     }
+
+    // Máscara LGPD de CPF no Tarjar PDF (***.456.789-**)
+    checar("mascararCpfLgpd formata CPF válido no padrão LGPD", mascararCpfLgpd(CPF) === "***.982.247-**");
+    checar("mascararCpfLgpd recusa CPF inválido", mascararCpfLgpd("111.222.333-44") === null);
+
+    const mascaraLgpd = mascararCpfLgpd(CPF)!;
+    const rMascara = await tarjarPdf(
+      { nome: "peca.pdf", bytes: original },
+      {
+        tarjas: [
+          {
+            pagina: 1,
+            caixa: { x0: 130, y0: 694, x1: 230, y1: 712 },
+            textoSuprimido: CPF,
+            textoMascara: mascaraLgpd,
+          },
+        ],
+        fonte,
+        abrirSaidaParaVerificacao: async () => ({
+          lerTexto: leitorFalso({
+            1: {
+              items: [
+                item("Requerente CPF ", 50, 700, 80),
+                item(mascaraLgpd, 132, 700, 70),
+                item(PUBLICO, 50, 650, 160),
+              ],
+            },
+          }),
+        }),
+      },
+    );
+    checar(
+      "máscara LGPD: CPF original NÃO aparece nos bytes do PDF",
+      !(await contemTermo(rMascara.bytes, CPF)),
+    );
+    checar(
+      "máscara LGPD: texto mascarado (***.982.247-**) é gravado no PDF",
+      await contemTermo(rMascara.bytes, mascaraLgpd),
+    );
+    checar(
+      "máscara LGPD: verificação aprova todas as 3 provas (bytes, geometria, termos)",
+      rMascara.verificacao?.aprovado === true &&
+        rMascara.verificacao.provas.includes("bytes") &&
+        rMascara.verificacao.provas.includes("geometria") &&
+        rMascara.verificacao.provas.includes("termos"),
+      JSON.stringify(rMascara.verificacao),
+    );
   }
 
   console.log(`\n${passou} ok, ${falhou} falha(s)\n`);

@@ -113,6 +113,14 @@ function cpfValido(cpf: string): boolean {
   return true;
 }
 
+/** Mascara CPF no padrão LGPD/CGU (`***.456.789-**`); devolve null se o texto não for um CPF válido. */
+export function mascararCpfLgpd(texto: string): string | null {
+  const limpo = texto.trim();
+  if (!/^[0-9]{3}\.?[0-9]{3}\.?[0-9]{3}-?[0-9]{2}$/.test(limpo) || !cpfValido(limpo)) return null;
+  const d = limpo.replace(/\D/g, "");
+  return `***.${d.slice(3, 6)}.${d.slice(6, 9)}-**`;
+}
+
 export const extrairEmails = (texto: string): string[] => texto.match(/([a-zA-Z0-9._+-]+@[a-zA-Z0-9._-]+\.[a-zA-Z0-9._-]+)/gi) ?? [];
 export const extrairCpfs = (texto: string): string[] =>
   (texto.match(/(?<!\d)[0-9]{3}\.[0-9]{3}\.[0-9]{3}-[0-9]{2}(?!\d)/g) ?? []).filter(cpfValido);
@@ -660,8 +668,10 @@ export const recurso: Recurso = {
           htmlTabSigiloResult(raiz, e);
         }
         rodapeSigiloMark(e);
-      } else if (mode === "apply") {
+      } else if (mode === "apply" || mode === "apply_mask") {
         registrarSaidaSigiloPro(e); // o texto original (data-text) nao vai para o HTML gravado
+        const chkMascara = achar(raiz, "chkSigiloMascaraCpfLgpd") as HTMLInputElement | null;
+        const mascararCpfs = mode === "apply_mask" || Boolean(chkMascara?.checked);
         let tarjadas = 0;
         let tarjasAntes = 0;
         A.transformBodyHtml(e, (html) =>
@@ -669,8 +679,9 @@ export const recurso: Recurso = {
             tarjasAntes = corpo.querySelectorAll(`span.${CLASSE_TARJA}`).length;
             for (const sp of corpo.querySelectorAll(`span.${CLASSE_MARCA}`)) {
               if (!corpo.contains(sp)) continue; // marca aninhada: sumiu junto com a de fora
+              const mascara = mascararCpfs ? mascararCpfLgpd(sp.textContent ?? "") : null;
               sp.setAttribute("data-text", sp.innerHTML);
-              sp.textContent = TARJA.repeat(sorteio(8, 15));
+              sp.textContent = mascara ?? TARJA.repeat(sorteio(8, 15));
               sp.setAttribute("class", CLASSE_TARJA);
               tarjadas++;
             }
@@ -754,9 +765,20 @@ export const recurso: Recurso = {
         ),
         resultado("tabSigilo2_result"),
       );
+      const chkMascaraCpf = h("input", { type: "checkbox", id: "chkSigiloMascaraCpfLgpd" });
       const abaTarjar = formulario(
         dica("A tarja cobre com blocos pretos todo o texto que está com marca de sigilo."),
-        grupo("Aplicar tarja de sigilo no documento", {}, h("div", {}, botao("btnSigiloApply", "Aplicar tarja", agir("apply")))),
+        grupo(
+          "Aplicar tarja de sigilo no documento",
+          { dica: "Com a opção abaixo ligada, CPFs marcados viram ***.456.789-** (padrão LGPD) em vez de blocos pretos." },
+          h(
+            "label",
+            { for: "chkSigiloMascaraCpfLgpd", class: "spro-check" },
+            chkMascaraCpf,
+            " Mascarar CPFs no padrão LGPD (***.456.789-**)",
+          ),
+          h("div", {}, botao("btnSigiloApply", "Aplicar tarja", agir("apply"))),
+        ),
         resultado("tabSigilo1_result"),
       );
       const abaRemover = formulario(

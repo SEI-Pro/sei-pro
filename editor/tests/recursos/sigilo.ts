@@ -2,6 +2,7 @@ import { criarAdaptador } from "../../src/adaptador";
 import {
   extrairCpfs,
   extrairEmails,
+  mascararCpfLgpd,
   registrarSaidaSigiloCK4Pro,
   registrarSaidaSigiloCK5Pro,
   recurso as sigilo,
@@ -142,6 +143,13 @@ export async function verificarSigilo(): Promise<void> {
     [],
   );
   igual("extrairCpfs: sem CPF devolve lista vazia", extrairCpfs("12345"), []);
+  igual("mascararCpfLgpd: formata CPF valido no padrao LGPD", mascararCpfLgpd("529.982.247-25"), "***.982.247-**");
+  igual("mascararCpfLgpd: aceita CPF sem pontuacao", mascararCpfLgpd("52998224725"), "***.982.247-**");
+  igual(
+    "mascararCpfLgpd: recusa CPF invalido ou outro texto",
+    [mascararCpfLgpd("111.222.333-44"), mascararCpfLgpd("joao@x.com")],
+    [null, null],
+  );
   igual("unicos: ordena e tira repetidos sem alterar a entrada", unicos(["b", "a", "b", "c", "a"]), ["a", "b", "c"]);
   const entrada = ["z", "a"];
   unicos(entrada);
@@ -603,6 +611,24 @@ export async function verificarSigilo(): Promise<void> {
       '2 marcas tarjadas com sucesso!Estas marcas tarjadas poderão ser revertidas na aba "Remover marcas" somente enquanto aberto este editor de documentos.',
     );
     checar(`sigilo ${v}: os resultados das outras abas ficam ocultos`, r2().hasAttribute("hidden") && r3().hasAttribute("hidden"));
+
+    // mascara LGPD: CPFs viram ***.982.247-**, demais marcas continuam blocos pretos
+    const chkLgpd = d.querySelector("#chkSigiloMascaraCpfLgpd") as HTMLInputElement;
+    definirCorpo(c, '<p>CPF <span class="sigiloSEI">529.982.247-25</span> e <span class="sigiloSEI">Fulano</span></p>');
+    chkLgpd.checked = true;
+    clicarId(d, "btnSigiloApply");
+    igualHtml(
+      `sigilo ${v}: mascara LGPD aplica ***.982.247-** em CPF e blocos pretos nos demais textos`,
+      corpoHtml(c),
+      `<p>CPF <span class="sigiloSEI_tarja" data-text="529.982.247-25">***.982.247-**</span> e <span class="sigiloSEI_tarja" data-text="Fulano">${BLOCOS}</span></p><p class="sigiloSEI_sigilo_mark" contenteditable="false" style="font-size: 6pt;color: #ccc;font-family: monospace;">#_contem_2_marcas_sigilo</p>`,
+    );
+    clicarId(d, "btnSigiloRemove");
+    igual(
+      `sigilo ${v}: remover antes de salvar restaura CPF mascarado e texto tarjado`,
+      corpoHtml(c),
+      "<p>CPF 529.982.247-25 e Fulano</p>",
+    );
+    chkLgpd.checked = false;
 
     definirCorpo(c, '<p><span class="sigiloSEI">Unico</span></p>');
     clicarId(d, "btnSigiloApply");
