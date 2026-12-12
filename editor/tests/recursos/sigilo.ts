@@ -626,26 +626,38 @@ export async function verificarSigilo(): Promise<void> {
     );
     checar(`sigilo ${v}: os resultados das outras abas ficam ocultos`, r2().hasAttribute("hidden") && r3().hasAttribute("hidden"));
 
-    // mascara LGPD: documentos pessoais recebem mascara parcial, demais marcas continuam blocos pretos
-    const chkLgpd = d.querySelector("#chkSigiloMascaraCpfLgpd") as HTMLInputElement;
+    // seletor por tipo: CPF -> mascara LGPD, RG -> nao alterar, Data -> mascara LGPD, Outros -> tarja preta
     definirCorpo(
       c,
       '<p>CPF <span class="sigiloSEI">529.982.247-25</span>, RG <span class="sigiloSEI">12.345.678-9</span>, nasc. <span class="sigiloSEI">10/03/1980</span> e <span class="sigiloSEI">Fulano</span></p>',
     );
-    chkLgpd.checked = true;
+    g.htmlTabSigiloResult(d, adaptador.getInstance());
+    const selCpf = d.querySelector<HTMLSelectElement>('select[data-sigilo-tipo="cpf"]')!;
+    const selRg = d.querySelector<HTMLSelectElement>('select[data-sigilo-tipo="rg"]')!;
+    const selData = d.querySelector<HTMLSelectElement>('select[data-sigilo-tipo="data-nascimento"]')!;
+    const selOutro = d.querySelector<HTMLSelectElement>('select[data-sigilo-tipo="outro"]')!;
+    checar(
+      `sigilo ${v}: seletor por tipo oferece Mascara LGPD para documentos e so Tarja/Nao alterar para outros`,
+      Boolean(selCpf && selRg && selData && selOutro) &&
+        selCpf.querySelector('option[value="mascara"]') !== null &&
+        selOutro.querySelector('option[value="mascara"]') === null,
+    );
+    selCpf.value = "mascara";
+    selRg.value = "ignorar";
+    selData.value = "mascara";
+    selOutro.value = "tarja";
     clicarId(d, "btnSigiloApply");
     igualHtml(
-      `sigilo ${v}: mascara LGPD aplica mascara parcial nos documentos e blocos pretos nos demais textos`,
+      `sigilo ${v}: aplica mascara em CPF/data, tarja preta em outros e mantem RG inalterado`,
       corpoHtml(c),
-      `<p>CPF <span class="sigiloSEI_tarja" data-text="529.982.247-25">***.982.247-**</span>, RG <span class="sigiloSEI_tarja" data-text="12.345.678-9">**.345.***-*</span>, nasc. <span class="sigiloSEI_tarja" data-text="10/03/1980">**/**/1980</span> e <span class="sigiloSEI_tarja" data-text="Fulano">${BLOCOS}</span></p><p class="sigiloSEI_sigilo_mark" contenteditable="false" style="font-size: 6pt;color: #ccc;font-family: monospace;">#_contem_4_marcas_sigilo</p>`,
+      `<p>CPF <span class="sigiloSEI_tarja" data-text="529.982.247-25">***.982.247-**</span>, RG <span class="sigiloSEI">12.345.678-9</span>, nasc. <span class="sigiloSEI_tarja" data-text="10/03/1980">**/**/1980</span> e <span class="sigiloSEI_tarja" data-text="Fulano">${BLOCOS}</span></p><p class="sigiloSEI_sigilo_mark" contenteditable="false" style="font-size: 6pt;color: #ccc;font-family: monospace;">#_contem_3_marcas_sigilo</p>`,
     );
     clicarId(d, "btnSigiloRemove");
     igual(
-      `sigilo ${v}: remover antes de salvar restaura documentos mascarados e texto tarjado`,
+      `sigilo ${v}: remover antes de salvar restaura documentos mascarados, tarjados e marca ignorada`,
       corpoHtml(c),
       "<p>CPF 529.982.247-25, RG 12.345.678-9, nasc. 10/03/1980 e Fulano</p>",
     );
-    chkLgpd.checked = false;
 
     definirCorpo(c, '<p><span class="sigiloSEI">Unico</span></p>');
     clicarId(d, "btnSigiloApply");

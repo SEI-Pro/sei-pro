@@ -16,8 +16,8 @@
 import type { PDFDocumentLoadingTask, PDFDocumentProxy } from "pdfjs-dist";
 
 import type { Deteccao, TipoDado } from "@/lib/ferramentas/tarjar/deteccao";
-import { TIPOS, TIPOS_ORDENADOS, mascarar } from "@/lib/ferramentas/tarjar/deteccao";
-import type { EstadoTarjar, Marcacao } from "@/lib/ferramentas/tarjar/estado";
+import { TIPOS, TIPOS_ORDENADOS, mascarar, suportaMascaraLgpd } from "@/lib/ferramentas/tarjar/deteccao";
+import type { EstadoTarjar, Marcacao, ModoOcultacao } from "@/lib/ferramentas/tarjar/estado";
 import {
   ESTADO_INICIAL,
   contarAtivas,
@@ -60,7 +60,6 @@ export function montar(): FerramentaMontada {
   let textosPaginas = new Map<number, TextoPagina>();
   let tiposAnalisados = new Set<TipoDado>();
   let opcionaisAbertos = false;
-  let mascararCpfLgpdAtivo = false;
   let paginas: PaginaTarjar[] = [];
   // Começa em 1 e é ajustada assim que as dimensões do documento são
   // conhecidas: ver `escalaParaCaber`.
@@ -306,8 +305,12 @@ export function montar(): FerramentaMontada {
     despachar({ tipo: "analisou", marcacoes, paginasSemTexto: semTexto });
   }
 
-  async function alternarDetector(alvo: TipoDado, ativa: boolean) {
-    if (ativa && !tiposAnalisados.has(alvo)) {
+  async function alternarDetector(alvo: TipoDado | "manual", modoEscolhido: ModoOcultacao) {
+    if (modoEscolhido === "ignorar") {
+      despachar({ tipo: "alternarTipo", alvo, ativa: false });
+      return;
+    }
+    if (alvo !== "manual" && !tiposAnalisados.has(alvo)) {
       const { detectarNaPagina } = await import("@/lib/ferramentas/tarjar/deteccao");
       const novas: Marcacao[] = [];
       for (const tp of textosPaginas.values()) {
@@ -316,7 +319,7 @@ export function montar(): FerramentaMontada {
         }
       }
       tiposAnalisados.add(alvo);
-      despachar({ tipo: "alternarTipo", alvo, ativa: true, novas });
+      despachar({ tipo: "alternarTipo", alvo, ativa: true, modo: modoEscolhido, novas });
       if (novas.length === 0) {
         despachar({
           tipo: "anunciar",
@@ -325,7 +328,7 @@ export function montar(): FerramentaMontada {
       }
       return;
     }
-    despachar({ tipo: "alternarTipo", alvo, ativa });
+    despachar({ tipo: "alternarTipo", alvo, ativa: true, modo: modoEscolhido });
   }
 
   async function buscarTermoLivre() {
@@ -387,10 +390,11 @@ export function montar(): FerramentaMontada {
         import("@/lib/ferramentas/tarjar/deteccao"),
       ]);
       const tarjas = ativas.flatMap((m) => {
-        const textoMascara =
-          mascararCpfLgpdAtivo && m.tipo !== "manual" && m.caixas.length === 1
-            ? (mascararDocumentoLgpd(m.textoSuprimido, m.tipo) ?? undefined)
-            : undefined;
+        const usarMascara =
+          m.tipo !== "manual" && estado.modoPorTipo[m.tipo] === "mascara" && m.caixas.length === 1;
+        const textoMascara = usarMascara
+          ? (mascararDocumentoLgpd(m.textoSuprimido, m.tipo as TipoDado) ?? undefined)
+          : undefined;
         return m.caixas.map((caixa) => ({
           pagina: m.pagina,
           caixa,
@@ -876,30 +880,51 @@ export function montar(): FerramentaMontada {
       porTipo.set(m.tipo, lista);
     }
 
-    const itemTipo = (t: TipoDado, mostrarContagem: boolean) => {
+    const itemTipo = (t: TipoDado | "manual", mostrarContagem: boolean) => {
       const achados = porTipo.get(t) ?? [];
       const ligado =
-        achados.length > 0 ? achados.some((m) => m.ativa) : estado.tiposLigados.includes(t);
+        achados.length > 0
+          ? achados.some((m) => m.ativa)
+          : t !== "manual" && estado.tiposLigados.includes(t);
+      const modoAtual: ModoOcultacao = !ligado
+        ? "ignorar"
+        : t !== "manual" && estado.modoPorTipo[t] === "mascara"
+          ? "mascara"
+          : "tarja";
       const id = `tipo-${t}`;
+      const opcoes: HTMLElement[] = [
+        el("option", { value: "ignorar", selected: modoAtual === "ignorar" }, "Ignorar"),
+        el("option", { value: "tarja", selected: modoAtual === "tarja" }, "Tarja preta"),
+      ];
+      if (suportaMascaraLgpd(t)) {
+        opcoes.push(
+          el("option", { value: "mascara", selected: modoAtual === "mascara" }, "Máscara LGPD"),
+        );
+      }
       return el(
         "li",
         { class: "fpdf-tarjar__tipo" },
-        el("input", {
-          type: "checkbox",
-          id,
-          checked: ligado,
-          disabled: ocupado,
-          onchange: (ev: Event) =>
-            void alternarDetector(t, (ev.target as HTMLInputElement).checked),
-        }),
         el("label", { for: id }, rotuloDoTipo(t, achados.length !== 1)),
         mostrarContagem
-          ? el("span", { class: "fpdf-tarjar__tipo-contagem" }, String(achados.length))
+          ? el("span", { class: "fpdf-tarjar__tipo-contagem" }, `(${achados.length})`)
           : null,
+        el(
+          "select",
+          {
+            id,
+            class: "fpdf-tarjar__modo",
+            "aria-label": `Modo para ${rotuloDoTipo(t, true)}`,
+            disabled: ocupado,
+            onchange: (ev: Event) =>
+              void alternarDetector(t, (ev.target as HTMLSelectElement).value as ModoOcultacao),
+          },
+          ...opcoes,
+        ),
       );
     };
 
-    const tiposDetectados = TIPOS_ORDENADOS.filter((t) => porTipo.has(t));
+    const tiposDetectados: Array<TipoDado | "manual"> = TIPOS_ORDENADOS.filter((t) => porTipo.has(t));
+    if (porTipo.has("manual")) tiposDetectados.push("manual");
     const tipos =
       tiposDetectados.length > 0
         ? el("ul", { class: "fpdf-tarjar__tipos" }, ...tiposDetectados.map((t) => itemTipo(t, true)))
@@ -984,26 +1009,6 @@ export function montar(): FerramentaMontada {
           )
         : null;
 
-    const opcaoMascaraCpf = el(
-      "div",
-      { class: "fpdf-tarjar__mascara" },
-      el("input", {
-        type: "checkbox",
-        id: "tarjar-mascara-cpf-lgpd",
-        checked: mascararCpfLgpdAtivo,
-        disabled: ocupado,
-        onchange: (ev: Event) => {
-          mascararCpfLgpdAtivo = (ev.target as HTMLInputElement).checked;
-          despachar({ tipo: "limparResultado" });
-        },
-      }),
-      el(
-        "label",
-        { for: "tarjar-mascara-cpf-lgpd" },
-        "Mascarar documentos pessoais no padrão LGPD (CPF, RG, Data de nasc., PIS, CNH e Título)",
-      ),
-    );
-
     repor(
       painelConteudo,
       el(
@@ -1011,7 +1016,6 @@ export function montar(): FerramentaMontada {
         {},
         `${estado.marcacoes.length} ${estado.marcacoes.length === 1 ? "ocorrência" : "ocorrências"}`,
       ),
-      opcaoMascaraCpf,
       tipos,
       opcionais,
       avisoSemTexto,

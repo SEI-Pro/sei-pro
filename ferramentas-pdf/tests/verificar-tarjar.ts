@@ -561,11 +561,12 @@ async function main() {
       JSON.stringify(ocorrenciasMulti),
     );
 
-    // A8: reducer alternarTipo com novas marcações de detector opcional + desfazer atômico
+    // A8: reducer alternarTipo com novas marcações, modoPorTipo ('mascara'/'tarja') e desfazer atômico
     const s1 = reduzir(ESTADO_INICIAL, {
       tipo: "alternarTipo",
       alvo: "rg",
       ativa: true,
+      modo: "mascara",
       novas: [
         {
           id: "rg-1",
@@ -580,10 +581,15 @@ async function main() {
         },
       ],
     });
+    const sIgnorado = reduzir(s1, { tipo: "alternarTipo", alvo: "rg", ativa: false });
     const sDesfeito = reduzir(s1, { tipo: "desfazer" });
     checar(
-      "A8: alternarTipo acrescenta novas marcações atomicamente e desfazer remove",
-      s1.marcacoes.length === 1 && s1.tiposLigados.includes("rg") && sDesfeito.marcacoes.length === 0,
+      "A8: alternarTipo grava modoPorTipo ('mascara'), permite ignorar sem remover e desfazer funciona",
+      s1.marcacoes.length === 1 &&
+        s1.tiposLigados.includes("rg") &&
+        s1.modoPorTipo.rg === "mascara" &&
+        sIgnorado.marcacoes[0].ativa === false &&
+        sDesfeito.marcacoes.length === 0,
     );
 
     // A2: zoom (definirEscala) re-renderiza página visível, mas não renderiza página fora da tela

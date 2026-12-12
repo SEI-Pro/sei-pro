@@ -1,2 +1,0 @@
-/* GERADO por ferramentas-pdf/build.mjs. NAO EDITE ESTE ARQUIVO. Rode: npm run build */
-import{a,b,c,d,e,f,g,h,i,j,k}from"./chunk-RRBFBJV6.js";import"./chunk-X7SSZIBH.js";import"./chunk-F4PIVUVI.js";export{a as TIPOS,b as TIPOS_ORDENADOS,c as TIPOS_PADRAO,d as baseDeTexto,i as detectarIntervalos,g as detectarNaPagina,h as detectarNoTexto,e as mascarar,f as mascararDocumentoLgpd,j as normalizarParaBusca,k as ocorrenciasDoTermo};

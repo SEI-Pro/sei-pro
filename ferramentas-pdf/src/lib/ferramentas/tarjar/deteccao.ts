@@ -468,6 +468,20 @@ function mascararRgLgpd(bruto: string): string | null {
   return saida;
 }
 
+/** Tipos de documento que suportam máscara parcial no padrão LGPD. */
+export const TIPOS_MASCARA_LGPD: ReadonlySet<TipoDado> = new Set([
+  "cpf",
+  "rg",
+  "data-nascimento",
+  "pis",
+  "cnh",
+  "titulo-eleitor",
+]);
+
+export function suportaMascaraLgpd(tipo: TipoDado | "manual"): boolean {
+  return tipo !== "manual" && TIPOS_MASCARA_LGPD.has(tipo);
+}
+
 /**
  * Máscara parcial no padrão LGPD para documentos pessoais suportados:
  * CPF (`***.456.789-**`), RG (`**.345.***-*`), Data de nascimento (`**-**-1980`),
