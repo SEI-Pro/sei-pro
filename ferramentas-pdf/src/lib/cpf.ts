@@ -66,6 +66,13 @@ export function mascararCpfParaExibicao(valor: string | null | undefined): strin
   return `${d.slice(0, 3)}.***.**${d[8]}-${d.slice(9)}`;
 }
 
+/** Máscara padrão LGPD/CGU: `***.456.789-**` (oculta os 3 primeiros dígitos e os verificadores). */
+export function mascararCpfLgpd(valor: string | null | undefined): string | null {
+  const d = apenasDigitosCpf(valor);
+  if (d.length !== 11 || !validarCpf(d)) return null;
+  return `***.${d.slice(3, 6)}.${d.slice(6, 9)}-**`;
+}
+
 /** Mensagem de erro para exibir sob o campo, ou null quando está válido. */
 export function erroCpf(valor: string | null | undefined): string | null {
   const d = apenasDigitosCpf(valor);

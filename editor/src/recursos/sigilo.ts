@@ -89,11 +89,183 @@ const ed = (e: object): EditorSigilo => e as EditorSigilo;
 // ---------------------------------------------------------------------------
 
 const escaparRegExp = (s: string): string => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const palavra = (texto: string, flags: string): RegExp => new RegExp(`\\b${escaparRegExp(texto)}\\b`, flags);
+const CHAR_PALAVRA = /[\p{L}\p{N}_]/u;
+/** Fronteira Unicode de palavra: `\b` do JS só reconhece ASCII e falha em nomes acentuados (José, Conceição) ou pontuação. */
+const palavra = (texto: string, flags: string): RegExp => {
+  const esc = escaparRegExp(texto);
+  const chars = [...texto];
+  const ini = chars.length > 0 && CHAR_PALAVRA.test(chars[0] ?? "") ? "(?<![\\p{L}\\p{N}_])" : "";
+  const fim = chars.length > 0 && CHAR_PALAVRA.test(chars[chars.length - 1] ?? "") ? "(?![\\p{L}\\p{N}_])" : "";
+  const f = flags.includes("u") ? flags : `${flags}u`;
+  return new RegExp(`${ini}${esc}${fim}`, f);
+};
 const plural = (n: number, um: string, varios: string): string => (n === 1 ? um : varios);
 
+function cpfValido(cpf: string): boolean {
+  const d = cpf.replace(/\D/g, "");
+  if (d.length !== 11 || /^(\d)\1{10}$/.test(d)) return false;
+  for (let passo = 9; passo <= 10; passo++) {
+    let soma = 0;
+    for (let i = 0; i < passo; i++) soma += Number(d[i]) * (passo + 1 - i);
+    const resto = (soma * 10) % 11;
+    if ((resto === 10 ? 0 : resto) !== Number(d[passo])) return false;
+  }
+  return true;
+}
+
+/** Mascara CPF no padrão LGPD/CGU (`***.456.789-**`); devolve null se o texto não for um CPF válido. */
+export function mascararCpfLgpd(texto: string): string | null {
+  const limpo = texto.trim();
+  if (!/^[0-9]{3}\.?[0-9]{3}\.?[0-9]{3}-?[0-9]{2}$/.test(limpo) || !cpfValido(limpo)) return null;
+  const d = limpo.replace(/\D/g, "");
+  return `***.${d.slice(3, 6)}.${d.slice(6, 9)}-**`;
+}
+
+const PESOS_PIS = [3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+
+function pisValido(d: string): boolean {
+  if (d.length !== 11 || /^(\d)\1{10}$/.test(d)) return false;
+  const soma = PESOS_PIS.reduce((acc, peso, i) => acc + Number(d[i]) * peso, 0);
+  const resto = soma % 11;
+  return (resto < 2 ? 0 : 11 - resto) === Number(d[10]);
+}
+
+function cnhValida(d: string): boolean {
+  if (d.length !== 11 || /^(\d)\1{10}$/.test(d)) return false;
+  let soma1 = 0;
+  let soma2 = 0;
+  for (let i = 0; i < 9; i++) {
+    soma1 += Number(d[i]) * (9 - i);
+    soma2 += Number(d[i]) * (1 + i);
+  }
+  let dv1 = soma1 % 11;
+  const ajuste = dv1 >= 10 ? 2 : 0;
+  if (dv1 >= 10) dv1 = 0;
+  if (dv1 !== Number(d[9])) return false;
+  let dv2 = soma2 % 11;
+  dv2 = dv2 >= 10 ? 0 : dv2 - ajuste;
+  if (dv2 < 0) dv2 += 11;
+  return dv2 === Number(d[10]);
+}
+
+function tituloEleitorValido(d: string): boolean {
+  if (d.length !== 12 || /^(\d)\1{11}$/.test(d)) return false;
+  const uf = Number(d.slice(8, 10));
+  if (uf < 1 || uf > 28) return false;
+  const excecaoSpMg = uf === 1 || uf === 2;
+  let soma = 0;
+  for (let i = 0; i < 8; i++) soma += Number(d[i]) * (i + 2);
+  let dv1 = soma % 11;
+  if (dv1 === 10) dv1 = 0;
+  else if (dv1 === 0 && excecaoSpMg) dv1 = 1;
+  if (dv1 !== Number(d[10])) return false;
+  let dv2 = (Number(d[8]) * 7 + Number(d[9]) * 8 + dv1 * 9) % 11;
+  if (dv2 === 10) dv2 = 0;
+  else if (dv2 === 0 && excecaoSpMg) dv2 = 1;
+  return dv2 === Number(d[11]);
+}
+
+function dataNascimentoValida(texto: string): { sep: string; ano: string } | null {
+  const m = /^(\d{2})([/.-])(\d{2})\2(\d{4})$/.exec(texto);
+  if (!m) return null;
+  const dia = Number(m[1]);
+  const mes = Number(m[3]);
+  const ano = Number(m[4]);
+  if (ano < 1900 || ano > new Date().getFullYear() || mes < 1 || mes > 12 || dia < 1) return null;
+  if (dia > new Date(ano, mes, 0).getDate()) return null;
+  return { sep: m[2], ano: m[4] };
+}
+
+function mascararRgLgpd(texto: string): string | null {
+  if (!/^(?:[A-Z]{2}[-.\s]?)?\d{1,3}(?:\.\d{3}){1,2}-[0-9xX]$|^\d{5,9}-[0-9xX]$/.test(texto)) return null;
+  const alnum = texto.replace(/[^0-9a-zA-Z]/g, "");
+  if (alnum.length < 5) return null;
+  const inicioVisivel = 2;
+  const fimVisivel = Math.min(alnum.length - 2, inicioVisivel + 3);
+  let idx = 0;
+  let saida = "";
+  for (const ch of texto) {
+    if (/[0-9a-zA-Z]/.test(ch)) {
+      saida += idx >= inicioVisivel && idx < fimVisivel ? ch : "*";
+      idx++;
+    } else {
+      saida += ch;
+    }
+  }
+  return saida;
+}
+
+export type TipoSigilo = "cpf" | "rg" | "data-nascimento" | "pis" | "cnh" | "titulo-eleitor" | "email" | "outro";
+export type ModoSigilo = "tarja" | "mascara" | "ignorar";
+
+const TIPOS_SIGILO_ORDEM: readonly TipoSigilo[] = ["cpf", "rg", "data-nascimento", "pis", "cnh", "titulo-eleitor", "email", "outro"];
+const TIPOS_SIGILO_MASCARA: ReadonlySet<TipoSigilo> = new Set(["cpf", "rg", "data-nascimento", "pis", "cnh", "titulo-eleitor"]);
+const ROTULO_TIPO_SIGILO: Record<TipoSigilo, string> = {
+  cpf: "CPF",
+  rg: "RG",
+  "data-nascimento": "Data de nascimento",
+  pis: "PIS / PASEP",
+  cnh: "CNH",
+  "titulo-eleitor": "Título de eleitor",
+  email: "E-mail",
+  outro: "Outros textos",
+};
+
+/** Classifica o texto de uma marca de sigilo para permitir escolher o modo por tipo. */
+export function classificarDadoSigilo(texto: string): TipoSigilo {
+  const limpo = texto.trim();
+  if (!limpo) return "outro";
+  if (mascararCpfLgpd(limpo)) return "cpf";
+  if (dataNascimentoValida(limpo)) return "data-nascimento";
+  if (/^[\d.\-\s]+$/.test(limpo)) {
+    const d = limpo.replace(/\D/g, "");
+    if (d.length === 12 && tituloEleitorValido(d)) return "titulo-eleitor";
+    if (d.length === 11) {
+      const pontuado = /[.-]/.test(limpo);
+      if (pontuado && pisValido(d)) return "pis";
+      if (cnhValida(d)) return "cnh";
+      if (pisValido(d)) return "pis";
+    }
+  }
+  if (mascararRgLgpd(limpo)) return "rg";
+  if (/^[a-zA-Z0-9._+-]+@[a-zA-Z0-9._-]+\.[a-zA-Z0-9._-]+$/.test(limpo)) return "email";
+  return "outro";
+}
+
+/** Mascara CPF, Data de nascimento, Título de eleitor, PIS, CNH ou RG no padrão LGPD; devolve null para outros textos. */
+export function mascararDocumentoLgpd(texto: string): string | null {
+  const limpo = texto.trim();
+  if (!limpo) return null;
+  const tipo = classificarDadoSigilo(limpo);
+  switch (tipo) {
+    case "cpf":
+      return mascararCpfLgpd(limpo);
+    case "data-nascimento": {
+      const data = dataNascimentoValida(limpo);
+      return data ? `**${data.sep}**${data.sep}${data.ano}` : null;
+    }
+    case "titulo-eleitor": {
+      const d = limpo.replace(/\D/g, "");
+      return `**** ${d.slice(4, 8)} ****`;
+    }
+    case "pis": {
+      const d = limpo.replace(/\D/g, "");
+      return `***.${d.slice(3, 8)}.**-*`;
+    }
+    case "cnh": {
+      const d = limpo.replace(/\D/g, "");
+      return `***${d.slice(3, 8)}***`;
+    }
+    case "rg":
+      return mascararRgLgpd(limpo);
+    default:
+      return null;
+  }
+}
+
 export const extrairEmails = (texto: string): string[] => texto.match(/([a-zA-Z0-9._+-]+@[a-zA-Z0-9._-]+\.[a-zA-Z0-9._-]+)/gi) ?? [];
-export const extrairCpfs = (texto: string): string[] => texto.match(/(([0-9]{3}.[0-9]{3}.[0-9]{3}-[0-9]{2}))/gi) ?? [];
+export const extrairCpfs = (texto: string): string[] =>
+  (texto.match(/(?<!\d)[0-9]{3}\.[0-9]{3}\.[0-9]{3}-[0-9]{2}(?!\d)/g) ?? []).filter(cpfValido);
 /** Ordena e tira os repetidos (o `uniqPro` do monolito). */
 export const unicos = (lista: string[]): string[] => [...lista].sort().filter((x, i, a) => !i || x !== a[i - 1]);
 
@@ -105,9 +277,74 @@ function desembrulhar(el: Element): void {
   pai.removeChild(el);
 }
 
-/** Envolve cada ocorrencia da palavra (`\b`) dos nos de texto de `el` num `span.sigiloSEI`; nao reentra em marcas nem tarjas. */
-function envolverPalavras(el: Element, alvo: string): void {
+const TAGS_IGNORADAS = new Set(["STYLE", "SCRIPT", "NOSCRIPT"]);
+const TAGS_BLOCO = new Set([
+  "ADDRESS",
+  "ARTICLE",
+  "ASIDE",
+  "BLOCKQUOTE",
+  "BR",
+  "DD",
+  "DIV",
+  "DL",
+  "DT",
+  "FIGCAPTION",
+  "FIGURE",
+  "FOOTER",
+  "H1",
+  "H2",
+  "H3",
+  "H4",
+  "H5",
+  "H6",
+  "HEADER",
+  "HR",
+  "LI",
+  "MAIN",
+  "NAV",
+  "OL",
+  "P",
+  "PRE",
+  "SECTION",
+  "TABLE",
+  "TBODY",
+  "TD",
+  "TFOOT",
+  "TH",
+  "THEAD",
+  "TR",
+  "UL",
+]);
+
+/** Extrai texto separando blocos e celulas com quebra de linha, para nao colar e-mail/CPF de celulas vizinhas. */
+function textoSeparado(el: Element): string {
+  const partes: string[] = [];
+  const percorrer = (no: Node): void => {
+    if (no.nodeType === 3) {
+      partes.push(no.nodeValue ?? "");
+      return;
+    }
+    if (no.nodeType !== 1) return;
+    const e = no as Element;
+    const tag = e.tagName?.toUpperCase() ?? "";
+    if (TAGS_IGNORADAS.has(tag) || e.classList?.contains("sigiloSEI_sigilo_mark")) return;
+    if (tag === "BR") {
+      partes.push("\n");
+      return;
+    }
+    const bloco = TAGS_BLOCO.has(tag);
+    if (bloco) partes.push("\n");
+    for (const filho of e.childNodes) percorrer(filho);
+    if (bloco) partes.push("\n");
+  };
+  percorrer(el);
+  return partes.join("");
+}
+
+/** Envolve cada ocorrencia da palavra nos nos de texto de `el` num `span.sigiloSEI`; nao reentra em marcas, tarjas nem rodape. */
+function envolverPalavras(el: Element, alvo: string): number {
   const rx = palavra(alvo, "igm");
+  let inseridas = 0;
   for (const no of [...el.childNodes]) {
     if (no.nodeType === 3) {
       const txt = no.nodeValue ?? "";
@@ -128,6 +365,7 @@ function envolverPalavras(el: Element, alvo: string): void {
           span.className = CLASSE_MARCA;
           span.textContent = m[0];
           frag.appendChild(span);
+          inseridas++;
           ultimo = m.index + m[0].length;
         }
         m = rx.exec(txt);
@@ -137,10 +375,18 @@ function envolverPalavras(el: Element, alvo: string): void {
       no.parentNode?.removeChild(no);
     } else if (no.nodeType === 1) {
       const e = no as Element;
-      if (e.classList?.contains(CLASSE_MARCA) || e.classList?.contains(CLASSE_TARJA)) continue;
-      envolverPalavras(e, alvo);
+      if (
+        TAGS_IGNORADAS.has(e.tagName?.toUpperCase() ?? "") ||
+        e.classList?.contains(CLASSE_MARCA) ||
+        e.classList?.contains(CLASSE_TARJA) ||
+        e.classList?.contains("sigiloSEI_sigilo_mark")
+      ) {
+        continue;
+      }
+      inseridas += envolverPalavras(e, alvo);
     }
   }
+  return inseridas;
 }
 
 // ---------------------------------------------------------------------------
@@ -414,6 +660,47 @@ export const recurso: Recurso = {
     const caixaDe = (this_: unknown): Element | null =>
       this_ && typeof (this_ as Element).querySelector === "function" ? (this_ as Element) : null;
 
+    /** Monta ou atualiza os seletores por tipo de dado na aba "Tarjar", preservando escolhas já feitas. */
+    function renderizarSeletoresModo(raiz: Element, marcas: Element[]): void {
+      const caixaModos = achar(raiz, "tabSigilo1_modos");
+      if (!caixaModos) return;
+      if (marcas.length === 0) {
+        ocultar(caixaModos);
+        return;
+      }
+      const anteriores = new Map<TipoSigilo, ModoSigilo>();
+      for (const sel of caixaModos.querySelectorAll<HTMLSelectElement>("select[data-sigilo-tipo]")) {
+        const t = sel.getAttribute("data-sigilo-tipo") as TipoSigilo | null;
+        if (t) anteriores.set(t, sel.value as ModoSigilo);
+      }
+      const contagem = new Map<TipoSigilo, number>();
+      for (const sp of marcas) {
+        const t = classificarDadoSigilo(sp.textContent ?? "");
+        contagem.set(t, (contagem.get(t) ?? 0) + 1);
+      }
+      const linhas: HTMLElement[] = [];
+      for (const t of TIPOS_SIGILO_ORDEM) {
+        const qtd = contagem.get(t) ?? 0;
+        if (qtd === 0) continue;
+        const atual = anteriores.get(t) ?? "tarja";
+        const id = `sigiloModo_${t}`;
+        const opcoes: HTMLElement[] = [h("option", { value: "tarja", ...(atual === "tarja" ? { selected: "" } : {}) }, "Tarja preta")];
+        if (TIPOS_SIGILO_MASCARA.has(t)) {
+          opcoes.push(h("option", { value: "mascara", ...(atual === "mascara" ? { selected: "" } : {}) }, "Máscara LGPD"));
+        }
+        opcoes.push(h("option", { value: "ignorar", ...(atual === "ignorar" ? { selected: "" } : {}) }, "Não alterar"));
+        linhas.push(
+          h(
+            "div",
+            { class: "spro-linha", style: "justify-content: space-between; align-items: center; margin-bottom: 6px;" },
+            h("label", { for: id }, `${ROTULO_TIPO_SIGILO[t]} (${qtd})`),
+            h("select", { id, "data-sigilo-tipo": t }, ...opcoes),
+          ),
+        );
+      }
+      mostrar(caixaModos, ...linhas);
+    }
+
     /** Aba "Tarjar": quantas marcas de sigilo ha agora no documento. */
     function htmlTabSigiloResult(this_: Element | null, editor?: object): void {
       const raiz = caixaDe(this_);
@@ -421,7 +708,9 @@ export const recurso: Recurso = {
       const e = editor ?? A.getInstance();
       if (!e) return;
       const corpo = A.getBodyContainer(e);
-      const n = corpo ? corpo.querySelectorAll(`p span.${CLASSE_MARCA}`).length : 0;
+      const marcas = corpo ? [...corpo.querySelectorAll(`span.${CLASSE_MARCA}`)].filter((sp) => !sp.closest(".sigiloSEI_sigilo_mark")) : [];
+      const n = marcas.length;
+      renderizarSeletoresModo(raiz, marcas);
       mostrar(
         achar(raiz, "tabSigilo1_result"),
         n === 0
@@ -456,7 +745,7 @@ export const recurso: Recurso = {
     // ---------- acoes em massa ----------
 
     /**
-     * `this_`: raiz do dialogo (ou nulo nas chamadas internas); `mode`: `replace` | `remove` | `apply` | `email_cpf`;
+     * `this_`: raiz do dialogo (ou nulo nas chamadas internas); `mode`: `replace` | `remove` | `apply` | `apply_mask` | `email_cpf`;
      * `text`: texto a localizar (o `email_cpf` chama o `replace` por dado); `increment`: acumula a contagem do `replace`.
      */
     function actionsMarkSigilo(
@@ -485,14 +774,15 @@ export const recurso: Recurso = {
           let encontradas = 0;
           A.transformBodyHtml(e, (html) =>
             comCorpo(html, (corpo) => {
-              for (const p of corpo.querySelectorAll("p")) {
-                // desfaz as marcas ja existentes do mesmo texto antes de remarcar (evita aninhar)
-                for (const sp of p.querySelectorAll(`span.${CLASSE_MARCA}`))
-                  if (palavra(procurado, "igm").test(sp.textContent ?? "")) desembrulhar(sp);
-                envolverPalavras(p, procurado);
+              // desfaz as marcas ja existentes do mesmo texto antes de remarcar (evita aninhar)
+              const rxExistente = palavra(procurado, "igm");
+              for (const sp of corpo.querySelectorAll(`span.${CLASSE_MARCA}`)) {
+                if (sp.closest(".sigiloSEI_sigilo_mark")) continue;
+                rxExistente.lastIndex = 0;
+                if (rxExistente.test(sp.textContent ?? "")) desembrulhar(sp);
               }
-              const textoTodo = [...corpo.querySelectorAll("p")].map((el) => el.textContent).join(" ");
-              total = textoTodo.match(palavra(procurado, "igm"))?.length ?? 0;
+              if (typeof corpo.normalize === "function") corpo.normalize();
+              total = envolverPalavras(corpo, procurado);
             }),
           );
           if (modelo && total > 0) {
@@ -503,7 +793,9 @@ export const recurso: Recurso = {
             total = 0;
             if (typeof depois === "string") {
               comCorpo(depois, (corpo) => {
-                for (const sp of corpo.querySelectorAll(`p span.${CLASSE_MARCA}`)) if (rx.test(sp.textContent ?? "")) total++;
+                for (const sp of corpo.querySelectorAll(`span.${CLASSE_MARCA}`)) {
+                  if (!sp.closest(".sigiloSEI_sigilo_mark") && rx.test(sp.textContent ?? "")) total++;
+                }
               });
             }
           }
@@ -559,8 +851,17 @@ export const recurso: Recurso = {
           htmlTabSigiloResult(raiz, e);
         }
         rodapeSigiloMark(e);
-      } else if (mode === "apply") {
+      } else if (mode === "apply" || mode === "apply_mask") {
         registrarSaidaSigiloPro(e); // o texto original (data-text) nao vai para o HTML gravado
+        const modos = new Map<TipoSigilo, ModoSigilo>();
+        if (mode === "apply_mask") {
+          for (const t of TIPOS_SIGILO_MASCARA) modos.set(t, "mascara");
+        } else if (raiz) {
+          for (const sel of raiz.querySelectorAll<HTMLSelectElement>("select[data-sigilo-tipo]")) {
+            const t = sel.getAttribute("data-sigilo-tipo") as TipoSigilo | null;
+            if (t) modos.set(t, sel.value as ModoSigilo);
+          }
+        }
         let tarjadas = 0;
         let tarjasAntes = 0;
         A.transformBodyHtml(e, (html) =>
@@ -568,8 +869,12 @@ export const recurso: Recurso = {
             tarjasAntes = corpo.querySelectorAll(`span.${CLASSE_TARJA}`).length;
             for (const sp of corpo.querySelectorAll(`span.${CLASSE_MARCA}`)) {
               if (!corpo.contains(sp)) continue; // marca aninhada: sumiu junto com a de fora
+              const tipo = classificarDadoSigilo(sp.textContent ?? "");
+              const acao = modos.get(tipo) ?? "tarja";
+              if (acao === "ignorar") continue;
+              const mascara = acao === "mascara" ? mascararDocumentoLgpd(sp.textContent ?? "") : null;
               sp.setAttribute("data-text", sp.innerHTML);
-              sp.textContent = TARJA.repeat(sorteio(8, 15));
+              sp.textContent = mascara ?? TARJA.repeat(sorteio(8, 15));
               sp.setAttribute("class", CLASSE_TARJA);
               tarjadas++;
             }
@@ -585,6 +890,13 @@ export const recurso: Recurso = {
           }
         }
         if (tarjadas > 0) {
+          if (raiz) {
+            const corpoAtual = A.getBodyContainer(e);
+            const restantes = corpoAtual
+              ? [...corpoAtual.querySelectorAll(`span.${CLASSE_MARCA}`)].filter((sp) => !sp.closest(".sigiloSEI_sigilo_mark"))
+              : [];
+            renderizarSeletoresModo(raiz, restantes);
+          }
           mostrar(
             r1,
             mensagem(
@@ -605,7 +917,7 @@ export const recurso: Recurso = {
       } else if (mode === "email_cpf") {
         if (raiz) ocultar(r2);
         const corpo = A.getBodyContainer(e);
-        const texto = corpo?.textContent ?? "";
+        const texto = corpo ? textoSeparado(corpo) : "";
         const emails = unicos(extrairEmails(texto));
         const cpfs = unicos(extrairCpfs(texto));
         const dados = [...cpfs, ...emails];
@@ -654,8 +966,15 @@ export const recurso: Recurso = {
         resultado("tabSigilo2_result"),
       );
       const abaTarjar = formulario(
-        dica("A tarja cobre com blocos pretos todo o texto que está com marca de sigilo."),
-        grupo("Aplicar tarja de sigilo no documento", {}, h("div", {}, botao("btnSigiloApply", "Aplicar tarja", agir("apply")))),
+        dica("Escolha, para cada tipo de dado marcado, se deseja aplicar tarja preta, máscara LGPD ou deixar sem alterar."),
+        grupo(
+          "Aplicar tarja ou máscara no documento",
+          {
+            dica: "Nada é aplicado automaticamente: ajuste as opções abaixo e clique em Aplicar.",
+          },
+          h("div", { id: "tabSigilo1_modos", hidden: "" }),
+          h("div", {}, botao("btnSigiloApply", "Aplicar tarja", agir("apply"))),
+        ),
         resultado("tabSigilo1_result"),
       );
       const abaRemover = formulario(

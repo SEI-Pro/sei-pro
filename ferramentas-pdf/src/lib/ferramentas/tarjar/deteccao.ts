@@ -448,6 +448,83 @@ export function mascarar(bruto: string, tipo: TipoDado): string {
   return `${t.slice(0, 2)}${"*".repeat(t.length - 4)}${t.slice(-2)}`;
 }
 
+/** Mascara RG preservando pontuação e mantendo no máximo 3 caracteres centrais. */
+function mascararRgLgpd(bruto: string): string | null {
+  const t = bruto.trim();
+  const alnum = t.replace(/[^0-9a-zA-Z]/g, "");
+  if (alnum.length < 5) return null;
+  const inicioVisivel = 2;
+  const fimVisivel = Math.min(alnum.length - 2, inicioVisivel + 3);
+  let idx = 0;
+  let saida = "";
+  for (const ch of t) {
+    if (/[0-9a-zA-Z]/.test(ch)) {
+      saida += idx >= inicioVisivel && idx < fimVisivel ? ch : "*";
+      idx += 1;
+    } else {
+      saida += ch;
+    }
+  }
+  return saida;
+}
+
+/** Tipos de documento que suportam máscara parcial no padrão LGPD. */
+export const TIPOS_MASCARA_LGPD: ReadonlySet<TipoDado> = new Set([
+  "cpf",
+  "rg",
+  "data-nascimento",
+  "pis",
+  "cnh",
+  "titulo-eleitor",
+]);
+
+export function suportaMascaraLgpd(tipo: TipoDado | "manual"): boolean {
+  return tipo !== "manual" && TIPOS_MASCARA_LGPD.has(tipo);
+}
+
+/**
+ * Máscara parcial no padrão LGPD para documentos pessoais suportados:
+ * CPF (`***.456.789-**`), RG (`**.345.***-*`), Data de nascimento (`**-**-1980`),
+ * PIS (`***.65841.**-*`), CNH (`***50306***`) e Título de eleitor (`**** 8501 ****`).
+ * Devolve `null` para outros tipos (que seguem com tarja preta sólida).
+ */
+export function mascararDocumentoLgpd(bruto: string | null | undefined, tipo: TipoDado): string | null {
+  if (!bruto) return null;
+  const t = bruto.trim();
+  if (!t) return null;
+  switch (tipo) {
+    case "cpf": {
+      const d = t.replace(/\D/g, "");
+      if (d.length !== 11 || !validarCpf(d)) return null;
+      return `***.${d.slice(3, 6)}.${d.slice(6, 9)}-**`;
+    }
+    case "rg":
+      return mascararRgLgpd(t);
+    case "data-nascimento": {
+      const m = /^(\d{2})([/.-])(\d{2})\2(\d{4})$/.exec(t);
+      if (!m || !validarDataBrasileira(t)) return null;
+      return `**${m[2]}**${m[2]}${m[4]}`;
+    }
+    case "pis": {
+      const d = t.replace(/\D/g, "");
+      if (d.length !== 11 || !validarPis(d)) return null;
+      return `***.${d.slice(3, 8)}.**-*`;
+    }
+    case "cnh": {
+      const d = t.replace(/\D/g, "");
+      if (d.length !== 11 || !validarCnh(d)) return null;
+      return `***${d.slice(3, 8)}***`;
+    }
+    case "titulo-eleitor": {
+      const d = t.replace(/\D/g, "");
+      if (d.length !== 12 || !validarTituloEleitor(d)) return null;
+      return `**** ${d.slice(4, 8)} ****`;
+    }
+    default:
+      return null;
+  }
+}
+
 export interface OpcoesDeteccao {
   tipos?: TipoDado[];
   /** Termos literais que o usuário mandou procurar em todo o documento. */
@@ -547,9 +624,11 @@ export function detectarIntervalos<E extends object>(
             if (!intervalo) continue;
             // O casamento começa no primeiro DÍGITO, então o parêntese de
             // abertura do DDD ficaria de fora e a tarja sairia como "(████".
-            // Não é vazamento, é acabamento — mas acabamento é o que faz o
-            // usuário confiar no que está vendo.
-            if (tp.texto[intervalo.inicio - 1] === "(") intervalo.inicio -= 1;
+            // Vale apenas para telefone: em "Fulano (529.982.247-25)" o CPF não
+            // deve engolir o parêntese de abertura deixando ")" solto.
+            if (det.tipo === "telefone" && tp.texto[intervalo.inicio - 1] === "(") {
+              intervalo.inicio -= 1;
+            }
             if (decimais.some((d) => sobrepoe(d, intervalo.inicio, intervalo.fim))) continue;
             if (det.exigeContexto && !det.exigeContexto(tp.texto, intervalo.inicio, intervalo.fim)) {
               continue;
@@ -629,13 +708,22 @@ export function ocorrenciasDoTermo(
   const alvo = normalizarParaBusca(termo).trim();
   if (alvo.length < 2) return [];
 
-  // A normalização precisa preservar o comprimento para o índice continuar
-  // válido: NFD decompõe acentos em dois pontos de código, então a remoção é
-  // feita caractere a caractere sobre o texto original.
+  // A normalização precisa mapear cada caractere normalizado de volta ao índice
+  // real em `tp.texto`: NFD decompõe acentos e quebras de linha / espaços
+  // consecutivos são colapsados em um único espaço para casar termos divididos
+  // entre linhas (ex.: "Maria da\nSilva").
   const mapa: number[] = [];
   let normalizado = "";
   for (let i = 0; i < tp.texto.length; i += 1) {
-    const c = tp.texto[i]
+    const bruto = tp.texto[i];
+    if (/\s/.test(bruto)) {
+      if (normalizado.length > 0 && normalizado[normalizado.length - 1] !== " ") {
+        mapa.push(i);
+        normalizado += " ";
+      }
+      continue;
+    }
+    const c = bruto
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
       .toLowerCase();
@@ -649,7 +737,8 @@ export function ocorrenciasDoTermo(
     const achado = normalizado.indexOf(alvo, de);
     if (achado < 0) break;
     const inicio = mapa[achado];
-    const fim = (mapa[achado + alvo.length - 1] ?? inicio) + 1;
+    let fim = (mapa[achado + alvo.length - 1] ?? inicio) + 1;
+    while (fim < tp.texto.length && /[\u0300-\u036f]/.test(tp.texto[fim])) fim += 1;
     saida.push({ inicio, fim });
     de = achado + alvo.length;
   }

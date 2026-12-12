@@ -747,15 +747,44 @@ body.fpdf-body {
 .fpdf-tarjar__painel { position: sticky; top: 80px; border: 1px solid var(--linha); border-radius: var(--raio); padding: 14px; background: var(--superficie-2); min-height: 200px; overflow-y: auto; }
 .fpdf-tarjar__barra { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
 .fpdf-tarjar__grupo { display: flex; gap: 4px; align-items: center; }
-.fpdf-tarjar__tipos { list-style: none; margin: 0 0 14px; padding: 0; }
-.fpdf-tarjar__tipo { display: flex; align-items: center; gap: 8px; padding: 5px 2px; font-size: 13px; }
-.fpdf-tarjar__tipo-contagem { margin-left: auto; color: var(--tinta-3); font-size: 12px; }
+.fpdf-tarjar__tipos { list-style: none; margin: 0 0 12px; padding: 0; }
+.fpdf-tarjar__tipo { display: flex; align-items: center; gap: 6px; padding: 5px 2px; font-size: 13px; }
+.fpdf-tarjar__tipo-contagem { color: var(--tinta-3); font-size: 12px; }
+.fpdf-tarjar__modo {
+  margin-left: auto;
+  flex-shrink: 0;
+  font: inherit;
+  font-size: 12px;
+  padding: 3px 6px;
+  color: var(--tinta);
+  background: var(--superficie);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-sm);
+  cursor: pointer;
+}
+.fpdf-tarjar__opcionais { margin: 0 0 12px; border-top: 1px solid var(--linha); padding-top: 8px; }
+.fpdf-tarjar__opcionais summary { cursor: pointer; font-size: 12px; color: var(--tinta-2); user-select: none; margin-bottom: 6px; }
+.fpdf-tarjar__busca { display: flex; gap: 6px; margin: 0 0 12px; }
+.fpdf-tarjar__busca-campo {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: 13px;
+  padding: 6px 8px;
+  color: var(--tinta);
+  background: var(--superficie);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-sm);
+}
 .fpdf-tarjar__ocorrencias { list-style: none; margin: 0; padding: 0; }
+.fpdf-tarjar__ocorrencia-linha { display: flex; align-items: center; gap: 4px; }
 
 .fpdf-tarjar__ocorrencia {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex: 1;
+  min-width: 0;
   width: 100%;
   text-align: left;
   font: inherit;
@@ -769,8 +798,22 @@ body.fpdf-body {
 
 .fpdf-tarjar__ocorrencia:hover { background: var(--realce); }
 .fpdf-tarjar__ocorrencia:focus-visible { outline: 2px solid var(--azul); outline-offset: 1px; }
-.fpdf-tarjar__amostra { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
-.fpdf-tarjar__pagina-num { margin-left: auto; color: var(--tinta-3); }
+.fpdf-tarjar__ocorrencia--inativa { opacity: 0.55; }
+.fpdf-tarjar__ocorrencia--inativa .fpdf-tarjar__amostra { text-decoration: line-through; }
+.fpdf-tarjar__remover {
+  flex: 0 0 auto;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--raio-sm);
+  color: var(--tinta-3);
+  padding: 4px 6px;
+  cursor: pointer;
+  font-size: 11px;
+}
+.fpdf-tarjar__remover:hover { color: var(--tinta); background: var(--realce); }
+.fpdf-tarjar__remover:focus-visible { outline: 2px solid var(--azul); outline-offset: 1px; }
+.fpdf-tarjar__amostra { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fpdf-tarjar__pagina-num { margin-left: auto; color: var(--tinta-3); flex-shrink: 0; }
 
 .fpdf-tarjar__placeholder {
   display: flex;

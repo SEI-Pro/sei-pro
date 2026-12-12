@@ -2,6 +2,8 @@ import { criarAdaptador } from "../../src/adaptador";
 import {
   extrairCpfs,
   extrairEmails,
+  mascararCpfLgpd,
+  mascararDocumentoLgpd,
   registrarSaidaSigiloCK4Pro,
   registrarSaidaSigiloCK5Pro,
   recurso as sigilo,
@@ -135,8 +137,33 @@ export async function verificarSigilo(): Promise<void> {
   secao("recurso sigilo: utilitarios");
   igual("extrairEmails", extrairEmails("a joao.silva+x@org.gov.br e MARIA@x.com; fim"), ["joao.silva+x@org.gov.br", "MARIA@x.com"]);
   igual("extrairEmails: sem e-mail devolve lista vazia (e nao null)", extrairEmails("nada aqui"), []);
-  igual("extrairCpfs", extrairCpfs("CPF 123.456.789-09 e 111.222.333-44."), ["123.456.789-09", "111.222.333-44"]);
+  igual("extrairCpfs", extrairCpfs("CPF 123.456.789-09 e 529.982.247-25."), ["123.456.789-09", "529.982.247-25"]);
+  igual(
+    "extrairCpfs: recusa DV invalido, digitos repetidos, separador arbitrario e numero colado",
+    extrairCpfs("111.222.333-44 111.111.111-11 123a456b789-09 0123.456.789-09 123.456.789-091"),
+    [],
+  );
   igual("extrairCpfs: sem CPF devolve lista vazia", extrairCpfs("12345"), []);
+  igual("mascararCpfLgpd: formata CPF valido no padrao LGPD", mascararCpfLgpd("529.982.247-25"), "***.982.247-**");
+  igual("mascararCpfLgpd: aceita CPF sem pontuacao", mascararCpfLgpd("52998224725"), "***.982.247-**");
+  igual(
+    "mascararCpfLgpd: recusa CPF invalido ou outro texto",
+    [mascararCpfLgpd("111.222.333-44"), mascararCpfLgpd("joao@x.com")],
+    [null, null],
+  );
+  igual(
+    "mascararDocumentoLgpd: CPF, RG, Data de nasc., PIS, CNH e Titulo",
+    [
+      mascararDocumentoLgpd("529.982.247-25"),
+      mascararDocumentoLgpd("12.345.678-9"),
+      mascararDocumentoLgpd("10/03/1980"),
+      mascararDocumentoLgpd("120.6584.123-2"),
+      mascararDocumentoLgpd("02650306461"),
+      mascararDocumentoLgpd("1023 8501 0671"),
+      mascararDocumentoLgpd("Fulano de Tal"),
+    ],
+    ["***.982.247-**", "**.345.***-*", "**/**/1980", "***.65841.**-*", "***50306***", "**** 8501 ****", null],
+  );
   igual("unicos: ordena e tira repetidos sem alterar a entrada", unicos(["b", "a", "b", "c", "a"]), ["a", "b", "c"]);
   const entrada = ["z", "a"];
   unicos(entrada);
@@ -492,7 +519,9 @@ export async function verificarSigilo(): Promise<void> {
     clicarId(d, "btnSigiloReplace");
     checar(
       `sigilo ${v}: HTML digitado no campo nunca e interpretado`,
-      !c.doc.body.querySelector("img") && txt(r2()) === "Nenhum texto encontrado!",
+      !c.doc.body.querySelector("img") &&
+        !corpoHtml(c).includes("<img ") &&
+        corpoHtml(c).includes('<span class="sigiloSEI">&lt;img src=x onerror=alert(1)&gt;</span>'),
     );
 
     // marca existente do mesmo texto e refeita sem aninhar
@@ -526,6 +555,62 @@ export async function verificarSigilo(): Promise<void> {
     clicarId(d, "btnSigiloEmailCpf");
     igual(`sigilo ${v}: um dado so`, txt(r2()), "1 marca adicionada com sucesso!");
 
+    // ---- Regressoes: acentos, pontuacao, tabelas/listas e contagem real ----
+    definirCorpo(c, "<p>Sr. José e Joséfa, Conceição, São Paulo e Missão. Tel: (61) 99999-9999.</p>");
+    campo.value = "José";
+    clicarId(d, "btnSigiloReplace");
+    igual(
+      `sigilo ${v}: busca palavra terminada em acento sem casar prefixo (Jose vs Josefa)`,
+      [txt(r2()), contar(corpoHtml(c), '<span class="sigiloSEI">José</span>')],
+      ["1 marca adicionada com sucesso!", 1],
+    );
+    campo.value = "São";
+    clicarId(d, "btnSigiloReplace");
+    igual(
+      `sigilo ${v}: busca palavra acentuada sem casar sufixo (Sao vs Missao)`,
+      [txt(r2()), contar(corpoHtml(c), '<span class="sigiloSEI">São</span>')],
+      ["1 marca adicionada com sucesso!", 1],
+    );
+    campo.value = "(61) 99999-9999";
+    clicarId(d, "btnSigiloReplace");
+    igual(
+      `sigilo ${v}: busca termo iniciado por pontuacao (telefone com parenteses)`,
+      [txt(r2()), contar(corpoHtml(c), '<span class="sigiloSEI">(61) 99999-9999</span>')],
+      ["1 marca adicionada com sucesso!", 1],
+    );
+
+    definirCorpo(
+      c,
+      "<table><tr><th>Nome</th><th>CPF</th></tr><tr><td>Conceição</td><td>529.982.247-25</td></tr></table><ul><li>contato@org.gov.br</li></ul>",
+    );
+    clicarId(d, "btnSigiloEmailCpf");
+    igual(
+      `sigilo ${v}: email_cpf marca CPF e e-mail dentro de tabela e lista sem <p>`,
+      [
+        txt(r2()),
+        contar(corpoHtml(c), '<span class="sigiloSEI">529.982.247-25</span>'),
+        contar(corpoHtml(c), '<span class="sigiloSEI">contato@org.gov.br</span>'),
+      ],
+      ["2 marcas adicionadas com sucesso!", 1, 1],
+    );
+    igual(`sigilo ${v}: aba Tarjar conta marcas dentro de tabela e lista`, r1(), "2 marcas de sigilo encontradas no documento!");
+    campo.value = "Conceição";
+    clicarId(d, "btnSigiloReplace");
+    igual(
+      `sigilo ${v}: replace marca nome acentuado dentro de celula de tabela`,
+      [txt(r2()), contar(corpoHtml(c), '<span class="sigiloSEI">Conceição</span>')],
+      ["1 marca adicionada com sucesso!", 1],
+    );
+
+    definirCorpo(c, `<p>Ana e <span class="sigiloSEI_tarja" data-text="Ana">Ana</span></p>`);
+    campo.value = "Ana";
+    clicarId(d, "btnSigiloReplace");
+    igual(
+      `sigilo ${v}: contagem do replace reflete apenas spans realmente envolvidos (nao conta tarja)`,
+      txt(r2()),
+      "1 marca adicionada com sucesso!",
+    );
+
     // ---- Tarjar ----
     definirCorpo(c, '<p>Ana <span class="sigiloSEI">Fulano <b>Silva</b></span> e <span class="sigiloSEI">Beltrano</span></p>');
     clicarId(d, "btnSigiloApply");
@@ -540,6 +625,39 @@ export async function verificarSigilo(): Promise<void> {
       '2 marcas tarjadas com sucesso!Estas marcas tarjadas poderão ser revertidas na aba "Remover marcas" somente enquanto aberto este editor de documentos.',
     );
     checar(`sigilo ${v}: os resultados das outras abas ficam ocultos`, r2().hasAttribute("hidden") && r3().hasAttribute("hidden"));
+
+    // seletor por tipo: CPF -> mascara LGPD, RG -> nao alterar, Data -> mascara LGPD, Outros -> tarja preta
+    definirCorpo(
+      c,
+      '<p>CPF <span class="sigiloSEI">529.982.247-25</span>, RG <span class="sigiloSEI">12.345.678-9</span>, nasc. <span class="sigiloSEI">10/03/1980</span> e <span class="sigiloSEI">Fulano</span></p>',
+    );
+    g.htmlTabSigiloResult(d, adaptador.getInstance());
+    const selCpf = d.querySelector<HTMLSelectElement>('select[data-sigilo-tipo="cpf"]')!;
+    const selRg = d.querySelector<HTMLSelectElement>('select[data-sigilo-tipo="rg"]')!;
+    const selData = d.querySelector<HTMLSelectElement>('select[data-sigilo-tipo="data-nascimento"]')!;
+    const selOutro = d.querySelector<HTMLSelectElement>('select[data-sigilo-tipo="outro"]')!;
+    checar(
+      `sigilo ${v}: seletor por tipo oferece Mascara LGPD para documentos e so Tarja/Nao alterar para outros`,
+      Boolean(selCpf && selRg && selData && selOutro) &&
+        selCpf.querySelector('option[value="mascara"]') !== null &&
+        selOutro.querySelector('option[value="mascara"]') === null,
+    );
+    selCpf.value = "mascara";
+    selRg.value = "ignorar";
+    selData.value = "mascara";
+    selOutro.value = "tarja";
+    clicarId(d, "btnSigiloApply");
+    igualHtml(
+      `sigilo ${v}: aplica mascara em CPF/data, tarja preta em outros e mantem RG inalterado`,
+      corpoHtml(c),
+      `<p>CPF <span class="sigiloSEI_tarja" data-text="529.982.247-25">***.982.247-**</span>, RG <span class="sigiloSEI">12.345.678-9</span>, nasc. <span class="sigiloSEI_tarja" data-text="10/03/1980">**/**/1980</span> e <span class="sigiloSEI_tarja" data-text="Fulano">${BLOCOS}</span></p><p class="sigiloSEI_sigilo_mark" contenteditable="false" style="font-size: 6pt;color: #ccc;font-family: monospace;">#_contem_3_marcas_sigilo</p>`,
+    );
+    clicarId(d, "btnSigiloRemove");
+    igual(
+      `sigilo ${v}: remover antes de salvar restaura documentos mascarados, tarjados e marca ignorada`,
+      corpoHtml(c),
+      "<p>CPF 529.982.247-25, RG 12.345.678-9, nasc. 10/03/1980 e Fulano</p>",
+    );
 
     definirCorpo(c, '<p><span class="sigiloSEI">Unico</span></p>');
     clicarId(d, "btnSigiloApply");
