@@ -135,7 +135,12 @@ export async function verificarSigilo(): Promise<void> {
   secao("recurso sigilo: utilitarios");
   igual("extrairEmails", extrairEmails("a joao.silva+x@org.gov.br e MARIA@x.com; fim"), ["joao.silva+x@org.gov.br", "MARIA@x.com"]);
   igual("extrairEmails: sem e-mail devolve lista vazia (e nao null)", extrairEmails("nada aqui"), []);
-  igual("extrairCpfs", extrairCpfs("CPF 123.456.789-09 e 111.222.333-44."), ["123.456.789-09", "111.222.333-44"]);
+  igual("extrairCpfs", extrairCpfs("CPF 123.456.789-09 e 529.982.247-25."), ["123.456.789-09", "529.982.247-25"]);
+  igual(
+    "extrairCpfs: recusa DV invalido, digitos repetidos, separador arbitrario e numero colado",
+    extrairCpfs("111.222.333-44 111.111.111-11 123a456b789-09 0123.456.789-09 123.456.789-091"),
+    [],
+  );
   igual("extrairCpfs: sem CPF devolve lista vazia", extrairCpfs("12345"), []);
   igual("unicos: ordena e tira repetidos sem alterar a entrada", unicos(["b", "a", "b", "c", "a"]), ["a", "b", "c"]);
   const entrada = ["z", "a"];
@@ -492,7 +497,9 @@ export async function verificarSigilo(): Promise<void> {
     clicarId(d, "btnSigiloReplace");
     checar(
       `sigilo ${v}: HTML digitado no campo nunca e interpretado`,
-      !c.doc.body.querySelector("img") && txt(r2()) === "Nenhum texto encontrado!",
+      !c.doc.body.querySelector("img") &&
+        !corpoHtml(c).includes("<img ") &&
+        corpoHtml(c).includes('<span class="sigiloSEI">&lt;img src=x onerror=alert(1)&gt;</span>'),
     );
 
     // marca existente do mesmo texto e refeita sem aninhar
@@ -525,6 +532,62 @@ export async function verificarSigilo(): Promise<void> {
     definirCorpo(c, "<p>Mail a@b.co</p>");
     clicarId(d, "btnSigiloEmailCpf");
     igual(`sigilo ${v}: um dado so`, txt(r2()), "1 marca adicionada com sucesso!");
+
+    // ---- Regressoes: acentos, pontuacao, tabelas/listas e contagem real ----
+    definirCorpo(c, "<p>Sr. José e Joséfa, Conceição, São Paulo e Missão. Tel: (61) 99999-9999.</p>");
+    campo.value = "José";
+    clicarId(d, "btnSigiloReplace");
+    igual(
+      `sigilo ${v}: busca palavra terminada em acento sem casar prefixo (Jose vs Josefa)`,
+      [txt(r2()), contar(corpoHtml(c), '<span class="sigiloSEI">José</span>')],
+      ["1 marca adicionada com sucesso!", 1],
+    );
+    campo.value = "São";
+    clicarId(d, "btnSigiloReplace");
+    igual(
+      `sigilo ${v}: busca palavra acentuada sem casar sufixo (Sao vs Missao)`,
+      [txt(r2()), contar(corpoHtml(c), '<span class="sigiloSEI">São</span>')],
+      ["1 marca adicionada com sucesso!", 1],
+    );
+    campo.value = "(61) 99999-9999";
+    clicarId(d, "btnSigiloReplace");
+    igual(
+      `sigilo ${v}: busca termo iniciado por pontuacao (telefone com parenteses)`,
+      [txt(r2()), contar(corpoHtml(c), '<span class="sigiloSEI">(61) 99999-9999</span>')],
+      ["1 marca adicionada com sucesso!", 1],
+    );
+
+    definirCorpo(
+      c,
+      "<table><tr><th>Nome</th><th>CPF</th></tr><tr><td>Conceição</td><td>529.982.247-25</td></tr></table><ul><li>contato@org.gov.br</li></ul>",
+    );
+    clicarId(d, "btnSigiloEmailCpf");
+    igual(
+      `sigilo ${v}: email_cpf marca CPF e e-mail dentro de tabela e lista sem <p>`,
+      [
+        txt(r2()),
+        contar(corpoHtml(c), '<span class="sigiloSEI">529.982.247-25</span>'),
+        contar(corpoHtml(c), '<span class="sigiloSEI">contato@org.gov.br</span>'),
+      ],
+      ["2 marcas adicionadas com sucesso!", 1, 1],
+    );
+    igual(`sigilo ${v}: aba Tarjar conta marcas dentro de tabela e lista`, r1(), "2 marcas de sigilo encontradas no documento!");
+    campo.value = "Conceição";
+    clicarId(d, "btnSigiloReplace");
+    igual(
+      `sigilo ${v}: replace marca nome acentuado dentro de celula de tabela`,
+      [txt(r2()), contar(corpoHtml(c), '<span class="sigiloSEI">Conceição</span>')],
+      ["1 marca adicionada com sucesso!", 1],
+    );
+
+    definirCorpo(c, `<p>Ana e <span class="sigiloSEI_tarja" data-text="Ana">Ana</span></p>`);
+    campo.value = "Ana";
+    clicarId(d, "btnSigiloReplace");
+    igual(
+      `sigilo ${v}: contagem do replace reflete apenas spans realmente envolvidos (nao conta tarja)`,
+      txt(r2()),
+      "1 marca adicionada com sucesso!",
+    );
 
     // ---- Tarjar ----
     definirCorpo(c, '<p>Ana <span class="sigiloSEI">Fulano <b>Silva</b></span> e <span class="sigiloSEI">Beltrano</span></p>');

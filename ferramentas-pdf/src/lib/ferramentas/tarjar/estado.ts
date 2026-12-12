@@ -118,7 +118,7 @@ export type AcaoTarjar =
   | { tipo: "acrescentar"; marcacoes: Marcacao[] }
   | { tipo: "alternar"; id: string }
   | { tipo: "remover"; id: string }
-  | { tipo: "alternarTipo"; alvo: TipoDado; ativa: boolean }
+  | { tipo: "alternarTipo"; alvo: TipoDado; ativa: boolean; novas?: Marcacao[] }
   | { tipo: "todas"; ativa: boolean }
   | { tipo: "desfazer" }
   | { tipo: "aplicando"; feito: number; total: number }
@@ -220,9 +220,13 @@ export function reduzir(estado: EstadoTarjar, acao: AcaoTarjar): EstadoTarjar {
       const tiposLigados = acao.ativa
         ? [...new Set([...estado.tiposLigados, acao.alvo])]
         : estado.tiposLigados.filter((t) => t !== acao.alvo);
-      const marcacoes = estado.marcacoes.map((m) =>
+      const existentes = estado.marcacoes.map((m) =>
         m.tipo === acao.alvo ? { ...m, ativa: acao.ativa } : m,
       );
+      const marcacoes =
+        acao.ativa && acao.novas && acao.novas.length > 0
+          ? [...existentes, ...acao.novas]
+          : existentes;
       const novo = comHistorico(estado, marcacoes);
       return {
         ...novo,

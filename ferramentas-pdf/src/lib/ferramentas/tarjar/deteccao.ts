@@ -547,9 +547,11 @@ export function detectarIntervalos<E extends object>(
             if (!intervalo) continue;
             // O casamento começa no primeiro DÍGITO, então o parêntese de
             // abertura do DDD ficaria de fora e a tarja sairia como "(████".
-            // Não é vazamento, é acabamento — mas acabamento é o que faz o
-            // usuário confiar no que está vendo.
-            if (tp.texto[intervalo.inicio - 1] === "(") intervalo.inicio -= 1;
+            // Vale apenas para telefone: em "Fulano (529.982.247-25)" o CPF não
+            // deve engolir o parêntese de abertura deixando ")" solto.
+            if (det.tipo === "telefone" && tp.texto[intervalo.inicio - 1] === "(") {
+              intervalo.inicio -= 1;
+            }
             if (decimais.some((d) => sobrepoe(d, intervalo.inicio, intervalo.fim))) continue;
             if (det.exigeContexto && !det.exigeContexto(tp.texto, intervalo.inicio, intervalo.fim)) {
               continue;
@@ -629,13 +631,22 @@ export function ocorrenciasDoTermo(
   const alvo = normalizarParaBusca(termo).trim();
   if (alvo.length < 2) return [];
 
-  // A normalização precisa preservar o comprimento para o índice continuar
-  // válido: NFD decompõe acentos em dois pontos de código, então a remoção é
-  // feita caractere a caractere sobre o texto original.
+  // A normalização precisa mapear cada caractere normalizado de volta ao índice
+  // real em `tp.texto`: NFD decompõe acentos e quebras de linha / espaços
+  // consecutivos são colapsados em um único espaço para casar termos divididos
+  // entre linhas (ex.: "Maria da\nSilva").
   const mapa: number[] = [];
   let normalizado = "";
   for (let i = 0; i < tp.texto.length; i += 1) {
-    const c = tp.texto[i]
+    const bruto = tp.texto[i];
+    if (/\s/.test(bruto)) {
+      if (normalizado.length > 0 && normalizado[normalizado.length - 1] !== " ") {
+        mapa.push(i);
+        normalizado += " ";
+      }
+      continue;
+    }
+    const c = bruto
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
       .toLowerCase();
@@ -649,7 +660,8 @@ export function ocorrenciasDoTermo(
     const achado = normalizado.indexOf(alvo, de);
     if (achado < 0) break;
     const inicio = mapa[achado];
-    const fim = (mapa[achado + alvo.length - 1] ?? inicio) + 1;
+    let fim = (mapa[achado + alvo.length - 1] ?? inicio) + 1;
+    while (fim < tp.texto.length && /[\u0300-\u036f]/.test(tp.texto[fim])) fim += 1;
     saida.push({ inicio, fim });
     de = achado + alvo.length;
   }
