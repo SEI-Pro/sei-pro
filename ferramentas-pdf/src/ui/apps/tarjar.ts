@@ -381,15 +381,15 @@ export function montar(): FerramentaMontada {
     despachar({ tipo: "aplicando", feito: 0, total: estado.totalPaginas });
 
     try {
-      const [{ tarjarPdf }, { criarLeitorTextoPdfJs }, { mascararCpfLgpd }] = await Promise.all([
+      const [{ tarjarPdf }, { criarLeitorTextoPdfJs }, { mascararDocumentoLgpd }] = await Promise.all([
         import("@/lib/ferramentas/tarjar/tarjar"),
         import("@/lib/ferramentas/tarjar/rasterizar"),
-        import("@/lib/cpf"),
+        import("@/lib/ferramentas/tarjar/deteccao"),
       ]);
       const tarjas = ativas.flatMap((m) => {
         const textoMascara =
-          mascararCpfLgpdAtivo && m.tipo === "cpf" && m.caixas.length === 1
-            ? (mascararCpfLgpd(m.textoSuprimido) ?? undefined)
+          mascararCpfLgpdAtivo && m.tipo !== "manual" && m.caixas.length === 1
+            ? (mascararDocumentoLgpd(m.textoSuprimido, m.tipo) ?? undefined)
             : undefined;
         return m.caixas.map((caixa) => ({
           pagina: m.pagina,
@@ -997,7 +997,11 @@ export function montar(): FerramentaMontada {
           despachar({ tipo: "limparResultado" });
         },
       }),
-      el("label", { for: "tarjar-mascara-cpf-lgpd" }, "Mascarar CPFs no padrão LGPD (***.456.789-**)"),
+      el(
+        "label",
+        { for: "tarjar-mascara-cpf-lgpd" },
+        "Mascarar documentos pessoais no padrão LGPD (CPF, RG, Data de nasc., PIS, CNH e Título)",
+      ),
     );
 
     repor(

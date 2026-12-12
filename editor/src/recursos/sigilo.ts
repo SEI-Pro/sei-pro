@@ -121,6 +121,105 @@ export function mascararCpfLgpd(texto: string): string | null {
   return `***.${d.slice(3, 6)}.${d.slice(6, 9)}-**`;
 }
 
+const PESOS_PIS = [3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+
+function pisValido(d: string): boolean {
+  if (d.length !== 11 || /^(\d)\1{10}$/.test(d)) return false;
+  const soma = PESOS_PIS.reduce((acc, peso, i) => acc + Number(d[i]) * peso, 0);
+  const resto = soma % 11;
+  return (resto < 2 ? 0 : 11 - resto) === Number(d[10]);
+}
+
+function cnhValida(d: string): boolean {
+  if (d.length !== 11 || /^(\d)\1{10}$/.test(d)) return false;
+  let soma1 = 0;
+  let soma2 = 0;
+  for (let i = 0; i < 9; i++) {
+    soma1 += Number(d[i]) * (9 - i);
+    soma2 += Number(d[i]) * (1 + i);
+  }
+  let dv1 = soma1 % 11;
+  const ajuste = dv1 >= 10 ? 2 : 0;
+  if (dv1 >= 10) dv1 = 0;
+  if (dv1 !== Number(d[9])) return false;
+  let dv2 = soma2 % 11;
+  dv2 = dv2 >= 10 ? 0 : dv2 - ajuste;
+  if (dv2 < 0) dv2 += 11;
+  return dv2 === Number(d[10]);
+}
+
+function tituloEleitorValido(d: string): boolean {
+  if (d.length !== 12 || /^(\d)\1{11}$/.test(d)) return false;
+  const uf = Number(d.slice(8, 10));
+  if (uf < 1 || uf > 28) return false;
+  const excecaoSpMg = uf === 1 || uf === 2;
+  let soma = 0;
+  for (let i = 0; i < 8; i++) soma += Number(d[i]) * (i + 2);
+  let dv1 = soma % 11;
+  if (dv1 === 10) dv1 = 0;
+  else if (dv1 === 0 && excecaoSpMg) dv1 = 1;
+  if (dv1 !== Number(d[10])) return false;
+  let dv2 = (Number(d[8]) * 7 + Number(d[9]) * 8 + dv1 * 9) % 11;
+  if (dv2 === 10) dv2 = 0;
+  else if (dv2 === 0 && excecaoSpMg) dv2 = 1;
+  return dv2 === Number(d[11]);
+}
+
+function dataNascimentoValida(texto: string): { sep: string; ano: string } | null {
+  const m = /^(\d{2})([/.-])(\d{2})\2(\d{4})$/.exec(texto);
+  if (!m) return null;
+  const dia = Number(m[1]);
+  const mes = Number(m[3]);
+  const ano = Number(m[4]);
+  if (ano < 1900 || ano > new Date().getFullYear() || mes < 1 || mes > 12 || dia < 1) return null;
+  if (dia > new Date(ano, mes, 0).getDate()) return null;
+  return { sep: m[2], ano: m[4] };
+}
+
+function mascararRgLgpd(texto: string): string | null {
+  if (!/^(?:[A-Z]{2}[-.\s]?)?\d{1,3}(?:\.\d{3}){1,2}-[0-9xX]$|^\d{5,9}-[0-9xX]$/.test(texto)) return null;
+  const alnum = texto.replace(/[^0-9a-zA-Z]/g, "");
+  if (alnum.length < 5) return null;
+  const inicioVisivel = 2;
+  const fimVisivel = Math.min(alnum.length - 2, inicioVisivel + 3);
+  let idx = 0;
+  let saida = "";
+  for (const ch of texto) {
+    if (/[0-9a-zA-Z]/.test(ch)) {
+      saida += idx >= inicioVisivel && idx < fimVisivel ? ch : "*";
+      idx++;
+    } else {
+      saida += ch;
+    }
+  }
+  return saida;
+}
+
+/** Mascara CPF, Data de nascimento, Título de eleitor, PIS, CNH ou RG no padrão LGPD; devolve null para outros textos. */
+export function mascararDocumentoLgpd(texto: string): string | null {
+  const limpo = texto.trim();
+  if (!limpo) return null;
+
+  const cpf = mascararCpfLgpd(limpo);
+  if (cpf) return cpf;
+
+  const data = dataNascimentoValida(limpo);
+  if (data) return `**${data.sep}**${data.sep}${data.ano}`;
+
+  if (/^[\d.\-\s]+$/.test(limpo)) {
+    const d = limpo.replace(/\D/g, "");
+    if (d.length === 12 && tituloEleitorValido(d)) return `**** ${d.slice(4, 8)} ****`;
+    if (d.length === 11) {
+      const pontuado = /[.-]/.test(limpo);
+      if (pontuado && pisValido(d)) return `***.${d.slice(3, 8)}.**-*`;
+      if (cnhValida(d)) return `***${d.slice(3, 8)}***`;
+      if (pisValido(d)) return `***.${d.slice(3, 8)}.**-*`;
+    }
+  }
+
+  return mascararRgLgpd(limpo);
+}
+
 export const extrairEmails = (texto: string): string[] => texto.match(/([a-zA-Z0-9._+-]+@[a-zA-Z0-9._-]+\.[a-zA-Z0-9._-]+)/gi) ?? [];
 export const extrairCpfs = (texto: string): string[] =>
   (texto.match(/(?<!\d)[0-9]{3}\.[0-9]{3}\.[0-9]{3}-[0-9]{2}(?!\d)/g) ?? []).filter(cpfValido);
@@ -679,7 +778,7 @@ export const recurso: Recurso = {
             tarjasAntes = corpo.querySelectorAll(`span.${CLASSE_TARJA}`).length;
             for (const sp of corpo.querySelectorAll(`span.${CLASSE_MARCA}`)) {
               if (!corpo.contains(sp)) continue; // marca aninhada: sumiu junto com a de fora
-              const mascara = mascararCpfs ? mascararCpfLgpd(sp.textContent ?? "") : null;
+              const mascara = mascararCpfs ? mascararDocumentoLgpd(sp.textContent ?? "") : null;
               sp.setAttribute("data-text", sp.innerHTML);
               sp.textContent = mascara ?? TARJA.repeat(sorteio(8, 15));
               sp.setAttribute("class", CLASSE_TARJA);
@@ -770,12 +869,14 @@ export const recurso: Recurso = {
         dica("A tarja cobre com blocos pretos todo o texto que está com marca de sigilo."),
         grupo(
           "Aplicar tarja de sigilo no documento",
-          { dica: "Com a opção abaixo ligada, CPFs marcados viram ***.456.789-** (padrão LGPD) em vez de blocos pretos." },
+          {
+            dica: "Com a opção abaixo ligada, CPF (***.456.789-**), RG, Data de nascimento, PIS, CNH e Título de eleitor marcados recebem máscara parcial em vez de blocos pretos.",
+          },
           h(
             "label",
             { for: "chkSigiloMascaraCpfLgpd", class: "spro-check" },
             chkMascaraCpf,
-            " Mascarar CPFs no padrão LGPD (***.456.789-**)",
+            " Mascarar documentos pessoais no padrão LGPD (CPF, RG, Data de nasc., PIS, CNH e Título)",
           ),
           h("div", {}, botao("btnSigiloApply", "Aplicar tarja", agir("apply"))),
         ),

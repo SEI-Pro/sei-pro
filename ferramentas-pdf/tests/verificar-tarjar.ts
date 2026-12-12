@@ -42,6 +42,7 @@ import { construirTextoPagina, caixasDoIntervalo } from "@/lib/ferramentas/tarja
 import {
   baseDeTexto,
   detectarNaPagina,
+  mascararDocumentoLgpd,
   ocorrenciasDoTermo,
   TIPOS_ORDENADOS,
 } from "@/lib/ferramentas/tarjar/deteccao";
@@ -622,9 +623,28 @@ async function main() {
       globalThis.window = winAnterior;
     }
 
-    // Máscara LGPD de CPF no Tarjar PDF (***.456.789-**)
+    // Máscara LGPD de documentos pessoais no Tarjar PDF
     checar("mascararCpfLgpd formata CPF válido no padrão LGPD", mascararCpfLgpd(CPF) === "***.982.247-**");
     checar("mascararCpfLgpd recusa CPF inválido", mascararCpfLgpd("111.222.333-44") === null);
+    checar("mascararDocumentoLgpd: CPF", mascararDocumentoLgpd(CPF, "cpf") === "***.982.247-**");
+    checar("mascararDocumentoLgpd: RG com pontuação", mascararDocumentoLgpd("12.345.678-9", "rg") === "**.345.***-*");
+    checar("mascararDocumentoLgpd: RG curto sem pontuação", mascararDocumentoLgpd("1234567", "rg") === "**345**");
+    checar(
+      "mascararDocumentoLgpd: Data de nascimento",
+      mascararDocumentoLgpd("10/03/1980", "data-nascimento") === "**/**/1980" &&
+        mascararDocumentoLgpd("10-03-1980", "data-nascimento") === "**-**-1980",
+    );
+    checar("mascararDocumentoLgpd: PIS", mascararDocumentoLgpd("120.6584.123-2", "pis") === "***.65841.**-*");
+    checar("mascararDocumentoLgpd: CNH", mascararDocumentoLgpd("02650306461", "cnh") === "***50306***");
+    checar(
+      "mascararDocumentoLgpd: Título de eleitor",
+      mascararDocumentoLgpd("1023 8501 0671", "titulo-eleitor") === "**** 8501 ****",
+    );
+    checar(
+      "mascararDocumentoLgpd: outros tipos retornam null (seguem com tarja sólida)",
+      mascararDocumentoLgpd("joao@x.com", "email") === null &&
+        mascararDocumentoLgpd("(61) 99999-8888", "telefone") === null,
+    );
 
     const mascaraLgpd = mascararCpfLgpd(CPF)!;
     const rMascara = await tarjarPdf(

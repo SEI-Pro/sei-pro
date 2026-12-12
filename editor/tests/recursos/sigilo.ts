@@ -3,6 +3,7 @@ import {
   extrairCpfs,
   extrairEmails,
   mascararCpfLgpd,
+  mascararDocumentoLgpd,
   registrarSaidaSigiloCK4Pro,
   registrarSaidaSigiloCK5Pro,
   recurso as sigilo,
@@ -149,6 +150,19 @@ export async function verificarSigilo(): Promise<void> {
     "mascararCpfLgpd: recusa CPF invalido ou outro texto",
     [mascararCpfLgpd("111.222.333-44"), mascararCpfLgpd("joao@x.com")],
     [null, null],
+  );
+  igual(
+    "mascararDocumentoLgpd: CPF, RG, Data de nasc., PIS, CNH e Titulo",
+    [
+      mascararDocumentoLgpd("529.982.247-25"),
+      mascararDocumentoLgpd("12.345.678-9"),
+      mascararDocumentoLgpd("10/03/1980"),
+      mascararDocumentoLgpd("120.6584.123-2"),
+      mascararDocumentoLgpd("02650306461"),
+      mascararDocumentoLgpd("1023 8501 0671"),
+      mascararDocumentoLgpd("Fulano de Tal"),
+    ],
+    ["***.982.247-**", "**.345.***-*", "**/**/1980", "***.65841.**-*", "***50306***", "**** 8501 ****", null],
   );
   igual("unicos: ordena e tira repetidos sem alterar a entrada", unicos(["b", "a", "b", "c", "a"]), ["a", "b", "c"]);
   const entrada = ["z", "a"];
@@ -612,21 +626,24 @@ export async function verificarSigilo(): Promise<void> {
     );
     checar(`sigilo ${v}: os resultados das outras abas ficam ocultos`, r2().hasAttribute("hidden") && r3().hasAttribute("hidden"));
 
-    // mascara LGPD: CPFs viram ***.982.247-**, demais marcas continuam blocos pretos
+    // mascara LGPD: documentos pessoais recebem mascara parcial, demais marcas continuam blocos pretos
     const chkLgpd = d.querySelector("#chkSigiloMascaraCpfLgpd") as HTMLInputElement;
-    definirCorpo(c, '<p>CPF <span class="sigiloSEI">529.982.247-25</span> e <span class="sigiloSEI">Fulano</span></p>');
+    definirCorpo(
+      c,
+      '<p>CPF <span class="sigiloSEI">529.982.247-25</span>, RG <span class="sigiloSEI">12.345.678-9</span>, nasc. <span class="sigiloSEI">10/03/1980</span> e <span class="sigiloSEI">Fulano</span></p>',
+    );
     chkLgpd.checked = true;
     clicarId(d, "btnSigiloApply");
     igualHtml(
-      `sigilo ${v}: mascara LGPD aplica ***.982.247-** em CPF e blocos pretos nos demais textos`,
+      `sigilo ${v}: mascara LGPD aplica mascara parcial nos documentos e blocos pretos nos demais textos`,
       corpoHtml(c),
-      `<p>CPF <span class="sigiloSEI_tarja" data-text="529.982.247-25">***.982.247-**</span> e <span class="sigiloSEI_tarja" data-text="Fulano">${BLOCOS}</span></p><p class="sigiloSEI_sigilo_mark" contenteditable="false" style="font-size: 6pt;color: #ccc;font-family: monospace;">#_contem_2_marcas_sigilo</p>`,
+      `<p>CPF <span class="sigiloSEI_tarja" data-text="529.982.247-25">***.982.247-**</span>, RG <span class="sigiloSEI_tarja" data-text="12.345.678-9">**.345.***-*</span>, nasc. <span class="sigiloSEI_tarja" data-text="10/03/1980">**/**/1980</span> e <span class="sigiloSEI_tarja" data-text="Fulano">${BLOCOS}</span></p><p class="sigiloSEI_sigilo_mark" contenteditable="false" style="font-size: 6pt;color: #ccc;font-family: monospace;">#_contem_4_marcas_sigilo</p>`,
     );
     clicarId(d, "btnSigiloRemove");
     igual(
-      `sigilo ${v}: remover antes de salvar restaura CPF mascarado e texto tarjado`,
+      `sigilo ${v}: remover antes de salvar restaura documentos mascarados e texto tarjado`,
       corpoHtml(c),
-      "<p>CPF 529.982.247-25 e Fulano</p>",
+      "<p>CPF 529.982.247-25, RG 12.345.678-9, nasc. 10/03/1980 e Fulano</p>",
     );
     chkLgpd.checked = false;
 
