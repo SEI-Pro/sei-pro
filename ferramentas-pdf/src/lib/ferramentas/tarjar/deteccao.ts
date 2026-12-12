@@ -448,6 +448,83 @@ export function mascarar(bruto: string, tipo: TipoDado): string {
   return `${t.slice(0, 2)}${"*".repeat(t.length - 4)}${t.slice(-2)}`;
 }
 
+/** Mascara RG preservando pontuação e mantendo no máximo 3 caracteres centrais. */
+function mascararRgLgpd(bruto: string): string | null {
+  const t = bruto.trim();
+  const alnum = t.replace(/[^0-9a-zA-Z]/g, "");
+  if (alnum.length < 5) return null;
+  const inicioVisivel = 2;
+  const fimVisivel = Math.min(alnum.length - 2, inicioVisivel + 3);
+  let idx = 0;
+  let saida = "";
+  for (const ch of t) {
+    if (/[0-9a-zA-Z]/.test(ch)) {
+      saida += idx >= inicioVisivel && idx < fimVisivel ? ch : "*";
+      idx += 1;
+    } else {
+      saida += ch;
+    }
+  }
+  return saida;
+}
+
+/** Tipos de documento que suportam máscara parcial no padrão LGPD. */
+export const TIPOS_MASCARA_LGPD: ReadonlySet<TipoDado> = new Set([
+  "cpf",
+  "rg",
+  "data-nascimento",
+  "pis",
+  "cnh",
+  "titulo-eleitor",
+]);
+
+export function suportaMascaraLgpd(tipo: TipoDado | "manual"): boolean {
+  return tipo !== "manual" && TIPOS_MASCARA_LGPD.has(tipo);
+}
+
+/**
+ * Máscara parcial no padrão LGPD para documentos pessoais suportados:
+ * CPF (`***.456.789-**`), RG (`**.345.***-*`), Data de nascimento (`**-**-1980`),
+ * PIS (`***.65841.**-*`), CNH (`***50306***`) e Título de eleitor (`**** 8501 ****`).
+ * Devolve `null` para outros tipos (que seguem com tarja preta sólida).
+ */
+export function mascararDocumentoLgpd(bruto: string | null | undefined, tipo: TipoDado): string | null {
+  if (!bruto) return null;
+  const t = bruto.trim();
+  if (!t) return null;
+  switch (tipo) {
+    case "cpf": {
+      const d = t.replace(/\D/g, "");
+      if (d.length !== 11 || !validarCpf(d)) return null;
+      return `***.${d.slice(3, 6)}.${d.slice(6, 9)}-**`;
+    }
+    case "rg":
+      return mascararRgLgpd(t);
+    case "data-nascimento": {
+      const m = /^(\d{2})([/.-])(\d{2})\2(\d{4})$/.exec(t);
+      if (!m || !validarDataBrasileira(t)) return null;
+      return `**${m[2]}**${m[2]}${m[4]}`;
+    }
+    case "pis": {
+      const d = t.replace(/\D/g, "");
+      if (d.length !== 11 || !validarPis(d)) return null;
+      return `***.${d.slice(3, 8)}.**-*`;
+    }
+    case "cnh": {
+      const d = t.replace(/\D/g, "");
+      if (d.length !== 11 || !validarCnh(d)) return null;
+      return `***${d.slice(3, 8)}***`;
+    }
+    case "titulo-eleitor": {
+      const d = t.replace(/\D/g, "");
+      if (d.length !== 12 || !validarTituloEleitor(d)) return null;
+      return `**** ${d.slice(4, 8)} ****`;
+    }
+    default:
+      return null;
+  }
+}
+
 export interface OpcoesDeteccao {
   tipos?: TipoDado[];
   /** Termos literais que o usuário mandou procurar em todo o documento. */
