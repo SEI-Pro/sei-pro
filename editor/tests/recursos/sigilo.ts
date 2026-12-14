@@ -2,6 +2,8 @@ import { criarAdaptador } from "../../src/adaptador";
 import {
   extrairCpfs,
   extrairEmails,
+  mascararCpfLgpd,
+  mascararDocumentoLgpd,
   registrarSaidaSigiloCK4Pro,
   registrarSaidaSigiloCK5Pro,
   recurso as sigilo,
@@ -142,6 +144,26 @@ export async function verificarSigilo(): Promise<void> {
     [],
   );
   igual("extrairCpfs: sem CPF devolve lista vazia", extrairCpfs("12345"), []);
+  igual("mascararCpfLgpd: formata CPF valido no padrao LGPD", mascararCpfLgpd("529.982.247-25"), "***.982.247-**");
+  igual("mascararCpfLgpd: aceita CPF sem pontuacao", mascararCpfLgpd("52998224725"), "***.982.247-**");
+  igual(
+    "mascararCpfLgpd: recusa CPF invalido ou outro texto",
+    [mascararCpfLgpd("111.222.333-44"), mascararCpfLgpd("joao@x.com")],
+    [null, null],
+  );
+  igual(
+    "mascararDocumentoLgpd: CPF, RG, Data de nasc., PIS, CNH e Titulo",
+    [
+      mascararDocumentoLgpd("529.982.247-25"),
+      mascararDocumentoLgpd("12.345.678-9"),
+      mascararDocumentoLgpd("10/03/1980"),
+      mascararDocumentoLgpd("120.6584.123-2"),
+      mascararDocumentoLgpd("02650306461"),
+      mascararDocumentoLgpd("1023 8501 0671"),
+      mascararDocumentoLgpd("Fulano de Tal"),
+    ],
+    ["***.982.247-**", "**.345.***-*", "**/**/1980", "***.65841.**-*", "***50306***", "**** 8501 ****", null],
+  );
   igual("unicos: ordena e tira repetidos sem alterar a entrada", unicos(["b", "a", "b", "c", "a"]), ["a", "b", "c"]);
   const entrada = ["z", "a"];
   unicos(entrada);
@@ -533,6 +555,99 @@ export async function verificarSigilo(): Promise<void> {
     clicarId(d, "btnSigiloEmailCpf");
     igual(`sigilo ${v}: um dado so`, txt(r2()), "1 marca adicionada com sucesso!");
 
+    // indicador de carregamento ao clicar em Localizar dados pessoais (quando ha requestAnimationFrame)
+    {
+      const winComRaf = c.win as unknown as {
+        requestAnimationFrame?: (cb: () => void) => number;
+        setTimeout: (cb: () => void, ms?: number) => number;
+      };
+      const rafAnterior = winComRaf.requestAnimationFrame;
+      const timeoutAnterior = winComRaf.setTimeout;
+      const pendentes: Array<() => void> = [];
+      winComRaf.requestAnimationFrame = (cb) => {
+        pendentes.push(cb);
+        return pendentes.length;
+      };
+      winComRaf.setTimeout = (cb) => {
+        pendentes.push(cb);
+        return pendentes.length;
+      };
+      try {
+        definirCorpo(c, "<p>Mail a@b.co</p>");
+        clicarId(d, "btnSigiloEmailCpf");
+        const carga = d.querySelector("#tabSigilo2_load") as HTMLElement;
+        const botaoEmailCpf = d.querySelector("#btnSigiloEmailCpf") as HTMLButtonElement;
+        checar(
+          `sigilo ${v}: circulo de carregamento aparece e botao fica desabilitado antes do resultado`,
+          !carga.hasAttribute("hidden") && botaoEmailCpf.disabled && r2().hasAttribute("hidden"),
+        );
+        while (pendentes.length > 0) pendentes.shift()?.();
+        checar(
+          `sigilo ${v}: circulo de carregamento some e resultado aparece ao concluir`,
+          carga.hasAttribute("hidden") && !botaoEmailCpf.disabled && txt(r2()) === "1 marca adicionada com sucesso!",
+        );
+      } finally {
+        winComRaf.requestAnimationFrame = rafAnterior;
+        winComRaf.setTimeout = timeoutAnterior;
+      }
+    }
+
+    // checkboxes da aba 1: escolher exatamente quais tipos localizar e marcar
+    {
+      const chkCpf = d.querySelector<HTMLInputElement>('input[data-sigilo-buscar="cpf"]')!;
+      const chkEmail = d.querySelector<HTMLInputElement>('input[data-sigilo-buscar="email"]')!;
+      const chkRg = d.querySelector<HTMLInputElement>('input[data-sigilo-buscar="rg"]')!;
+      const chkData = d.querySelector<HTMLInputElement>('input[data-sigilo-buscar="data-nascimento"]')!;
+      const chkPis = d.querySelector<HTMLInputElement>('input[data-sigilo-buscar="pis"]')!;
+      const chkCnh = d.querySelector<HTMLInputElement>('input[data-sigilo-buscar="cnh"]')!;
+      const chkTitulo = d.querySelector<HTMLInputElement>('input[data-sigilo-buscar="titulo-eleitor"]')!;
+
+      definirCorpo(
+        c,
+        "<p>CPF 529.982.247-25, mail a@b.co, RG 12.345.678-9, nasc. 10/03/1980, PIS 120.6584.123-2, CNH 02650306461, Titulo 1023 8501 0671.</p>",
+      );
+
+      // nenhum tipo marcado -> avisa e nao altera o corpo
+      chkCpf.checked = false;
+      chkEmail.checked = false;
+      clicarId(d, "btnSigiloEmailCpf");
+      igual(
+        `sigilo ${v}: sem nenhum tipo marcado na aba 1 avisa e nao marca nada`,
+        [txt(r2()), contar(corpoHtml(c), 'class="sigiloSEI"')],
+        ["Selecione ao menos um tipo de dado pessoal para localizar.", 0],
+      );
+
+      // marcar apenas RG, Data de nascimento, PIS, CNH e Titulo (sem CPF nem e-mail)
+      chkRg.checked = true;
+      chkData.checked = true;
+      chkPis.checked = true;
+      chkCnh.checked = true;
+      chkTitulo.checked = true;
+      clicarId(d, "btnSigiloEmailCpf");
+      igual(
+        `sigilo ${v}: localiza apenas os tipos marcados (RG, Data, PIS, CNH, Titulo) sem marcar CPF/e-mail`,
+        [
+          contar(corpoHtml(c), '<span class="sigiloSEI">12.345.678-9</span>'),
+          contar(corpoHtml(c), '<span class="sigiloSEI">10/03/1980</span>'),
+          contar(corpoHtml(c), '<span class="sigiloSEI">120.6584.123-2</span>'),
+          contar(corpoHtml(c), '<span class="sigiloSEI">02650306461</span>'),
+          contar(corpoHtml(c), '<span class="sigiloSEI">1023 8501 0671</span>'),
+          contar(corpoHtml(c), '<span class="sigiloSEI">529.982.247-25</span>'),
+          contar(corpoHtml(c), '<span class="sigiloSEI">a@b.co</span>'),
+        ],
+        [1, 1, 1, 1, 1, 0, 0],
+      );
+
+      // restaura padrao dos checkboxes (CPF e e-mail) para os testes seguintes
+      chkCpf.checked = true;
+      chkEmail.checked = true;
+      chkRg.checked = false;
+      chkData.checked = false;
+      chkPis.checked = false;
+      chkCnh.checked = false;
+      chkTitulo.checked = false;
+    }
+
     // ---- Regressoes: acentos, pontuacao, tabelas/listas e contagem real ----
     definirCorpo(c, "<p>Sr. José e Joséfa, Conceição, São Paulo e Missão. Tel: (61) 99999-9999.</p>");
     campo.value = "José";
@@ -603,6 +718,39 @@ export async function verificarSigilo(): Promise<void> {
       '2 marcas tarjadas com sucesso!Estas marcas tarjadas poderão ser revertidas na aba "Remover marcas" somente enquanto aberto este editor de documentos.',
     );
     checar(`sigilo ${v}: os resultados das outras abas ficam ocultos`, r2().hasAttribute("hidden") && r3().hasAttribute("hidden"));
+
+    // seletor por tipo: CPF -> mascara LGPD, RG -> nao alterar, Data -> mascara LGPD, Outros -> tarja preta
+    definirCorpo(
+      c,
+      '<p>CPF <span class="sigiloSEI">529.982.247-25</span>, RG <span class="sigiloSEI">12.345.678-9</span>, nasc. <span class="sigiloSEI">10/03/1980</span> e <span class="sigiloSEI">Fulano</span></p>',
+    );
+    g.htmlTabSigiloResult(d, adaptador.getInstance());
+    const selCpf = d.querySelector<HTMLSelectElement>('select[data-sigilo-tipo="cpf"]')!;
+    const selRg = d.querySelector<HTMLSelectElement>('select[data-sigilo-tipo="rg"]')!;
+    const selData = d.querySelector<HTMLSelectElement>('select[data-sigilo-tipo="data-nascimento"]')!;
+    const selOutro = d.querySelector<HTMLSelectElement>('select[data-sigilo-tipo="outro"]')!;
+    checar(
+      `sigilo ${v}: seletor por tipo oferece Mascara LGPD para documentos e so Tarja/Nao alterar para outros`,
+      Boolean(selCpf && selRg && selData && selOutro) &&
+        selCpf.querySelector('option[value="mascara"]') !== null &&
+        selOutro.querySelector('option[value="mascara"]') === null,
+    );
+    selCpf.value = "mascara";
+    selRg.value = "ignorar";
+    selData.value = "mascara";
+    selOutro.value = "tarja";
+    clicarId(d, "btnSigiloApply");
+    igualHtml(
+      `sigilo ${v}: aplica mascara em CPF/data, tarja preta em outros e mantem RG inalterado`,
+      corpoHtml(c),
+      `<p>CPF <span class="sigiloSEI_tarja" data-text="529.982.247-25">***.982.247-**</span>, RG <span class="sigiloSEI">12.345.678-9</span>, nasc. <span class="sigiloSEI_tarja" data-text="10/03/1980">**/**/1980</span> e <span class="sigiloSEI_tarja" data-text="Fulano">${BLOCOS}</span></p><p class="sigiloSEI_sigilo_mark" contenteditable="false" style="font-size: 6pt;color: #ccc;font-family: monospace;">#_contem_3_marcas_sigilo</p>`,
+    );
+    clicarId(d, "btnSigiloRemove");
+    igual(
+      `sigilo ${v}: remover antes de salvar restaura documentos mascarados, tarjados e marca ignorada`,
+      corpoHtml(c),
+      "<p>CPF 529.982.247-25, RG 12.345.678-9, nasc. 10/03/1980 e Fulano</p>",
+    );
 
     definirCorpo(c, '<p><span class="sigiloSEI">Unico</span></p>');
     clicarId(d, "btnSigiloApply");

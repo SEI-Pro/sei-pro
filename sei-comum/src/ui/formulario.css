@@ -965,3 +965,23 @@ dialog.spro-dialogo .spro-previa.papel {
     position: static;
   }
 }
+
+/* ---------- Pequeno círculo de carregamento ---------- */
+@keyframes spro-girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+dialog.spro-dialogo .spro-carregando-circulo {
+  display: inline-block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--spro-borda-forte);
+  border-top-color: var(--spro-destaque);
+  border-radius: 50%;
+  animation: spro-girar 0.7s linear infinite;
+}
+dialog.spro-dialogo .spro-carregando-circulo[hidden] {
+  display: none;
+}

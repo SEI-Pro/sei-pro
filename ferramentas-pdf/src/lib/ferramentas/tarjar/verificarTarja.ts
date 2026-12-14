@@ -189,6 +189,8 @@ export interface OpcoesVerificacao {
   lerTexto?: LeitorDeTexto;
   /** Quando true, blocos substitutos █ (U+2588) dentro da tarja não contam como vazamento. */
   marcadorBloco?: boolean;
+  /** Textos de máscara autorizados (ex.: `***.456.789-**`) desenhados sobre a área tarjada. */
+  mascarasPermitidas?: string[];
   cancelado?: () => boolean;
 }
 
@@ -202,7 +204,8 @@ export async function verificarTarja(
   bytesSaida: Uint8Array,
   opcoes: OpcoesVerificacao,
 ): Promise<ResultadoVerificacao> {
-  const { alvos, termos, lerTexto, marcadorBloco } = opcoes;
+  const { alvos, termos, lerTexto, marcadorBloco, mascarasPermitidas } = opcoes;
+  const mascaras = new Set((mascarasPermitidas ?? []).map((m) => m.trim()).filter(Boolean));
   const falhas: FalhaVerificacao[] = [];
   const provas: string[] = [];
 
@@ -246,6 +249,8 @@ export async function verificarTarja(
         // Blocos █ (U+2588) gravados por `escreverBlocos` são marcadores de
         // acessibilidade colocados propositalmente sobre a tarja.
         if (marcadorBloco && /^\s*\u2588[\u2588\s]*$/.test(item.str)) continue;
+        // Textos de máscara LGPD desenhados intencionalmente sobre a área limpa.
+        if (mascaras.size > 0 && mascaras.has(item.str.trim())) continue;
         const caixa = item.caixa ?? caixaDoItemDeTexto(item);
         if (!caixa) continue;
         if (tarjas.some((t) => seIntersectam(t, caixa))) {

@@ -748,8 +748,20 @@ body.fpdf-body {
 .fpdf-tarjar__barra { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
 .fpdf-tarjar__grupo { display: flex; gap: 4px; align-items: center; }
 .fpdf-tarjar__tipos { list-style: none; margin: 0 0 12px; padding: 0; }
-.fpdf-tarjar__tipo { display: flex; align-items: center; gap: 8px; padding: 5px 2px; font-size: 13px; }
-.fpdf-tarjar__tipo-contagem { margin-left: auto; color: var(--tinta-3); font-size: 12px; }
+.fpdf-tarjar__tipo { display: flex; align-items: center; gap: 6px; padding: 5px 2px; font-size: 13px; }
+.fpdf-tarjar__tipo-contagem { color: var(--tinta-3); font-size: 12px; }
+.fpdf-tarjar__modo {
+  margin-left: auto;
+  flex-shrink: 0;
+  font: inherit;
+  font-size: 12px;
+  padding: 3px 6px;
+  color: var(--tinta);
+  background: var(--superficie);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-sm);
+  cursor: pointer;
+}
 .fpdf-tarjar__opcionais { margin: 0 0 12px; border-top: 1px solid var(--linha); padding-top: 8px; }
 .fpdf-tarjar__opcionais summary { cursor: pointer; font-size: 12px; color: var(--tinta-2); user-select: none; margin-bottom: 6px; }
 .fpdf-tarjar__busca { display: flex; gap: 6px; margin: 0 0 12px; }

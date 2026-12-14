@@ -16,8 +16,8 @@
 import type { PDFDocumentLoadingTask, PDFDocumentProxy } from "pdfjs-dist";
 
 import type { Deteccao, TipoDado } from "@/lib/ferramentas/tarjar/deteccao";
-import { TIPOS, TIPOS_ORDENADOS, mascarar } from "@/lib/ferramentas/tarjar/deteccao";
-import type { EstadoTarjar, Marcacao } from "@/lib/ferramentas/tarjar/estado";
+import { TIPOS, TIPOS_ORDENADOS, mascarar, suportaMascaraLgpd } from "@/lib/ferramentas/tarjar/deteccao";
+import type { EstadoTarjar, Marcacao, ModoOcultacao } from "@/lib/ferramentas/tarjar/estado";
 import {
   ESTADO_INICIAL,
   contarAtivas,
@@ -305,8 +305,12 @@ export function montar(): FerramentaMontada {
     despachar({ tipo: "analisou", marcacoes, paginasSemTexto: semTexto });
   }
 
-  async function alternarDetector(alvo: TipoDado, ativa: boolean) {
-    if (ativa && !tiposAnalisados.has(alvo)) {
+  async function alternarDetector(alvo: TipoDado | "manual", modoEscolhido: ModoOcultacao) {
+    if (modoEscolhido === "ignorar") {
+      despachar({ tipo: "alternarTipo", alvo, ativa: false });
+      return;
+    }
+    if (alvo !== "manual" && !tiposAnalisados.has(alvo)) {
       const { detectarNaPagina } = await import("@/lib/ferramentas/tarjar/deteccao");
       const novas: Marcacao[] = [];
       for (const tp of textosPaginas.values()) {
@@ -315,7 +319,7 @@ export function montar(): FerramentaMontada {
         }
       }
       tiposAnalisados.add(alvo);
-      despachar({ tipo: "alternarTipo", alvo, ativa: true, novas });
+      despachar({ tipo: "alternarTipo", alvo, ativa: true, modo: modoEscolhido, novas });
       if (novas.length === 0) {
         despachar({
           tipo: "anunciar",
@@ -324,7 +328,7 @@ export function montar(): FerramentaMontada {
       }
       return;
     }
-    despachar({ tipo: "alternarTipo", alvo, ativa });
+    despachar({ tipo: "alternarTipo", alvo, ativa: true, modo: modoEscolhido });
   }
 
   async function buscarTermoLivre() {
@@ -380,17 +384,24 @@ export function montar(): FerramentaMontada {
     despachar({ tipo: "aplicando", feito: 0, total: estado.totalPaginas });
 
     try {
-      const [{ tarjarPdf }, { criarLeitorTextoPdfJs }] = await Promise.all([
+      const [{ tarjarPdf }, { criarLeitorTextoPdfJs }, { mascararDocumentoLgpd }] = await Promise.all([
         import("@/lib/ferramentas/tarjar/tarjar"),
         import("@/lib/ferramentas/tarjar/rasterizar"),
+        import("@/lib/ferramentas/tarjar/deteccao"),
       ]);
-      const tarjas = ativas.flatMap((m) =>
-        m.caixas.map((caixa) => ({
+      const tarjas = ativas.flatMap((m) => {
+        const usarMascara =
+          m.tipo !== "manual" && estado.modoPorTipo[m.tipo] === "mascara" && m.caixas.length === 1;
+        const textoMascara = usarMascara
+          ? (mascararDocumentoLgpd(m.textoSuprimido, m.tipo as TipoDado) ?? undefined)
+          : undefined;
+        return m.caixas.map((caixa) => ({
           pagina: m.pagina,
           caixa,
           textoSuprimido: m.textoSuprimido,
-        })),
-      );
+          textoMascara,
+        }));
+      });
 
       const rel = await tarjarPdf(arquivo, {
         tarjas,
@@ -869,30 +880,51 @@ export function montar(): FerramentaMontada {
       porTipo.set(m.tipo, lista);
     }
 
-    const itemTipo = (t: TipoDado, mostrarContagem: boolean) => {
+    const itemTipo = (t: TipoDado | "manual", mostrarContagem: boolean) => {
       const achados = porTipo.get(t) ?? [];
       const ligado =
-        achados.length > 0 ? achados.some((m) => m.ativa) : estado.tiposLigados.includes(t);
+        achados.length > 0
+          ? achados.some((m) => m.ativa)
+          : t !== "manual" && estado.tiposLigados.includes(t);
+      const modoAtual: ModoOcultacao = !ligado
+        ? "ignorar"
+        : t !== "manual" && estado.modoPorTipo[t] === "mascara"
+          ? "mascara"
+          : "tarja";
       const id = `tipo-${t}`;
+      const opcoes: HTMLElement[] = [
+        el("option", { value: "ignorar", selected: modoAtual === "ignorar" }, "Ignorar"),
+        el("option", { value: "tarja", selected: modoAtual === "tarja" }, "Tarja preta"),
+      ];
+      if (suportaMascaraLgpd(t)) {
+        opcoes.push(
+          el("option", { value: "mascara", selected: modoAtual === "mascara" }, "Máscara LGPD"),
+        );
+      }
       return el(
         "li",
         { class: "fpdf-tarjar__tipo" },
-        el("input", {
-          type: "checkbox",
-          id,
-          checked: ligado,
-          disabled: ocupado,
-          onchange: (ev: Event) =>
-            void alternarDetector(t, (ev.target as HTMLInputElement).checked),
-        }),
         el("label", { for: id }, rotuloDoTipo(t, achados.length !== 1)),
         mostrarContagem
-          ? el("span", { class: "fpdf-tarjar__tipo-contagem" }, String(achados.length))
+          ? el("span", { class: "fpdf-tarjar__tipo-contagem" }, `(${achados.length})`)
           : null,
+        el(
+          "select",
+          {
+            id,
+            class: "fpdf-tarjar__modo",
+            "aria-label": `Modo para ${rotuloDoTipo(t, true)}`,
+            disabled: ocupado,
+            onchange: (ev: Event) =>
+              void alternarDetector(t, (ev.target as HTMLSelectElement).value as ModoOcultacao),
+          },
+          ...opcoes,
+        ),
       );
     };
 
-    const tiposDetectados = TIPOS_ORDENADOS.filter((t) => porTipo.has(t));
+    const tiposDetectados: Array<TipoDado | "manual"> = TIPOS_ORDENADOS.filter((t) => porTipo.has(t));
+    if (porTipo.has("manual")) tiposDetectados.push("manual");
     const tipos =
       tiposDetectados.length > 0
         ? el("ul", { class: "fpdf-tarjar__tipos" }, ...tiposDetectados.map((t) => itemTipo(t, true)))

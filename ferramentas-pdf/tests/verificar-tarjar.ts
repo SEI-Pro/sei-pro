@@ -42,6 +42,7 @@ import { construirTextoPagina, caixasDoIntervalo } from "@/lib/ferramentas/tarja
 import {
   baseDeTexto,
   detectarNaPagina,
+  mascararDocumentoLgpd,
   ocorrenciasDoTermo,
   TIPOS_ORDENADOS,
 } from "@/lib/ferramentas/tarjar/deteccao";
@@ -55,7 +56,7 @@ import {
   tamanhoDoViewport,
 } from "@/lib/ferramentas/tarjar/geometria";
 import * as V from "@/lib/ferramentas/tarjar/validadores";
-import { validarCpf } from "@/lib/cpf";
+import { mascararCpfLgpd, validarCpf } from "@/lib/cpf";
 import { higienizarTexto, suportadoEmWinAnsi } from "@/lib/ferramentas/textoWinAnsi";
 
 let passou = 0;
@@ -560,11 +561,12 @@ async function main() {
       JSON.stringify(ocorrenciasMulti),
     );
 
-    // A8: reducer alternarTipo com novas marcações de detector opcional + desfazer atômico
+    // A8: reducer alternarTipo com novas marcações, modoPorTipo ('mascara'/'tarja') e desfazer atômico
     const s1 = reduzir(ESTADO_INICIAL, {
       tipo: "alternarTipo",
       alvo: "rg",
       ativa: true,
+      modo: "mascara",
       novas: [
         {
           id: "rg-1",
@@ -579,10 +581,15 @@ async function main() {
         },
       ],
     });
+    const sIgnorado = reduzir(s1, { tipo: "alternarTipo", alvo: "rg", ativa: false });
     const sDesfeito = reduzir(s1, { tipo: "desfazer" });
     checar(
-      "A8: alternarTipo acrescenta novas marcações atomicamente e desfazer remove",
-      s1.marcacoes.length === 1 && s1.tiposLigados.includes("rg") && sDesfeito.marcacoes.length === 0,
+      "A8: alternarTipo grava modoPorTipo ('mascara'), permite ignorar sem remover e desfazer funciona",
+      s1.marcacoes.length === 1 &&
+        s1.tiposLigados.includes("rg") &&
+        s1.modoPorTipo.rg === "mascara" &&
+        sIgnorado.marcacoes[0].ativa === false &&
+        sDesfeito.marcacoes.length === 0,
     );
 
     // A2: zoom (definirEscala) re-renderiza página visível, mas não renderiza página fora da tela
@@ -621,6 +628,72 @@ async function main() {
       globalThis.document = docAnterior;
       globalThis.window = winAnterior;
     }
+
+    // Máscara LGPD de documentos pessoais no Tarjar PDF
+    checar("mascararCpfLgpd formata CPF válido no padrão LGPD", mascararCpfLgpd(CPF) === "***.982.247-**");
+    checar("mascararCpfLgpd recusa CPF inválido", mascararCpfLgpd("111.222.333-44") === null);
+    checar("mascararDocumentoLgpd: CPF", mascararDocumentoLgpd(CPF, "cpf") === "***.982.247-**");
+    checar("mascararDocumentoLgpd: RG com pontuação", mascararDocumentoLgpd("12.345.678-9", "rg") === "**.345.***-*");
+    checar("mascararDocumentoLgpd: RG curto sem pontuação", mascararDocumentoLgpd("1234567", "rg") === "**345**");
+    checar(
+      "mascararDocumentoLgpd: Data de nascimento",
+      mascararDocumentoLgpd("10/03/1980", "data-nascimento") === "**/**/1980" &&
+        mascararDocumentoLgpd("10-03-1980", "data-nascimento") === "**-**-1980",
+    );
+    checar("mascararDocumentoLgpd: PIS", mascararDocumentoLgpd("120.6584.123-2", "pis") === "***.65841.**-*");
+    checar("mascararDocumentoLgpd: CNH", mascararDocumentoLgpd("02650306461", "cnh") === "***50306***");
+    checar(
+      "mascararDocumentoLgpd: Título de eleitor",
+      mascararDocumentoLgpd("1023 8501 0671", "titulo-eleitor") === "**** 8501 ****",
+    );
+    checar(
+      "mascararDocumentoLgpd: outros tipos retornam null (seguem com tarja sólida)",
+      mascararDocumentoLgpd("joao@x.com", "email") === null &&
+        mascararDocumentoLgpd("(61) 99999-8888", "telefone") === null,
+    );
+
+    const mascaraLgpd = mascararCpfLgpd(CPF)!;
+    const rMascara = await tarjarPdf(
+      { nome: "peca.pdf", bytes: original },
+      {
+        tarjas: [
+          {
+            pagina: 1,
+            caixa: { x0: 130, y0: 694, x1: 230, y1: 712 },
+            textoSuprimido: CPF,
+            textoMascara: mascaraLgpd,
+          },
+        ],
+        fonte,
+        abrirSaidaParaVerificacao: async () => ({
+          lerTexto: leitorFalso({
+            1: {
+              items: [
+                item("Requerente CPF ", 50, 700, 80),
+                item(mascaraLgpd, 132, 700, 70),
+                item(PUBLICO, 50, 650, 160),
+              ],
+            },
+          }),
+        }),
+      },
+    );
+    checar(
+      "máscara LGPD: CPF original NÃO aparece nos bytes do PDF",
+      !(await contemTermo(rMascara.bytes, CPF)),
+    );
+    checar(
+      "máscara LGPD: texto mascarado (***.982.247-**) é gravado no PDF",
+      await contemTermo(rMascara.bytes, mascaraLgpd),
+    );
+    checar(
+      "máscara LGPD: verificação aprova todas as 3 provas (bytes, geometria, termos)",
+      rMascara.verificacao?.aprovado === true &&
+        rMascara.verificacao.provas.includes("bytes") &&
+        rMascara.verificacao.provas.includes("geometria") &&
+        rMascara.verificacao.provas.includes("termos"),
+      JSON.stringify(rMascara.verificacao),
+    );
   }
 
   console.log(`\n${passou} ok, ${falhou} falha(s)\n`);
