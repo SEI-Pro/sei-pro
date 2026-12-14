@@ -263,9 +263,76 @@ export function mascararDocumentoLgpd(texto: string): string | null {
   }
 }
 
+const ROTULO_RG = /\b(?:r\.?\s*g\.?|registro\s+geral|identidade|c\.?\s*i\.?)\b/i;
+const ROTULO_NASCIMENTO = /\b(?:nasc(?:imento|ido|ida|\.)?|d\.?\s*n\.?)\b/i;
+const ROTULO_CNH = /\b(?:c\.?\s*n\.?\s*h\.?|habilita(?:\u00e7|c)(?:\u00e3|a)o|carteira\s+nacional)\b/i;
+
+function temRotuloAntes(texto: string, indice: number, rx: RegExp): boolean {
+  const trecho = texto.slice(Math.max(0, indice - 40), indice);
+  return rx.test(trecho);
+}
+
 export const extrairEmails = (texto: string): string[] => texto.match(/([a-zA-Z0-9._+-]+@[a-zA-Z0-9._-]+\.[a-zA-Z0-9._-]+)/gi) ?? [];
 export const extrairCpfs = (texto: string): string[] =>
   (texto.match(/(?<!\d)[0-9]{3}\.[0-9]{3}\.[0-9]{3}-[0-9]{2}(?!\d)/g) ?? []).filter(cpfValido);
+
+export function extrairRgs(texto: string): string[] {
+  const achados: string[] = [];
+  const rx = /(?<![0-9A-Za-z])\d{1,3}(?:\.\d{3}){1,2}-[0-9xX](?![0-9A-Za-z])|(?<!\d)\d{5,9}-[0-9xX](?![0-9A-Za-z])/g;
+  for (const m of texto.matchAll(rx)) {
+    if (m.index === undefined) continue;
+    if (!temRotuloAntes(texto, m.index, ROTULO_RG)) continue;
+    achados.push(m[0]);
+  }
+  return achados;
+}
+
+export function extrairDatasNascimento(texto: string): string[] {
+  const achados: string[] = [];
+  const rx = /(?<!\d)\d{2}[/.-]\d{2}[/.-]\d{4}(?!\d)/g;
+  for (const m of texto.matchAll(rx)) {
+    if (m.index === undefined) continue;
+    if (!dataNascimentoValida(m[0])) continue;
+    if (!temRotuloAntes(texto, m.index, ROTULO_NASCIMENTO)) continue;
+    achados.push(m[0]);
+  }
+  return achados;
+}
+
+export function extrairPis(texto: string): string[] {
+  const achados: string[] = [];
+  const rx = /(?<!\d)(?:\d{3}\.\d{4,5}\.\d{2,3}-\d|\d{11})(?!\d)/g;
+  for (const m of texto.matchAll(rx)) {
+    const d = m[0].replace(/\D/g, "");
+    if (d.length !== 11 || cpfValido(d) || !pisValido(d)) continue;
+    achados.push(m[0]);
+  }
+  return achados;
+}
+
+export function extrairCnhs(texto: string): string[] {
+  const achados: string[] = [];
+  const rx = /(?<!\d)\d{11}(?!\d)/g;
+  for (const m of texto.matchAll(rx)) {
+    if (m.index === undefined) continue;
+    const d = m[0];
+    if (cpfValido(d) || !cnhValida(d)) continue;
+    if (!temRotuloAntes(texto, m.index, ROTULO_CNH)) continue;
+    achados.push(d);
+  }
+  return achados;
+}
+
+export function extrairTitulosEleitor(texto: string): string[] {
+  const achados: string[] = [];
+  const rx = /(?<!\d)\d{4}[\s.]?\d{4}[\s.]?\d{4}(?!\d)/g;
+  for (const m of texto.matchAll(rx)) {
+    const d = m[0].replace(/\D/g, "");
+    if (d.length === 12 && tituloEleitorValido(d)) achados.push(m[0]);
+  }
+  return achados;
+}
+
 /** Ordena e tira os repetidos (o `uniqPro` do monolito). */
 export const unicos = (lista: string[]): string[] => [...lista].sort().filter((x, i, a) => !i || x !== a[i - 1]);
 
@@ -916,13 +983,45 @@ export const recurso: Recurso = {
         rodapeSigiloMark(e);
       } else if (mode === "email_cpf") {
         if (raiz) ocultar(r2);
+        const tiposBusca = new Set<TipoSigilo>();
+        const checkboxes = raiz ? [...raiz.querySelectorAll<HTMLInputElement>("input[data-sigilo-buscar]")] : [];
+        if (checkboxes.length > 0) {
+          for (const chk of checkboxes) {
+            const t = chk.getAttribute("data-sigilo-buscar") as TipoSigilo | null;
+            if (chk.checked && t) tiposBusca.add(t);
+          }
+          if (tiposBusca.size === 0) {
+            if (raiz) mostrar(r2, mensagem("info", "Selecione ao menos um tipo de dado pessoal para localizar."));
+            return;
+          }
+        } else {
+          tiposBusca.add("cpf");
+          tiposBusca.add("email");
+        }
         const corpo = A.getBodyContainer(e);
         const texto = corpo ? textoSeparado(corpo) : "";
-        const emails = unicos(extrairEmails(texto));
-        const cpfs = unicos(extrairCpfs(texto));
-        const dados = [...cpfs, ...emails];
+        const encontrados: string[] = [];
+        if (tiposBusca.has("cpf")) encontrados.push(...extrairCpfs(texto));
+        if (tiposBusca.has("rg")) encontrados.push(...extrairRgs(texto));
+        if (tiposBusca.has("data-nascimento")) encontrados.push(...extrairDatasNascimento(texto));
+        if (tiposBusca.has("pis")) encontrados.push(...extrairPis(texto));
+        if (tiposBusca.has("cnh")) encontrados.push(...extrairCnhs(texto));
+        if (tiposBusca.has("titulo-eleitor")) encontrados.push(...extrairTitulosEleitor(texto));
+        if (tiposBusca.has("email")) encontrados.push(...extrairEmails(texto));
+        const dados = unicos(encontrados);
         if (dados.length === 0) {
-          if (raiz) mostrar(r2, mensagem("info", "Nenhum dado pessoal (e-mail ou CPF) encontrado!"));
+          const padraoEmailCpf = tiposBusca.size === 2 && tiposBusca.has("cpf") && tiposBusca.has("email");
+          if (raiz) {
+            mostrar(
+              r2,
+              mensagem(
+                "info",
+                padraoEmailCpf
+                  ? "Nenhum dado pessoal (e-mail ou CPF) encontrado!"
+                  : "Nenhum dado pessoal encontrado para os tipos selecionados!",
+              ),
+            );
+          }
           return;
         }
         for (const dado of dados) actionsMarkSigilo(raiz, "replace", dado, true, e);
@@ -950,6 +1049,26 @@ export const recurso: Recurso = {
 
       const raiz = h("div", { id: "dialogSigiloPro", class: "spro-form" });
       const agir = (modo: string) => () => actionsMarkSigilo(raiz, modo, false, false, e);
+
+      const tiposLocalizaveis: Array<[TipoSigilo, boolean]> = [
+        ["cpf", true],
+        ["email", true],
+        ["rg", false],
+        ["data-nascimento", false],
+        ["pis", false],
+        ["cnh", false],
+        ["titulo-eleitor", false],
+      ];
+      const seletoresBusca = h(
+        "div",
+        { id: "tabSigilo2_tipos", class: "spro-linha", style: "flex-wrap: wrap; gap: 8px 14px; margin-bottom: 8px;" },
+        ...tiposLocalizaveis.map(([t, marcado]) => {
+          const id = `chkSigiloBuscar_${t}`;
+          const chk = h("input", { type: "checkbox", id, "data-sigilo-buscar": t }) as HTMLInputElement;
+          chk.checked = marcado;
+          return h("label", { for: id, class: "spro-check" }, chk, ` ${ROTULO_TIPO_SIGILO[t]}`);
+        }),
+      );
 
       const indicadorCarga = h("span", {
         id: "tabSigilo2_load",
@@ -992,7 +1111,8 @@ export const recurso: Recurso = {
         ),
         grupo(
           "Localizar dados pessoais",
-          { dica: "Procura e-mails e CPFs em todo o documento e adiciona a marca de sigilo a cada um." },
+          { dica: "Escolha os tipos de dados pessoais a localizar e clique no botão para adicionar a marca de sigilo." },
+          seletoresBusca,
           h("div", { class: "spro-linha", style: "align-items: center;" }, btnEmailCpf, indicadorCarga),
         ),
         resultado("tabSigilo2_result"),

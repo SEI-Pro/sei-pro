@@ -592,6 +592,62 @@ export async function verificarSigilo(): Promise<void> {
       }
     }
 
+    // checkboxes da aba 1: escolher exatamente quais tipos localizar e marcar
+    {
+      const chkCpf = d.querySelector<HTMLInputElement>('input[data-sigilo-buscar="cpf"]')!;
+      const chkEmail = d.querySelector<HTMLInputElement>('input[data-sigilo-buscar="email"]')!;
+      const chkRg = d.querySelector<HTMLInputElement>('input[data-sigilo-buscar="rg"]')!;
+      const chkData = d.querySelector<HTMLInputElement>('input[data-sigilo-buscar="data-nascimento"]')!;
+      const chkPis = d.querySelector<HTMLInputElement>('input[data-sigilo-buscar="pis"]')!;
+      const chkCnh = d.querySelector<HTMLInputElement>('input[data-sigilo-buscar="cnh"]')!;
+      const chkTitulo = d.querySelector<HTMLInputElement>('input[data-sigilo-buscar="titulo-eleitor"]')!;
+
+      definirCorpo(
+        c,
+        "<p>CPF 529.982.247-25, mail a@b.co, RG 12.345.678-9, nasc. 10/03/1980, PIS 120.6584.123-2, CNH 02650306461, Titulo 1023 8501 0671.</p>",
+      );
+
+      // nenhum tipo marcado -> avisa e nao altera o corpo
+      chkCpf.checked = false;
+      chkEmail.checked = false;
+      clicarId(d, "btnSigiloEmailCpf");
+      igual(
+        `sigilo ${v}: sem nenhum tipo marcado na aba 1 avisa e nao marca nada`,
+        [txt(r2()), contar(corpoHtml(c), 'class="sigiloSEI"')],
+        ["Selecione ao menos um tipo de dado pessoal para localizar.", 0],
+      );
+
+      // marcar apenas RG, Data de nascimento, PIS, CNH e Titulo (sem CPF nem e-mail)
+      chkRg.checked = true;
+      chkData.checked = true;
+      chkPis.checked = true;
+      chkCnh.checked = true;
+      chkTitulo.checked = true;
+      clicarId(d, "btnSigiloEmailCpf");
+      igual(
+        `sigilo ${v}: localiza apenas os tipos marcados (RG, Data, PIS, CNH, Titulo) sem marcar CPF/e-mail`,
+        [
+          contar(corpoHtml(c), '<span class="sigiloSEI">12.345.678-9</span>'),
+          contar(corpoHtml(c), '<span class="sigiloSEI">10/03/1980</span>'),
+          contar(corpoHtml(c), '<span class="sigiloSEI">120.6584.123-2</span>'),
+          contar(corpoHtml(c), '<span class="sigiloSEI">02650306461</span>'),
+          contar(corpoHtml(c), '<span class="sigiloSEI">1023 8501 0671</span>'),
+          contar(corpoHtml(c), '<span class="sigiloSEI">529.982.247-25</span>'),
+          contar(corpoHtml(c), '<span class="sigiloSEI">a@b.co</span>'),
+        ],
+        [1, 1, 1, 1, 1, 0, 0],
+      );
+
+      // restaura padrao dos checkboxes (CPF e e-mail) para os testes seguintes
+      chkCpf.checked = true;
+      chkEmail.checked = true;
+      chkRg.checked = false;
+      chkData.checked = false;
+      chkPis.checked = false;
+      chkCnh.checked = false;
+      chkTitulo.checked = false;
+    }
+
     // ---- Regressoes: acentos, pontuacao, tabelas/listas e contagem real ----
     definirCorpo(c, "<p>Sr. José e Joséfa, Conceição, São Paulo e Missão. Tel: (61) 99999-9999.</p>");
     campo.value = "José";
