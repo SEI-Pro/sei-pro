@@ -951,6 +951,38 @@ export const recurso: Recurso = {
       const raiz = h("div", { id: "dialogSigiloPro", class: "spro-form" });
       const agir = (modo: string) => () => actionsMarkSigilo(raiz, modo, false, false, e);
 
+      const indicadorCarga = h("span", {
+        id: "tabSigilo2_load",
+        class: "spro-carregando-circulo",
+        role: "status",
+        "aria-label": "Localizando dados pessoais...",
+        hidden: "",
+      });
+      const btnEmailCpf = botao(
+        "btnSigiloEmailCpf",
+        "Localizar dados pessoais",
+        () => {
+          if (btnEmailCpf.disabled) return;
+          btnEmailCpf.disabled = true;
+          indicadorCarga.removeAttribute("hidden");
+          ocultar(achar(raiz, "tabSigilo2_result"));
+          const executar = (): void => {
+            try {
+              actionsMarkSigilo(raiz, "email_cpf", false, false, e);
+            } finally {
+              indicadorCarga.setAttribute("hidden", "");
+              btnEmailCpf.disabled = false;
+            }
+          };
+          if (typeof c.win.requestAnimationFrame === "function") {
+            c.win.requestAnimationFrame(() => c.win.setTimeout(executar, 0));
+          } else {
+            executar();
+          }
+        },
+        false,
+      ) as HTMLButtonElement;
+
       const abaLocalizar = formulario(
         dica("Marque de uma vez, em todo o documento, um texto ou os dados pessoais encontrados nele."),
         grupo(
@@ -961,7 +993,7 @@ export const recurso: Recurso = {
         grupo(
           "Localizar dados pessoais",
           { dica: "Procura e-mails e CPFs em todo o documento e adiciona a marca de sigilo a cada um." },
-          h("div", {}, botao("btnSigiloEmailCpf", "Localizar dados pessoais", agir("email_cpf"), false)),
+          h("div", { class: "spro-linha", style: "align-items: center;" }, btnEmailCpf, indicadorCarga),
         ),
         resultado("tabSigilo2_result"),
       );

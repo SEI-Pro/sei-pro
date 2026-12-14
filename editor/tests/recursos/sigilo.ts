@@ -555,6 +555,43 @@ export async function verificarSigilo(): Promise<void> {
     clicarId(d, "btnSigiloEmailCpf");
     igual(`sigilo ${v}: um dado so`, txt(r2()), "1 marca adicionada com sucesso!");
 
+    // indicador de carregamento ao clicar em Localizar dados pessoais (quando ha requestAnimationFrame)
+    {
+      const winComRaf = c.win as unknown as {
+        requestAnimationFrame?: (cb: () => void) => number;
+        setTimeout: (cb: () => void, ms?: number) => number;
+      };
+      const rafAnterior = winComRaf.requestAnimationFrame;
+      const timeoutAnterior = winComRaf.setTimeout;
+      const pendentes: Array<() => void> = [];
+      winComRaf.requestAnimationFrame = (cb) => {
+        pendentes.push(cb);
+        return pendentes.length;
+      };
+      winComRaf.setTimeout = (cb) => {
+        pendentes.push(cb);
+        return pendentes.length;
+      };
+      try {
+        definirCorpo(c, "<p>Mail a@b.co</p>");
+        clicarId(d, "btnSigiloEmailCpf");
+        const carga = d.querySelector("#tabSigilo2_load") as HTMLElement;
+        const botaoEmailCpf = d.querySelector("#btnSigiloEmailCpf") as HTMLButtonElement;
+        checar(
+          `sigilo ${v}: circulo de carregamento aparece e botao fica desabilitado antes do resultado`,
+          !carga.hasAttribute("hidden") && botaoEmailCpf.disabled && r2().hasAttribute("hidden"),
+        );
+        while (pendentes.length > 0) pendentes.shift()?.();
+        checar(
+          `sigilo ${v}: circulo de carregamento some e resultado aparece ao concluir`,
+          carga.hasAttribute("hidden") && !botaoEmailCpf.disabled && txt(r2()) === "1 marca adicionada com sucesso!",
+        );
+      } finally {
+        winComRaf.requestAnimationFrame = rafAnterior;
+        winComRaf.setTimeout = timeoutAnterior;
+      }
+    }
+
     // ---- Regressoes: acentos, pontuacao, tabelas/listas e contagem real ----
     definirCorpo(c, "<p>Sr. José e Joséfa, Conceição, São Paulo e Missão. Tel: (61) 99999-9999.</p>");
     campo.value = "José";
