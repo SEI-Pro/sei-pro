@@ -95,6 +95,15 @@ export const CATALOGO: ItemCatalogo[] = [
     icone: "fas fa-clipboard-check",
     carregar: () => import("@/ui/apps/conferirPdfa"),
   },
+  {
+    slug: "chancelar",
+    nome: "Chancelar PDF",
+    resumo:
+      "Insira códigos em texto (como número SAIC) ou imagens de carimbo e chancela nas páginas.",
+    icone: "fas fa-stamp",
+    amplo: true,
+    carregar: () => import("@/ui/apps/chancelar"),
+  },
 ];
 
 export function porSlug(slug: string): ItemCatalogo | undefined {
