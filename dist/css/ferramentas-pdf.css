@@ -840,3 +840,246 @@ body.fpdf-body {
 .fpdf-confirmar p { font-size: 13px; line-height: 1.55; color: var(--tinta-2); margin: 0 0 10px; }
 .fpdf-confirmar__aviso { background: var(--erro-fundo); border: 1px solid var(--erro-borda); border-radius: var(--raio-sm); padding: 10px 12px; color: var(--tinta); }
 .fpdf-confirmar__rodape { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
+
+/* ---- ferramenta Chancelar PDF ---- */
+
+.fpdf-chancelar { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
+
+.fpdf-chancelar__paginas {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  min-height: 360px;
+  overflow-y: auto;
+  padding: 8px;
+  background: var(--realce);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-sm);
+}
+
+.fpdf-chancelar__painel {
+  position: sticky;
+  top: 80px;
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+  padding: 14px;
+  background: var(--superficie-2);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.fpdf-chancelar__secao {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--linha);
+}
+
+.fpdf-chancelar__secao:last-child { border-bottom: 0; padding-bottom: 0; }
+.fpdf-chancelar__cabecalho-secao { margin: 0; font-size: 13px; font-weight: 700; color: var(--tinta); }
+
+.fpdf-chancelar__aviso {
+  margin: 0;
+  padding: 8px 10px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--atencao);
+  background: var(--atencao-fundo);
+  border-radius: var(--raio-sm);
+}
+
+.fpdf-chancelar__vazio { margin: 0; font-size: 12px; line-height: 1.45; color: var(--tinta-3); }
+.fpdf-chancelar__nota { margin: 0; font-size: 11px; line-height: 1.4; color: var(--tinta-3); }
+
+.fpdf-chancelar__lista,
+.fpdf-chancelar__modelos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.fpdf-chancelar__item,
+.fpdf-chancelar__modelo {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-sm);
+  background: var(--superficie);
+  padding: 2px 4px;
+}
+
+.fpdf-chancelar__item--ativo {
+  border-color: var(--azul);
+  background: var(--azul-claro);
+}
+
+.fpdf-chancelar__item-texto {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: 5px 6px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--tinta);
+  cursor: pointer;
+}
+
+.fpdf-chancelar__item-acoes { display: flex; gap: 2px; flex-shrink: 0; }
+
+.fpdf-chancelar__icone-btn {
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  padding: 4px 6px;
+  color: var(--tinta-3);
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.fpdf-chancelar__icone-btn:hover { background: var(--realce); color: var(--tinta); }
+
+.fpdf-chancelar__campo { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--tinta-2); }
+.fpdf-chancelar__campo label,
+.fpdf-chancelar__campo > span { font-size: 12px; font-weight: 600; color: var(--tinta-2); }
+.fpdf-chancelar__linha { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.fpdf-chancelar__linha > .fpdf-chancelar__campo { flex: 1; min-width: 0; }
+
+.fpdf-chancelar__grade-pos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+
+.fpdf-chancelar__btn-pos {
+  padding: 5px 6px;
+  font: inherit;
+  font-size: 11px;
+  border: 1px solid var(--linha-forte);
+  border-radius: 6px;
+  background: var(--superficie);
+  color: var(--tinta);
+  cursor: pointer;
+}
+
+.fpdf-chancelar__btn-pos:hover { background: var(--realce); border-color: var(--azul); }
+
+.fpdf-chancelar__cores { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+
+.fpdf-chancelar__cor-atalho {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 1.5px solid var(--linha-forte);
+  cursor: pointer;
+  padding: 0;
+}
+
+.fpdf-chancelar__cor-input {
+  width: 26px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--linha-forte);
+  border-radius: 6px;
+  background: var(--superficie);
+  cursor: pointer;
+}
+
+.fpdf-chancelar__salvar-modelo { display: flex; gap: 6px; align-items: center; margin-top: 4px; }
+.fpdf-chancelar__salvar-modelo .fpdf-campo { flex: 1; min-width: 0; }
+
+.fpdf-chancelar__senha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-sm);
+  background: var(--superficie-2);
+  font-size: 13px;
+}
+
+.fpdf .chancela-pagina {
+  flex-shrink: 0;
+  position: relative;
+  background: #fff;
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-sm);
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  user-select: none;
+}
+
+.fpdf .chancela-pagina canvas { display: block; width: 100%; height: 100%; }
+.fpdf .chancela-camada { position: absolute; inset: 0; z-index: 2; }
+
+.fpdf .chancela-numero {
+  position: absolute;
+  right: 8px;
+  bottom: 6px;
+  z-index: 1;
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--superficie-2);
+  color: var(--tinta-3);
+  border: 1px solid var(--linha);
+  pointer-events: none;
+  opacity: 0.85;
+}
+
+.fpdf .chancela-item {
+  position: absolute;
+  transform-origin: 0 0;
+  cursor: move;
+  touch-action: none;
+  border: 1px dashed transparent;
+  border-radius: 2px;
+}
+
+.fpdf .chancela-item:hover { border-color: var(--tinta-3); }
+
+.fpdf .chancela-item--selecionado {
+  border: 1.5px dashed var(--azul);
+  box-shadow: 0 0 0 2px rgba(11, 95, 145, 0.16);
+}
+
+.fpdf .chancela-item:focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; }
+
+.fpdf .chancela-texto {
+  font-family: Helvetica, Arial, sans-serif;
+  line-height: 1.25;
+  white-space: pre;
+  pointer-events: none;
+}
+
+.fpdf .chancela-texto--fundo { background: #fff; border-radius: 2px; }
+.fpdf .chancela-imagem { display: block; pointer-events: none; }
+
+.fpdf .chancela-alca {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--azul);
+  border: 2px solid #fff;
+  cursor: nwse-resize;
+  touch-action: none;
+}
+
+@media (max-width: 900px) {
+  .fpdf-chancelar { grid-template-columns: 1fr; }
+  .fpdf-chancelar__painel { position: static; max-height: none; }
+}
