@@ -191,9 +191,9 @@ export async function verificarMiniToolbar(): Promise<void> {
     clicar(botaoEstilo);
     const itens = [...(el?.querySelectorAll(".spro-mb-item-estilo") ?? [])];
     igual(
-      "CK5: lista do popover na ordem do catalogo, sem titulos (estilosfrequentes desligada)",
+      "CK5: lista do popover na ordem do catalogo + variantes t8/t10, sem titulos (estilosfrequentes desligada)",
       [itens.map((i) => i.textContent), el?.querySelectorAll(".spro-mb-grupo-titulo").length],
-      [CATALOGO, 0],
+      [[...CATALOGO, "Texto_Justificado_t8", "Texto_Justificado_t10", "Texto_Centralizado_t8", "Texto_Centralizado_t10"], 0],
     );
     clicar(itens[2] as Element);
     igual("CK5: comando estilo recebe o NOME (nao { value })", inst.executados, [["estilo", "Item_Nivel1"]]);
@@ -202,6 +202,14 @@ export async function verificarMiniToolbar(): Promise<void> {
       el?.querySelector(".spro-mb-estilo-txt")?.textContent === "Item_Nivel1" && !el?.querySelector(".spro-mb-popover"),
     );
     igual("CK5: a mini barra nao conta uso (quem conta e o comando, no styles-frequentes)", ctx.win.localStorage.getItem(CHAVE_USO), null);
+    const btnTam = el?.querySelector(".spro-mb-tam") as HTMLButtonElement | null;
+    checar("CK5: mini barra possui seletor direto de tamanho (pt)", !!btnTam);
+    if (btnTam) {
+      clicar(btnTam);
+      const pts = [...(el?.querySelectorAll(".spro-mb-tam-item") ?? [])].map((b) => b.textContent);
+      igual("CK5: popover de tamanho oferece 8pt a 18pt", pts, ["8pt", "9pt", "10pt", "11pt", "12pt", "14pt", "16pt", "18pt"]);
+      clicar(el?.querySelector(".spro-mb-tam-item") as Element);
+    }
 
     // nao aplicou: rotulo nao muda
     const f2 = criarCk5({ secoes: [{ raiz: "main", label: "Corpo do Texto", html: "<p>texto</p>", principal: true }] });
@@ -356,9 +364,20 @@ export async function verificarMiniToolbar(): Promise<void> {
     );
     clicar(el?.querySelector(".spro-mb-estilo") as Element);
     igual(
-      "CK4: com estilosfrequentes e uso, 'Mais usados' no topo e o resto na ordem do catalogo",
+      "CK4: com estilosfrequentes e uso, 'Mais usados' no topo e o resto na ordem do catalogo + variantes t8/t10",
       [...(el?.querySelectorAll(".spro-mb-grupo-titulo, .spro-mb-item-estilo") ?? [])].map((i) => i.textContent),
-      ["Mais usados", "Citacao", "Demais estilos", "Texto_Justificado", "Texto_Centralizado", "Item_Nivel1"],
+      [
+        "Mais usados",
+        "Citacao",
+        "Demais estilos",
+        "Texto_Justificado",
+        "Texto_Centralizado",
+        "Item_Nivel1",
+        "Texto_Justificado_t8",
+        "Texto_Justificado_t10",
+        "Texto_Centralizado_t8",
+        "Texto_Centralizado_t10",
+      ],
     );
 
     // somente leitura

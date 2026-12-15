@@ -92,6 +92,11 @@ export const ICONES_EDITOR: Record<string, Forma[]> = {
     ["circle", { cx: "17", cy: "13.5", r: "2.8" }],
     ["path", { d: "M19.8 10.7v5.6" }],
   ],
+  // Tamanho da fonte (pt): "T" nitido + seta vertical dupla de altura
+  getFontSizePickerButtom: [
+    ["path", { d: "M3.5 6.5h9M8 6.5v12M5.8 18.5h4.4" }],
+    ["path", { d: "M17.5 6.5v12M15 9l2.5-2.5L20 9M15 16l2.5 2.5L20 16" }],
+  ],
   // Aumentar fonte: "A" + seta para cima bem legivel
   getFontSizeUpButtom: [
     ["path", { d: "M3.5 18 8 6.5 12.5 18M5 14.2h6" }],

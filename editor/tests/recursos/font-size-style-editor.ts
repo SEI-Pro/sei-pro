@@ -23,7 +23,11 @@ function tamanhoDa(el: Element, px: string): void {
 
 export async function verificarFontSizeStyleEditor(): Promise<void> {
   secao("recurso font-size");
-  igual("font-size: unico global", Object.keys(fontSize.globais(ctxDe({ win: {} as Window, doc: {} as Document }))), ["changeFontSize"]);
+  igual("font-size: globais esperados", Object.keys(fontSize.globais(ctxDe({ win: {} as Window, doc: {} as Document }))), [
+    "changeFontSize",
+    "openFontSizePicker",
+    "SeiProFontSize",
+  ]);
 
   const casos: Array<[string, string, string, number | null]> = [
     ["up de 16px", "up", "16px", 18],

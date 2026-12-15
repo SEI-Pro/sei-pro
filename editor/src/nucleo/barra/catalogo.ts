@@ -188,6 +188,15 @@ export const CATALOGO: readonly BotaoPro[] = [
     acao: "convertFirstLetter",
   },
   {
+    classe: "getFontSizePickerButtom",
+    cke: "fontsize_picker_pro",
+    titulo: "Tamanho da fonte (pt)",
+    iconeCk5: "fab fa-text-height cianoColor",
+    iconeCk4: "icons/menu/fontsizeup.png",
+    grupo: "depoisDasLetras",
+    acao: "openFontSizePicker",
+  },
+  {
     classe: "getFontSizeUpButtom",
     cke: "fontsize_up_pro",
     titulo: "Aumentar tamanho da fonte",

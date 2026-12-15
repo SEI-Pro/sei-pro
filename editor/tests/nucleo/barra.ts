@@ -282,8 +282,9 @@ function verificarCk5(): void {
   ]);
   checar("nada dentro do dropdown 'Inserir tabela'", !q("#menuTabela .cke_buttonPro"));
   igual("depois do botao de arquivo", classes(irmaosDepois(q("#arquivo"), 2)), ["getBatchImgQualityButtom", "getInsertCheckboxButtom"]);
-  igual("letras depois do ITEM que contem o dropdown 'Transformar o texto'", classes(irmaosDepois(q("#transformar"), 3)), [
+  igual("letras depois do ITEM que contem o dropdown 'Transformar o texto'", classes(irmaosDepois(q("#transformar"), 4)), [
     "getCapLetterButtom",
+    "getFontSizePickerButtom",
     "getFontSizeUpButtom",
     "getFontSizeDownButtom",
   ]);
@@ -376,8 +377,9 @@ function verificarCk4(): void {
     "CK4 sem 'Tabela com colunas em %' e sem 'link SEI em lote'",
     !f.doc.querySelector(".getTabelaColunasButtom, .getLinkSeiLoteButtom"),
   );
-  igual("letras depois de 'minuscula'", classes(irmaosDepois(nativo("minuscula"), 3)), [
+  igual("letras depois de 'minuscula'", classes(irmaosDepois(nativo("minuscula"), 4)), [
     "getCapLetterButtom",
+    "getFontSizePickerButtom",
     "getFontSizeUpButtom",
     "getFontSizeDownButtom",
   ]);

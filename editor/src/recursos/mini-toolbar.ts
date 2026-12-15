@@ -1,4 +1,5 @@
-import { lerUso, ordenarEstilos, registrarUso } from "../util/estilos-frequentes";
+import { gerarVariantesTamanho, lerUso, mapaVariantes, ordenarEstilos, registrarUso } from "../util/estilos-frequentes";
+import { aplicarTamanhoFonte, lerTamanhoFonteAtual, limparTamanhoParagrafo, TAMANHOS_PT } from "./font-size";
 import type { Contexto, Recurso } from "./tipos";
 
 /**
@@ -177,8 +178,13 @@ export const CSS = [
   `#${ID_BARRA} .spro-mb-btn.is-active { background: var(--mb-ativo-fundo); color: var(--mb-ativo-cor); }`,
   `#${ID_BARRA} .spro-mb-btn svg { width: 16px; height: 16px; flex: none; }`,
   `#${ID_BARRA} .spro-mb-btn svg.spro-mb-caret { width: 11px; height: 11px; opacity: .75; }`,
-  `#${ID_BARRA} .spro-mb-estilo { min-width: 118px; max-width: 156px; justify-content: space-between; padding: 0 7px; border-color: var(--mb-borda); border-radius: 8px; }`,
+  `#${ID_BARRA} .spro-mb-estilo { min-width: 110px; max-width: 146px; justify-content: space-between; padding: 0 7px; border-color: var(--mb-borda); border-radius: 8px; }`,
   `#${ID_BARRA} .spro-mb-estilo-txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; flex: 1; }`,
+  `#${ID_BARRA} .spro-mb-tam { min-width: 50px; justify-content: space-between; padding: 0 6px; border-color: var(--mb-borda); border-radius: 8px; font-weight: 500; }`,
+  `#${ID_BARRA} .spro-mb-grade-tam { display: grid; grid-template-columns: repeat(4, 38px); gap: 4px; }`,
+  `#${ID_BARRA} .spro-mb-tam-item { height: 26px; border-radius: 6px; border: 1px solid transparent; background: transparent; color: var(--mb-texto); font-size: 11.5px; cursor: pointer; padding: 0; }`,
+  `#${ID_BARRA} .spro-mb-tam-item:hover { background: var(--mb-fundo-hover); }`,
+  `#${ID_BARRA} .spro-mb-tam-item.is-active { background: var(--mb-ativo-fundo); color: var(--mb-ativo-cor); font-weight: 700; }`,
   `#${ID_BARRA} .spro-mb-popover { position: absolute; top: calc(100% + 5px); left: 0; background: var(--mb-fundo); color: var(--mb-texto); border: 1px solid var(--mb-borda); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.2); padding: 6px; }`,
   `#${ID_BARRA}.spro-mb-embaixo .spro-mb-popover { top: auto; bottom: calc(100% + 5px); }`,
   `#${ID_BARRA} .spro-mb-lista-estilos { width: 240px; max-height: 240px; overflow-y: auto; overscroll-behavior: contain; }`,
@@ -357,6 +363,7 @@ export function criarMiniBarra(c: Contexto): MiniBarra {
   let barra: HTMLElement | null = null;
   let popover: (HTMLElement & { __ancora?: Element }) | null = null;
   let rotuloEstilo: HTMLElement | null = null;
+  let rotuloTamanho: HTMLElement | null = null;
   let botaoEstilo: HTMLButtonElement | null = null;
   let edAtual: Qualquer = null;
   let visivel = false;
@@ -470,6 +477,10 @@ export function criarMiniBarra(c: Contexto): MiniBarra {
     const e = estilosDaSelecao(c, edAtual);
     rotuloEstilo.textContent = e.atual || "Estilo";
     botaoEstilo.disabled = !e.habilitado;
+    if (rotuloTamanho) {
+      const ptAtual = lerTamanhoFonteAtual(c, edAtual);
+      rotuloTamanho.textContent = ptAtual ? `${ptAtual}pt` : "Tam.";
+    }
   }
 
   function atualizarEstados(): void {
@@ -508,9 +519,12 @@ export function criarMiniBarra(c: Contexto): MiniBarra {
       lista.className = "spro-mb-lista-estilos";
       lista.setAttribute("role", "listbox");
       const { nomes, atual } = estilosDaSelecao(c, edAtual);
+      const vars = gerarVariantesTamanho(nomes);
+      const porVariante = mapaVariantes(nomes);
+      const todosNomes = [...nomes, ...vars.map((v) => v.nome)];
       const grupos = c.verifyOpcao("estilosfrequentes")
-        ? ordenarEstilos(nomes, lerUso(c.win.localStorage))
-        : { frequentes: [], outros: nomes };
+        ? ordenarEstilos(todosNomes, lerUso(c.win.localStorage))
+        : { frequentes: [], outros: todosNomes };
       const grupo = (titulo: string, itens: string[]) => {
         if (!itens.length) return;
         if (titulo) {
@@ -531,7 +545,21 @@ export function criarMiniBarra(c: Contexto): MiniBarra {
             ev.preventDefault();
             ev.stopPropagation();
             fecharPopover();
-            if (aplicarEstilo(c, edAtual, nome)) atualizarEstados();
+            const v = porVariante.get(nome);
+            if (v) {
+              if (aplicarEstilo(c, edAtual, v.base)) {
+                aplicarTamanhoFonte(c, v.tamanhoPt, null, "paragrafo", edAtual);
+                if (c.verifyOpcao("estilosfrequentes")) registrarUso(nome, c.win.localStorage);
+                atualizarEstados();
+                if (rotuloEstilo) rotuloEstilo.textContent = nome;
+                if (rotuloTamanho) rotuloTamanho.textContent = `${v.tamanhoPt}pt`;
+              }
+              return;
+            }
+            if (aplicarEstilo(c, edAtual, nome)) {
+              limparTamanhoParagrafo(c, null, edAtual);
+              atualizarEstados();
+            }
           });
           lista.appendChild(it);
         }
@@ -541,6 +569,44 @@ export function criarMiniBarra(c: Contexto): MiniBarra {
         grupo("Demais estilos", grupos.outros);
       } else grupo("", grupos.outros);
       pop.appendChild(lista);
+    });
+  }
+
+  function popoverTamanho(ancora: HTMLButtonElement): void {
+    abrirPopover(ancora, (pop) => {
+      const grade = doc.createElement("div");
+      grade.className = "spro-mb-grade-tam";
+      const atualPt = lerTamanhoFonteAtual(c, edAtual);
+      for (const pt of TAMANHOS_PT) {
+        const b = doc.createElement("button");
+        b.type = "button";
+        b.className = `spro-mb-tam-item${atualPt === pt ? " is-active" : ""}`;
+        b.textContent = `${pt}pt`;
+        b.title = `Tamanho ${pt}pt`;
+        semRoubarFoco(b);
+        b.addEventListener("click", (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          fecharPopover();
+          aplicarTamanhoFonte(c, pt, null, "auto", edAtual);
+          if (rotuloTamanho) rotuloTamanho.textContent = `${pt}pt`;
+        });
+        grade.appendChild(b);
+      }
+      const limpar = doc.createElement("button");
+      limpar.type = "button";
+      limpar.className = "spro-mb-cor-limpar";
+      limpar.textContent = "Padrão do estilo";
+      semRoubarFoco(limpar);
+      limpar.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        fecharPopover();
+        aplicarTamanhoFonte(c, null, null, "paragrafo", edAtual);
+        atualizarEstados();
+      });
+      grade.appendChild(limpar);
+      pop.appendChild(grade);
     });
   }
 
@@ -623,8 +689,15 @@ export function criarMiniBarra(c: Contexto): MiniBarra {
     rotuloEstilo.className = "spro-mb-estilo-txt";
     rotuloEstilo.textContent = "Estilo";
     botaoEstilo.insertBefore(rotuloEstilo, botaoEstilo.firstChild);
+
+    const botaoTam = botao("Tamanho da fonte", null, (b) => popoverTamanho(b), "spro-mb-tam", true);
+    rotuloTamanho = doc.createElement("span");
+    rotuloTamanho.textContent = "12pt";
+    botaoTam.insertBefore(rotuloTamanho, botaoTam.firstChild);
+
     l1.append(
       botaoEstilo,
+      botaoTam,
       sep(),
       botaoComando("outdent"),
       botaoComando("indent"),
