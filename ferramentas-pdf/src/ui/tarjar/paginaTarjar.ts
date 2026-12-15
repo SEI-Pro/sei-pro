@@ -42,6 +42,8 @@ export interface OpcoesPagina {
   escala: number;
   aoAlternarMarcacao(id: string): void;
   aoDesenhar(página: number, caixa: Caixa): void;
+  /** Chamado quando o usuário seleciona texto na camada de texto no modo marcar. */
+  aoSelecionarTexto?(pagina: number, caixas: Caixa[], texto: string): void;
   /** Renderiza a página no canvas. Devolve funcao de cancelamento. */
   renderizar(numero: number, canvas: HTMLCanvasElement, escala: number): {
     promessa: Promise<void>;
@@ -64,12 +66,51 @@ export interface PaginaTarjar {
   destruir(): void;
 }
 
+/** Agrupa retângulos de seleção que pertencem à mesma linha visual. */
+function agruparRetangulosDeSelecao(retangulos: DOMRect[]): Array<{
+  esquerda: number;
+  topo: number;
+  direita: number;
+  baixo: number;
+}> {
+  const ordenados = retangulos
+    .filter((r) => r.width > 1 && r.height > 1)
+    .sort((a, b) => a.top - b.top || a.left - b.left);
+  const linhas: Array<{ esquerda: number; topo: number; direita: number; baixo: number }> = [];
+  for (const r of ordenados) {
+    const ultima = linhas[linhas.length - 1];
+    const alturaMin = Math.min(r.height, ultima ? ultima.baixo - ultima.topo : r.height);
+    const sobrepoeY =
+      ultima &&
+      Math.min(ultima.baixo, r.bottom) - Math.max(ultima.topo, r.top) >= alturaMin * 0.45;
+    if (ultima && sobrepoeY) {
+      ultima.esquerda = Math.min(ultima.esquerda, r.left);
+      ultima.topo = Math.min(ultima.topo, r.top);
+      ultima.direita = Math.max(ultima.direita, r.right);
+      ultima.baixo = Math.max(ultima.baixo, r.bottom);
+    } else {
+      linhas.push({ esquerda: r.left, topo: r.top, direita: r.right, baixo: r.bottom });
+    }
+  }
+  return linhas;
+}
+
 export function criarPaginaTarjar(opcoes: OpcoesPagina): PaginaTarjar {
-  const { numero, dimensao, aoAlternarMarcacao, aoDesenhar, renderizar, montarTexto, aoFalhar } =
-    opcoes;
+  const {
+    numero,
+    dimensao,
+    aoAlternarMarcacao,
+    aoDesenhar,
+    aoSelecionarTexto,
+    renderizar,
+    montarTexto,
+    aoFalhar,
+  } = opcoes;
 
   let escala = opcoes.escala;
+  let visivel = false;
   let desenhada = false;
+  let geracao = 0;
   let renderEmCurso: { cancelar(): void } | null = null;
   let congelado = false;
   let marcacoesAtuais: Marcacao[] = [];
@@ -105,18 +146,23 @@ export function criarPaginaTarjar(opcoes: OpcoesPagina): PaginaTarjar {
     if (desenhada) return;
     // Um render anterior que termine depois deixaria a página na escala errada.
     renderEmCurso?.cancelar();
-    const tarefa = renderizar(numero, canvas, escala);
+    const minhaGeracao = ++geracao;
+    const escalaAtual = escala;
+    const tarefa = renderizar(numero, canvas, escalaAtual);
     renderEmCurso = tarefa;
     void tarefa.promessa
       .then(async () => {
+        if (geracao !== minhaGeracao) return;
         desenhada = true;
         renderEmCurso = null;
         if (montarTexto) {
           limpar(camadaTexto);
-          await montarTexto(numero, camadaTexto, escala);
+          await montarTexto(numero, camadaTexto, escalaAtual);
+          if (geracao !== minhaGeracao) limpar(camadaTexto);
         }
       })
       .catch((e: unknown) => {
+        if (geracao !== minhaGeracao) return;
         renderEmCurso = null;
         // Cancelamento NÃO é erro: a página saiu da tela ou o zoom mudou, e o
         // pdf.js aborta o desenho de propósito.
@@ -129,7 +175,8 @@ export function criarPaginaTarjar(opcoes: OpcoesPagina): PaginaTarjar {
       });
   }
 
-  function liberar() {
+  function descartarRender() {
+    geracao += 1;
     renderEmCurso?.cancelar();
     renderEmCurso = null;
     desenhada = false;
@@ -137,6 +184,11 @@ export function criarPaginaTarjar(opcoes: OpcoesPagina): PaginaTarjar {
     canvas.width = 0;
     canvas.height = 0;
     limpar(camadaTexto);
+  }
+
+  function liberar() {
+    visivel = false;
+    descartarRender();
   }
 
   function sincronizarMarcacoes(marcacoes: Marcacao[], realce: string | null) {
@@ -180,6 +232,40 @@ export function criarPaginaTarjar(opcoes: OpcoesPagina): PaginaTarjar {
     if (idFoco) {
       camadaMarcas.querySelector<HTMLElement>(`[data-marcacao="${idFoco}"]`)?.focus();
     }
+  }
+
+  // ---- selecao de texto na textLayer ----
+
+  function aoSoltarSelecao() {
+    if (!aoSelecionarTexto || raiz.dataset.modo !== "marcar") return;
+    const sel = window.getSelection?.();
+    if (!sel || sel.isCollapsed || sel.rangeCount === 0) return;
+    if (!camadaTexto.contains(sel.anchorNode) || !camadaTexto.contains(sel.focusNode)) return;
+    const texto = sel.toString().replace(/\s+/g, " ").trim();
+    if (!texto) return;
+
+    const total = raiz.getBoundingClientRect();
+    if (total.width <= 0 || total.height <= 0) return;
+
+    const range = sel.getRangeAt(0);
+    const linhas = agruparRetangulosDeSelecao(Array.from(range.getClientRects()));
+    const caixas: Caixa[] = [];
+    for (const linha of linhas) {
+      const caixaPdf = deFracaoDoViewport(
+        {
+          esquerda: Math.max(0, (linha.esquerda - total.left) / total.width),
+          topo: Math.max(0, (linha.topo - total.top) / total.height),
+          largura: Math.min(1, (linha.direita - linha.esquerda) / total.width),
+          altura: Math.min(1, (linha.baixo - linha.topo) / total.height),
+        },
+        dimensao.view,
+        dimensao.giro,
+      );
+      if (caixaPdf) caixas.push(caixaPdf);
+    }
+
+    sel.removeAllRanges();
+    if (caixas.length > 0) aoSelecionarTexto(numero, caixas, texto);
   }
 
   // ---- desenho de retangulo ----
@@ -252,19 +338,25 @@ export function criarPaginaTarjar(opcoes: OpcoesPagina): PaginaTarjar {
   raiz.addEventListener("pointermove", aoMover);
   raiz.addEventListener("pointerup", aoSoltar);
   raiz.addEventListener("pointercancel", aoSoltar);
+  camadaTexto.addEventListener("mouseup", aoSoltarSelecao);
 
   return {
     raiz,
     numero,
-    renderizar: renderizarAgora,
+    renderizar() {
+      visivel = true;
+      renderizarAgora();
+    },
     liberar,
     definirEscala(nova: number) {
       if (nova === escala) return;
       escala = nova;
       aplicarDimensao();
-      // Forca novo desenho na escala nova.
-      liberar();
+      // Forca novo desenho na escala nova sem esperar novo evento do
+      // IntersectionObserver (que nao dispara para paginas ja visiveis).
+      descartarRender();
       sincronizarMarcacoes(marcacoesAtuais, realceAtual);
+      if (visivel) renderizarAgora();
     },
     definirModo(modo) {
       raiz.dataset.modo = modo;
@@ -276,6 +368,7 @@ export function criarPaginaTarjar(opcoes: OpcoesPagina): PaginaTarjar {
       raiz.removeEventListener("pointermove", aoMover);
       raiz.removeEventListener("pointerup", aoSoltar);
       raiz.removeEventListener("pointercancel", aoSoltar);
+      camadaTexto.removeEventListener("mouseup", aoSoltarSelecao);
     },
   };
 }

@@ -4,8 +4,8 @@ import type { Contexto, Recurso } from "./tipos";
 /**
  * Marca d'agua de "MINUTA" / "MODELO" (porte de `minuta-watermark.js`). A marca persiste no HTML salvo como um paragrafo
  * com um `<span class="minutaAncora">` (legenda no inicio do texto) e um `<style data-style="seipro-watermark">` que pinta
- * a marca de fundo por pseudo-elemento (`body:after` na pagina publicada; `.ck-editor__editable_inline:after` durante a
- * edicao no CK5, onde o editavel nao e um `<body>`).
+ * a marca de fundo por pseudo-elemento (`body:after`, tanto na pagina publicada quanto durante a edicao no CK4/CK5,
+ * evitando duplicacao nas varias secoes `.ck-editor__editable_inline` do CK5).
  *
  * - `getMinutaWatermark`: botao da barra. Sem marca insere MINUTA; MINUTA troca para MODELO; MODELO troca para MINUTA.
  * - `insertMinutaWatermark(_iframe, type, mode)`: insere o paragrafo no inicio do corpo (`type` manual|auto; `mode`
@@ -28,18 +28,18 @@ interface Monolito {
   enableButtonSavePro?(): void;
 }
 
-/** O paragrafo da marca (identico ao legado, incluindo o `<style>` com as regras do CK4/CK5 e do modo escuro). */
+/** O paragrafo da marca (regras para pagina publicada, CK4/CK5 e modo escuro). */
 export function htmlDaMarca(texto: "MINUTA" | "MODELO", tipo: TipoMarca): string {
   return (
     '<p class="Texto_Alinhado_Esquerda">\n' +
     `   <span contenteditable="false" class="minutaAncora" data-type="${tipo}">\n` +
     '      <a class="ancoraSei" contenteditable="false" style="text-indent:0;">\n' +
     '          <style type="text/css" data-style="seipro-watermark">\n' +
-    `              body:after, .ck-editor__editable_inline:after { content: "${texto}"; font-size: 9em; color: rgb(167 167 167 / 20%); z-index: 999; display: flex; align-items: center; justify-content: center; position: fixed; transform: rotate(-45deg); top: 0; right: 0; left: 0; bottom: 0; pointer-events: none; user-select: none; font-family: Arial; }\n` +
+    `              body:after { content: "${texto}"; font-size: 9em; color: rgb(167 167 167 / 20%); z-index: 999; display: flex; align-items: center; justify-content: center; position: fixed; transform: rotate(-45deg); top: 0; right: 0; left: 0; bottom: 0; pointer-events: none; user-select: none; font-family: Arial; }\n` +
     "              html.dark-mode .minutaAncora, html.dark-mode .minutaAncora:after { background: #6f7071 !important; color: #f9f9f9 !important; }\n" +
     "              .minutaAncora { text-indent: 0; font-size: .8em; padding: 2px 5px; background: #e4e4e4; border-radius: 5px; font-weight: bold; color:#d45656; margin: 0 5px; }\n" +
     '              body.cke_editable .minutaAncora:after, .ck-editor__editable_inline .minutaAncora:after { content: " [delete isto para remover a marca d\'agua]"; color:#888; font-weight: normal; font-size: .85em; margin: 0 5px; }\n' +
-    "              body.cke_editable:after, .ck-editor__editable_inline:after { width: fit-content; margin: 0 33%; overflow: hidden; }\n" +
+    "              body.cke_editable:after { width: fit-content; margin: 0 33%; overflow: hidden; }\n" +
     "          </style>\n" +
     `          * ${texto} DE DOCUMENTO` +
     "      </a>" +
@@ -49,6 +49,9 @@ export function htmlDaMarca(texto: "MINUTA" | "MODELO", tipo: TipoMarca): string
 }
 
 const SELETOR_ESTILO = 'style[data-style="seipro-watermark"]';
+export const ID_ESTILO_EDITOR = "seipro-watermark-editor";
+const CSS_EDITOR_CK5 =
+  'body:has(style[data-style="seipro-watermark"]) .ck-editor__editable_inline::after { content: none !important; display: none !important; }';
 
 /** Paragrafo sem nada visivel (so espacos/&nbsp;) e sem imagem, tabela ou linha: pode sair junto com o `<style>`. */
 function paragrafoVazio(p: Element): boolean {
@@ -74,11 +77,19 @@ export const recurso: Recurso = {
   id: "minuta-watermark",
 
   /**
-   * Quem apaga a ancora a mao ("delete isto para remover a marca d'agua") pode deixar o `<style>` para tras (o CK5 o
-   * guarda separado do span): depois de cada mudanca do corpo (adiada), se ha `<style>` da marca e nenhuma ancora, ele sai.
+   * No CK5, injeta folha no `<head>` para suprimir `::after` das secoes `.ck-editor__editable_inline` em documentos
+   * ja salvos com o estilo legado (deixando apenas o `body:after` mais claro). Alem disso, quem apaga a ancora a mao
+   * ("delete isto para remover a marca d'agua") pode deixar o `<style>` para tras (o CK5 o guarda separado do span):
+   * depois de cada mudanca do corpo (adiada), se ha `<style>` da marca e nenhuma ancora, ele sai.
    */
   iniciar(c: Contexto) {
     const A = c.adaptador;
+    if (A.versao === 5 && c.doc.head && !c.doc.querySelector(`style[data-style="${ID_ESTILO_EDITOR}"]`)) {
+      const el = c.doc.createElement("style");
+      el.setAttribute("data-style", ID_ESTILO_EDITOR);
+      el.textContent = CSS_EDITOR_CK5;
+      c.doc.head.append(el);
+    }
     const w = c.win as unknown as { enableButtonSavePro?(): void };
     let timer: ReturnType<typeof setTimeout> | null = null;
     const conferir = (ed: object) => {

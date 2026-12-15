@@ -202,7 +202,7 @@ function montar(c: Cenario): Caixa {
     readyState: c.readyState ?? "complete",
     referrer: c.referrer ?? "",
     visibilityState: "visible",
-    querySelector: () => null,
+    querySelector: (sel: string) => (presentes.has(sel) ? elemento("script") : null),
     querySelectorAll: () => [],
     getElementById: () => null,
     addEventListener: (tipo: string, fn: (e: unknown) => void) => {
@@ -328,7 +328,11 @@ const SESSAO_LIGADA = {
 
 /** Cenarios do modo extensao por arquivo (o mesmo cenario serve para "cede" e "modulo"). */
 const CENARIOS: Record<(typeof ARQUIVOS)[number], Omit<Cenario, "modo">[]> = {
-  "init_all.js": [{ local: { seiSlim: "1" } }],
+  "init_all.js": [
+    { local: { seiSlim: "1" }, presentes: ['script[src*="jquery"]'] },
+    { local: { seiSlim: "1" } },
+    { url: EDITOR, local: { seiSlim: "1" }, presentes: [".infra-editor__editor-completo", 'script[src*="jquery"]'] },
+  ],
   "init.js": [
     { url: PROCESSO, local: { seiSlim: "1" } },
     { url: EDITOR, presentes: ["#frmEditor"] },
@@ -347,7 +351,8 @@ const CENARIOS: Record<(typeof ARQUIVOS)[number], Omit<Cenario, "modo">[]> = {
  * Tirados da versao anterior a esta mudanca (a0226239) com este mesmo harness: o comportamento sem o modulo nao muda.
  * init.js: refeito do init.js da master com o jquery-preservar-plugins-pro.js (#111) e a trava dos plugins do jQuery
  * (sproPortaoJqueryPro, 04/12/2026; o tablesorter saiu da trava no plano 9 do item 4, 09/12/2026; o preservar passou a vir
- * ANTES do jQuery novo, como gancho, 10/12/2026: smartmenus do SEI 3) (VERIFICAR_LEGADOS_DUMP=1).
+ * ANTES do jQuery novo, como gancho, 10/12/2026: smartmenus do SEI 3; sei-functions-pro.js passou a aguardar o portao
+ * para nao falhar com "$ is not defined" em paginas sem jQuery nativo como editor_montar no SEI 5).
  * Editor: sem o adapter legado e o monolito (apagados; o editor vem do pacote TS, js/init_editor.js).
  */
 const X = "chrome-extension://idext/";
@@ -360,6 +365,8 @@ const PEDIDOS_EXTENSAO: Record<string, string[][]> = {
       "1 js/lib/purify.min.js",
       "1 js/lib/moment.min.js",
     ],
+    ["1 js/lib/jquery-ui.min.js", "1 js/lib/jmespath.min.js", "1 js/lib/purify.min.js", "1 js/lib/moment.min.js"],
+    ["1 js/lib/jquery-ui.min.js"],
   ],
   "init.js": [
     [
@@ -367,8 +374,8 @@ const PEDIDOS_EXTENSAO: Record<string, string[][]> = {
       "1 js/lib/jmespath.min.js",
       "1 js/lib/purify.min.js",
       "1 js/lib/moment.min.js",
-      "1 js/sei-functions-pro.js",
       "2 js/lib/jquery-3.7.1.min.js",
+      "1 js/sei-functions-pro.js",
       "1 js/lib/jquery-ui.min.js",
       "1 js/sei-pro.js",
       "1 js/sei-pro-ferramentaspdf.js",
@@ -379,8 +386,8 @@ const PEDIDOS_EXTENSAO: Record<string, string[][]> = {
       "1 js/lib/jmespath.min.js",
       "1 js/lib/purify.min.js",
       "1 js/lib/moment.min.js",
-      "1 js/sei-functions-pro.js",
       "2 js/lib/jquery-3.7.1.min.js",
+      "1 js/sei-functions-pro.js",
       "2 js/lib/jquery-ui.min.js",
       "1 js/lib/moment.min.js",
       "1 js/lib/jquery-qrcode-0.18.0.min.js",
@@ -569,6 +576,16 @@ for (const arq of ["init_db.js", "init_pwd.js"] as const) {
     const comJquery = executar(arq, { ...c, modo: "modulo" });
     assert.ok(comJquery.registro.length > 0, `${arq} [cenario ${i}]: modo modulo com jQuery deveria seguir trabalhando`);
   });
+}
+
+// 7b) sei-functions-pro.js avaliado numa pagina sem jQuery no mundo da pagina nao lanca "$ is not defined" (ex.: editor_montar SEI 5).
+{
+  const caixa = montar({ url: EDITOR, modo: "extensao", semJquery: true });
+  assert.doesNotThrow(() => {
+    caixa.rodar("sei-functions-pro.js");
+  }, "sei-functions-pro.js sem jQuery nao pode lancar ReferenceError");
+  assert.equal(typeof caixa.ctx.getIsNewSEI, "function", "sei-functions-pro.js deveria concluir o carregamento sem jQuery");
+  assert.equal(caixa.ctx.isNewSEI, false, "getIsNewSEI sem jQuery deveria retornar false sem lancar");
 }
 
 console.log("verificar-legados: ok");

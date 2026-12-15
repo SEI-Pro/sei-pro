@@ -109,9 +109,14 @@ if (!sproCedeAoModulo()) {
 // dois nao e fixa: no SEI 4.1.5 este arquivo chegou a executar ANTES do init_all.js no topo, por isso a marca vale
 // nos dois sentidos - quem pede primeiro marca, e o init_all.js tambem a respeita. Sem nenhum dos dois pedidos,
 // tudo segue como antes.
-var sfpEmCursoPro = !!window.sfpPedidoPaginaPro || !!document.querySelector('script[src*="/js/sei-functions-pro.js"]');
 if (!sproCedeAoModulo()) {
-    if ((typeof loadFunctionsPro === 'undefined' || window.name != '') && !sfpEmCursoPro) { window.sfpPedidoPaginaPro = true; sproGetScript("js/sei-functions-pro.js"); }
+    sproPortaoJqueryPro.depois(function () {
+        var sfpEmCursoPro = !!window.sfpPedidoPaginaPro || !!document.querySelector('script[src*="/js/sei-functions-pro.js"]');
+        if ((typeof loadFunctionsPro === 'undefined' || window.name != '') && !sfpEmCursoPro) {
+            window.sfpPedidoPaginaPro = true;
+            sproGetScript("js/sei-functions-pro.js");
+        }
+    });
 }
 
 function classBodyPro() {

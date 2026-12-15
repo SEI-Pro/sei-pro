@@ -153,7 +153,7 @@ function botaoMinhaUnidade(c: Contexto, consultar: ConsultarUnidade, cache: Stor
   if (!campo) return;
   const botao = doc.createElement("button");
   botao.type = "button";
-  botao.className = "spro-incluir-unidade";
+  botao.className = "infraButton spro-incluir-unidade";
   botao.textContent = ROTULO_MINHA_UNIDADE;
   botao.title = "Inclui a sua unidade entre os interessados (uma consulta ao autocompletar do SEI, como se voc\u00EA a digitasse)";
   botao.addEventListener("click", () => {
