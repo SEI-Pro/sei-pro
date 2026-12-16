@@ -134,17 +134,6 @@
     {
       "variavel": "htmlButtonAfterLetters",
       "condicao": null,
-      "classe": "getFontSizePickerButtom",
-      "cke": "fontsize_picker_pro",
-      "titulo": "Tamanho da fonte (pt)",
-      "icone": {
-        "ck5": "fab fa-text-height cianoColor",
-        "ck4": "icons/menu/fontsizeup.png"
-      }
-    },
-    {
-      "variavel": "htmlButtonAfterLetters",
-      "condicao": null,
       "classe": "getFontSizeUpButtom",
       "cke": "fontsize_up_pro",
       "titulo": "Aumentar tamanho da fonte",
@@ -510,10 +499,6 @@
     {
       "classe": "getCapLetterButtom",
       "funcao": "convertFirstLetter"
-    },
-    {
-      "classe": "getFontSizePickerButtom",
-      "funcao": "openFontSizePicker"
     },
     {
       "classe": "getFontSizeUpButtom",

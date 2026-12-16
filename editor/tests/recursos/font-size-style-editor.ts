@@ -23,11 +23,7 @@ function tamanhoDa(el: Element, px: string): void {
 
 export async function verificarFontSizeStyleEditor(): Promise<void> {
   secao("recurso font-size");
-  igual("font-size: globais esperados", Object.keys(fontSize.globais(ctxDe({ win: {} as Window, doc: {} as Document }))), [
-    "changeFontSize",
-    "openFontSizePicker",
-    "SeiProFontSize",
-  ]);
+  igual("font-size: unico global", Object.keys(fontSize.globais(ctxDe({ win: {} as Window, doc: {} as Document }))), ["changeFontSize"]);
 
   const casos: Array<[string, string, string, number | null]> = [
     ["up de 16px", "up", "16px", 18],
@@ -83,85 +79,6 @@ export async function verificarFontSizeStyleEditor(): Promise<void> {
       );
     });
   }
-
-  await nosDoisEditores("font-size aplicarTamanhoFonte", (c: CasoEditor) => {
-    const p = primeiroP(c);
-    const ctx = ctxDe(c);
-    const inst = ctx.adaptador.getInstance();
-    const globais = fontSize.globais(ctx) as {
-      SeiProFontSize: { aplicarTamanhoFonte: (pt: number | null | "padrao", el?: Element | null, escopo?: string) => boolean };
-    };
-    if (c.versao === 4) {
-      const aplicados: unknown[] = [];
-      const removidos: unknown[] = [];
-      const ed = inst as unknown as { applyStyle: (s: unknown) => void; removeStyle: (s: unknown) => void };
-      ed.applyStyle = (s) => aplicados.push(s);
-      ed.removeStyle = (s) => removidos.push(s);
-      (c.win as unknown as { CKEDITOR: { style: new (def: unknown, vars?: unknown) => unknown } }).CKEDITOR.style = class {
-        def: unknown;
-        vars: unknown;
-        constructor(def: unknown, vars?: unknown) {
-          this.def = def;
-          this.vars = vars;
-        }
-      };
-      selecionarTexto(c, p, "texto", "texto");
-      globais.SeiProFontSize.aplicarTamanhoFonte(8);
-      igual("font-size [CK4] aplicarTamanhoFonte: usa CKEDITOR.style com styles", aplicados[0], {
-        def: { element: "span", styles: { "font-size": "8pt" } },
-        vars: undefined,
-      });
-      globais.SeiProFontSize.aplicarTamanhoFonte("padrao");
-      igual("font-size [CK4] padrao: remove estilo inline via removeStyle", removidos[0], {
-        def: { element: "span", styles: { "font-size": "#(size)" } },
-        vars: { size: "inherit" },
-      });
-    } else {
-      // CK5 com htmlSpan liberado no schema: aplica e remove diretamente no model sem perder outros estilos
-      const attrs: Record<string, unknown> = { htmlSpan: { styles: { color: "red" } } };
-      const item = {
-        is: (t: string) => t === "$textProxy",
-        getAttribute: (k: string) => attrs[k],
-      };
-      const ed = inst as unknown as {
-        model: {
-          schema: { checkAttribute: (a: string, b: string) => boolean; getValidRanges: (r: unknown[]) => unknown[] };
-          document: { selection: { isCollapsed: boolean; getRanges: () => unknown[] } };
-          change: (fn: (w: unknown) => void) => void;
-        };
-      };
-      ed.model.schema = {
-        checkAttribute: (a, b) => a === "$text" && b === "htmlSpan",
-        getValidRanges: (r) => r,
-      };
-      ed.model.document.selection = {
-        ...ed.model.document.selection,
-        isCollapsed: false,
-        getRanges: () => [{ getItems: () => [item] }],
-      };
-      const origChange = ed.model.change.bind(ed.model);
-      ed.model.change = (fn) =>
-        origChange(() =>
-          fn({
-            setAttribute: (k: string, v: unknown) => {
-              attrs[k] = v;
-            },
-            removeAttribute: (k: string) => {
-              delete attrs[k];
-            },
-          }),
-        );
-      selecionarTexto(c, p, "texto", "texto");
-      globais.SeiProFontSize.aplicarTamanhoFonte(8);
-      igual("font-size [CK5] htmlSpan: aplica 8pt preservando color:red", attrs.htmlSpan, {
-        styles: { color: "red", "font-size": "8pt" },
-      });
-      globais.SeiProFontSize.aplicarTamanhoFonte("padrao");
-      igual("font-size [CK5] htmlSpan padrao: remove so font-size e mantem color:red", attrs.htmlSpan, {
-        styles: { color: "red" },
-      });
-    }
-  });
 
   secao("recurso style-editor");
   const { paginaFalsa } = await import("../falsos");
