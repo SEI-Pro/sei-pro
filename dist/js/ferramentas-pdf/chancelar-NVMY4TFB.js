@@ -1,2 +1,0 @@
-/* GERADO por ferramentas-pdf/build.mjs. NAO EDITE ESTE ARQUIVO. Rode: npm run build */
-import{a,b,c,d,e,f,g,h}from"./chunk-SSODVYCM.js";import"./chunk-B2Q3IUQ4.js";import"./chunk-QON7GQNE.js";import"./chunk-72MKWXVZ.js";import"./chunk-KPSDWDF3.js";import"./chunk-UECT4M7Q.js";import"./chunk-U5FMYSO5.js";import"./chunk-PD2XGYRG.js";import"./chunk-F4PIVUVI.js";export{h as chancelarPdf,g as converterParaEspacoPdf,c as detectarFormatoImagem,a as hexParaRgb,d as paginasDoEscopo,e as posicaoDoAtalho,b as rgbParaHex,f as viewBoxDaPagina};

@@ -19,7 +19,7 @@ export function confirmarChancelaAssinado(quantidade: number): Promise<boolean> 
         el(
           "h3",
           {},
-          `Aplicar ${quantidade} ${quantidade === 1 ? "chancela" : "chancelas"} em documento assinado?`,
+          `Aplicar ${quantidade} ${quantidade === 1 ? "inserção" : "inserções"} em documento assinado?`,
         ),
         el(
           "p",
@@ -29,7 +29,7 @@ export function confirmarChancelaAssinado(quantidade: number): Promise<boolean> 
         el(
           "p",
           {},
-          "O arquivo original no seu computador não é alterado. Continue apenas se precisar gerar uma cópia chancelada.",
+          "O arquivo original não é alterado. Continue apenas se precisar gerar uma cópia com as inserções aplicadas.",
         ),
         el(
           "footer",
@@ -50,7 +50,7 @@ export function confirmarChancelaAssinado(quantidade: number): Promise<boolean> 
               class: "fpdf-botao fpdf-botao--primario",
               onclick: () => fechar(true),
             },
-            "Gerar cópia chancelada",
+            "Gerar cópia marcada",
           ),
         ),
       ),

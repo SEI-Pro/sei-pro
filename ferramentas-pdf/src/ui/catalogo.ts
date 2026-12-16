@@ -97,9 +97,9 @@ export const CATALOGO: ItemCatalogo[] = [
   },
   {
     slug: "chancelar",
-    nome: "Chancelar PDF",
+    nome: "Carimbar e Anotar PDF",
     resumo:
-      "Insira códigos em texto (como número SAIC) ou imagens de carimbo e chancela nas páginas.",
+      "Insira códigos, textos (como número SAIC) ou imagens de carimbo e chancela nas páginas.",
     icone: "fas fa-stamp",
     amplo: true,
     carregar: () => import("@/ui/apps/chancelar"),
