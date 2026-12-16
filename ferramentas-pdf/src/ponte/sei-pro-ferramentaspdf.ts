@@ -20,6 +20,11 @@ import {
   nomeParaUpload,
   type Codificadores,
 } from "@/ponte/enviarDocumento";
+import {
+  extrairAssinadosDaArvore,
+  extrairLinksGerarPdf,
+  gerarPdfDocumentoNativo,
+} from "@/ponte/gerarPdfDocumento";
 import { extrairParametros } from "@/ponte/parametrosUpload";
 import { localizarProcesso, type ProcessoAberto } from "@/ponte/processoAberto";
 import {
@@ -43,6 +48,10 @@ interface DocumentoDaArvore {
   cancelado?: boolean;
   /** Link direto do arquivo. É o que permite baixá-lo. */
   src?: string;
+  /** Verdadeiro quando o documento possui marca de assinatura na árvore. */
+  assinado?: boolean;
+  /** Link assinado `procedimento_gerar_pdf&...&id_documento=...` da barra do documento. */
+  linkGerarPdf?: string | null;
 }
 
 declare const window: Window & {
@@ -279,9 +288,16 @@ async function lerParametrosUpload(): Promise<{
  *    devolve uma lista pela metade.
  */
 async function listarDocumentos(): Promise<
-  { id: string; nome: string; numero?: string; nativo: boolean; baixavel: boolean }[]
+  {
+    id: string;
+    nome: string;
+    numero?: string;
+    nativo: boolean;
+    baixavel: boolean;
+    conversivelPdf?: boolean;
+  }[]
 > {
-  const docs = await lerDocumentosDaArvore();
+  const { docs, linkGerarPdfProcesso } = await lerDocumentosDaArvore();
   return docs
     .filter((d) => !d.cancelado)
     .map((d) => ({
@@ -289,28 +305,49 @@ async function listarDocumentos(): Promise<
       nome: d.nome,
       numero: d.numero,
       nativo: !d.externo,
-      // Só o que é externo E tem link é trazível. Documento nato do SEI é HTML.
+      // Só o que é externo E tem link é trazível diretamente. As demais ferramentas usam apenas este campo.
       baixavel: d.externo && Boolean(d.src),
+      // Documento nativo já assinado pode ter uma cópia em PDF gerada pelo próprio SEI sob demanda.
+      conversivelPdf:
+        !d.externo && Boolean(d.assinado) && Boolean(d.linkGerarPdf || linkGerarPdfProcesso),
     }));
 }
 
 /** Cache por processo: a árvore não muda no meio de uma escolha de documentos. */
-let cacheDocumentos: { idProcedimento: string; docs: DocumentoDaArvore[] } | null = null;
+let cacheDocumentos: {
+  idProcedimento: string;
+  docs: DocumentoDaArvore[];
+  linkGerarPdfProcesso: string | null;
+} | null = null;
 
-async function lerDocumentosDaArvore(): Promise<DocumentoDaArvore[]> {
+async function lerDocumentosDaArvore(): Promise<{
+  docs: DocumentoDaArvore[];
+  linkGerarPdfProcesso: string | null;
+}> {
   const processo = processoAberto();
   if (!processo) throw new ErroSei("SEI_SEM_PROCESSO");
   const { idProcedimento } = processo;
 
-  if (cacheDocumentos?.idProcedimento === idProcedimento) return cacheDocumentos.docs;
+  if (cacheDocumentos?.idProcedimento === idProcedimento) {
+    return {
+      docs: cacheDocumentos.docs,
+      linkGerarPdfProcesso: cacheDocumentos.linkGerarPdfProcesso,
+    };
+  }
 
   const extrair = window.setDataDocs;
   if (typeof extrair !== "function") throw new ErroSei("SEI_INDISPONIVEL", "setDataDocs ausente");
 
   const html = await lerHtmlDaArvore(processo);
-  const docs = extrair(html, idProcedimento);
-  cacheDocumentos = { idProcedimento, docs };
-  return docs;
+  const assinados = extrairAssinadosDaArvore(html);
+  const linksPdf = extrairLinksGerarPdf(html);
+  const docs = extrair(html, idProcedimento).map((d) => ({
+    ...d,
+    assinado: assinados.has(String(d.id_documento)),
+    linkGerarPdf: linksPdf.porDocumento.get(String(d.id_documento)) ?? null,
+  }));
+  cacheDocumentos = { idProcedimento, docs, linkGerarPdfProcesso: linksPdf.doProcesso };
+  return { docs, linkGerarPdfProcesso: linksPdf.doProcesso };
 }
 
 /**
@@ -466,11 +503,30 @@ async function baixarDocumento(
 ): Promise<{ nome: string; base64: string }> {
   const processo = processoAberto();
   if (!processo) throw new ErroSei("SEI_SEM_PROCESSO");
-  const docs = await lerDocumentosDaArvore();
+  const { docs, linkGerarPdfProcesso } = await lerDocumentosDaArvore();
   const doc = docs.find((d) => String(d.id_documento) === String(id));
 
   if (!doc) throw new ErroSei("SEI_DOCUMENTO_AUSENTE", id);
-  if (!doc.externo) throw new ErroSei("SEI_DOCUMENTO_NATO", doc.nome);
+
+  if (!doc.externo) {
+    if (!doc.assinado) throw new ErroSei("SEI_DOCUMENTO_NATO", doc.nome);
+    const bytes = await gerarPdfDocumentoNativo(
+      {
+        idDocumento: doc.id_documento,
+        nome: doc.nome,
+        linkDocumento: doc.linkGerarPdf,
+        linkProcesso: linkGerarPdfProcesso,
+      },
+      {
+        buscar: (url, init) => fetch(noControlador(url, processo), init),
+        lerTexto,
+        lerComProgresso,
+      },
+      aoProgredir,
+    );
+    return { nome: nomeDeArquivo(doc), base64: paraBase64(bytes) };
+  }
+
   if (!doc.src) throw new ErroSei("SEI_SEM_LINK", doc.nome);
 
   const resposta = await fetch(noControlador(doc.src, processo), { credentials: "same-origin" });
@@ -494,7 +550,8 @@ async function baixarDocumento(
 
 /** Nome de arquivo a partir do documento, quando o SEI não informa um. */
 function nomeDeArquivo(doc: DocumentoDaArvore): string {
-  const base = [doc.nome, doc.numero].filter(Boolean).join(" ").trim() || "documento";
+  const incluirNumero = Boolean(doc.numero && !doc.nome.includes(doc.numero));
+  const base = [doc.nome, incluirNumero ? doc.numero : ""].filter(Boolean).join(" ").trim() || "documento";
   const limpo = base.replace(/[\\/:*?"<>|]+/g, "-").slice(0, 80);
   return /\.[a-z0-9]{2,5}$/i.test(limpo) ? limpo : `${limpo}.pdf`;
 }

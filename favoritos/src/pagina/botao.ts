@@ -38,7 +38,7 @@ export function instalarBotaoCaixa(
       tabindex: "452",
       style: "cursor: pointer;",
     },
-    h("img", { class: "infraCorBarraSistema", src: o.url("icons/menu/favoritos.svg"), alt: "Monitorados", title: "Monitorados" }),
+    h("img", { class: "infraCorBarraSistema", src: o.url("icons/menu/favoritos.svg"), alt: "Monitorados" }),
   );
   b.addEventListener("click", (ev) => {
     ev.preventDefault();

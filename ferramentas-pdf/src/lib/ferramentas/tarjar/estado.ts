@@ -71,6 +71,8 @@ export interface ResumoResultado {
   restantes: number;
 }
 
+export type ModoOcultacao = "ignorar" | "tarja" | "mascara";
+
 export interface EstadoTarjar {
   fase: Fase;
   nome: string | null;
@@ -78,6 +80,8 @@ export interface EstadoTarjar {
   dimensoes: DimensaoPagina[];
   marcacoes: Marcacao[];
   tiposLigados: TipoDado[];
+  /** Modo escolhido por tipo quando ativo: tarja preta sólida ou máscara LGPD. */
+  modoPorTipo: Partial<Record<TipoDado, "tarja" | "mascara">>;
   temAssinatura: boolean;
   /** Páginas em que `getTextContent` não devolveu nada: digitalização sem OCR. */
   paginasSemTexto: number[];
@@ -96,6 +100,7 @@ export const ESTADO_INICIAL: EstadoTarjar = {
   dimensoes: [],
   marcacoes: [],
   tiposLigados: TIPOS_PADRAO,
+  modoPorTipo: {},
   temAssinatura: false,
   paginasSemTexto: [],
   progresso: { feito: 0, total: 0 },
@@ -118,7 +123,7 @@ export type AcaoTarjar =
   | { tipo: "acrescentar"; marcacoes: Marcacao[] }
   | { tipo: "alternar"; id: string }
   | { tipo: "remover"; id: string }
-  | { tipo: "alternarTipo"; alvo: TipoDado; ativa: boolean }
+  | { tipo: "alternarTipo"; alvo: TipoDado | "manual"; ativa: boolean; modo?: "tarja" | "mascara"; novas?: Marcacao[] }
   | { tipo: "todas"; ativa: boolean }
   | { tipo: "desfazer" }
   | { tipo: "aplicando"; feito: number; total: number }
@@ -217,17 +222,34 @@ export function reduzir(estado: EstadoTarjar, acao: AcaoTarjar): EstadoTarjar {
     }
 
     case "alternarTipo": {
-      const tiposLigados = acao.ativa
-        ? [...new Set([...estado.tiposLigados, acao.alvo])]
-        : estado.tiposLigados.filter((t) => t !== acao.alvo);
-      const marcacoes = estado.marcacoes.map((m) =>
+      const tiposLigados =
+        acao.alvo === "manual"
+          ? estado.tiposLigados
+          : acao.ativa
+            ? [...new Set([...estado.tiposLigados, acao.alvo])]
+            : estado.tiposLigados.filter((t) => t !== acao.alvo);
+      const modoPorTipo =
+        acao.alvo !== "manual" && acao.ativa && acao.modo
+          ? { ...estado.modoPorTipo, [acao.alvo]: acao.modo }
+          : estado.modoPorTipo;
+      const existentes = estado.marcacoes.map((m) =>
         m.tipo === acao.alvo ? { ...m, ativa: acao.ativa } : m,
       );
+      const marcacoes =
+        acao.ativa && acao.novas && acao.novas.length > 0
+          ? [...existentes, ...acao.novas]
+          : existentes;
       const novo = comHistorico(estado, marcacoes);
+      const acaoTexto = !acao.ativa
+        ? "ignorados"
+        : acao.modo === "mascara"
+          ? "definidos para máscara LGPD"
+          : "definidos para tarja preta";
       return {
         ...novo,
         tiposLigados,
-        anuncio: `${rotuloDoTipo(acao.alvo, true)} ${acao.ativa ? "marcados" : "desmarcados"}. ${contarAtivas(marcacoes)} no total.`,
+        modoPorTipo,
+        anuncio: `${rotuloDoTipo(acao.alvo, true)} ${acaoTexto}. ${contarAtivas(marcacoes)} no total.`,
       };
     }
 

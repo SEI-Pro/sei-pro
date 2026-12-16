@@ -29,7 +29,9 @@ function sproGetScript(caminho, callback) {
 const compareVersionNumbers_initall = (v1, v2) => /^\d+(\.\d+)*$/.test(v1) && /^\d+(\.\d+)*$/.test(v2) ? ((a, b) => { for (let i = 0; i < Math.max(a.length, b.length); i++) { const n1 = +a[i] || 0, n2 = +b[i] || 0; if (n1 !== n2) return n1 > n2 ? 1 : -1; } return 0; })(v1.split('.'), v2.split('.')) : NaN;
 var isNewSEI = $('#divInfraSidebarMenu ul#infraMenu').length ? true : false;
 var isSEI_5 = isNewSEI && sessionStorage.getItem('versaoSei') && compareVersionNumbers_initall(sessionStorage.getItem('versaoSei'),'5') >= 0 ? true : false;
-var frmEditor = isSEI_5 ? $('.infra-editor__editor-completo') : $('#frmEditor');
+// A pagina do editor CK5 nao tem o menu lateral, entao isNewSEI/isSEI_5 sao false ali
+// e o seletor cairia no do CK4. Detecta o container do CK5 primeiro, com fallback CK4 (mesma regra do init.js).
+var frmEditor = $('.infra-editor__editor-completo').length ? $('.infra-editor__editor-completo') : $('#frmEditor');
 
 // O init_all.js e o init.js pedem o sei-functions-pro.js para o mundo da pagina, e a ordem entre os dois nao e
 // garantida: no SEI 4.1.5 o init.js chegou a executar ANTES deste arquivo no topo (Controle de Processos e
@@ -37,9 +39,12 @@ var frmEditor = isSEI_5 ? $('.infra-editor__editor-completo') : $('#frmEditor');
 // has already been declared" -, entao quem pede primeiro marca sfpPedidoPaginaPro (global do mundo isolado da
 // extensao, que os dois arquivos compartilham no mesmo documento) e o outro nao pede de novo. O <script> ainda
 // no DOM cobre um pedido feito por outro caminho que ainda nao terminou de carregar.
+// Em paginas sem jQuery no mundo da pagina (ex.: documento_visualizar, editor CK5 ou SEI 3 antes de o init.js
+// injetar jQuery), nao injeta aqui para evitar ReferenceError: $ is not defined.
 if (!sproCedeAoModulo()) {
+    var paginaTemJqueryPro = typeof window.SEIPRO_MODULO !== 'undefined' || !!document.querySelector('script[src*="jquery"]');
     if (!frmEditor.length
-        // && (!isNewSEI || (isNewSEI && typeof loadFunctionsPro === 'undefined'))
+        && paginaTemJqueryPro
         && !window.sfpPedidoPaginaPro && !document.querySelector('script[src*="/js/sei-functions-pro.js"]')
     ) { window.sfpPedidoPaginaPro = true; sproGetScript("js/sei-functions-pro.js"); }
 }

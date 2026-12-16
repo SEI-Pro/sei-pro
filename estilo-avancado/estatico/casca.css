@@ -355,6 +355,7 @@
   position: fixed;
   z-index: 2147483600;
   max-width: 280px;
+  white-space: pre-line;
   font-family: var(--spro-fonte);
   pointer-events: none;
   animation: spro-dica-entra var(--spro-dur) var(--spro-curva);

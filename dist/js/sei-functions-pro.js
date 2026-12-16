@@ -65,13 +65,13 @@ var isNewSEI = sproCedeAoModulo() ? false : getIsNewSEI(); // getIsNewSEI grava 
 // ainda nao existia e as globais congelavam no valor do SEI 3: no SEI 4.1 a arvore ficava sem "Dividir em
 // duas linhas" e sem os paineis de dados do processo. O logo da barra do sistema traz a versao no title
 // (SEI 3, 4 e 5): quando ele esta na pagina, grava a versao antes de calcular as globais.
-if (!sproCedeAoModulo()) { if (!getSeiVersionPro() && $('img[title*="Sistema Eletr\u00F4nico de Informa\u00E7\u00F5es - Vers\u00E3o"]').length) setSeiVersionPro(); }
+if (!sproCedeAoModulo()) { if (typeof $ === 'function' && !getSeiVersionPro() && $('img[title*="Sistema Eletr\u00F4nico de Informa\u00E7\u00F5es - Vers\u00E3o"]').length) setSeiVersionPro(); }
 var isSEI_5 = isNewSEI && getSeiVersionPro() && compareVersionNumbers(getSeiVersionPro(),'5') >= 0 ? true : false;
-const lnkInfraUnidade = $('#lnkInfraUnidade').attr('onclick');
+const lnkInfraUnidade = (typeof $ === 'function') ? $('#lnkInfraUnidade').attr('onclick') : undefined;
 const infra_unidade_atual = lnkInfraUnidade ? getParamsUrlPro(lnkInfraUnidade.split("'")[1]).infra_unidade_atual : null;
-var siglaUnidadeAtual = isNewSEI ? $('#lnkInfraUnidade').text().trim() : $('#selInfraUnidades').find('option:selected').text().trim();
-var frmEditor = isSEI_5 ? $('.infra-editor__editor-completo') : $('#frmEditor');
-var idUnidade = isNewSEI ? infra_unidade_atual : $('#selInfraUnidades').val();
+var siglaUnidadeAtual = (typeof $ === 'function') ? (isNewSEI ? $('#lnkInfraUnidade').text().trim() : $('#selInfraUnidades').find('option:selected').text().trim()) : '';
+var frmEditor = (typeof $ === 'function') ? (isSEI_5 ? $('.infra-editor__editor-completo') : $('#frmEditor')) : { length: 0 };
+var idUnidade = isNewSEI ? infra_unidade_atual : ((typeof $ === 'function') ? $('#selInfraUnidades').val() : undefined);
 var divInformacao = isNewSEI ? '#divArvoreInformacao' : '#divInformacao';
 var ancoraArvoreDownload = isNewSEI ? 'a.ancoraVisualizacaoArvore' : 'a.ancoraArvoreDownload';
 var infraBarraComandos = isNewSEI ? '.barraBotoesSEI' : '.infraBarraComandos';
@@ -446,7 +446,7 @@ var userSEI = getLoginSEIPro();
 
 
 var html_initContentPro = '<div class="sheetsUpdate seiProForm" id="sheetsCompleteEtapaForm" style="display:none"></div>';
-if (!sproCedeAoModulo()) { if ( $('#sheetsCompleteEtapaForm').length == 0 ) { $(isNewSEI ? '#divInfraBarraSistemaPadrao' : '#divInfraBarraSistema').append(html_initContentPro) } }
+if (!sproCedeAoModulo()) { if (typeof $ === 'function' && $('#sheetsCompleteEtapaForm').length == 0) { $(isNewSEI ? '#divInfraBarraSistemaPadrao' : '#divInfraBarraSistema').append(html_initContentPro) } }
 
 function setSeiVersionPro() {
     var version = $('img[title*="Sistema Eletr\u00F4nico de Informa\u00E7\u00F5es - Vers\u00E3o"]').attr('title');
@@ -777,6 +777,7 @@ function installActionsPro(doc) {
     if (!raiz) return false;
     if (raiz.getAttribute('data-spro-actions') === 'sim') return true;
     if (isCopiaIsoladaPro()) return false;
+    if (typeof $ !== 'function') return false;
     var $doc = $(doc);
     for (var i = 0; i < EVENTOS_ACAO_PRO.length; i++) {
         (function (evento) {
@@ -919,7 +920,7 @@ function lerHtmlPro(html) {
 
 
 function getIsNewSEI() {
-    var isNewSEI = $('#divInfraSidebarMenu ul#infraMenu').length ? true : false;
+    var isNewSEI = (typeof document !== 'undefined' && document.querySelector && document.querySelector('#divInfraSidebarMenu ul#infraMenu')) ? true : false;
     if (isNewSEI) setOptionsPro('isNewSEI', true);
     return getOptionsPro('isNewSEI') ? true : isNewSEI;
 }
@@ -1703,10 +1704,17 @@ function sessionStorageStorePro(item, result) {
         console.log("Local Storage is full:", item);
     }
 }
+function isObjetoVazioPro(obj) {
+    if (!obj || typeof obj !== 'object') return true;
+    for (var k in obj) {
+        if (Object.prototype.hasOwnProperty.call(obj, k)) return false;
+    }
+    return true;
+}
 function getOptionsPro(item) {
     updateOptionsPro(item);
     var option = localStorageRestorePro('optionsPro');
-    if (typeof option !== 'undefined' && !$.isEmptyObject(option) && typeof option[item] !== 'undefined' && option[item] !== null) {
+    if (typeof option !== 'undefined' && !isObjetoVazioPro(option) && typeof option[item] !== 'undefined' && option[item] !== null) {
         return option[item];
     } else {
         return false;
@@ -1715,7 +1723,7 @@ function getOptionsPro(item) {
 function setOptionsPro(item, value) {
     var option = localStorageRestorePro('optionsPro');
     if (typeof option !== 'undefined') {
-        if ($.isEmptyObject(option)) {
+        if (isObjetoVazioPro(option)) {
             option = {[item]: value};
         } else {
             option[item] = value;
@@ -1728,7 +1736,7 @@ function setOptionsPro(item, value) {
 }
 function removeOptionsPro(item) {
     var option = localStorageRestorePro('optionsPro');
-    if (typeof option !== 'undefined' && !$.isEmptyObject(option) && option[item] !== null) {
+    if (typeof option !== 'undefined' && !isObjetoVazioPro(option) && option[item] !== null) {
         delete option[item];
         localStorageStorePro('optionsPro', option);
     }
@@ -2398,7 +2406,7 @@ function fnJqueryPro() {
     if (isSEI_5) $('body').addClass('isSEI_5');
     initModalNewSEISigiloso();
 }
-if (!sproCedeAoModulo()) { $(document).ready(function () { fnJqueryPro() }); }
+if (!sproCedeAoModulo()) { if (typeof $ === 'function') $(document).ready(function () { fnJqueryPro() }); }
 
 
 function loadStyleDesign(body = $('body'), secondClass = false) {
@@ -2490,7 +2498,7 @@ if (!sproCedeAoModulo()) { if (localStorage.getItem('seiSlim') && !isNewSEI) {
         }
         return false;
     }
-} else if (localStorage.getItem('seiSlim') && isNewSEI && typeof $().resizable === 'function') {
+} else if (localStorage.getItem('seiSlim') && isNewSEI && typeof $ === 'function' && typeof $().resizable === 'function') {
     loadResizeIframeArvoreNewSEI();
 } }
 function loadResizeIframeArvoreNewSEI() {
@@ -2528,6 +2536,7 @@ function loadDBClickResizeIframeArvore() {
     $("#divIframeArvore").on('dblclick', function() { setResizeArvoreMaxWidth(60, true) }).attr('onmouseover', 'return infraTooltipMostrar(\'Duplo clique para redimensionar pela largura total da \u00E1rvore\')').attr('onmouseout', 'return infraTooltipOcultar();');
 }
 function loadScriptPro() {
+	if (typeof $ !== 'function') return;
 	if ( frmEditor.length || $('#divEditores').length ) {
 	} else {
         $(document).ready(function () {

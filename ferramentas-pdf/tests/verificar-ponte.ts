@@ -267,7 +267,12 @@ console.log("\n== mensagens de erro ==");
 // "não foi possível INCLUIR documento -- o processo está aberto na sua
 // unidade?" apareceu quando o problema era BAIXAR, e custou uma rodada inteira
 // de diagnóstico em cima da unidade, que estava certa o tempo todo.
-const codigosDeDownload = ["SEI_DOCUMENTO_AUSENTE", "SEI_DOCUMENTO_NATO", "SEI_SEM_LINK"];
+const codigosDeDownload = [
+  "SEI_DOCUMENTO_AUSENTE",
+  "SEI_DOCUMENTO_NATO",
+  "SEI_SEM_LINK",
+  "SEI_PDF_NAO_GERADO",
+];
 for (const codigo of codigosDeDownload) {
   const texto = mensagemDaPonte({ codigo });
   checar(

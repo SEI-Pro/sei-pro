@@ -15,7 +15,8 @@ export type OperacaoPdf =
   | "organizar"
   | "imagemParaPdf"
   | "numerarPaginas"
-  | "comprimir";
+  | "comprimir"
+  | "chancelar";
 
 /** Um arquivo de entrada, já lido para bytes. */
 export interface EntradaWorker {

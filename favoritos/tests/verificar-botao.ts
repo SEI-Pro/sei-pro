@@ -16,6 +16,10 @@ export async function verificarBotao(): Promise<void> {
     "icone proprio (cor propria, aparece na barra branca)",
     b?.querySelector("img")?.getAttribute("src") === url("icons/menu/favoritos.svg"),
   );
+  checar(
+    "title apenas no link (sem duplicar na imagem interna)",
+    b?.getAttribute("title") === "Monitorados" && !b?.querySelector("img")?.hasAttribute("title"),
+  );
   checar("nao entra duas vezes", instalarBotaoCaixa(doc, o) === null && doc.querySelectorAll(".spro-fav-botao").length === 1);
   b!.click();
   checar("com 'abaixo da lista', rola ate o painel", rolou === 1 && abriu === 0);

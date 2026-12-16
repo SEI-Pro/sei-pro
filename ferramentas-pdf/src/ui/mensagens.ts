@@ -25,9 +25,11 @@ export function mensagemDaPonte(e: unknown): string {
     case "SEI_DOCUMENTO_AUSENTE":
       return "Este documento não está mais na árvore do processo. Recarregue a página do SEI e tente de novo.";
     case "SEI_DOCUMENTO_NATO":
-      return "Este é um documento criado dentro do SEI, não um arquivo anexado — não há PDF para trazer. Para trabalhar o conteúdo dele, gere o PDF pelo próprio SEI e depois traga o arquivo.";
+      return "Este é um documento interno do SEI sem assinatura. Apenas documentos nativos já assinados podem ser convertidos automaticamente em PDF — assine-o ou gere o PDF manualmente pelo SEI.";
     case "SEI_SEM_LINK":
       return "O SEI não ofereceu link de download para este documento. Isso costuma acontecer com documento cancelado ou com acesso restrito ao seu perfil.";
+    case "SEI_PDF_NAO_GERADO":
+      return "O SEI não conseguiu gerar o arquivo PDF deste documento automaticamente. Tente usar o botão \"Gerar Arquivo PDF do Documento\" no SEI e abrir o arquivo por aqui.";
     case "SEI_TIPO_INDEFINIDO":
       return "Nada foi enviado: o tipo do documento não foi identificado pelo nome do arquivo, e não há tipo padrão nem Anexo para usar. Comece o nome do arquivo pelo tipo (por exemplo, \"Relatório vistoria.pdf\") ou configure o Nome padrão do documento externo no SEI Pro.";
     case "SEI_ENVIO_CANCELADO":
