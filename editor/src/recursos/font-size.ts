@@ -1,4 +1,5 @@
 import { avisarEditor } from "../ui/avisar";
+import { operacoesDeParagrafo } from "../util/paragrafos";
 import type { Contexto, Recurso } from "./tipos";
 
 // biome-ignore lint/suspicious/noExplicitAny: CKEditor 4/5 do SEI sem tipos; so os membros usados importam
@@ -14,6 +15,7 @@ export const TAMANHOS_PT = [8, 9, 10, 11, 12, 14, 16, 18] as const;
 
 const ID_CSS_PICKER = "spro-fontsize-picker-css";
 const ID_PICKER = "spro-fontsize-picker";
+const TEM_BLOCO_HTML = /<(?:p|div|li|tr|td|th|table|ul|ol|h[1-6]|blockquote)\b/i;
 
 function tamanhoEmPx(el: Element | null): number {
   if (!el) return 16;
@@ -31,47 +33,12 @@ export function lerTamanhoFonteAtual(c: Contexto, editor?: Qualquer): number | n
   return Math.round(px * 0.75);
 }
 
-function paragrafoDe(node: Node | null): Element | null {
-  if (!node) return null;
-  const el = node.nodeType === 1 ? (node as Element) : node.parentElement;
-  return el?.closest?.("p, li, td, th, div") ?? null;
-}
-
 function coletarParagrafosSelecao(c: Contexto, ed: Qualquer): Element[] {
-  let sel: Selection | null = null;
   try {
-    sel = c.win.getSelection?.() ?? null;
+    const ps = operacoesDeParagrafo(c).selecionados(ed);
+    if (ps.length) return ps;
   } catch {
-    sel = null;
-  }
-  if (sel && sel.rangeCount > 0 && sel.anchorNode) {
-    let startP = paragrafoDe(sel.anchorNode);
-    let endP = paragrafoDe(sel.focusNode);
-    if (startP || endP) {
-      if (!startP) startP = endP;
-      if (!endP) endP = startP;
-      if (startP && endP && startP === endP) return [startP];
-      if (startP && endP) {
-        let first = startP;
-        let last = endP;
-        try {
-          if (startP.compareDocumentPosition(endP) & Node.DOCUMENT_POSITION_PRECEDING) {
-            first = endP;
-            last = startP;
-          }
-        } catch {
-          // ignora
-        }
-        const out: Element[] = [];
-        let cur: Element | null = first;
-        for (let guard = 0; cur && guard < 2000; guard++) {
-          if (/^(p|li|div)$/i.test(cur.tagName)) out.push(cur);
-          if (cur === last) break;
-          cur = cur.nextElementSibling;
-        }
-        if (out.length) return out;
-      }
-    }
+    // fallback para selecao simples
   }
   const unico = c.adaptador.getSelectionParagraph(ed);
   return unico ? [unico] : [];
@@ -80,7 +47,8 @@ function coletarParagrafosSelecao(c: Contexto, ed: Qualquer): Element[] {
 function aplicarFontSizeNoParagrafo(c: Contexto, ed: Qualquer, p: Element, valorCss: string): void {
   const ghs = (c.win as Qualquer).SeiProGhs;
   if (c.adaptador.versao === 5 && typeof ghs?.setEstilos === "function") {
-    if (ghs.setEstilos(p, { "font-size": valorCss }, ed)) return;
+    ghs.liberar?.(ed);
+    if (ghs.setEstilos(p, { "font-size": valorCss || null }, ed)) return;
   }
   const htmlEl = p as HTMLElement;
   if (!htmlEl.style) return;
@@ -108,6 +76,77 @@ function desenrolarSpanFontSize(html: string): string {
   return m ? m[1] : html;
 }
 
+function removerFontSizeInline(html: string): string {
+  return desenrolarSpanFontSize(html)
+    .replace(/\bstyle=(["'])([^"']*)\1/gi, (_todo, aspa: string, corpo: string) => {
+      const limpo = corpo
+        .replace(/(?:^|;)\s*font-size\s*:[^;]*(?=;|$)/gi, "")
+        .replace(/^\s*;\s*|\s*;\s*$/g, "")
+        .trim();
+      return limpo ? `style=${aspa}${limpo}${aspa}` : "";
+    })
+    .replace(/<span\s*>([\s\S]*?)<\/span>/gi, "$1");
+}
+
+function comandoFontSizeSuporta(ed: Qualquer, pt: number, valorCss: string): boolean {
+  const cmd = ed?.commands?.get?.("fontSize");
+  if (!cmd?.isEnabled) return false;
+  try {
+    if (ed.config?.get?.("fontSize.supportAllValues") === true) return true;
+    const opts = ed.config?.get?.("fontSize.options");
+    if (Array.isArray(opts)) {
+      return opts.some((o: Qualquer) => o === pt || o === valorCss || o?.model === valorCss || o?.model === pt);
+    }
+  } catch {
+    return false;
+  }
+  return false;
+}
+
+function aplicarFontSizeSelecaoCk5Ghs(c: Contexto, ed: Qualquer, valorCss: string): boolean {
+  if (c.adaptador.versao !== 5) return false;
+  const ghs = (c.win as Qualquer).SeiProGhs;
+  try {
+    ghs?.liberar?.(ed);
+    const model = ed?.model;
+    const schema = model?.schema;
+    const sel = model?.document?.selection;
+    if (!model?.change || !schema?.checkAttribute?.("$text", "htmlSpan") || !sel || sel.isCollapsed) return false;
+    let aplicou = false;
+    model.change((writer: Qualquer) => {
+      const ranges = schema.getValidRanges(sel.getRanges(), "htmlSpan");
+      for (const range of ranges) {
+        for (const item of range.getItems()) {
+          if (!item?.is?.("$textProxy")) continue;
+          const atual = item.getAttribute?.("htmlSpan");
+          const estilos: Record<string, string> = {
+            ...(atual?.styles && typeof atual.styles === "object" ? atual.styles : {}),
+          };
+          if (valorCss) estilos["font-size"] = valorCss;
+          else delete estilos["font-size"];
+          const temEstilos = Object.keys(estilos).length > 0;
+          const temAttrs = !!(atual?.attributes && Object.keys(atual.attributes).length > 0);
+          const temClasses = Array.isArray(atual?.classes)
+            ? atual.classes.length > 0
+            : !!(atual?.classes && Object.keys(atual.classes).length > 0);
+          if (temEstilos || temAttrs || temClasses) {
+            const novo: Record<string, unknown> = { ...(atual && typeof atual === "object" ? atual : {}) };
+            if (temEstilos) novo.styles = estilos;
+            else delete novo.styles;
+            writer.setAttribute("htmlSpan", novo, item);
+          } else {
+            writer.removeAttribute("htmlSpan", item);
+          }
+          aplicou = true;
+        }
+      }
+    });
+    return aplicou;
+  } catch {
+    return false;
+  }
+}
+
 export function aplicarTamanhoFonte(
   c: Contexto,
   tamanhoPt: number | null | "" | "padrao",
@@ -122,7 +161,20 @@ export function aplicarTamanhoFonte(
     try {
       if (ed.commands?.get?.("fontSize")?.isEnabled) ed.execute("fontSize", { value: "" });
     } catch {
-      // fallback no paragrafo
+      // fallback no model/paragrafo
+    }
+    aplicarFontSizeSelecaoCk5Ghs(c, ed, "");
+    if (c.adaptador.versao === 4) {
+      const Estilo = (c.win as Qualquer).CKEDITOR?.style;
+      if (Estilo && !ed.readOnly) {
+        try {
+          c.adaptador.withEdit(ed, () => {
+            ed.removeStyle(new Estilo({ element: "span", styles: { "font-size": "#(size)" } }, { size: "inherit" }));
+          });
+        } catch {
+          // segue para limpar paragrafo
+        }
+      }
     }
     limparTamanhoParagrafo(c, this_, ed);
     return true;
@@ -151,7 +203,7 @@ export function aplicarTamanhoFonte(
   }
 
   try {
-    if (ed.commands?.get?.("fontSize")?.isEnabled) {
+    if (comandoFontSizeSuporta(ed, pt, valorCss)) {
       ed.execute("fontSize", { value: valorCss });
       return true;
     }
@@ -159,13 +211,30 @@ export function aplicarTamanhoFonte(
     // tenta fallback
   }
 
-  const limpo = desenrolarSpanFontSize(htmlSel);
-  c.adaptador.withEdit(ed, () => {
-    if (c.adaptador.versao === 4) {
-      c.adaptador.applyStyle(ed, { element: "span", attributes: { style: `font-size: ${valorCss}` } });
-    } else {
-      c.adaptador.insertHtml(ed, `<span style="font-size: ${valorCss}">${limpo}</span>`);
+  if (aplicarFontSizeSelecaoCk5Ghs(c, ed, valorCss)) return true;
+
+  if (c.adaptador.versao === 4) {
+    const Estilo = (c.win as Qualquer).CKEDITOR?.style;
+    c.adaptador.withEdit(ed, () => {
+      if (Estilo) ed.applyStyle(new Estilo({ element: "span", styles: { "font-size": valorCss } }));
+      else c.adaptador.applyStyle(ed, { element: "span", attributes: { style: `font-size: ${valorCss}` } });
+    });
+    return true;
+  }
+
+  if (TEM_BLOCO_HTML.test(htmlSel)) {
+    const paragrafos = coletarParagrafosSelecao(c, ed);
+    if (paragrafos.length) {
+      c.adaptador.withEdit(ed, () => {
+        for (const p of paragrafos) aplicarFontSizeNoParagrafo(c, ed, p, valorCss);
+      });
+      return true;
     }
+  }
+
+  const limpo = removerFontSizeInline(htmlSel);
+  c.adaptador.withEdit(ed, () => {
+    c.adaptador.insertHtml(ed, `<span style="font-size: ${valorCss}">${limpo}</span>`);
   });
   return true;
 }
