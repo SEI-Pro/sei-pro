@@ -44,6 +44,8 @@ export interface DocumentoSei {
   nativo: boolean;
   /** Se da para trazer o arquivo para ca. Documento nato nao e PDF. */
   baixavel: boolean;
+  /** Verdadeiro para documento nativo assinado do SEI cujo PDF pode ser gerado sob demanda. */
+  conversivelPdf?: boolean;
 }
 
 /** Um tipo de documento externo, como o SEI o oferece no `selSerie`. */
@@ -97,6 +99,7 @@ export class ErroPonte extends Error {
       | "SEI_DOCUMENTO_AUSENTE"
       | "SEI_DOCUMENTO_NATO"
       | "SEI_SEM_LINK"
+      | "SEI_PDF_NAO_GERADO"
       // O nome do arquivo não diz o tipo e não há tipo padrão nem "Anexo".
       // Vem com `tipos`, para a interface perguntar. Nada foi enviado.
       | "SEI_TIPO_INDEFINIDO"

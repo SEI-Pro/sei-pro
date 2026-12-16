@@ -161,11 +161,11 @@ export function montar(): FerramentaMontada {
     el(
       "header",
       { class: "fpdf-ferramenta__cabecalho" },
-      el("h2", {}, "Chancelar PDF"),
+      el("h2", {}, "Carimbar e Anotar PDF"),
       el(
         "p",
         { class: "fpdf-ferramenta__descricao" },
-        "Insira códigos em texto (como número SAIC) ou imagens de carimbo e chancela nas páginas do documento.",
+        "Insira códigos, textos (como número SAIC) ou imagens de carimbo e chancela nas páginas do documento.",
       ),
     ),
     anuncio.raiz,
@@ -184,17 +184,34 @@ export function montar(): FerramentaMontada {
   async function trazerDoProcesso() {
     try {
       const docs = await ponte().listarDocumentos();
-      const baixaveis = docs.filter((d) => d.baixavel);
-      if (baixaveis.length === 0) {
-        erroAtual = "Nenhum documento externo em PDF foi encontrado neste processo.";
+      const disponiveis = docs.filter((d) => d.baixavel || d.conversivelPdf);
+      if (disponiveis.length === 0) {
+        erroAtual =
+          "Nenhum anexo PDF nem documento nativo assinado foi encontrado neste processo.";
         sincronizar();
         return;
       }
       const { escolherDocumentosDoProcesso } = await import(
         "@/ui/componentes/escolherDocumentos"
       );
-      const escolhidos = await escolherDocumentosDoProcesso(baixaveis, { unico: true });
+      const escolhidos = await escolherDocumentosDoProcesso(
+        disponiveis.map((d) => ({
+          id: d.id,
+          nome: d.nome,
+          numero: d.numero,
+          etiqueta: d.nativo ? "SEI assinado · gera PDF" : "Anexo PDF",
+        })),
+        {
+          unico: true,
+          descricao:
+            "Estão listados os anexos PDF e os documentos nativos do SEI já assinados. Para documentos nativos, uma cópia em PDF é gerada automaticamente pelo próprio SEI.",
+        },
+      );
       if (!escolhidos.length) return;
+      const selecionado = disponiveis.find((d) => d.id === escolhidos[0].id);
+      if (selecionado?.nativo) {
+        anuncio.anunciar("Gerando cópia em PDF do documento assinado no SEI...");
+      }
       const trazido = await ponte().obterPdf(escolhidos[0].id);
       await abrirBytes(trazido.nome, trazido.bytes);
     } catch (e) {
@@ -814,7 +831,7 @@ export function montar(): FerramentaMontada {
       execucaoAtual = null;
       processando = false;
       saidaPronta = saidas[0] ?? null;
-      anuncio.anunciar("Documento chancelado pronto para baixar ou enviar ao processo.");
+      anuncio.anunciar("Documento pronto para baixar ou enviar ao processo.");
       sincronizar();
     } catch (e) {
       execucaoAtual = null;
@@ -990,8 +1007,8 @@ export function montar(): FerramentaMontada {
         },
         icone("fas fa-stamp"),
         elementos.length <= 1
-          ? " Aplicar chancela"
-          : ` Aplicar ${elementos.length} chancelas`,
+          ? " Aplicar no PDF"
+          : ` Aplicar ${elementos.length} inserções`,
       ),
     );
   }
