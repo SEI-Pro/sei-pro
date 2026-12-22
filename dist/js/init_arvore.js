@@ -39,7 +39,6 @@ function pathExtensionSEIPro() {
     return URL_SPRO;
 }
 function loadFontIcons(elementTo, target = $('html')) {
-    var iconBoxSlim = (localStorage.getItem('seiSlim')) ? true : false;
     var pathExtension = pathExtensionSEIPro();
     if (target.find('link[data-style="seipro-fonticon"]').length == 0 && target.find('style[data-style="seipro-fonticon"]').length == 0) {
         $("<link/>", {
@@ -66,40 +65,11 @@ function loadFontIcons(elementTo, target = $('html')) {
                             '       src: url('+pathExtension+'webfonts/pro/fa-regular-400.eot) !important;\n'+
                             '       src: url('+pathExtension+'webfonts/pro/fa-regular-400.eot?#iefix) format("embedded-opentype"),url('+pathExtension+'webfonts/pro/fa-regular-400.woff2) format("woff2"),url('+pathExtension+'webfonts/pro/fa-regular-400.woff) format("woff"),url('+pathExtension+'webfonts/pro/fa-regular-400.ttf) format("truetype"),url('+pathExtension+'webfonts/pro/fa-regular-400.svg#fontawesome) format("svg") !important;\n'+
                             '   }\n'+
-                            (iconBoxSlim ?
-                            '   @font-face { \n'+
-                            '       font-family: "Font Awesome 5 Pro";\n'+
-                            '       font-style: normal;\n'+
-                            '       font-weight: 300;\n'+
-                            '       font-display: block;\n'+
-                            '       src: url('+pathExtension+'webfonts/pro/fa-light-300.eot) !important;\n'+
-                            '       src: url('+pathExtension+'webfonts/pro/fa-light-300.eot?#iefix) format("embedded-opentype"), url('+pathExtension+'webfonts/pro/fa-light-300.woff2) format("woff2"), url('+pathExtension+'webfonts/pro/fa-light-300.woff) format("woff"), url('+pathExtension+'webfonts/pro/fa-light-300.ttf) format("truetype"), url('+pathExtension+'webfonts/pro/fa-light-300.svg#fontawesome) format("svg") !important; }\n'+
-                            '   }\n'+
-                            '   @font-face {\n'+
-                            '       font-family: \"Font Awesome 5 Duotone\";\n'+
-                            '       font-style: normal;\n'+
-                            '       font-weight: 900;\n'+
-                            '       font-display: block;\n'+
-                            '       src: url('+pathExtension+'webfonts/pro/fa-duotone-900.eot) !important;\n'+
-                            '       src: url('+pathExtension+'webfonts/pro/fa-duotone-900.eot?#iefix) format(\"embedded-opentype\"), url('+pathExtension+'webfonts/pro/fa-duotone-900.woff2) format("woff2"), url('+pathExtension+'webfonts/pro/fa-duotone-900.woff) format("woff"), url('+pathExtension+'webfonts/pro/fa-duotone-900.ttf) format("truetype"), url('+pathExtension+'webfonts/pro/fa-duotone-900.svg#fontawesome) format("svg") !important; }\n'+
-                            '   }\n'
-                            : '')
                             '</style>';
         target.find('head').append(htmlStyleFont);
     }
 }
-function loadStyleDesign() {
-    var body = document.body;
-    if (localStorage.getItem('seiSlim')) {
-        body.classList.add("seiSlim");
-        body.classList.add("seiSlim_arvore");
-        if (localStorage.getItem('darkModePro')) {
-            body.classList.add("dark-mode");
-        }
-    }
-}
 if (!sproCedeAoModulo()) {
-    loadStyleDesign();
     loadFontIcons('head');
     // Sem guard, de proposito: um `typeof jmespath` avaliado aqui olharia o mundo ISOLADO do content script, e nao o da
     // PAGINA, que e onde sei-pro-arvore.js roda (o sei-pro-arvore.js tem um segundo carregamento, condicionado a

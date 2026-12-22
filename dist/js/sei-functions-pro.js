@@ -851,7 +851,7 @@ function checkProcessoSigiloso(content = $('html')) {
     return _return;
 }
 function insertFontIcon(elementTo, target = $('html')) {
-    var iconBoxSlim = (localStorage.getItem('seiSlim') || localStorage.getItem('seiSlim_editor')) ? true : false;
+    var iconBoxSlim = (localStorage.getItem('seiSlim_editor')) ? true : false;
     var pathExtension = URL_SPRO;
     if ( target, target.find('link[data-style="seipro-fonticon"]').length == 0 && target.find('style[data-style="seipro-fonticon"]').length == 0) {
         $("<link/>", {
@@ -1738,7 +1738,6 @@ function checkPageVisualizacao() {
 
     waitLoadPro(ifrV, '#frmDocumentoCadastro', "label#lblPublico", setNewDocDefault);
     waitLoadPro(ifrV, '#frmProcedimentoHistorico[action*="acao=procedimento_consultar_historico"]', ".infraAreaTabela", initTablePaginacaoHistorico);
-    waitLoadPro(ifrV, 'form', ".infraImg, .InfraImg", function() { setInfraImg(ifrV) });
 }
 function setNewDocDefault() {
     var ifrVisualizacao = getContentsVisualizacaoPro();
@@ -1835,25 +1834,12 @@ function setNewDocDefault() {
 
 
 function setSizeIframePro(tLeft, saveSize = true) {
-      estiloPro(document, 'seipro-sizeiframe', " "
-                          +"  .seiSlim:not(.newSEI) iframe#ifrArvore {\n"
-                          +"      width: "+(tLeft-6)+"px !important;\n"
-                          +"  }\n"
-                          +"  .seiSlim.seiSlim_hidemenu:not(.newSEI) iframe#ifrVisualizacao,\n"
-                          +"  .seiSlim.seiSlim_hidemenu:not(.newSEI) iframe#ifrConteudoVisualizacao {\n"
-                          +"      width: calc(97vw - "+(tLeft-6)+"px) !important;\n"
-                          +"  }\n"
-                          +"  .seiSlim:not(.newSEI) iframe#ifrVisualizacao,\n"
-                          +"  .seiSlim:not(.newSEI) iframe#ifrConteudoVisualizacao {\n"
-                          +"      width: calc(78vw - "+(tLeft-6)+"px) !important;\n"
-                          +"  }\n"
-                          , { posicao: 'prepend' });
     if (saveSize) setOptionsPro('iframeSizeSlimPro',tLeft);
     if (isNewSEI) $('#divIframeArvore').css('width',tLeft);
-    else if (!$('body').hasClass('seiSlim')) setSizeIframeClassicoPro(tLeft);
+    else setSizeIframeClassicoPro(tLeft);
 }
-// Layout classico (SEI 3 e 4.0 sem o SEI Slim): o proprio SEI poe a largura em px nos dois iframes (redimensionar() do
-// procedimento_trabalhar.php) e o CSS do .seiSlim acima nao vale. Troca as duas larguras mantendo a soma; a
+// Layout classico (SEI 3 e 4.0): o proprio SEI poe a largura em px nos dois iframes (redimensionar() do
+// procedimento_trabalhar.php). Troca as duas larguras mantendo a soma; a
 // visualizacao fica com pelo menos 300px. Um resize da janela devolve as larguras do SEI (como o arraste dele).
 function setSizeIframeClassicoPro(tLeft) {
     var arv = document.getElementById('ifrArvore');
@@ -1866,15 +1852,6 @@ function setSizeIframeClassicoPro(tLeft) {
     vis.style.width = (total - esquerda) + 'px';
 }
 
-function setInfraImg(target = $('html')) {
-    target.find('img[src*="/infra_css/"], img.infraImg, img.InfraImg').wrap(function(){
-        if ($(this).is(':visible')) {
-            return ($(this).closest('.infraImgPro').length == 0 && $(this).closest('#tblAnexos').length == 0) ? '<span class="infraImgPro" data-img="'+$(this).attr('src')+'"></span>' : false;
-        } else {
-            return false;
-        }
-    });
-}
 // Socorro para o modal de senha do processo sigiloso ("Identificacao de Acesso") quando ele nao abre. Quem abre o
 // modal e o inicializar() da propria pagina, no onload; este arquivo roda antes, no document.ready. Chamar o
 // inicializar() ja no ready abria um modal e o onload abria outro: no SEI 4.1+ (modalLink, um iframe por modal) os
@@ -1984,15 +1961,6 @@ function fnJqueryPro() {
 if (!sproCedeAoModulo()) { $(document).ready(function () { fnJqueryPro() }); }
 
 
-function loadStyleDesign(body = $('body'), secondClass = false) {
-    if (localStorage.getItem('seiSlim')) {
-        if (typeof body.addClass === 'function') body.addClass("seiSlim");
-        if (secondClass) body.addClass("seiSlim_"+secondClass);
-        if (localStorage.getItem('darkModePro')) {
-            if (typeof body.addClass === 'function') body.addClass("dark-mode");
-        }
-    }
-}
 function loadScriptVisualizacaoPro() {
     if ( $($ifrVisualizacao).length ) {
         if (!isCopiaIsoladaPro()) document.documentElement.setAttribute('data-spro-visualizacao', 'pagina');
@@ -2019,7 +1987,6 @@ function loadScriptIframeInternoPro(ifrInterno) {
     });
 }
 function scriptVisualizacaoPro(ifrV) {
-    if (typeof loadStyleDesign === 'function') loadStyleDesign(ifrV.find('body'), 'view');
     if (typeof loadFontIcons === 'function') loadFontIcons('head', ifrV);
     if (typeof checkPageVisualizacao === 'function') checkPageVisualizacao();
 }
@@ -2042,40 +2009,6 @@ function initLoadSeiProArvore(TimeOut = 1000) {
         }, 500);
     }
 }
-// Subscreve funcao nativa do SEI
-if (!sproCedeAoModulo()) { if (localStorage.getItem('seiSlim') && !isNewSEI) {
-    function movemouse(e) { 
-        if (e == null) { e = window.event } 
-        if (e.button <= 1 && isdrag){
-        var tamanhoRedimensionamento = null;
-            tamanhoRedimensionamento = nn6 ? tx + e.clientX - x : tx + event.clientX - x;
-        var tamanhoLeft = 0;
-        var tamanhoRight = 0;
-        if (tamanhoRedimensionamento > 0){
-            tamanhoLeft = (divLeftTamanhoInicial + tamanhoRedimensionamento);
-            tamanhoRight = (divRightTamanhoInicial - tamanhoRedimensionamento);
-        } else{
-            tamanhoLeft = (divLeftTamanhoInicial - Math.abs(tamanhoRedimensionamento));
-            tamanhoRight = (divRightTamanhoInicial + Math.abs(tamanhoRedimensionamento));
-        }
-        if (tamanhoLeft < 0 || tamanhoRight < 0){
-            if (tamanhoRedimensionamento > 0){
-            tamanhoLeft = 0;
-            tamanhoRight = (divLeftTamanhoInicial - divRightTamanhoInicial) ;
-            }else{
-            tamanhoLeft = (divLeftTamanhoInicial - divRightTamanhoInicial);
-            tamanhoRight = 0;
-            }
-        }   
-        if(tamanhoLeft > 50 && tamanhoRight > 100){
-            setSizeIframePro(tamanhoLeft);
-        }
-        }
-        return false;
-    }
-} else if (localStorage.getItem('seiSlim') && isNewSEI && typeof $().resizable === 'function') {
-    loadResizeIframeArvoreNewSEI();
-} }
 function loadResizeIframeArvoreNewSEI() {
     if ($("#divIframeArvore").length) {
         setTimeout(() => {

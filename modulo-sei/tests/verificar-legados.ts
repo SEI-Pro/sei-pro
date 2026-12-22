@@ -322,17 +322,16 @@ const SENHA_MASCARADA = ['#pwdSenha:not([type="password"])', 'input[type="passwo
 const SESSAO_LIGADA = {
   configBasePro: JSON.stringify([{ configGeral: [{ name: "protegersessao", value: true }] }]),
   seipro_sessaoInicio: "1",
-  seiSlim: "1",
 };
 
 /** Cenarios do modo extensao por arquivo (o mesmo cenario serve para "cede" e "modulo"). */
 const CENARIOS: Record<(typeof ARQUIVOS)[number], Omit<Cenario, "modo">[]> = {
-  "init_all.js": [{ local: { seiSlim: "1" } }],
+  "init_all.js": [{}],
   "init.js": [
-    { url: PROCESSO, local: { seiSlim: "1" } },
+    { url: PROCESSO },
     { url: EDITOR, presentes: ["#frmEditor"] },
   ],
-  "init_arvore.js": [{ local: { seiSlim: "1" } }],
+  "init_arvore.js": [{}],
   "init_pwd.js": [
     { url: LOGIN, presentes: ["#divIdentificacaoSistema", ...SENHA_MASCARADA], jmespathVerdadeiro: true },
     { url: LOGIN_EXTERNO, presentes: SENHA_MASCARADA, jmespathVerdadeiro: true },
@@ -437,6 +436,11 @@ for (const arq of ARQUIVOS) {
   assert.ok(!/\$\.getScript\(getUrlExtension\(/.test(corpo), `${arq}: sobrou $.getScript(getUrlExtension(...))`);
 }
 
+// 1b) O estilo antigo acabou: a chave seiSlim (nunca gravada) nao e mais lida (seiSlim_editor continua).
+for (const arq of ["sei-functions-pro.js", "init.js", "init_all.js", "init_arvore.js"]) {
+  assert.ok(!fonte(arq).includes("getItem('seiSlim')"), `${arq}: ainda le seiSlim`);
+}
+
 // 2) Modo extensao: mesmos pedidos de antes, com a mesma aridade.
 for (const arq of ARQUIVOS) {
   CENARIOS[arq].forEach((c, i) => {
@@ -476,7 +480,7 @@ for (const arq of ARQUIVOS) {
     "js/init_all.js",
     "js/init.js",
   ];
-  const caixa = montar({ modo: "modulo", carregados, url: PROCESSO, local: { seiSlim: "1" } });
+  const caixa = montar({ modo: "modulo", carregados, url: PROCESSO });
   caixa.rodar("init_all.js");
   caixa.rodar("init.js");
   caixa.esvaziar();
@@ -489,8 +493,6 @@ for (const arq of ARQUIVOS) {
     caminhos.includes("js/sei-pro.js") && caminhos.includes("js/sei-pro-ferramentaspdf.js"),
     "modulo: arquivos nao carregados deveriam ser pedidos",
   );
-  // e a copia do modulo faz o resto do trabalho (nao cede)
-  assert.ok(caixa.registro.includes("body.classList.add seiSlim"), "modulo: a copia do modulo deveria aplicar o estilo");
 }
 
 // 5) sproGetScript isolada: retorno com .done/.then nos tres caminhos; callback de caminho ja carregado; aridade.

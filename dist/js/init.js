@@ -243,7 +243,7 @@ function loadDataBaseProStorage(items) {
     }
 }
 function loadFontIcons(elementTo, target = $('html')) {
-    var iconBoxSlim = (localStorage.getItem('seiSlim') || localStorage.getItem('seiSlim_editor')) ? true : false;
+    var iconBoxSlim = (localStorage.getItem('seiSlim_editor')) ? true : false;
     var pathExtension = pathExtensionSEIPro();
     if (target.find('link[data-style="seipro-fonticon"]').length == 0 && target.find('style[data-style="seipro-fonticon"]').length == 0) {
         $("<link/>", {
@@ -319,16 +319,6 @@ function loadFilesUI() {
     if (typeof jQuery.ui === 'undefined') sproGetScript('js/lib/jquery-ui.min.js');
     loadStylePro(getUrlExtension('css/jquery-ui.css'), 'head');
 }
-function loadStyleDesign(body = $('body'), secondClass = false) {
-    if (localStorage.getItem('seiSlim')) {
-        body.addClass("seiSlim");
-        if (secondClass) body.addClass("seiSlim_"+secondClass);
-        if (localStorage.getItem('darkModePro')) {
-            body.addClass("dark-mode");
-        }
-    }
-}
-if (!sproCedeAoModulo()) loadStyleDesign();
 function pathExtensionSEIPro() {
     var URL_SPRO = getUrlExtension("js/sei-pro.js");
         URL_SPRO = URL_SPRO.toString().replace('js/sei-pro.js', '');
