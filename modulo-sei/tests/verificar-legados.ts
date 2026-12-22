@@ -1,5 +1,5 @@
 /**
- * Pontos de entrada legados da extensao (dist/js/init*.js escritos a mao e protecao-sessao.js).
+ * Pontos de entrada legados da extensao (dist/js/init*.js escritos a mao).
  *
  * Cada arquivo e executado inteiro numa caixa de areia (node:vm) com $, chrome, document e window falsos, e o que ele
  * FAZ ao carregar fica num registro (pedidos $.getScript com a aridade, timers, ouvintes, classes no body, gravacoes
@@ -34,7 +34,6 @@ const ARQUIVOS = [
   "init.js",
   "init_arvore.js",
   "init_pwd.js",
-  "protecao-sessao.js",
 ] as const;
 
 function fonte(arq: string): string {
@@ -51,8 +50,6 @@ interface Cenario {
   local?: Record<string, string>;
   referrer?: string;
   readyState?: "loading" | "interactive" | "complete";
-  /** <head> sem filhos ainda (document_start) */
-  headVazio?: boolean;
   /** elemento ja no <head> ANTES da meta (style da copia do modulo; meta charset de um documento de usuario) */
   antes?: "style" | "meta-charset";
   jmespathVerdadeiro?: boolean;
@@ -66,9 +63,6 @@ interface Caixa {
   rodar(arq: string): void;
   /** executa timers e callbacks de getScript pendentes */
   esvaziar(): void;
-  /** simula o parser pondo o 1o elemento em <head> (e o observador sendo avisado) */
-  analisarHead(primeiro: "meta-modulo" | "meta-charset"): void;
-  disparar(alvo: "document" | "window", tipo: string): void;
 }
 
 class StorageFalso {
@@ -184,11 +178,9 @@ function montar(c: Cenario): Caixa {
     },
     querySelector: (s: string) => (s === ":scope > meta" ? (filhos.find((e) => e.localName === "meta") ?? null) : null),
   };
-  if (!c.headVazio) {
-    if (c.antes === "style") filhos.push(elemento("style", { "data-style": "seipro" }));
-    if (c.antes === "meta-charset") filhos.push(elemento("meta", { charset: "utf-8" }));
-    filhos.push(c.modo === "extensao" ? elemento("meta", { charset: "utf-8" }) : elemento("meta", { name: "seipro-modulo" }));
-  }
+  if (c.antes === "style") filhos.push(elemento("style", { "data-style": "seipro" }));
+  if (c.antes === "meta-charset") filhos.push(elemento("meta", { charset: "utf-8" }));
+  filhos.push(c.modo === "extensao" ? elemento("meta", { charset: "utf-8" }) : elemento("meta", { name: "seipro-modulo" }));
   const classesBody: Qualquer = { add: (k: string) => registro.push(`body.classList.add ${k}`) };
   const observadores: Qualquer[] = [];
   const doc: Qualquer = {
@@ -298,18 +290,6 @@ function montar(c: Cenario): Caixa {
       for (let i = 0; i < 1000 && timers.length; i++) timers.shift()!();
       assert.equal(timers.length, 0, "timers sem fim");
     },
-    analisarHead(primeiro) {
-      filhos.splice(
-        0,
-        filhos.length,
-        primeiro === "meta-modulo" ? elemento("meta", { name: "seipro-modulo" }) : elemento("meta", { charset: "utf-8" }),
-      );
-      for (const o of [...observadores]) o.avisar();
-    },
-    disparar(alvo, tipo) {
-      if (alvo === "document" && tipo === "DOMContentLoaded") doc.readyState = "interactive";
-      for (const fn of [...(ouvintes[`${alvo}:${tipo}`] ?? [])]) fn({});
-    },
   };
 }
 
@@ -319,10 +299,6 @@ const LOGIN = "https://sei.exemplo.gov.br/sip/login.php?sigla_orgao_sistema=X&si
 const LOGIN_EXTERNO = "https://sei.exemplo.gov.br/sei/controlador_externo.php?acao=usuario_externo_logar&id_orgao_acesso_externo=0";
 /** Os dois campos que o MaskedPassword do SEI 4+ deixa na pagina (seletores do init_pwd.js). */
 const SENHA_MASCARADA = ['#pwdSenha:not([type="password"])', 'input[type="password"][name="pwdSenha"]:not(#pwdSenha)'];
-const SESSAO_LIGADA = {
-  configBasePro: JSON.stringify([{ configGeral: [{ name: "protegersessao", value: true }] }]),
-  seipro_sessaoInicio: "1",
-};
 
 /** Cenarios do modo extensao por arquivo (o mesmo cenario serve para "cede" e "modulo"). */
 const CENARIOS: Record<(typeof ARQUIVOS)[number], Omit<Cenario, "modo">[]> = {
@@ -336,7 +312,6 @@ const CENARIOS: Record<(typeof ARQUIVOS)[number], Omit<Cenario, "modo">[]> = {
     { url: LOGIN, presentes: ["#divIdentificacaoSistema", ...SENHA_MASCARADA], jmespathVerdadeiro: true },
     { url: LOGIN_EXTERNO, presentes: SENHA_MASCARADA, jmespathVerdadeiro: true },
   ],
-  "protecao-sessao.js": [{ url: PROCESSO, local: SESSAO_LIGADA, referrer: "https://sei.exemplo.gov.br/sip/login.php" }],
 };
 
 /**
@@ -394,7 +369,6 @@ const PEDIDOS_EXTENSAO: Record<string, string[][]> = {
     ],
   ],
   "init_pwd.js": [[], []],
-  "protecao-sessao.js": [[]],
 };
 
 function pedidos(registro: string[]): string[] {
@@ -526,36 +500,7 @@ for (const arq of ARQUIVOS) {
   assert.equal(chamado, 2, "modulo: callback do segundo pedido roda quando o primeiro termina");
 }
 
-// 6) protecao-sessao.js em document_start: espera o 1o elemento de <head> para decidir.
-{
-  const base = {
-    url: PROCESSO,
-    local: SESSAO_LIGADA,
-    referrer: "https://sei.exemplo.gov.br/sip/login.php",
-    readyState: "loading" as const,
-    headVazio: true,
-  };
-  // sem o modulo: decide quando o parser poe o 1o elemento (meta charset) e faz o de sempre
-  const ext = montar({ ...base, modo: "extensao" });
-  ext.rodar("protecao-sessao.js");
-  assert.ok(!ext.registro.includes("localStorage.setItem seipro_sessaoInicio"), "ainda nao devia ter decidido");
-  ext.analisarHead("meta-charset");
-  assert.ok(ext.registro.includes("localStorage.setItem seipro_sessaoInicio"), "sem o modulo: marca o inicio da sessao");
-  assert.ok(ext.registro.includes("window.addEventListener storage"), "sem o modulo: ouve o login em outra aba");
-  assert.ok(ext.registro.includes("MutationObserver.disconnect"), "observador desligado");
-  // com o modulo: a meta aparece como 1o elemento -> cede
-  const cede = montar({ ...base, modo: "cede" });
-  cede.rodar("protecao-sessao.js");
-  cede.analisarHead("meta-modulo");
-  assert.ok(!cede.registro.some((l) => /seipro_sessaoInicio|storage$|visibilitychange/.test(l)), "com o modulo: a copia da extensao cede");
-  // sem MutationObserver/observador ainda sem aviso: o DOMContentLoaded decide
-  const tarde = montar({ ...base, modo: "extensao" });
-  tarde.rodar("protecao-sessao.js");
-  tarde.disparar("document", "DOMContentLoaded");
-  assert.ok(tarde.registro.includes("localStorage.setItem seipro_sessaoInicio"), "DOMContentLoaded decide no limite");
-}
-
-// 7) Copia do modulo numa pagina sem jQuery (documento_visualizar): init_pwd.js nao lanca
+// 6) Copia do modulo numa pagina sem jQuery (documento_visualizar): init_pwd.js nao lanca
 // "$ is not defined" e nao faz nada; com jQuery, a copia do modulo segue trabalhando.
 for (const arq of ["init_pwd.js"] as const) {
   CENARIOS[arq].forEach((c, i) => {
@@ -570,7 +515,7 @@ for (const arq of ["init_pwd.js"] as const) {
   });
 }
 
-// 8) Nenhuma opcao ou base de dados entra pela URL (init_db.js apagado, D1). O css/sei-slim.css segue injetado por um
+// 7) Nenhuma opcao ou base de dados entra pela URL (init_db.js apagado, D1). O css/sei-slim.css segue injetado por um
 // bloco sem js, e o init_pwd.js recebe o jmespath (que vinha daquele bloco) no bloco dele.
 {
   assert.ok(!existsSync(join(DIST_JS, "init_db.js")), "init_db.js deveria ter sido apagado");
@@ -590,7 +535,7 @@ for (const arq of ["init_pwd.js"] as const) {
   }
 }
 
-// 9) Carga da configuracao no init.js sem o sei-functions-pro.js (bloco do editor em sip-sei.ans.gov.br): nada lanca,
+// 8) Carga da configuracao no init.js sem o sei-functions-pro.js (bloco do editor em sip-sei.ans.gov.br): nada lanca,
 // e as chaves de OpenAI/Gemini nao vao para o localStorage do SEI; o que versoes anteriores gravaram e apagado em toda
 // carga, mesmo com o chrome.storage vazio. Os perfis das Opcoes (chrome.storage) nao mudam.
 {
