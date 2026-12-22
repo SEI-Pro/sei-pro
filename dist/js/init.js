@@ -201,38 +201,16 @@ function loadScriptDataBasePro(dataValues) {
        script: nao passam mais pelo localStorage da pagina (ver
        cacheConfigPaginaPro). O parametro era recebido e ignorado. */
     var dataValues = (dataValues && dataValues.length) ? dataValues : [];
-    var dataValues_OpenAI = jmespath.search(dataValues, "[?baseTipo=='openai'] | [?conexaoTipo=='api'] | [?KEY_USER!='']");
-    var dataValues_Gemini = jmespath.search(dataValues, "[?baseTipo=='gemini'] | [?conexaoTipo=='api'] | [?KEY_USER!='']");
     var dataValues_AtividadesAPI = jmespath.search(dataValues, "[?baseTipo=='atividades'] | [?conexaoTipo=='api'||conexaoTipo=='googleapi']");
     if (dataValues_AtividadesAPI.length > 0) {
         loadDataBaseApiAtividadesPro(dataValues_AtividadesAPI);
     } else {
         removeLocalStorageAtividades();
     }
-    if (dataValues_OpenAI.length > 0 && checkConfigValue('ferramentasia')) {
-        loadDataBaseApiPlataformAIPro(dataValues_OpenAI, 'openai');
-    } else {
-        removeLocalStoragePlataformAI('openai');
-    }
-    if (dataValues_Gemini.length > 0 && checkConfigValue('ferramentasia')) {
-        loadDataBaseApiPlataformAIPro(dataValues_Gemini, 'gemini');
-    } else {
-        removeLocalStoragePlataformAI('gemini');
-    }
-}
-function removeLocalStoragePlataformAI(plataform) { 
-    localStorageRemovePro('configBasePro_'+plataform);
-}
-function loadDataBaseApiPlataformAIPro(dataValues, plataform = 'openai' ) { 
-    var perfilSelected = (getOptionsPro('configBaseSelectedPro_'+plataform) && getOptionsPro('configBaseSelectedPro_'+plataform) <= dataValues.length) ? getOptionsPro('configBaseSelectedPro_'+plataform) : 0;
-    var perfil = (dataValues && dataValues !== null && dataValues.length > 0 && typeof dataValues[perfilSelected] !== 'undefined' &&  typeof dataValues[perfilSelected].hasOwnProperty('KEY_USER')) 
-                    ? dataValues[perfilSelected] 
-                    : false;
-    if (perfil && checkConfigValue('ferramentasia')) {
-        localStorage.setItem('configBasePro_'+plataform, JSON.stringify({URL_API: perfil.URL_API, KEY_USER: perfil.KEY_USER}));
-    } else {
-        removeLocalStoragePlataformAI(plataform);
-    }
+    // As chaves de OpenAI/Gemini nao vao para o localStorage do SEI (ninguem as le de la): so apaga o que versoes
+    // anteriores gravaram. Os perfis continuam nas Opcoes (chrome.storage).
+    localStorageRemovePro('configBasePro_openai');
+    localStorageRemovePro('configBasePro_gemini');
 }
 function removeLocalStorageAtividades() { 
     localStorageRemovePro('configBasePro_atividades');

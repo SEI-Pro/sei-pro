@@ -588,4 +588,37 @@ for (const arq of ["init_pwd.js"] as const) {
   }
 }
 
+// 9) Chaves de OpenAI/Gemini nao vao para o localStorage do SEI: loadScriptDataBasePro so apaga o que versoes anteriores
+// gravaram (mesmo sem base nenhuma). Os perfis das Opcoes (chrome.storage) nao mudam.
+{
+  const src = fonte("init.js");
+  const jmespath = readFileSync(join(DIST_JS, "lib", "jmespath.min.js"), "utf8");
+  const perfis = ["openai", "gemini"].map((baseTipo) => ({ baseTipo, conexaoTipo: "api", KEY_USER: "sk-x", URL_API: "u" }));
+  // as auxiliares antigas entram se existirem, para o teste falhar pela gravacao e nao por ReferenceError
+  const funcoes = ["loadScriptDataBasePro", "removeLocalStoragePlataformAI", "loadDataBaseApiPlataformAIPro"]
+    .filter((nome) => src.includes(`function ${nome}(`))
+    .map((nome) => extrairFuncao(src, nome))
+    .join("\n");
+  for (const dataValues of [perfis, []]) {
+    const gravadas: string[] = [];
+    const removidas: string[] = [];
+    const g: Qualquer = {
+      localStorage: { setItem: (k: string) => gravadas.push(k) },
+      localStorageRemovePro: (k: string) => removidas.push(k),
+      removeLocalStorageAtividades: () => {},
+      loadDataBaseApiAtividadesPro: () => {},
+      checkConfigValue: () => true,
+      getOptionsPro: () => false,
+    };
+    g.window = g;
+    g.self = g;
+    const ctx = vm.createContext(g);
+    vm.runInContext(jmespath, ctx);
+    vm.runInContext(funcoes, ctx);
+    g.loadScriptDataBasePro(dataValues);
+    assert.deepEqual(gravadas.filter((k) => /openai|gemini/.test(k)), [], "chave de IA gravada no localStorage do SEI");
+    assert.deepEqual(removidas, ["configBasePro_openai", "configBasePro_gemini"], `remocoes com ${dataValues.length} perfis`);
+  }
+}
+
 console.log("verificar-legados: ok");
