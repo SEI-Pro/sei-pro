@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 const saidas = [
   ['src/protecao-sessao/main.ts', '../dist/js/protecao-sessao.js'],
   ['src/login/main.ts', '../dist/js/init_pwd.js'],
+  ['src/fundo/main.ts', '../dist/background.js'],
 ];
 for (const [entrada, saida] of saidas) {
   const outfile = fileURLToPath(new URL(saida, import.meta.url));

@@ -536,4 +536,87 @@ await teste("login (bundle): a copia da extensao cede ao modulo; a do modulo (se
   }
 });
 
+// ---------------------------------------------------------------- service worker
+
+const LOJA_CHROME = "pdbbapplhjopafpgidbgceccbbmehcjj";
+const HISTORICO = "https://seipro.app/pages/HISTORICO.html";
+
+async function carregarFundo(o: { firefox?: boolean; versao?: string; id?: string; checkTypes?: string } = {}) {
+  const abas: string[] = [];
+  const gravacoes: unknown[] = [];
+  const importados: string[] = [];
+  const instalados: Array<(d: unknown) => void> = [];
+  const ouvinte = { addListener: () => {} };
+  const api: Qualquer = {
+    runtime: {
+      onInstalled: { addListener: (f: (d: unknown) => void) => instalados.push(f) },
+      onMessage: ouvinte,
+      onConnect: ouvinte,
+      getManifest: () => ({ version: o.versao ?? "2.3" }),
+      id: o.id ?? LOJA_CHROME,
+    },
+    storage: {
+      local: {
+        get: (_chave: string, cb?: (v: unknown) => void) => {
+          const v = { CheckTypes: o.checkTypes };
+          if (o.firefox) return Promise.resolve(v);
+          cb!(v);
+        },
+        set: (v: unknown) => {
+          gravacoes.push(v);
+          return Promise.resolve();
+        },
+      },
+    },
+    tabs: { create: (a: { url: string }) => void abas.push(a.url) },
+  };
+  const g: Qualquer = { importScripts: (u: string) => importados.push(u), console: { log: () => {} }, URLSearchParams };
+  g.self = g;
+  if (o.firefox) {
+    api.runtime.getBrowserInfo = () => Promise.resolve({ version: "140.0" });
+    g.browser = api;
+  } else g.chrome = api;
+  vm.runInContext(await pacote("../src/fundo/main.ts"), vm.createContext(g));
+  const instalar = async (detalhes: object) => {
+    instalados[0](detalhes);
+    await tique();
+    return abas;
+  };
+  return { g, abas, gravacoes, importados, instalar };
+}
+
+await teste("fundo: carrega o aviso de atribuicao por importScripts e tolera a falha dele", async () => {
+  const n = await carregarFundo();
+  assert.deepEqual(n.importados, ["js/aviso-atribuicao-bg.js"]);
+  assert.ok(Array.isArray(n.g.portasDoAgente));
+});
+
+await teste("fundo: atualizacao de versao com novidades abre o historico com o convite", async () => {
+  const n = await carregarFundo();
+  assert.deepEqual(await n.instalar({ reason: "update", previousVersion: "2.2.5" }), [`${HISTORICO}#avaliar=chrome&versao=2.3`]);
+  assert.deepEqual(n.gravacoes, [], "nao grava InstallOrUpdate");
+});
+
+await teste("fundo: correcao (3o numero) abre o historico sem fragmento", async () => {
+  const n = await carregarFundo({ versao: "2.3.1" });
+  assert.deepEqual(await n.instalar({ reason: "update", previousVersion: "2.3" }), [HISTORICO]);
+});
+
+await teste("fundo: browser_update, chrome_update e mesma versao nao abrem nada", async () => {
+  const n = await carregarFundo();
+  await n.instalar({ reason: "browser_update" });
+  await n.instalar({ reason: "chrome_update" });
+  await n.instalar({ reason: "shared_module_update" });
+  assert.deepEqual(await n.instalar({ reason: "update", previousVersion: "2.3" }), []);
+});
+
+await teste("fundo: no Firefox le CheckTypes por promessa e grava a versao do navegador", async () => {
+  const n = await carregarFundo({ firefox: true });
+  await tique();
+  assert.equal(JSON.stringify(n.gravacoes), '[{"version":"140.0"}]');
+  assert.deepEqual(await n.instalar({ reason: "install" }), ["https://seipro.app/"]);
+  const calado = await carregarFundo({ firefox: true, checkTypes: "hidemsgupdate" });
+  assert.deepEqual(await calado.instalar({ reason: "update", previousVersion: "2.2" }), []);
+});
+
 console.log(`verificar: ${total} ok`);
