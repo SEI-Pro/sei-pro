@@ -37,7 +37,7 @@ function usuario(login: unknown, nome: unknown): UsuarioDaUnidade | null {
 export function usuariosDaCaixa(doc: Document): UsuarioDaUnidade[] {
   const saida: UsuarioDaUnidade[] = [];
   for (const a of doc.querySelectorAll("a[href*='procedimento_atribuicao_listar']")) {
-    const login = (a.textContent ?? "").trim();
+    const login = (a.getAttribute("data-spro-login") ?? a.textContent ?? "").trim();
     const nome = (a.getAttribute("title") ?? "").replace(/^Atribu\S*\s+para\s+/i, "");
     const u = login ? usuario(login, nome) : null;
     if (u?.login) saida.push(u);

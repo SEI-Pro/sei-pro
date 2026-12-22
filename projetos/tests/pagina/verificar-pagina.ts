@@ -258,6 +258,15 @@ export async function verificarPagina(): Promise<void> {
     daCaixa.length === 2 && daCaixa.some((u) => u.login === "pedro.soares" && u.nome === "Pedro Soares"),
     daCaixa,
   );
+  const linkAtrib = doc.querySelector("a[href*='procedimento_atribuicao_listar']") as HTMLAnchorElement;
+  linkAtrib.setAttribute("data-spro-login", "1329484");
+  linkAtrib.textContent = "Pedro Soares";
+  checar(
+    "atribuicoes da caixa preservam login original quando aplicarNomes troca o texto",
+    usuariosDaCaixa(doc).some((u) => u.login === "1329484" && u.nome === "Pedro Soares"),
+  );
+  linkAtrib.removeAttribute("data-spro-login");
+  linkAtrib.textContent = "pedro.soares";
   checar(
     "responsaveis ja usados nas etapas da unidade",
     JSON.stringify(
