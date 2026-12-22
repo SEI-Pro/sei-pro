@@ -1456,7 +1456,6 @@
         "js/lib/purify.min.js",
         "js/lib/moment.min.js",
         "js/lib/jquery-qrcode-0.18.0.min.js",
-        "js/lib/ckeditor/ckeditor.js",
         "js/lib/leaflet.js",
         "js/lib/leaflet-geocoder.js",
         "js/lib/filerobot-image-editor.min.js",
