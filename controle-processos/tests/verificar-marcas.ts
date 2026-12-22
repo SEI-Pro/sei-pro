@@ -33,7 +33,8 @@ export async function verificarMarcas(): Promise<void> {
   checar("especificacao sem duplicar", espec.length > 0 && espec.length === new Set(espec.map((e) => e.nextElementSibling)).size, espec.length);
   checar("texto da especificacao", espec.some((e) => (e.textContent ?? "").includes("Dila")), espec.map((e) => e.textContent));
   aplicarNomes(doc);
-  checar("nome completo do atribuido", [...doc.querySelectorAll('a[href*="procedimento_atribuicao_listar"]')].some((a) => a.textContent === "Pedro Soares"));
+  aplicarNomes(doc);
+  checar("nome completo do atribuido", [...doc.querySelectorAll('a[href*="procedimento_atribuicao_listar"]')].some((a) => a.textContent === "Pedro Soares" && a.getAttribute("data-spro-login") === "pedro.soares"));
   const t = doc.querySelector('a[href*="acao=procedimento_trabalhar"]') as HTMLAnchorElement;
   t.setAttribute("onmouseover", "return infraTooltipMostrar('(URGENTE) x','y');");
   aplicarUrgenteTrancado(doc, false);
