@@ -40,6 +40,7 @@ Cada pasta tem `src/`, `tests/` e build próprio; compartilham `sei-comum` (UI, 
 | `editor` | Editor de documentos: os 40 recursos e o núcleo (barra, boot, imagens, teclas, campos dinâmicos, certidão), CK4 e CK5; ver 2.1 |
 | `editor` (recurso `legistica`) | Legística ("Enumerar norma", SEI Legis): enumeração, referências cruzadas `#` e externas `@`, só no CK4; ver 2.6 |
 | `tabela-colunas` | Tabela com colunas em % (só CK5) |
+| `carregadores` | Proteção de sessão, autopreencher senha e service worker |
 | `visualizacao-zip` | Pré-visualizador de ZIP sob demanda ("Ver arquivos do ZIP", leitor de ZIP próprio, sem biblioteca) e mover o ícone de excluir para o fim (SEI 3); ver 2.8 |
 
 ## 2. Ainda no legado
@@ -149,6 +150,8 @@ Em 20/11/2026 saíram `sei-pro-favoritos.js` (1,8 mil linhas), `sei-pro-docs-lot
 6. **`sei-functions-pro.js`** (2.3): vai diminuindo conforme os itens acima levam suas funções; no fim, o que sobrar vira `sei-comum`/`sei-nucleo` ou é descartado.
 
 **Fim do legado, plano 1 (mortos e segurança), 22/12/2026** (spec `docs/superpowers/specs/2026-12-22-fim-do-legado-design.md`): apagados o `init_db.js` (aceitava opção e base pela URL), a cópia das chaves OpenAI/Gemini para o `localStorage` do SEI, o `ckeditor.js` sem consumidor, o menu "Personalizar" antigo, os ramos do estilo antigo (`seiSlim`) e globais sem leitor. Linhas (antes → depois): `sei-functions-pro.js` 2.539 → 1.901; `init.js` 424 → 386; `sei-pro-arvore.js` 302 → 154; `init_db.js` 263 → 0; `init_all.js` 200 → 168; `init_arvore.js` 116 → 83. Continuam na sequência os planos 2 a 8 da spec.
+
+**Fim do legado, plano 2 (carregadores em TS), 22/12/2026:** `protecao-sessao.js`, `init_pwd.js` e `background.js` passaram a ser gerados pelo pacote `carregadores/`, nos mesmos caminhos e com o mesmo comportamento; o bloco do login no manifest deixou de carregar o jQuery e o jmespath.
 
 ## 4.1. Regra de empacotamento depois da limpeza (20/11/2026)
 
