@@ -115,11 +115,9 @@ if (!sproCedeAoModulo()) {
 }
 
 function classBodyPro() {
-    if (typeof getParamsUrlPro === 'function') {
-        var acao_pro = getParamsUrlPro(window.location.href).acao_pro;
-        if (typeof acao_pro !== 'undefined') {
-            $('body').addClass('SeiPro_'+acao_pro);
-        }
+    var acao_pro = new URLSearchParams(window.location.search).get('acao_pro');
+    if (acao_pro !== null) {
+        $('body').addClass('SeiPro_'+acao_pro);
     }
 }
 function getUrlExtension(url) {
@@ -207,19 +205,15 @@ function loadScriptDataBasePro(dataValues) {
     } else {
         removeLocalStorageAtividades();
     }
-    // As chaves de OpenAI/Gemini nao vao para o localStorage do SEI (ninguem as le de la): so apaga o que versoes
-    // anteriores gravaram. Os perfis continuam nas Opcoes (chrome.storage).
-    localStorageRemovePro('configBasePro_openai');
-    localStorageRemovePro('configBasePro_gemini');
 }
 function removeLocalStorageAtividades() { 
-    localStorageRemovePro('configBasePro_atividades');
-    localStorageRemovePro('configDataAtividadesPro');
-    localStorageRemovePro('configDataAtividadesProcPro');
-    removeOptionsPro('configBaseSelectedPro_atividades');
+    localStorage.removeItem('configBasePro_atividades');
+    localStorage.removeItem('configDataAtividadesPro');
+    localStorage.removeItem('configDataAtividadesProcPro');
+    if (typeof removeOptionsPro === 'function') removeOptionsPro('configBaseSelectedPro_atividades');
 }
 function loadDataBaseApiAtividadesPro(dataValues) { 
-    var perfilSelected = (getOptionsPro('configBaseSelectedPro_atividades') && getOptionsPro('configBaseSelectedPro_atividades') <= dataValues.length) ? getOptionsPro('configBaseSelectedPro_atividades') : 0;
+    var perfilSelected = (typeof getOptionsPro === 'function' && getOptionsPro('configBaseSelectedPro_atividades') && getOptionsPro('configBaseSelectedPro_atividades') <= dataValues.length) ? getOptionsPro('configBaseSelectedPro_atividades') : 0;
     var perfil = (dataValues && dataValues !== null && dataValues.length > 0 && typeof dataValues[perfilSelected] !== 'undefined' &&  typeof dataValues[perfilSelected].hasOwnProperty('KEY_USER')) 
                     ? dataValues[perfilSelected] 
                     : false;
@@ -231,15 +225,15 @@ function loadDataBaseApiAtividadesPro(dataValues) {
     }
 }
 function loadDataBaseProStorage(items) { 
-    if (typeof getParamsUrlPro === 'function') {
-        if ( typeof items.dataValues !== 'undefined' && items.dataValues != '' && typeof getParamsUrlPro(window.location.href).acao_pro === 'undefined') {
-            //localStorage.setItem('configBasePro', items.dataValues);
-            
-            var dataValues = JSON.parse(items.dataValues);
-            loadScriptDataBasePro(dataValues);
-        } else {
-            removeLocalStorageAtividades();
-        }
+    // As chaves de OpenAI/Gemini nao vao para o localStorage do SEI (ninguem as le de la): apaga, em toda carga, o que
+    // versoes anteriores gravaram. Os perfis continuam nas Opcoes (chrome.storage).
+    localStorage.removeItem('configBasePro_openai');
+    localStorage.removeItem('configBasePro_gemini');
+    if ( typeof items.dataValues !== 'undefined' && items.dataValues != '' && new URLSearchParams(window.location.search).get('acao_pro') === null) {
+        var dataValues = JSON.parse(items.dataValues);
+        loadScriptDataBasePro(dataValues);
+    } else {
+        removeLocalStorageAtividades();
     }
 }
 function loadFontIcons(elementTo, target = $('html')) {

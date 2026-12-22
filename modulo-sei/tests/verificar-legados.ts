@@ -590,36 +590,49 @@ for (const arq of ["init_pwd.js"] as const) {
   }
 }
 
-// 9) Chaves de OpenAI/Gemini nao vao para o localStorage do SEI: loadScriptDataBasePro so apaga o que versoes anteriores
-// gravaram (mesmo sem base nenhuma). Os perfis das Opcoes (chrome.storage) nao mudam.
+// 9) Carga da configuracao no init.js sem o sei-functions-pro.js (bloco do editor em sip-sei.ans.gov.br): nada lanca,
+// e as chaves de OpenAI/Gemini nao vao para o localStorage do SEI; o que versoes anteriores gravaram e apagado em toda
+// carga, mesmo com o chrome.storage vazio. Os perfis das Opcoes (chrome.storage) nao mudam.
 {
   const src = fonte("init.js");
   const jmespath = readFileSync(join(DIST_JS, "lib", "jmespath.min.js"), "utf8");
-  const perfis = ["openai", "gemini"].map((baseTipo) => ({ baseTipo, conexaoTipo: "api", KEY_USER: "sk-x", URL_API: "u" }));
-  // as auxiliares antigas entram se existirem, para o teste falhar pela gravacao e nao por ReferenceError
-  const funcoes = ["loadScriptDataBasePro", "removeLocalStoragePlataformAI", "loadDataBaseApiPlataformAIPro"]
-    .filter((nome) => src.includes(`function ${nome}(`))
+  const perfis = ["openai", "gemini", "atividades"].map((baseTipo) => ({ baseTipo, conexaoTipo: "api", KEY_USER: "k", URL_API: "u" }));
+  const funcoes = [
+    "classBodyPro",
+    "loadDataBaseProStorage",
+    "loadScriptDataBasePro",
+    "removeLocalStorageAtividades",
+    "loadDataBaseApiAtividadesPro",
+  ]
     .map((nome) => extrairFuncao(src, nome))
     .join("\n");
-  for (const dataValues of [perfis, []]) {
-    const gravadas: string[] = [];
-    const removidas: string[] = [];
-    const g: Qualquer = {
-      localStorage: { setItem: (k: string) => gravadas.push(k) },
-      localStorageRemovePro: (k: string) => removidas.push(k),
-      removeLocalStorageAtividades: () => {},
-      loadDataBaseApiAtividadesPro: () => {},
-      checkConfigValue: () => true,
-      getOptionsPro: () => false,
-    };
-    g.window = g;
-    g.self = g;
-    const ctx = vm.createContext(g);
-    vm.runInContext(jmespath, ctx);
-    vm.runInContext(funcoes, ctx);
-    g.loadScriptDataBasePro(dataValues);
-    assert.deepEqual(gravadas.filter((k) => /openai|gemini/.test(k)), [], "chave de IA gravada no localStorage do SEI");
-    assert.deepEqual(removidas, ["configBasePro_openai", "configBasePro_gemini"], `remocoes com ${dataValues.length} perfis`);
+  for (const busca of ["?acao=editor_montar&infra_hash=x", "?acao=editor_montar&acao_pro=abc"]) {
+    for (const dataValues of ["", JSON.stringify(perfis), "[]"]) {
+      const gravadas: string[] = [];
+      const removidas: string[] = [];
+      const classes: string[] = [];
+      const g: Qualquer = {
+        localStorage: { setItem: (k: string) => gravadas.push(k), removeItem: (k: string) => removidas.push(k) },
+        location: new URL(`https://sip-sei.ans.gov.br/controlador.php${busca}`),
+        URLSearchParams,
+        $: () => ({ addClass: (c: string) => classes.push(c) }),
+      };
+      g.window = g;
+      g.self = g;
+      const ctx = vm.createContext(g);
+      vm.runInContext(jmespath, ctx);
+      vm.runInContext(funcoes, ctx);
+      const caso = `${busca} dataValues=${dataValues.slice(0, 12)}`;
+      assert.doesNotThrow(() => {
+        g.classBodyPro();
+        g.loadDataBaseProStorage({ dataValues });
+      }, caso);
+      assert.deepEqual(classes, busca.includes("acao_pro") ? ["SeiPro_abc"] : [], caso);
+      assert.deepEqual(gravadas.filter((k) => /openai|gemini/.test(k)), [], `${caso}: chave de IA gravada`);
+      for (const k of ["configBasePro_openai", "configBasePro_gemini"]) assert.ok(removidas.includes(k), `${caso}: nao apagou ${k}`);
+      const carrega = dataValues.includes("atividades") && !busca.includes("acao_pro");
+      assert.deepEqual(gravadas, carrega ? ["configBasePro_atividades"] : [], caso);
+    }
   }
 }
 
