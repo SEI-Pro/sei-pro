@@ -926,7 +926,7 @@ function getIsNewSEI() {
 
 
 
-// Dominios de SEI com tratamento proprio (antes em config_hosts.json). A mesma lista esta em init_db.js.
+// Dominios de SEI com tratamento proprio (antes em config_hosts.json).
 var CONFIG_HOSTS_PRO = { matches: ['.sp.gov.br', '.antt.gov.br'] };
 function initUrlExtension(url) {
     if (typeof getUrlExtension === 'function') {

@@ -101,12 +101,9 @@ function loadStyleDesign() {
 if (!sproCedeAoModulo()) {
     loadStyleDesign();
     loadFontIcons('head');
-    // Sem guard, de proposito. O bloco "*/sei/*" do manifest injeta jmespath.min.js e purify.min.js
-    // como content script com all_frames, ou seja, no mundo ISOLADO de TODO frame do SEI - inclusive
-    // deste. Logo `typeof jmespath === 'undefined'` avaliado aqui da sempre FALSO e as bibliotecas
-    // nunca chegavam ao mundo da PAGINA, que e onde sei-pro-arvore.js roda.
-    // Isso passava despercebido porque o sei-pro-arvore.js tem um segundo carregamento, esse com guard
-    // correto, condicionado a `parent.URL_SPRO`: na arvore visivel o parent e a pagina do processo e URL_SPRO existe.
+    // Sem guard, de proposito: um `typeof jmespath` avaliado aqui olharia o mundo ISOLADO do content script, e nao o da
+    // PAGINA, que e onde sei-pro-arvore.js roda (o sei-pro-arvore.js tem um segundo carregamento, condicionado a
+    // `parent.URL_SPRO`, que so vale na arvore visivel).
     sproGetScript("js/lib/jmespath.min.js");
     sproGetScript("js/lib/purify.min.js");
     if (typeof moment === 'undefined') sproGetScript("js/lib/moment.min.js");

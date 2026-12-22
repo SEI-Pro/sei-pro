@@ -5,7 +5,7 @@
  */
 import { opcaoLegadaLigada, opcaoLegadaMarcada, valorOpcaoLegada } from "@comum/opcoes/legadas";
 
-/** Hosts com as consultas adicionais bloqueadas de fábrica no namespace "SEI Pro" (`CONFIG_HOSTS_PRO`, `init_db.js`). */
+/** Hosts com as consultas adicionais bloqueadas de fábrica no namespace "SEI Pro" (`CONFIG_HOSTS_PRO`, `sei-functions-pro.js`). */
 export const HOSTS_CONSULTAS_BLOQUEADAS: readonly string[] = [".sp.gov.br", ".antt.gov.br"];
 
 /**

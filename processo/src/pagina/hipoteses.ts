@@ -8,7 +8,7 @@
  * 12 h por endereço do SEI.
  *
  * Porte de `registrarHipotesesParaOpcoesPro` (`sei-functions-pro.js`, mundo da página, que entregava a lista por
- * `postMessage`) e de `ouvirListasSeiPro` (`init_db.js`, que a reduzia e gravava). Aqui o content script grava direto, com
+ * `postMessage`) e do content script legado `ouvirListasSeiPro`, que a reduzia e gravava. Aqui o content script grava direto, com
  * as mesmas reduções: até 300 itens, `id` até 20 caracteres, `nome` até 300, `nivel` 1 ou 2. Lista vazia não grava nem marca
  * o horário (a próxima leitura tenta de novo). Diferença de propósito: a marca das 12 h é o `atualizadoEm` gravado (o legado
  * usava `localStorage.hipotesesOpcoesPro_ts` da origem e a marcava antes de pedir); leituras simultâneas no mesmo quadro

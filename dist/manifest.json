@@ -118,12 +118,6 @@
       ]
     },
     {
-      "js": [
-        "js/lib/jquery-3.7.1.min.js",
-        "js/lib/jmespath.min.js",
-        "js/lib/purify.min.js",
-        "js/init_db.js"
-      ],
       "css": [
         "css/sei-slim.css"
       ],
@@ -154,6 +148,7 @@
     {
       "js": [
         "js/lib/jquery-3.7.1.min.js",
+        "js/lib/jmespath.min.js",
         "js/init_pwd.js"
       ],
       "all_frames": true,

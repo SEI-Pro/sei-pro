@@ -17,7 +17,7 @@
  * VERIFICAR_LEGADOS_DUMP=1 so imprime o registro completo do cenario "extensao" de cada arquivo (para diff).
  */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
@@ -33,7 +33,6 @@ const ARQUIVOS = [
   "init_all.js",
   "init.js",
   "init_arvore.js",
-  "init_db.js",
   "init_pwd.js",
   "protecao-sessao.js",
 ] as const;
@@ -334,7 +333,6 @@ const CENARIOS: Record<(typeof ARQUIVOS)[number], Omit<Cenario, "modo">[]> = {
     { url: EDITOR, presentes: ["#frmEditor"] },
   ],
   "init_arvore.js": [{ local: { seiSlim: "1" } }],
-  "init_db.js": [{}],
   "init_pwd.js": [
     { url: LOGIN, presentes: ["#divIdentificacaoSistema", ...SENHA_MASCARADA], jmespathVerdadeiro: true },
     { url: LOGIN_EXTERNO, presentes: SENHA_MASCARADA, jmespathVerdadeiro: true },
@@ -396,7 +394,6 @@ const PEDIDOS_EXTENSAO: Record<string, string[][]> = {
       "1 js/sei-pro-arvore.js",
     ],
   ],
-  "init_db.js": [[]],
   "init_pwd.js": [[], []],
   "protecao-sessao.js": [[]],
 };
@@ -556,9 +553,9 @@ for (const arq of ARQUIVOS) {
   assert.ok(tarde.registro.includes("localStorage.setItem seipro_sessaoInicio"), "DOMContentLoaded decide no limite");
 }
 
-// 7) Copia do modulo numa pagina sem jQuery (documento_visualizar): init_db.js e init_pwd.js nao lancam
-// "$ is not defined" e nao fazem nada; com jQuery, a copia do modulo segue trabalhando.
-for (const arq of ["init_db.js", "init_pwd.js"] as const) {
+// 7) Copia do modulo numa pagina sem jQuery (documento_visualizar): init_pwd.js nao lanca
+// "$ is not defined" e nao faz nada; com jQuery, a copia do modulo segue trabalhando.
+for (const arq of ["init_pwd.js"] as const) {
   CENARIOS[arq].forEach((c, i) => {
     const caixa = montar({ ...c, modo: "modulo", semJquery: true });
     assert.doesNotThrow(() => {
@@ -569,6 +566,26 @@ for (const arq of ["init_db.js", "init_pwd.js"] as const) {
     const comJquery = executar(arq, { ...c, modo: "modulo" });
     assert.ok(comJquery.registro.length > 0, `${arq} [cenario ${i}]: modo modulo com jQuery deveria seguir trabalhando`);
   });
+}
+
+// 8) Nenhuma opcao ou base de dados entra pela URL (init_db.js apagado, D1). O css/sei-slim.css segue injetado por um
+// bloco sem js, e o init_pwd.js recebe o jmespath (que vinha daquele bloco) no bloco dele.
+{
+  assert.ok(!existsSync(join(DIST_JS, "init_db.js")), "init_db.js deveria ter sido apagado");
+  for (const arq of readdirSync(DIST_JS).filter((f) => f.endsWith(".js"))) {
+    for (const termo of ["'set_option'", "'set_database'"]) {
+      assert.ok(!fonte(arq).includes(termo), `${arq}: sobrou ${termo}`);
+    }
+  }
+  const manifest = JSON.parse(readFileSync(resolve(RAIZ, "..", "dist", "manifest.json"), "utf8"));
+  const blocos: { js?: string[]; css?: string[] }[] = manifest.content_scripts;
+  assert.ok(
+    blocos.some((b) => b.css?.includes("css/sei-slim.css") && !b.js),
+    "manifest: falta o bloco so de css com css/sei-slim.css",
+  );
+  for (const b of blocos.filter((x) => x.js?.includes("js/init_pwd.js"))) {
+    assert.ok(b.js!.includes("js/lib/jmespath.min.js"), "manifest: init_pwd.js sem o jmespath (verifyConfigValue daria sempre falso)");
+  }
 }
 
 console.log("verificar-legados: ok");
