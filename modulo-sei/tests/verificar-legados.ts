@@ -33,7 +33,6 @@ const ARQUIVOS = [
   "init_all.js",
   "init.js",
   "init_arvore.js",
-  "init_pwd.js",
 ] as const;
 
 function fonte(arq: string): string {
@@ -52,9 +51,6 @@ interface Cenario {
   readyState?: "loading" | "interactive" | "complete";
   /** elemento ja no <head> ANTES da meta (style da copia do modulo; meta charset de um documento de usuario) */
   antes?: "style" | "meta-charset";
-  jmespathVerdadeiro?: boolean;
-  /** pagina sem jQuery (documento_visualizar no modo modulo: o modulo nao injeta a jQuery da extensao) */
-  semJquery?: boolean;
 }
 
 interface Caixa {
@@ -268,11 +264,6 @@ function montar(c: Cenario): Caixa {
       ouvintes[`window:${tipo}`] = [...(ouvintes[`window:${tipo}`] ?? []), fn];
     },
   };
-  if (c.jmespathVerdadeiro) g.jmespath = { search: () => true };
-  if (c.semJquery) {
-    delete g.$;
-    delete g.jQuery;
-  }
   if (c.modo === "modulo") g.SEIPRO_MODULO = { versao: "9.9.9", base: "/sei/modulos/seipro/", carregados: c.carregados ?? [] };
   g.window = g;
   g.self = g;
@@ -295,11 +286,6 @@ function montar(c: Cenario): Caixa {
 
 const PROCESSO = "https://sei.exemplo.gov.br/sei/controlador.php?acao=procedimento_trabalhar&id_procedimento=1&infra_hash=x";
 const EDITOR = "https://sei.exemplo.gov.br/sei/controlador.php?acao=editor_montar&id_documento=1&infra_hash=x";
-const LOGIN = "https://sei.exemplo.gov.br/sip/login.php?sigla_orgao_sistema=X&sigla_sistema=SEI";
-const LOGIN_EXTERNO = "https://sei.exemplo.gov.br/sei/controlador_externo.php?acao=usuario_externo_logar&id_orgao_acesso_externo=0";
-/** Os dois campos que o MaskedPassword do SEI 4+ deixa na pagina (seletores do init_pwd.js). */
-const SENHA_MASCARADA = ['#pwdSenha:not([type="password"])', 'input[type="password"][name="pwdSenha"]:not(#pwdSenha)'];
-
 /** Cenarios do modo extensao por arquivo (o mesmo cenario serve para "cede" e "modulo"). */
 const CENARIOS: Record<(typeof ARQUIVOS)[number], Omit<Cenario, "modo">[]> = {
   "init_all.js": [{}],
@@ -308,10 +294,6 @@ const CENARIOS: Record<(typeof ARQUIVOS)[number], Omit<Cenario, "modo">[]> = {
     { url: EDITOR, presentes: ["#frmEditor"] },
   ],
   "init_arvore.js": [{}],
-  "init_pwd.js": [
-    { url: LOGIN, presentes: ["#divIdentificacaoSistema", ...SENHA_MASCARADA], jmespathVerdadeiro: true },
-    { url: LOGIN_EXTERNO, presentes: SENHA_MASCARADA, jmespathVerdadeiro: true },
-  ],
 };
 
 /**
@@ -368,7 +350,6 @@ const PEDIDOS_EXTENSAO: Record<string, string[][]> = {
       "1 js/sei-pro-arvore.js",
     ],
   ],
-  "init_pwd.js": [[], []],
 };
 
 function pedidos(registro: string[]): string[] {
@@ -500,23 +481,8 @@ for (const arq of ARQUIVOS) {
   assert.equal(chamado, 2, "modulo: callback do segundo pedido roda quando o primeiro termina");
 }
 
-// 6) Copia do modulo numa pagina sem jQuery (documento_visualizar): init_pwd.js nao lanca
-// "$ is not defined" e nao faz nada; com jQuery, a copia do modulo segue trabalhando.
-for (const arq of ["init_pwd.js"] as const) {
-  CENARIOS[arq].forEach((c, i) => {
-    const caixa = montar({ ...c, modo: "modulo", semJquery: true });
-    assert.doesNotThrow(() => {
-      caixa.rodar(arq);
-      caixa.esvaziar();
-    }, `${arq} [cenario ${i}]: modo modulo sem jQuery lancou`);
-    assert.deepEqual(caixa.registro, [], `${arq} [cenario ${i}]: modo modulo sem jQuery deveria ficar quieto`);
-    const comJquery = executar(arq, { ...c, modo: "modulo" });
-    assert.ok(comJquery.registro.length > 0, `${arq} [cenario ${i}]: modo modulo com jQuery deveria seguir trabalhando`);
-  });
-}
-
-// 7) Nenhuma opcao ou base de dados entra pela URL (init_db.js apagado, D1). O css/sei-slim.css segue injetado por um
-// bloco sem js, e o init_pwd.js recebe o jmespath (que vinha daquele bloco) no bloco dele.
+// 6) Nenhuma opcao ou base de dados entra pela URL (init_db.js apagado, D1). O css/sei-slim.css segue injetado por um
+// bloco sem js. O init_pwd.js (gerado pelo pacote carregadores/) nao precisa de biblioteca no bloco dele.
 {
   assert.ok(!existsSync(join(DIST_JS, "init_db.js")), "init_db.js deveria ter sido apagado");
   for (const arq of readdirSync(DIST_JS).filter((f) => f.endsWith(".js"))) {
@@ -530,12 +496,14 @@ for (const arq of ["init_pwd.js"] as const) {
     blocos.some((b) => b.css?.includes("css/sei-slim.css") && !b.js),
     "manifest: falta o bloco so de css com css/sei-slim.css",
   );
-  for (const b of blocos.filter((x) => x.js?.includes("js/init_pwd.js"))) {
-    assert.ok(b.js!.includes("js/lib/jmespath.min.js"), "manifest: init_pwd.js sem o jmespath (verifyConfigValue daria sempre falso)");
-  }
+  assert.deepEqual(
+    blocos.filter((x) => x.js?.includes("js/init_pwd.js")).map((b) => b.js),
+    [["js/init_pwd.js"]],
+    "manifest: o bloco do login so tem js/init_pwd.js",
+  );
 }
 
-// 8) Carga da configuracao no init.js sem o sei-functions-pro.js (bloco do editor em sip-sei.ans.gov.br): nada lanca,
+// 7) Carga da configuracao no init.js sem o sei-functions-pro.js (bloco do editor em sip-sei.ans.gov.br): nada lanca,
 // e as chaves de OpenAI/Gemini nao vao para o localStorage do SEI; o que versoes anteriores gravaram e apagado em toda
 // carga, mesmo com o chrome.storage vazio. Os perfis das Opcoes (chrome.storage) nao mudam.
 {

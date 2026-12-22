@@ -147,8 +147,6 @@
     },
     {
       "js": [
-        "js/lib/jquery-3.7.1.min.js",
-        "js/lib/jmespath.min.js",
         "js/init_pwd.js"
       ],
       "all_frames": true,

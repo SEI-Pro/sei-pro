@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import { build } from "esbuild";
 import { parseHTML } from "linkedom";
+import { autopreencherSenha, telaDeSenha } from "../src/login/senha";
 import { iniciarProtecaoSessao } from "../src/protecao-sessao/protecao";
 
 // biome-ignore lint/suspicious/noExplicitAny: fakes de teste
@@ -13,7 +14,13 @@ type Qualquer = any;
 
 let total = 0;
 async function teste(nome: string, corpo: () => void | Promise<void>): Promise<void> {
-  await corpo();
+  const log = console.log;
+  console.log = () => {}; // o carregador de login escreve no console
+  try {
+    await corpo();
+  } finally {
+    console.log = log;
+  }
   console.log(`OK ${++total}: ${nome}`);
 }
 const tique = () => new Promise<void>((r) => setTimeout(r, 0));
@@ -298,6 +305,234 @@ await teste("sessao (bundle): a copia da extensao cede ao modulo; a do modulo (s
     vm.runInContext(codigo, vm.createContext(g));
     await tique();
     assert.equal(!!n.aviso(), age);
+  }
+});
+
+// ---------------------------------------------------------------- login (autopreencher senha)
+
+const SIP = "https://sip.exemplo.gov.br/sip/login.php?sigla_sistema=SEI";
+const EXTERNO = "https://sei.exemplo.gov.br/sei/controlador_externo.php?acao=usuario_externo_logar&id=0";
+const ASSINAR = "https://sei.exemplo.gov.br/sei/controlador.php?acao=documento_assinar&id=1";
+const ASSINAR_EXTERNO = "https://sei.exemplo.gov.br/sei/controlador_externo.php?acao=usuario_externo_assinar&id=1";
+
+const CAMPOS =
+  '<input type="text" id="pwdSenha" placeholder="Senha" style="">' + '<input type="password" name="pwdSenha" style="display: none">';
+const FORMULARIO = '<form><input id="txtUsuario"><input id="txtEmail">' + CAMPOS + '<button type="button" id="btnAssinar"></button></form>';
+const OPCAO = (valor: unknown) => JSON.stringify([{ configGeral: [{ name: "autopreenchersenha", value: valor }] }]);
+
+interface OpcoesLogin {
+  url?: string;
+  corpo?: string;
+  head?: string;
+  /** dataValues do chrome.storage.sync; null = sem chrome (copia do modulo); "erro" = get lanca */
+  sync?: string | null;
+  local?: string;
+}
+
+function navegadorLogin(o: OpcoesLogin = {}) {
+  const dom = parseHTML(`<!DOCTYPE html><html><head>${o.head ?? ""}</head><body>${o.corpo ?? FORMULARIO}</body></html>`);
+  const { document, Event, HTMLElement } = dom;
+  (globalThis as Qualquer).Event = Event;
+  const focados: Element[] = [];
+  const clicados: string[] = [];
+  (HTMLElement as Qualquer).prototype.focus = function (this: Element) {
+    focados.push(this);
+  };
+  const timers: Array<() => void> = [];
+  const win: Qualquer = {
+    location: { href: o.url ?? SIP },
+    localStorage: guarda(o.local === undefined ? {} : { configBasePro: o.local }),
+    setTimeout: (fn: () => void, ms: number) => {
+      assert.equal(ms, 100);
+      timers.push(fn);
+    },
+  };
+  const chaves: unknown[] = [];
+  if (o.sync === null) delete (globalThis as Qualquer).chrome;
+  else
+    (globalThis as Qualquer).chrome = {
+      storage: {
+        sync: {
+          get: (padrao: unknown, cb: (i: unknown) => void) => {
+            chaves.push(padrao);
+            if (o.sync === "erro") throw new Error("sem acesso");
+            cb({ dataValues: o.sync ?? OPCAO(true) });
+          },
+        },
+      },
+    };
+  const el = <T = Qualquer>(sel: string) => document.querySelector(sel) as unknown as T;
+  const mascarado = () => el("#pwdSenha");
+  const real = () => el('input[type="password"][name="pwdSenha"]:not(#pwdSenha)');
+  const evento = (alvo: Qualquer, tipo: string, extra: object = {}) => {
+    const e = Object.assign(new Event(tipo, { bubbles: true, cancelable: true }), extra);
+    alvo.dispatchEvent(e);
+    return e;
+  };
+  const ligado = () => mascarado().style.display === "none";
+  const rodar = () => autopreencherSenha(document as unknown as Document, win);
+  const botao = el("#btnAssinar");
+  if (botao) botao.click = () => clicados.push(mascarado().value);
+  return { document, win, timers, focados, clicados, chaves, el, mascarado, real, evento, ligado, rodar };
+}
+
+await teste("login: as quatro telas e uma quinta sem tela", () => {
+  assert.equal(telaDeSenha(SIP), "login");
+  assert.equal(telaDeSenha(EXTERNO), "login_externo");
+  assert.equal(telaDeSenha(ASSINAR), "assinar");
+  assert.equal(telaDeSenha(ASSINAR_EXTERNO), "assinar_externo");
+  assert.equal(telaDeSenha(PROCESSO), "");
+  assert.equal(telaDeSenha("https://sei.exemplo.gov.br/sei/controlador_externo.php?acao=usuario_externo_controle&x=login.php"), "");
+});
+
+await teste("login: opcao no storage.sync, so no localStorage, desligada e ilegivel", () => {
+  const casos: Array<[OpcoesLogin, boolean]> = [
+    [{ sync: OPCAO(true) }, true],
+    [{ sync: OPCAO("true") }, true],
+    [{ sync: OPCAO(false), local: OPCAO(true) }, false],
+    [{ sync: JSON.stringify([{ baseTipo: "x" }, { configGeral: [] }, ...JSON.parse(OPCAO(true))]) }, true],
+    [{ sync: "", local: OPCAO(true) }, true],
+    [{ sync: "{", local: OPCAO(true) }, true],
+    [{ sync: "erro", local: OPCAO(true) }, true],
+    [{ sync: null, local: OPCAO(true) }, true],
+    [{ sync: null, local: OPCAO(1) }, true],
+    [{ sync: null, local: OPCAO("true") }, false],
+    [{ sync: null, local: OPCAO(false) }, false],
+    [{ sync: null, local: "{" }, false],
+    [{ sync: null, local: "" }, false],
+    [{ sync: null }, false],
+    [{ sync: "" }, false],
+  ];
+  for (const [o, esperado] of casos) {
+    const n = navegadorLogin(o);
+    n.rodar();
+    assert.equal(n.ligado(), esperado, JSON.stringify(o));
+  }
+  const n = navegadorLogin();
+  n.rodar();
+  assert.deepEqual(n.chaves, [{ dataValues: "" }]);
+});
+
+await teste("login: fora das quatro telas nem le a opcao", () => {
+  const n = navegadorLogin({ url: PROCESSO });
+  n.rodar();
+  assert.deepEqual(n.chaves, []);
+  assert.equal(n.ligado(), false);
+});
+
+await teste("login: campos criados 500 ms depois sao esperados; desiste depois de 3 s", () => {
+  const n = navegadorLogin({ corpo: "<div></div>" });
+  n.rodar();
+  for (let i = 0; i < 5; i++) n.timers.shift()!();
+  n.el("div").innerHTML = CAMPOS;
+  n.timers.shift()!();
+  assert.equal(n.ligado(), true);
+  assert.equal(n.timers.length, 0);
+
+  const nunca = navegadorLogin({ corpo: '<input type="text" id="pwdSenha">' });
+  nunca.rodar();
+  let voltas = 0;
+  while (nunca.timers.length) {
+    nunca.timers.shift()!();
+    voltas++;
+  }
+  assert.equal(voltas, 30);
+  assert.equal(nunca.ligado(), false);
+});
+
+await teste("login: o valor do campo real vai para o #pwdSenha em input, change, clique, submit e Enter", () => {
+  const n = navegadorLogin();
+  n.rodar();
+  let mudancas = 0;
+  n.mascarado().addEventListener("change", () => mudancas++);
+  const casos: Array<[string, () => void]> = [
+    ["input", () => n.evento(n.real(), "input")],
+    ["change", () => n.evento(n.real(), "change")],
+    ["click", () => n.evento(n.el("#txtUsuario"), "click")],
+    ["submit", () => n.evento(n.el("form"), "submit")],
+    ["enter", () => n.evento(n.el("#txtUsuario"), "keydown", { key: "Enter" })],
+  ];
+  for (const [nome, disparar] of casos) {
+    n.real().value = `senha-${nome}`;
+    disparar();
+    assert.equal(n.mascarado().value, `senha-${nome}`, nome);
+  }
+  assert.equal(mudancas, casos.length);
+  n.evento(n.el("#txtUsuario"), "click");
+  assert.equal(mudancas, casos.length, "sem mudanca de valor nao repete");
+  n.real().value = "outra";
+  n.evento(n.el("#txtUsuario"), "keydown", { key: "a" });
+  assert.equal(n.mascarado().value, "senha-enter");
+});
+
+await teste("login: campo real visivel, placeholder, autocomplete, classes e foco", () => {
+  for (const url of [SIP, EXTERNO]) {
+    const n = navegadorLogin({ url });
+    n.rodar();
+    const real = n.real();
+    assert.equal(n.mascarado().style.display, "none");
+    assert.notEqual(real.style.display, "none");
+    assert.equal(real.getAttribute("placeholder"), "Senha");
+    assert.equal(real.getAttribute("autocomplete"), "current-password");
+    assert.equal(n.el("#txtUsuario").getAttribute("autocomplete"), "username");
+    assert.equal(n.el("#txtEmail").getAttribute("autocomplete"), "username");
+    assert.equal(real.style.borderTopLeftRadius, "0");
+    assert.equal(real.style.borderBottomLeftRadius, "0");
+    assert.equal(real.getAttribute("class"), "form-control masked");
+    assert.equal(n.focados.length, url === SIP ? 1 : 0, url);
+  }
+  const proprio = navegadorLogin({ corpo: CAMPOS.replace('name="pwdSenha"', 'name="pwdSenha" placeholder="Outra"') });
+  proprio.rodar();
+  assert.equal(proprio.real().getAttribute("placeholder"), "Outra");
+});
+
+await teste("login: campo escondido por folha de estilo vira inline-block", () => {
+  const n = navegadorLogin({ corpo: CAMPOS });
+  Object.defineProperty(n.document, "defaultView", { value: { getComputedStyle: () => ({ display: "none" }) } });
+  n.rodar();
+  assert.equal(n.real().style.display, "inline-block");
+});
+
+await teste("login: telas de assinatura tem largura propria e o Enter clica em Assinar com o valor copiado", () => {
+  for (const [url, largura, margem] of [
+    [ASSINAR, "25%", undefined],
+    [ASSINAR_EXTERNO, "140px", "4px"],
+  ] as const) {
+    const n = navegadorLogin({ url });
+    n.rodar();
+    const real = n.real();
+    assert.equal(real.style.width, largura);
+    assert.equal(real.style.marginTop || undefined, margem);
+    assert.equal(real.getAttribute("class"), "infraText masked");
+    assert.equal(n.el("#txtUsuario").getAttribute("autocomplete"), null);
+    assert.equal(n.focados.length, 1);
+    real.value = "s3";
+    assert.equal(n.evento(real, "keydown", { key: "a" }).defaultPrevented, false);
+    assert.deepEqual(n.clicados, []);
+    assert.equal(n.evento(real, "keydown", { key: "Enter" }).defaultPrevented, true);
+    assert.deepEqual(n.clicados, ["s3"]);
+    n.evento(real, "keydown", { which: 13 });
+    assert.equal(n.clicados.length, 2);
+  }
+});
+
+await teste("login: SEI 3 (#pwdSenha ja e password) nao muda nada", () => {
+  const n = navegadorLogin({ corpo: '<input type="password" id="pwdSenha" name="pwdSenha">' });
+  const antes = n.document.body.innerHTML;
+  n.rodar();
+  while (n.timers.length) n.timers.shift()!();
+  assert.equal(n.document.body.innerHTML, antes);
+});
+
+await teste("login (bundle): a copia da extensao cede ao modulo; a do modulo (sem chrome nem jQuery) age", async () => {
+  const codigo = await pacote("../src/login/main.ts");
+  for (const modulo of [false, true]) {
+    const n = navegadorLogin({ head: '<meta name="seipro-modulo">', sync: null, local: OPCAO(true) });
+    const g: Qualquer = { ...n.win, document: n.document, Event: (globalThis as Qualquer).Event, console: { log: () => {} } };
+    g.window = g;
+    if (modulo) g.SEIPRO_MODULO = {};
+    vm.runInContext(codigo, vm.createContext(g));
+    assert.equal(n.ligado(), modulo);
   }
 });
 
