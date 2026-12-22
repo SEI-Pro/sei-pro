@@ -148,6 +148,8 @@ Em 20/11/2026 saíram `sei-pro-favoritos.js` (1,8 mil linhas), `sei-pro-docs-lot
 5. ~~**Descontinuar** Atividades (2.2), `sei-pro-projetos.js` legado, Prescrições (2.7) e o login Google (decisão do autor, 07/12/2026): remover, não portar. Leva junto as funções de `sei-functions-pro.js`, `sei-pro-arvore.js` e `init.js` que só servem a eles e a opção/base `configBasePro_atividades`.~~: **feito em 09/12/2026** (ver 2.2): 29,5 mil linhas dos três arquivos, 111 funções órfãs (~2,3 mil linhas) em `sei-functions-pro.js`, `sei-pro-arvore.js`, `sei-pro.js`, `sei-pro-all.js`, `init.js`, `init_db.js` e `sei-pro-visualizacao.js`, as opções `gerenciaratividades` e `gerenciarprescricoes`, três bibliotecas sem uso e a ajuda de Prescrições. O H1 (corte da carga do iframe) pode seguir.
 6. **`sei-functions-pro.js`** (2.3): vai diminuindo conforme os itens acima levam suas funções; no fim, o que sobrar vira `sei-comum`/`sei-nucleo` ou é descartado.
 
+**Fim do legado, plano 1 (mortos e segurança), 22/12/2026** (spec `docs/superpowers/specs/2026-12-22-fim-do-legado-design.md`): apagados o `init_db.js` (aceitava opção e base pela URL), a cópia das chaves OpenAI/Gemini para o `localStorage` do SEI, o `ckeditor.js` sem consumidor, o menu "Personalizar" antigo, os ramos do estilo antigo (`seiSlim`) e globais sem leitor. Linhas (antes → depois): `sei-functions-pro.js` 2.539 → 1.901; `init.js` 424 → 386; `sei-pro-arvore.js` 302 → 154; `init_db.js` 263 → 0; `init_all.js` 200 → 168; `init_arvore.js` 116 → 83. Continuam na sequência os planos 2 a 8 da spec.
+
 ## 4.1. Regra de empacotamento depois da limpeza (20/11/2026)
 
 Sem os arquivos legados, **nenhum pacote pode sair sem os três content scripts TS** `js/init_favoritos.js`, `js/init_processos_lote.js` e `js/init_documentos_lote.js`: sem eles, o botão Documentos em lote e o item Processos em lote só mostram "Recarregue a página (F5)", e o Favoritos desaparece. O último zip oficial do Chrome em `release/` (3.4) e os manifests de marca locais (`dist/manifest_*.json`) **não** têm esses scripts: regenere-os a partir de `dist/manifest.json` e ajuste a receita do Chrome oficial (que tratava o Processos em lote como "só do Lab") antes de qualquer build que não seja o Lab.
@@ -162,5 +164,4 @@ Sem os arquivos legados, **nenhum pacote pode sair sem os três content scripts 
 
 ## 5. Atualizações de documentação pendentes
 
-- `processo/README.md` ("O que sobra no legado") ainda cita `getNewDocCompareDocs` como consumidor de `dadosProcessoPro`; a função foi removida com o comparador legado (20/11/2026).
-- `dist/manifest_*.json` das marcas (ignorados pelo git) estão defasados e sem `init_comparador.js`; regenerar a partir de `dist/manifest.json` antes de empacotar qualquer marca.
+- Os manifests de marca (ANTAQ, ANTT, CFQ, Conab) foram apagados em 22/12/2026; se uma marca voltar, gerar a partir de `dist/manifest.json`.
