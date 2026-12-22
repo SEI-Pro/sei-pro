@@ -102,9 +102,9 @@ export function verificarManifest(): void {
     content_scripts: Array<{ matches: string[]; js: string[]; exclude_matches?: string[]; run_at?: string }>;
     web_accessible_resources: Array<{ resources: string[]; exclude_matches?: string[] }>;
   };
-  const bloco = (js: string) => m.content_scripts.find((c) => c.js.includes(js));
+  const bloco = (js: string) => m.content_scripts.find((c) => c.js?.includes(js));
   const editor = bloco("js/init_editor.js");
-  const legado = m.content_scripts.find((c) => c.js.includes("js/init.js") && c.matches.some((x) => /acao=editor_montar/.test(x)));
+  const legado = m.content_scripts.find((c) => c.js?.includes("js/init.js") && c.matches.some((x) => /acao=editor_montar/.test(x)));
   checar("existe o bloco do init_editor.js e o do editor legado", !!editor && !!legado);
   igual("o bloco novo tem os mesmos matches do editor legado", editor?.matches, legado?.matches);
   igual(
