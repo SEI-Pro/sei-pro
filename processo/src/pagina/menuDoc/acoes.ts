@@ -60,8 +60,8 @@ export interface Servicos {
   confirmar(texto: string, rotuloOk: string): Promise<boolean>;
   /** Lê uma das variáveis `var linkX = '...'` da tela do nó (um GET, só quando o usuário escolhe o item). */
   linkDaTela(urlDaTela: string, variavel: string): Promise<string | null>;
-  /** Pede ao legado (mundo da página) uma das telas que ele ainda desenha: envio de externo, ações em lote, personalizar. */
-  legado(pedido: "enviar-externo" | "acoes-em-lote" | "personalizar", idDocumento?: string): void;
+  /** Pede ao legado (mundo da página) uma das telas que ele ainda desenha: envio de externo, ações em lote. */
+  legado(pedido: "enviar-externo" | "acoes-em-lote", idDocumento?: string): void;
   /** Abre o modal "Copiar documento para outro processo" (núcleo, sem o legado). */
   copiarPara(numero: string, titulo: string): Promise<void>;
   alternarUrgencia(): Promise<void>;

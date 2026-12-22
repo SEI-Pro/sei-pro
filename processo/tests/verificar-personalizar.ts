@@ -2,13 +2,12 @@
  * Personalizar menu rápido (personalizar/): o catálogo igual ao do legado (extraído dele para uma fixture), a leitura e a gravação
  * nos MESMOS formatos do legado (ida e volta com o perfil de quem personalizou no modal antigo), aliases, migração da chave solta,
  * restaurar padrão, busca, reordenação, a tela (abas, interruptores, chave geral, teclado, tema), a aplicação ao vivo (o menu, os
- * ícones fixos e os painéis reagem sem recarregar) e a guarda do legado (`configFlashMenuPro` cede à tela nova).
+ * ícones fixos e os painéis reagem sem recarregar) e a ausência de pedido à janela antiga (apagada).
  * O linkedom não tem foco real, layout nem arrastar de verdade: isso se prova ao vivo.
  */
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import vm from "node:vm";
 import { areaMemoria } from "@comum/armazenamento/area";
 import { lerArvore } from "@nucleo/dominio/arvore";
 import { definirAnalisador } from "@nucleo/sessao/dom";
@@ -126,44 +125,6 @@ export async function verificarPersonalizar(): Promise<void> {
       "cada aba grava na chave do legado e usa a chave geral do legado",
       ABAS.map((a) => `${a.chave}:${a.bloco}`).join() ===
         "configViewFlashMenuPro:menuproc,configViewFlashDocMenuPro:menudoc,configViewFlashDocArvorePro:iconstree,configViewFlashPanelArvorePro:panelinfo",
-    );
-    // O legado como está HOJE no arquivo (se alguém mexer lá, esta fixture precisa ser refeita: tests/fixtures/extrair-personalizar.mjs).
-    const fonte = lerArquivo("../../dist/js/sei-functions-pro.js");
-    const bloco = (nome: string): Array<{ name: string }> => {
-      const i = fonte.indexOf(`var ${nome} = [`);
-      return vm.runInNewContext(fonte.slice(i + `var ${nome} = `.length, fonte.indexOf("];", i) + 1)) as Array<{ name: string }>;
-    };
-    checar(
-      "a fixture continua igual ao legado do dist/js/sei-functions-pro.js",
-      JSON.stringify(legado.iconsFlashMenu.map((i) => i.name)) === JSON.stringify(bloco("iconsFlashMenu").map((i) => i.name)) &&
-        JSON.stringify(legado.iconsFlashDocMenu.map((i) => i.name)) === JSON.stringify(bloco("iconsFlashDocMenu").map((i) => i.name)) &&
-        JSON.stringify(legado.iconsFlashDocArvore.map((i) => i.name)) === JSON.stringify(bloco("iconsFlashDocArvore").map((i) => i.name)) &&
-        JSON.stringify(legado.iconsFlashPanelArvore.map((i) => i.name)) ===
-          JSON.stringify(bloco("iconsFlashPanelArvore").map((i) => i.name)),
-    );
-    // Os títulos e rótulos do legado, como estão escritos (com \uXXXX) no arquivo.
-    const esc = (t: string) => t.replace(/[^\x20-\x7e]/g, (c) => `\\u${c.charCodeAt(0).toString(16).toUpperCase().padStart(4, "0")}`);
-    checar(
-      "titulos e rotulos das abas iguais aos do legado",
-      [
-        "Menu rápido do processo",
-        "Menu rápido dos documentos",
-        "Ícones rápidos na árvore",
-        "Painel de Informações na árvore",
-        "Personalizar Menu Rápido",
-      ].every((t) => fonte.includes(esc(t))) &&
-        ABAS.every((a) => fonte.includes(`</i> ${esc(a.rotulo)}</a>`)) &&
-        ABAS.every(
-          (a) =>
-            a.id === "painel" ||
-            a.id === "arvore" ||
-            fonte.includes(esc(a.titulo)) ||
-            fonte.includes(esc(a.titulo).replace("rápido", "r\\u00E1pido")),
-        ),
-    );
-    checar(
-      "'Ativar menu ao clicar' do legado e o mesmo nome",
-      ITEM_MENU_AO_CLICAR.nome === "Ativar menu ao clicar" && fonte.includes('name: "Ativar menu ao clicar"'),
     );
     checar(
       "todo item tem glifo desenhado",
@@ -1045,62 +1006,8 @@ export async function verificarPersonalizar(): Promise<void> {
     );
   }
 
-  secao("personalizar: a guarda do legado (configFlashMenuPro cede a tela nova; sem ela abre a janela antiga)");
-  {
-    const fonte = lerArquivo("../../dist/js/sei-functions-pro.js");
-    const i = fonte.indexOf("function abrirPersonalizarMenuNovoPro()");
-    const f = fonte.indexOf("function configFlashMenuPro(", i);
-    const corpo = fonte.slice(i, f);
-    checar(
-      "a funcao do legado dispara o evento certo e le o atributo certo",
-      corpo.includes(`'${EVENTO_ABRIR_PERSONALIZAR}'`) && corpo.includes(`'${ATRIBUTO_PERSONALIZAR_ACK}'`),
-    );
-    checar(
-      "configFlashMenuPro chama a guarda na primeira linha",
-      /function configFlashMenuPro\(arrayLinksArvore\) \{ \n\s+if \(abrirPersonalizarMenuNovoPro\(\)\) return;/.test(fonte),
-    );
-    const rodar = (modulo: "presente" | "ausente" | "semQuadro"): { retorno: boolean; eventos: string[]; sobrou: boolean } => {
-      const eventos: string[] = [];
-      const atributos = new Map<string, string>();
-      const html = {
-        removeAttribute: (n: string) => void atributos.delete(n),
-        hasAttribute: (n: string) => atributos.has(n),
-        setAttribute: (n: string, v: string) => void atributos.set(n, v),
-      };
-      const docArvore = {
-        documentElement: html,
-        dispatchEvent: (e: { type: string }) => {
-          eventos.push(e.type);
-          // O modulo (mundo isolado) responde na hora, dentro do dispatch.
-          if (modulo === "presente") atributos.set(ATRIBUTO_PERSONALIZAR_ACK, "1");
-          return true;
-        },
-      };
-      const sandbox = {
-        document: {
-          getElementById: (id: string) => (id === "ifrArvore" && modulo !== "semQuadro" ? { contentDocument: docArvore } : null),
-        },
-        CustomEvent: class {
-          type: string;
-          constructor(t: string) {
-            this.type = t;
-          }
-        },
-        retorno: false,
-      };
-      vm.runInNewContext(`${corpo}\nretorno = abrirPersonalizarMenuNovoPro();`, sandbox);
-      return { retorno: sandbox.retorno, eventos, sobrou: atributos.has(ATRIBUTO_PERSONALIZAR_ACK) };
-    };
-    const com = rodar("presente");
-    checar(
-      "com o modulo: dispara o evento, recebe a confirmacao, apaga o atributo e devolve true (nao abre a janela antiga)",
-      com.retorno === true && com.eventos.join() === EVENTO_ABRIR_PERSONALIZAR && com.sobrou === false,
-    );
-    const sem = rodar("ausente");
-    checar("sem o modulo (ninguem confirma): devolve false e a janela antiga abre", sem.retorno === false && sem.eventos.length === 1);
-    const semQuadro = rodar("semQuadro");
-    checar("sem o quadro da arvore: devolve false, sem erro", semQuadro.retorno === false && semQuadro.eventos.length === 0);
-  }
+  secao("personalizar: o menu novo nao pede a janela do legado (que nao existe mais)");
+  checar('menuDoc/ligar.ts sem legado("personalizar")', !lerArquivo("../src/pagina/menuDoc/ligar.ts").includes('legado("personalizar")'));
 
   await verificarAoVivo();
 }

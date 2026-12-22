@@ -45,11 +45,8 @@ export interface DepsLigar {
   esperaAbrir?: number;
   esperaFechar?: number;
   recarregarArvore?: () => void;
-  /**
-   * Abre a tela "Personalizar menu rápido" (do módulo) na aba pedida. Sem ela, o item "Personalizar menu" pede a janela do
-   * legado (quem roda o módulo sem a tela nova, e os testes antigos).
-   */
-  personalizar?: (aba: IdAba) => void;
+  /** Abre a tela "Personalizar menu rápido" (do módulo) na aba pedida. */
+  personalizar: (aba: IdAba) => void;
 }
 
 export interface MenuLigado {
@@ -122,7 +119,7 @@ export function ligarMenuDaArvore(d: DepsLigar): MenuLigado {
     grupo: "Acoes",
     rotulo: "Personalizar menu",
     icone: "ajustes",
-    executar: () => (d.personalizar ? d.personalizar(aba) : servicos.legado("personalizar")),
+    executar: () => d.personalizar(aba),
   });
 
   // ---- gatilhos ---------------------------------------------------------------------------------------------------

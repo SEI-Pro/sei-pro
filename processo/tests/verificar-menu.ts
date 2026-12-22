@@ -559,7 +559,7 @@ export async function verificarMenu(): Promise<void> {
         },
       },
     ) as unknown as Http;
-    const menu = ligarMenuDaArvore({ ctx, dataValues: undefined, http, servicos: reg.servicos, esperaAbrir: 0, esperaFechar: 25 });
+    const menu = ligarMenuDaArvore({ ctx, dataValues: undefined, http, servicos: reg.servicos, esperaAbrir: 0, esperaFechar: 25, personalizar: () => {} });
     return { doc, ctx, reg, menu, pedidos, st: m };
   };
   const menuAberto = (doc: Document) => doc.querySelector<HTMLElement>(".spro-pm");

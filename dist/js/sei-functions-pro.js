@@ -56,7 +56,6 @@ var configBoxPro = false;
 var alertBoxPro = false;
 var iframeBoxPro = false;
 var editorBoxPro = false;
-var linksArvore = [];
 var delayCrash = false;
 var isNewSEI = sproCedeAoModulo() ? false : getIsNewSEI(); // getIsNewSEI grava em optionsPro: na copia que cede nao grava nada
 // As globais abaixo (isSEI_5, divComandos, ifrVisualizacao_, targetIframeVisualizacao_...) dependem da
@@ -125,8 +124,7 @@ function getJanelaProcessoPro() {
 }
 // Na tela do processo este arquivo roda em DUAS copias: a do manifest (content script, mundo
 // isolado) e a do $.getScript de init_all.js (mundo da pagina). Cada uma liga os proprios handlers
-// da visualizacao. So a copia da pagina enxerga os dados da arvore (arrayLinksArvore,
-// parent.linksArvore) e as funcoes do SEI: na isolada a lista de links e vazia.
+// da visualizacao. So a copia da pagina enxerga as funcoes do SEI.
 // Por isso os handlers que gravam dados ou acumulam linhas ficam com uma copia so.
 // Runtime da extensao, ou null no mundo da pagina. Nao basta existir browser.runtime.getURL: outra extensao ou
 // script da pagina pode definir um 'browser' falso no mundo da pagina (ex.: um Proxy em que todo metodo devolve
@@ -301,7 +299,6 @@ function mostrarAlertaCopiasSeiPro(copias) {
     barra.appendChild(fechar);
 }
 if (!sproCedeAoModulo()) { initAlertaCopiasSeiPro(); }
-var dialogIsDraggable = false;
 // Namespace da extensao gravado no sessionStorage ('new_extension') por init_all.js/init.js. No content
 // script este arquivo roda ANTES deles (ordem do manifest); na primeira pagina de uma aba nova o
 // sessionStorage ainda esta vazio, _P() devolve null e parent._P().NAMESPACE_SPRO lancava
@@ -337,85 +334,6 @@ var URLPAGES_SPRO = (typeof nameSpaceSessionPro.URLPAGES_SPRO !== 'undefined') ?
 var VERSION_SPRO = (typeof nameSpaceSessionPro.VERSION_SPRO !== 'undefined') ? nameSpaceSessionPro.VERSION_SPRO : undefined;
 var ICON_SPRO = (typeof nameSpaceSessionPro.ICON_SPRO !== 'undefined') ? nameSpaceSessionPro.ICON_SPRO : undefined;
 
-var iconsFlashMenu = [
-                    {name: 'Copiar n\u00FAmero do processo', icon: 'fas fa-copyright', alt: ''},
-                    {name: 'Copiar somente o n\u00FAmero', icon: 'fab fa-cuttlefish', alt: ''},
-                    {name: 'Copiar link do processo', icon: 'fas fa-link', alt: ''},
-                    {name: 'Enviar Documento Externo', icon: 'fa-upload', alt: ''},
-                    {name: 'A\u00E7\u00F5es em Lote', icon: 'fa-cogs', alt: ''},
-                    {name: 'Adicionar ou Remover Urg\u00EAncia', icon: 'fa-exclamation-circle', alt: 'Add/Remover Urg\u00EAncia'},
-                    {name: 'Incluir Documento', icon: 'fas fa-file-alt', alt: 'Incluir Novo Documento'},
-                    {name: 'Consultar/Alterar Processo', icon: 'fa-file-signature', alt: ''},
-                    {name: 'Iniciar Processo Relacionado', icon: 'fa-sync-alt', alt: 'Iniciar Proc. Relacionado'},
-                    {name: 'Acompanhamento Especial', icon: 'fas fa-eye', alt: ''},
-                    {name: 'Enviar Processo', icon: 'fas fa-share-square', alt: ''},
-                    {name: 'Atualizar Andamento', icon: 'fas fa-globe-americas', alt: ''},
-                    {name: 'Atribuir Processo', icon: 'fa-user-friends', alt: ''},
-                    {name: 'Duplicar Processo', icon: 'fa-copy', alt: ''},
-                    {name: 'Relacionamentos do Processo', icon: 'fa-retweet', alt: ''},
-                    {name: 'Gerenciar Disponibiliza\u00E7\u00F5es de Acesso Externo', icon: 'fa-users-cog', alt: 'Gerenciar Acesso Externo'},
-                    {name: 'Anota\u00E7\u00F5es', icon: 'fas fa-sticky-note', alt: ''},
-                    {name: 'Sobrestar Processo', icon: 'fa-pause-circle', alt: ''},
-                    {name: 'Anexar Processo', icon: 'fa-paperclip', alt: ''},
-                    {name: 'Gerar Arquivo PDF do Processo', icon: 'fa-file-pdf', alt: 'Gerar Arquivo PDF'},
-                    {name: 'Gerar Arquivo ZIP do Processo', icon: 'fa-file-archive', alt: 'Gerar Arquivo ZIP'},
-                    {name: 'Gerenciar Ponto de Controle', icon: 'fa-flag', alt: 'Gerenciar Ponto de Controle'},
-                    {name: 'Gerenciar Marcador', icon: 'fa-tags', alt: ''},
-                    {name: 'Concluir Processo', icon: 'fa-folder-open', alt: 'Concluir/Reabrir Processo'},
-                    {name: 'Ci\u00EAncia', icon: 'fa-thumbs-up', alt: ''},
-                    {name: 'Enviar Correspond\u00EAncia Eletr\u00F4nica', icon: 'fa-envelope-open-text', alt: 'Enviar Correspond\u00EAncia'},
-                    {name: 'Incluir em Bloco', icon: 'fa-layer-group', alt: ''},
-                    {name: 'Reabrir Processo', icon: 'fa-folder-open', alt: 'Concluir/Reabrir Processo'},
-                    {name: 'Ordenar \u00C1rvore do Processo', icon: 'fa-sort-amount-down-alt', alt: 'Ordenar \u00C1rvore'}
-                ];
-var iconsFlashDocMenu = [
-                    {name: 'Copiar n\u00FAmero SEI', icon: 'fas fa-copyright', alt: '', show: true},
-                    {name: 'Copiar nome do documento', icon: 'fas fa-file-alt', alt: '', show: true},
-                    {name: 'Copiar link do documento', icon: 'fas fa-link', alt: '', show: true},
-                    {name: 'Duplicar documento', icon: 'fa-copy', alt: '', show: true},
-                    {name: 'Copiar para...', icon: 'fa-share', alt: '', show: true},
-                    {name: 'Imprimir Web', icon: 'fa-print', alt: '', show: false},
-                    {name: 'Visualizar em nova aba', icon: 'fa-window-restore', alt: '', show: false},
-                    {name: 'Baixar documento', icon: 'fa-download', alt: '', show: false},
-                    {name: 'Consultar documento', icon: 'fa-users', alt: '', show: false},
-                    {name: 'Incluir em bloco', icon: 'fa-book', alt: '', show: false},
-                    {name: 'Cancelar documento', icon: 'fa-ban', alt: '', show: false},
-                    {name: 'Vers\u00F5es do documento', icon: 'fa-code-branch', alt: '', show: false},
-                    {name: 'Gerar circular', icon: 'fa-circle-notch', alt: '', show: false},
-                    {name: 'Assinatura externa', icon: 'fa-file-signature', alt: '', show: false},
-                    {name: 'Excluir documento', icon: 'fa-trash-alt', alt: '', show: false},
-                    {name: 'Editar documento', icon: 'fa-edit', alt: '', show: false},
-                    {name: 'Assinar documento', icon: 'fa-pen-alt', alt: '', show: false},
-                    {name: 'Adicionar aos favoritos', icon: 'fa-star', alt: '', show: false},
-                    {name: 'Ci\u00EAncia', icon: 'fa-thumbs-up', alt: '', show: false},
-                    {name: 'Enviar por e-mail', icon: 'fa-at', alt: '', show: false},
-                    {name: 'Mover p/ outro processo', icon: 'fa-people-carry', alt: '', show: false},
-                    {name: 'Intima\u00E7\u00E3o eletr\u00F4nica', icon: 'fa-bullhorn', alt: '', show: false},
-                    {name: 'Copiar n\u00FAmero com link', icon: 'fab fa-creative-commons-sa', alt: '', show: true},
-                    {name: 'Copiar nome com link', icon: 'fa-external-link-alt', alt: '', show: true}
-                ];
-var iconsFlashDocArvore = [
-                    {name: 'Copiar n\u00FAmero SEI', icon: 'far fa-copyright', alt: '', mode: 'copy'},
-                    {name: 'Copiar nome do documento', icon: 'far fa-file-alt', alt: '', mode: 'name'},
-                    {name: 'Copiar link do documento', icon: 'fas fa-link', alt: '', mode: 'link'},
-                    {name: 'Duplicar documento', icon: 'far fa-copy', alt: '', mode: 'clone'},
-                    {name: 'Copiar para...', icon: 'fas fa-share', alt: 'Copiar documento para outro processo', mode: 'copyto'},
-                    {name: 'Copiar n\u00FAmero com link', icon: 'fab fa-creative-commons-sa', alt: '', mode: 'numberlink'},
-                    {name: 'Copiar nome com link', icon: 'fas fa-external-link-alt', alt: '', mode: 'namelink'},
-                    {name: 'Visualizar em nova aba', icon: 'fas fa-window-restore', alt: '', mode: 'view'},
-                ];
-var iconsFlashPanelArvore = [
-                    {name: 'Anota\u00E7\u00F5es', icon: 'fas fa-sticky-note', alt: 'Anota\u00E7\u00F5es'},
-                    {name: 'Atribui\u00E7\u00E3o', icon: 'fas fa-user-tie', alt: 'Atribui\u00E7\u00E3o'},
-                    {name: 'Tipo de Procedimento', icon: 'fas fa-inbox', alt: 'Tipo de Procedimento'},
-                    {name: 'Marcador', icon: 'fas fa-tags', alt: 'Marcador'},
-                    {name: 'N\u00EDvel de Acesso', icon: 'fas fa-lock', alt: 'N\u00EDvel de Acesso'},
-                    {name: 'Interessados', icon: 'fas fa-users', alt: 'Interessados'},
-                    {name: 'Assuntos', icon: 'fas fa-bookmark', alt: 'Assuntos'},
-                    {name: 'Observa\u00E7\u00F5es', icon: 'fas fa-comment-alt', alt: 'Observa\u00E7\u00F5es'},
-                    {name: 'Bloco Interno', icon: 'fas fa-book', alt: 'Bloco Interno'},
-                    {name: 'Acompanhamento Especial', icon: 'fas fa-eye', alt: 'Acompanhamento Especial'}
-                ];
 
 /* Login do usuario logado no SEI.
  * 1) title do link do usuario no topo: "NOME (login/ORGAO)" (SEI 3.1 a 5.0). Preserva o login original.
@@ -852,20 +770,6 @@ function atributoPro(v) {
     return s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/'/g, '&#39;');
 }
 
-// Monta o valor de data-spro-args a partir dos argumentos, ja escapado para caber num
-// atributo HTML entre aspas duplas.
-//
-// POR QUE NAO ESCREVER O JSON A MAO NO TEMPLATE. O valor e JSON (que usa aspas duplas)
-// dentro de um atributo (que tambem usa aspas duplas), e os dados vem do SEI: um nome de
-// documento com aspas fecha o atributo, e um com "<" pode fechar a tag. Uso:
-//     `<a data-spro-click="abrirDoc" data-spro-args="${argsPro(id, nome)}">`
-function argsPro() {
-    var lista = Array.prototype.slice.call(arguments);
-    var json;
-    try { json = JSON.stringify(lista); } catch (e) { avisarPro('argsPro: valor nao serializavel', e); return '[]'; }
-    return json.replace(/&/g, '&amp;').replace(/"/g, '&quot;')
-               .replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/'/g, '&#39;');
-}
 // Atributo removido nao deixa rastro: foi assim que o selo de prazo da janela de prescricoes
 // perdeu o tooltip na 2.2.2 sem que teste, verificador ou validacao ao vivo notassem. O DOMPurify
 // guarda em DOMPurify.removed o que tirou na ULTIMA chamada; aqui isso vira aviso no console, uma
@@ -1160,67 +1064,11 @@ function resetDialogBoxPro(elementBox) {
         $('.editorBoxProDiv').remove();
     }
     infraTooltipOcultar();
-    dialogIsDraggable = false;
 }
 // O Comparador de Documentos e o modulo TS (comparador-documentos/, content script init_comparador.js): este botao
 // so dispara o evento dele. Sem o content script na pagina, avisa em vez de sumir.
 // initDialogCompareDocs() -> barra-documento (plano 8)/ (extraido para modulo)
 // getLinhaNumerada() -> barra-documento (plano 8)/ (extraido para modulo)
-/*
-function getLinksArvorePasta(nomePasta) {
-    var ifrArvore = $('#ifrArvore');
-    var ifrArvoreForm = ifrArvore.contents();
-    var arrayLinksArvoreAll = ifrArvore[0].contentWindow.arrayLinksArvoreAll;
-    var href = (nomePasta) ? arrayLinksArvoreAll.filter(function(v){ return (v.indexOf('procedimento_paginar') !== -1 && v.indexOf('no_pai='+nomePasta) !== -1) }) : [];
-    console.log(nomePasta, href, {
-        hdnArvore: ifrArvoreForm.find('#hdnArvore').val(),
-        hdnPastaAtual: ifrArvoreForm.find('#hdnPastaAtual').val(),
-        hdnProtocolos: ifrArvoreForm.find('#hdnProtocolos').val(),
-    });
-    
-    if (href.length > 0) {
-        $.ajax({ 
-            method: 'POST',
-            url: href[0],
-            data: {
-                hdnArvore: ifrArvoreForm.find('#hdnArvore').val(),
-                hdnPastaAtual: ifrArvoreForm.find('#hdnPastaAtual').val(),
-                hdnProtocolos: ifrArvoreForm.find('#hdnProtocolos').val(),
-            }
-        }).done(function (html) {
-            // var $html = $('<script>'+html+'</script>');
-            // console.log(getLinksInText($html.text()));
-            var newLinks = getLinksInText(html);
-                $.merge(newLinks, arrayLinksArvoreAll);
-                newLinks = uniqPro(newLinks);
-                ifrArvore[0].contentWindow.arrayLinksArvoreAll = newLinks;
-                console.log(newLinks);
-        });
-    }
-}
-*/
-function getLinksInText(text) {
-    var array = [];
-    text.split("'").filter(function(el) { return el.indexOf('controlador.php') !== -1 }).map(function(v){
-        if (v.indexOf('\"') !== -1) {
-            v.split('"').filter(function(i){ return i.indexOf('controlador.php') !== -1}).map(function(j){
-                var link = j.replace(/[\\"]/g, '');
-                array.push(link);
-            });
-            return false;
-        } else {
-            var link = v.replace(/[\\"]/g, '');
-            array.push(link);
-            return false;
-        }
-    });
-    array = (array.length > 0) 
-        ?   array.sort().filter(function(item, pos, ary) {
-                return !pos || item != ary[pos - 1];
-            }) 
-        : [];
-    return array;
-}
 function waitLoadPro(Obj, ElemRaiz, Elem, func, TimeOut = 6000) {
   if (TimeOut <= 0) { 
     //   console.log("Script não executado: TIMEOUT"); 
@@ -1328,254 +1176,6 @@ function cancelTablePaginacao(this_) {
     var _this = $(this_);
     window.tablepaginacao_cancel = true;
     _this.closest('label').remove();
-}
-function configFlashMenuTrPro(value, color, state, mode) { 
-    var index = randomString(4);
-    return  '        <tr>'+
-            '           <td>'+
-            '               <p><i class="iconPopup fa '+value.icon+' '+color+'"></i><span class="info">'+value.name+'</span></p>'+
-            '           </td>'+
-            '           <td>'+
-            '               <div class="infraAncoraSigla">'+
-            '                   <input type="checkbox" data-name="'+value.name+'" data-spro-change="changeFlashMenuPro" data-spro-args="'+argsPro('$el', String(mode))+'" name="infraAncoraSigla" class="infraLinkOrgao" id="itemFlashMenu_'+index+'" tabindex="0" '+state+'>'+
-            '                   <label class="infraAreaDados" for="itemFlashMenu_'+index+'"></label>'+
-            '               </div>'+
-            '           </td>'+
-            '        </tr>';
-}
-// Tela nova (js/init_processo_arvore.js, SEI Pro Lab): o modulo processo/ escuta este pedido no documento do quadro da arvore e
-// confirma com um atributo no <html> dele, no mesmo instante. Sem a confirmacao (modulo ausente ou desligado) abre a janela abaixo.
-function abrirPersonalizarMenuNovoPro() {
-    try {
-        var ifrNovoPro = document.getElementById('ifrArvore');
-        var docNovoPro = ifrNovoPro && ifrNovoPro.contentDocument;
-        if (!docNovoPro || !docNovoPro.documentElement) return false;
-        docNovoPro.documentElement.removeAttribute('data-spro-pers-ack');
-        docNovoPro.dispatchEvent(new CustomEvent('spro-processo-personalizar-abrir'));
-        if (docNovoPro.documentElement.hasAttribute('data-spro-pers-ack')) {
-            docNovoPro.documentElement.removeAttribute('data-spro-pers-ack');
-            return true;
-        }
-    } catch (e) {}
-    return false;
-}
-function configFlashMenuPro(arrayLinksArvore) { 
-    if (abrirPersonalizarMenuNovoPro()) return;
-    var selectedItensMenu = ( typeof localStorageRestorePro('configViewFlashMenuPro') !== 'undefined' && !$.isEmptyObject(localStorageRestorePro('configViewFlashMenuPro')) ) ? (function(l){ return Array.isArray(l) ? l.map(function(v){ return (v && v[0] == 'A\u00E7\u00F5es em lote') ? ['A\u00E7\u00F5es em Lote'] : v; }) : l; })(localStorageRestorePro('configViewFlashMenuPro')) : [['Incluir Documento'],['Consultar/Alterar Processo'],['Enviar Documento Externo'],['Atribuir Processo'],['Add/Remover Urg\u00EAncia']];
-    var selectedItensDocMenu = ( typeof localStorageRestorePro('configViewFlashDocMenuPro') !== 'undefined' && !$.isEmptyObject(localStorageRestorePro('configViewFlashDocMenuPro')) ) ? localStorageRestorePro('configViewFlashDocMenuPro') : [['Copiar n\u00FAmero SEI'],['Copiar nome do documento'],['Copiar link do documento']];
-    var selectedItensDocArvore = ( typeof localStorageRestorePro('configViewFlashDocArvorePro') !== 'undefined' && !$.isEmptyObject(localStorageRestorePro('configViewFlashDocArvorePro')) ) ? localStorageRestorePro('configViewFlashDocArvorePro') : [["Copiar n\u00FAmero SEI"],["Copiar link do documento"],["Duplicar documento"]];
-    var selectedItensPanelArvore = ( typeof localStorageRestorePro('configViewFlashPanelArvorePro') !== 'undefined' && !$.isEmptyObject(localStorageRestorePro('configViewFlashPanelArvorePro')) ) ? localStorageRestorePro('configViewFlashPanelArvorePro') : [["Anota\u00E7\u00F5es"],["Marcador"],["Acompanhamento Especial"],["Tipo de Procedimento"],["Assuntos"],["Interessados"],["Atribui\u00E7\u00E3o"],["N\u00EDvel de Acesso"],["Observa\u00E7\u00F5es"]];
-
-    var textBox =   '<div id="flashMenu_tabs" style="border: none; min-height: 300px; margin: 0;">'+
-                    '   <ul style="font-size: 10px;">'+
-                    '       <li><a href="#tabs_flashMenuPro"><i class="fa fa-scroll cinzaColor"></i> Processo</a></li>'+
-                    '       <li><a href="#tabs_flashDocMenuPro"><i class="fa fa-file cinzaColor"></i> Documentos</a></li>'+
-                    '       <li><a href="#tabs_flashDocArvorePro"><i class="fa fa-tree cinzaColor"></i> \u00C1rvore</a></li>'+
-                    '       <li><a href="#tabs_flashPanelArvorePro"><i class="fa fa-info-circle cinzaColor"></i> Painel</a></li>'+
-                    '   </ul>'+
-                    '   <div id="tabs_flashMenuPro">'+
-                    '       <h3 style="font-weight: bold; color: #666;">'+
-                    '          <div class="infraAncoraSigla" style="position: absolute;right: 30px;">'+
-                    '              <input type="checkbox" data-name="Ativar menu do processo" data-mode="menuproc" data-spro-change="changeFlashMenuGeneralPro" name="infraAncoraSigla" class="infraLinkOrgao optionFlashMenu" id="optionFlashMenu_proc" tabindex="0" '+(getOptionsPro('optionsFlashMenu_menuproc') == 'disabled' ? '' : 'checked')+'>'+
-                    '              <label class="infraAreaDados" for="optionFlashMenu_proc"></label>'+
-                    '          </div>'+
-                    '          <i class="iconPopup fa fa-scroll cinzaColor"></i> Menu r\u00E1pido do processo'+
-                    '       </h3>'+
-                    '       <div class="details-container optionsFlashMenu_menuproc '+(getOptionsPro('optionsFlashMenu_menuproc') == 'disabled' ? 'disableOptions' : '')+'" style="height: 500px;overflow-y: scroll;">'+
-                    '          <table class="tableInfo popup-wrapper tableZebra tableFlashMenu" style="font-size: 10pt;width: 100%;">';
-    
-        $.each(selectedItensMenu,function(index, value){
-            if ( jmespath.search(iconsFlashMenu, "[?name=='"+value+"'] | length(@)") > 0 ) {
-                var data = jmespath.search(iconsFlashMenu, "[?name=='"+value+"'] | [0]");
-                    textBox += configFlashMenuTrPro(data, 'azulColor', 'checked', 'proc');
-            }         
-        });
-        $.each(iconsFlashMenu,function(index, value){
-            if ( jmespath.search(selectedItensMenu, "[?[0]=='"+value.name+"'] | length(@)") == 0 ) {
-                textBox += configFlashMenuTrPro(value, 'cinzaColor', '', 'proc');
-            }            
-        });
-        textBox +=  '          </table>'+
-                    '       </div>'+
-                    '   </div>';
-    
-        textBox +=  '   <div id="tabs_flashDocMenuPro">'+
-                    '       <h3 style="font-weight: bold;color: #666;">'+
-                    '          <div class="infraAncoraSigla" style="position: absolute;right: 30px;">'+
-                    '              <input type="checkbox" data-name="Ativar menu dos documentos" data-mode="menudoc" data-spro-change="changeFlashMenuGeneralPro" name="infraAncoraSigla" class="infraLinkOrgao optionFlashMenu" id="optionFlashMenu_doc" tabindex="0" '+(getOptionsPro('optionsFlashMenu_menudoc') == 'disabled' ? '' : 'checked')+'>'+
-                    '              <label class="infraAreaDados" for="optionFlashMenu_doc"></label>'+
-                    '          </div>'+
-                    '          <i class="iconPopup fa fa-file cinzaColor"></i> Menu r\u00E1pido dos documentos'+
-                    '       </h3>'+
-                    '       <div class="details-container optionsFlashMenu_menudoc '+(getOptionsPro('optionsFlashMenu_menudoc') == 'disabled' ? 'disableOptions' : '')+'" style="height: 500px;overflow-y: scroll;">'+
-                    '          <table class="tableInfo popup-wrapper tableZebra tableFlashDocMenu" style="font-size: 10pt;width: 100%;">';
-    
-    var statusMenuClick = ( jmespath.search(selectedItensDocMenu, "[?[0]=='Ativar menu ao clicar'] | length(@)") > 0 ) ? {chekbox: 'checked', class: 'azulColor'} : {chekbox: '', class: 'cinzaColor'};    
-    textBox += configFlashMenuTrPro({name: "Ativar menu ao clicar", icon: "fas fa-mouse-pointer", alt: ""}, statusMenuClick.class, statusMenuClick.chekbox, 'doc');
-    
-        $.each(selectedItensDocMenu,function(index, value){
-            if ( jmespath.search(iconsFlashDocMenu, "[?name=='"+value+"'] | length(@)") > 0 ) {
-                var data = jmespath.search(iconsFlashDocMenu, "[?name=='"+value+"'] | [0]");
-                    textBox += configFlashMenuTrPro(data, 'azulColor', 'checked', 'doc');
-            }         
-        });
-        $.each(iconsFlashDocMenu,function(index, value){
-            if ( jmespath.search(selectedItensDocMenu, "[?[0]=='"+value.name+"'] | length(@)") == 0 ) {
-                textBox += configFlashMenuTrPro(value, 'cinzaColor', '', 'doc');
-            }            
-        });
-        textBox +=  '          </table>'+
-                    '       </div>'+
-                    '   </div>';
-
-        textBox +=  '   <div id="tabs_flashDocArvorePro">'+
-                    '       <h3 style="font-weight: bold;color: #666;">'+
-                    '          <div class="infraAncoraSigla" style="position: absolute;right: 30px;">'+
-                    '              <input type="checkbox" data-name="Ativar icones na arvore" data-mode="iconstree" data-spro-change="changeFlashMenuGeneralPro" name="infraAncoraSigla" class="infraLinkOrgao optionFlashMenu" id="optionFlashMenu_tree" tabindex="0" '+(getOptionsPro('optionsFlashMenu_iconstree') == 'disabled' ? '' : 'checked')+'>'+
-                    '              <label class="infraAreaDados" for="optionFlashMenu_tree"></label>'+
-                    '          </div>'+
-                    '          <i class="iconPopup fa fa-tree cinzaColor"></i> \u00CDcones r\u00E1pidos na \u00E1rvore'+
-                    '       </h3>'+
-                    '       <div class="details-container optionsFlashMenu_iconstree '+(getOptionsPro('optionsFlashMenu_iconstree') == 'disabled' ? 'disableOptions' : '')+'" style="height: 500px;overflow-y: scroll;">'+
-                    '          <table class="tableInfo popup-wrapper tableZebra tableFlashDocArvore" style="font-size: 10pt;width: 100%;">';    
-        $.each(selectedItensDocArvore,function(index, value){
-            if ( jmespath.search(iconsFlashDocArvore, "[?name=='"+value+"'] | length(@)") > 0 ) {
-                var data = jmespath.search(iconsFlashDocArvore, "[?name=='"+value+"'] | [0]");
-                    textBox += configFlashMenuTrPro(data, 'azulColor', 'checked', 'tree');
-            }         
-        });
-        $.each(iconsFlashDocArvore,function(index, value){
-            if ( jmespath.search(selectedItensDocArvore, "[?[0]=='"+value.name+"'] | length(@)") == 0 ) {
-                textBox += configFlashMenuTrPro(value, 'cinzaColor', '', 'tree');
-            }            
-        });
-        textBox +=  '          </table>'+
-                    '       </div>'+
-                    '   </div>';
-
-        textBox +=  '   <div id="tabs_flashPanelArvorePro">'+
-                    '       <h3 style="font-weight: bold;color: #666;">'+
-                    '          <div class="infraAncoraSigla" style="position: absolute;right: 30px;">'+
-                    '              <input type="checkbox" data-name="Ativar painel de informa\u00E7\u00F5es na arvore" data-mode="panelinfo" data-spro-change="changeFlashMenuGeneralPro" name="infraAncoraSigla" class="infraLinkOrgao optionFlashMenu" id="optionFlashMenu_panelinfo" tabindex="0" '+(getOptionsPro('optionsFlashMenu_panelinfo') == 'disabled' ? '' : 'checked')+'>'+
-                    '              <label class="infraAreaDados" for="optionFlashMenu_panelinfo"></label>'+
-                    '          </div>'+
-                    '          <i class="iconPopup fa fa-info-circle cinzaColor"></i> Painel de Informa\u00E7\u00F5es na \u00E1rvore'+
-                    '       </h3>'+
-                    '       <div class="details-container optionsFlashMenu_panelinfo '+(getOptionsPro('optionsFlashMenu_panelinfo') == 'disabled' ? 'disableOptions' : '')+'">'+
-                    '          <table class="tableInfo popup-wrapper tableZebra tableFlashDocArvore" style="font-size: 10pt;width: 100%;">';    
-        $.each(selectedItensPanelArvore,function(index, value){
-            if ( jmespath.search(iconsFlashPanelArvore, "[?name=='"+value+"'] | length(@)") > 0 ) {
-                var data = jmespath.search(iconsFlashPanelArvore, "[?name=='"+value+"'] | [0]");
-                    textBox += configFlashMenuTrPro(data, 'azulColor', 'checked', 'panel');
-            }         
-        });
-        $.each(iconsFlashPanelArvore,function(index, value){
-            if ( jmespath.search(selectedItensPanelArvore, "[?[0]=='"+value.name+"'] | length(@)") == 0 ) {
-                textBox += configFlashMenuTrPro(value, 'cinzaColor', '', 'panel');
-            }            
-        });
-        textBox +=  '           </table>'+
-                    '       </div>'+
-                    '   </div>'+
-                    '</div>';
-    
-    resetDialogBoxPro('dialogBoxPro');
-    dialogBoxPro = htmlPro($('#dialogBoxPro'), '<div class="dialogBoxDiv"> '+textBox+'</div>')
-        .dialog({
-            title: "Personalizar Menu R\u00E1pido",
-        	width: 600,
-        	open: function(){
-                $('#flashMenu_tabs').tabs();
-                setTimeout(function(){ 
-                    centralizeDialogBox(dialogBoxPro);
-                }, 100);
-            },
-        	buttons: [{
-                text: "Ok",
-                click: function() { 
-                    document.getElementById('ifrArvore').contentWindow.location.reload();
-                    resetDialogBoxPro('dialogBoxPro');
-                }
-            }]
-    }).on('dialogclose', function(event) {
-         document.getElementById('ifrArvore').contentWindow.location.reload();
-     });
-    $(".tableFlashMenu").sortable({
-        items: 'tr',
-        cursor: 'pointer',
-        axis: 'y',
-        dropOnEmpty: false,
-        start: function (e, ui) {
-            ui.item.addClass("selected");
-        },
-        stop: function (e, ui) {
-            ui.item.removeClass("selected");
-            changeFlashMenuPro(ui.item, 'proc');
-        }
-    });
-    $(".tableFlashDocMenu").sortable({
-        items: 'tr',
-        cursor: 'pointer',
-        axis: 'y',
-        dropOnEmpty: false,
-        start: function (e, ui) {
-            ui.item.addClass("selected");
-        },
-        stop: function (e, ui) {
-            ui.item.removeClass("selected");
-            changeFlashMenuPro(ui.item, 'doc');
-        }
-    });
-    $(".tableFlashDocArvore").sortable({
-        items: 'tr',
-        cursor: 'pointer',
-        axis: 'y',
-        dropOnEmpty: false,
-        start: function (e, ui) {
-            ui.item.addClass("selected");
-        },
-        stop: function (e, ui) {
-            ui.item.removeClass("selected");
-            changeFlashMenuPro(ui.item, 'tree');
-        }
-    });
-}
-function changeFlashMenuGeneralPro(this_) {
-    var _this = $(this_);
-    var mode = _this.data('mode');
-    var _parent = _this.closest('.dialogBoxDiv');
-    var status = _this.is(':checked');
-    var status_var = (status) ? 'enabled' : 'disabled';
-    if (status) {
-        _parent.find('.optionsFlashMenu_'+mode).removeClass('disableOptions');
-    } else {
-        _parent.find('.optionsFlashMenu_'+mode).addClass('disableOptions');
-    }
-    setOptionsPro('optionsFlashMenu_'+mode, status_var);
-    console.log('.optionsFlashMenu_'+mode, status, status_var);
-}
-function changeFlashMenuPro(this_, mode) {
-    var configView = '';
-    if (mode == 'proc') {
-        configView = 'configViewFlashMenuPro';
-    } else if (mode == 'doc') {
-        configView = 'configViewFlashDocMenuPro';
-    } else if (mode == 'tree') {
-        configView = 'configViewFlashDocArvorePro';
-    } else if (mode == 'panel') {
-        configView = 'configViewFlashPanelArvorePro';
-    } 
-    var arrayShowItensMenu = []
-    $(this_).closest('table').find('input').each(function(){
-        if ($(this).is(':checked')) {
-            arrayShowItensMenu.push([$(this).data('name')]);
-            $(this).closest('tr').find('.iconPopup').addClass('azulColor').removeClass('cinzaColor');
-        } else {
-            $(this).closest('tr').find('.iconPopup').removeClass('azulColor').addClass('cinzaColor');
-        }
-    });
-    console.log(configView, arrayShowItensMenu);
-    localStorageStorePro(configView, arrayShowItensMenu);
 }
 function getConfigValue(name) {
     var configBasePro = ( typeof localStorage.getItem('configBasePro') !== 'undefined' && localStorage.getItem('configBasePro') != '' ) ? JSON.parse(localStorage.getItem('configBasePro')) : [];
@@ -1743,12 +1343,6 @@ function updateOptionsPro(item) {
 }
 function removeAcentos(str) {
     return (typeof str !== 'undefined' && str !== null && typeof str.normalize === 'function') ? str.normalize("NFD").replace(/[\u0300-\u036f]/g, "") : '';
-}
-function randomString(length) {
-    var result = '';
-    var chars = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
-    for (var i = length; i > 0; --i) result += chars[Math.floor(Math.random() * chars.length)];
-    return result;
 }
 function randomNumber(min, max) {
   return Math.floor(Math.random() * (max - min + 1) + min);
@@ -2128,17 +1722,6 @@ function ImgToBase64(iframeDoc, TimeOut = 1000) {
             ImgToBase64(iframeDoc, TimeOut - 200); 
         }
     }, 1000);
-}
-function centralizeDialogBox(el, resize = true) {
-    if (!dialogIsDraggable) {
-        $(document).ready(function() {
-            if (el) {
-                var paramPos = $(window).height() > $(el).outerHeight() ? { my: "center", at: "center", of: window } : { my: "top", at: "top", of: window }
-                el.dialog({ position: paramPos, width: resize && $(el).outerWidth() < 800 ? 'auto' : undefined});
-                if (resize) el.dialog({ width: $(el).outerWidth() });
-            }
-        });
-    }
 }
 // selectTextPro() -> barra-documento (plano 8)/ (extraido para modulo)
 // hashCompareDocToggle() -> barra-documento (plano 8)/ (extraido para modulo)

@@ -615,7 +615,7 @@ duplicado 4 vezes no mesmo processo (0105189 a 0105192), a árvore recarregou a 
 próprio menu ("Excluir"): o processo voltou aos 62 documentos. A pergunta "remover MINUTA" aparece quando o nome do nó tem
 MINUTA (testado trocando o texto do nó na tela) e fechar pelo Esc não duplica.
 Menu do processo: copiar número, só o número e link; enviar documento externo (a zona de soltar do legado abre); ações em lote
-(abre o modal do módulo); personalizar menu (a janela do legado); urgência liga e desliga (a especificação ganha e perde
+(abre o modal do módulo); personalizar menu (a tela do módulo); urgência liga e desliga (a especificação ganha e perde
 "(URGENTE)" e a marca do menu da árvore acompanha); atribuir, anotações, marcador, acompanhamento especial, consultar/alterar,
 incluir documento e gerar PDF abrem no visualizador; incluir em bloco (processo) clica o botão nativo da barra e abre o "Selecionar
 Bloco"; ciência e concluir pelo endereço certo (abortados de propósito).
@@ -1552,21 +1552,21 @@ estava na stack TypeScript. A resposta da auditoria vem primeiro; depois, o que 
 | Menu do processo (número do processo na árvore) | TS (`menuDoc/acoes.ts` `itensDoProcesso`, `menuDoc/ligar.ts`) | TS | "Ações em Lote" (`getDocumentosActions`) e "Copiar para..." (`dialogCopyNewDoc`) seguem por EVENTO ao legado (`seipro-processo-menu`, `data-spro-pm-pedido`): são outras ferramentas, não o menu. "Enviar Documento Externo" dispara `seipro-envio-abrir` para o pacote `envio-documentos/` (plano 5, 09/12/2026; `menuDoc/servicos.ts` `pedirEnvioExterno`: sem o pacote ativo no quadro, avisa que a função ainda carrega) |
 | Menu do documento (ícone do documento) | TS (`acoes.ts` `itensDoDocumento`, `menu.ts`) | TS | idem (Copiar para) |
 | Ícones fixos ao lado do documento | TS (`menuDoc/icones.ts`), mas ligados só no carregamento | TS, **ao vivo** (liga, desliga e refaz ao mudar a personalização) | nada: `addIconActionsArvore`/`getActionsArvore` foram apagadas em 07/12/2026 (plano 1) |
-| Painel da árvore (quais painéis aparecem) | TS (`modelo/paineis.ts`, `arvore.ts`), lido uma vez na carga | TS, **ao vivo** (`paineisVivos.ts`) | `loadSelectedItensPanelArvorePro` (só a leitura da seleção; o estilo dos Processos Relacionados passou para `pagina/nativos.ts` no plano 2) |
+| Painel da árvore (quais painéis aparecem) | TS (`modelo/paineis.ts`, `arvore.ts`), lido uma vez na carga | TS, **ao vivo** (`paineisVivos.ts`) | nada |
 | "Ativar menu ao clicar" | TS (`ligar.ts` `cliqueLigado`), mas só se editava no modal legado | TS, editado na tela nova | nada |
 | Aliases de nomes antigos (`Add/Remover Urgência`, `Ações em lote`) | TS (`menuDoc/catalogo.ts` `nomeCanonico`) | TS, usado também pela tela nova (lê com o alias, grava o nome novo) | o modal legado perdia a urgência pelo alias; some junto com ele |
 | Migração de configuração (chave solta `optionsFlashMenu_*` para dentro do `optionsPro`) | só no legado (`updateOptionsPro`, ao ler a primeira vez) | TS: `opcoes.ts` `valorDaOpcao`/`gravarOpcao` leem a chave solta e gravam como o `setOptionsPro` | nada |
-| **Tela de personalização** (4 abas, interruptores, ordem) | **LEGADO**: `configFlashMenuPro`, `configFlashMenuTrPro`, `changeFlashMenuGeneralPro`, `changeFlashMenuPro` (`sei-functions-pro.js`), jQuery UI `tabs`/`sortable`, CSS `.tableFlashMenu` (`sei-pro.css`) | **TS** (`personalizar/`) | o modal antigo continua no arquivo e abre quando o módulo não está (ver "Cessão do legado") |
-| Catálogos de itens (`iconsFlashMenu`, `iconsFlashDocMenu`, `iconsFlashDocArvore`, `iconsFlashPanelArvore`) | legado (`sei-functions-pro.js:366-444`) | TS, copiados com os mesmos nomes e a mesma ordem (`personalizar/catalogo.ts`; teste compara com uma fixture extraída do legado e com o arquivo) | o legado ainda os usa (`getLinksArvore`, `getLinksArvoreAjax`, "Ações em lote": `parent.iconsFlashMenu`) |
+| **Tela de personalização** (4 abas, interruptores, ordem) | modal jQuery UI do legado | **TS** (`personalizar/`) | nada: o modal antigo foi apagado (22/12/2026); o CSS `.tableFlashMenu` segue em `sei-pro.css` |
+| Catálogos de itens (`iconsFlashMenu`, `iconsFlashDocMenu`, `iconsFlashDocArvore`, `iconsFlashPanelArvore`) | legado | TS, copiados com os mesmos nomes e a mesma ordem (`personalizar/catalogo.ts`; o teste compara com a fixture congelada extraída do legado) | nada |
 | Menu e ícones do legado (jquery.toolbar) | cedidos desde a etapa 2 | cedidos | `initToolbarDocs`, `setToolbarDocs`, `getToolbarPro`, `actionToolbarPro`, `actionToolbarDocs`, `updateLinksToolbar`, `callActionsArvore` (`sei-pro-arvore.js`): apagadas em 07/12/2026 (plano 1); `jquery.toolbar` fica carregado (as Atividades usam) |
-| Link para a personalização | item "Personalizar menu" no pé dos dois menus; o item do processo e o do documento abriam a janela do legado por evento | o item chama a tela nova direto (e abre na aba do menu de onde veio) | `seipro-processo-menu` com `personalizar` ainda chega a `configFlashMenuPro`, que cede à tela nova (guarda) |
+| Link para a personalização | item "Personalizar menu" no pé dos dois menus | o item chama a tela nova direto (e abre na aba do menu de onde veio) | nada |
 | Botão na página de opções | não existe (só o liga/desliga `menurapido` e o manual `MENURAPIDO`) | idem | `pages/MENURAPIDO.md` (e o GIF) ainda mostra o modal antigo |
 | Sincronização entre computadores | **não existe** para estas chaves: ficam no localStorage do SEI (`configViewFlash*`, `optionsPro`), não em `dataValues`/`storage.sync` | idem (nenhum caminho novo criado) | — |
 
-Resto de legado do menu rápido, função por função. Apagadas em 07/12/2026 (plano 1): `initToolbarDocs`, `setToolbarDocs`, `getToolbarPro`, `actionToolbarPro`, `actionToolbarDocs`, `updateLinksToolbar`, `callActionsArvore`, `addIconActionsArvore`, `getActionsArvore`. Ainda no arquivo: `getLinksArvore` (`sei-pro-arvore.js`); o `getTooltipOnSign` saiu no plano 2 (a dica de assinatura é de `decoracao/dicaAssinatura.ts`);
-`configFlashMenuPro`, `configFlashMenuTrPro`, `changeFlashMenuGeneralPro`, `changeFlashMenuPro`, `getLinksArvoreAjax` e os catálogos `iconsFlash*` (`sei-functions-pro.js`);
-regras `.tableFlashMenu*` (`dist/css/sei-pro.css`). Funcionalidades vizinhas que **continuam por evento ao legado** e não foram portadas, de propósito: Ações em lote,
-Copiar para outro processo, Enviar documento externo.
+Resto de legado do menu rápido: nada de JavaScript. As funções da toolbar antiga saíram em 07/12/2026 (plano 1); o modal antigo
+(`configFlashMenuPro` e auxiliares), os catálogos `iconsFlash*` e a coleta de links da árvore (`getLinksArvore` e vizinhas), em
+22/12/2026. Sobram as regras `.tableFlashMenu*` (`dist/css/sei-pro.css`). Funcionalidades vizinhas que **continuam por evento ao
+legado**, de propósito: Ações em lote e Enviar documento externo.
 
 ### A tela (`modal.ts`, `modelo.ts`, `catalogo.ts`)
 
@@ -1613,24 +1613,21 @@ chave geral) mudou de fato: o `optionsPro` é gravado por muita coisa (painéis 
 - Painéis: `ligarPaineisVivos` monta/tira todos pela chave geral da aba Painel e remonta com a lista nova; só pede à rede as fatias que NENHUM painel pediu antes (trocar a personalização não repete consulta).
   Por isso `principal()` passou a criar o contexto quando a opção `infoarvore` está ligada, mesmo com a chave desligada.
 
-### Cessão do legado e abertura
+### Abertura
 
-- Item "Personalizar menu" dos menus novos: chama `abrirPersonalizar` direto (`DepsLigar.personalizar`), na aba do menu de onde veio.
-- Legado (`configFlashMenuPro`, rodando na janela de topo, mundo da página): primeira linha nova, `if (abrirPersonalizarMenuNovoPro()) return;`. A guarda dispara `spro-processo-personalizar-abrir` no documento do quadro
-  da árvore (o mesmo padrão do Gantt) e olha, logo em seguida, o atributo `data-spro-pers-ack` no `<html>` dele: o módulo (mundo isolado) o põe de forma SÍNCRONA no ouvinte. Se o atributo existe, o legado o apaga e
-  não abre a janela dele; se não existe (módulo ausente, desligado, pacote antigo), a janela do legado abre como sempre. Handshake em vez de atributo de cessão no `<html>`: o legado nunca fica sem tela por um
-  content script que não carregou. Pontos cobertos pela mesma guarda: o item de menu legado (`seipro-processo-menu` com `personalizar`) e a ação `configMenu` da toolbar antiga.
-- A tela abre na janela de TOPO (como os demais modais do módulo; a coluna da árvore é estreita) mas é montada pelo content script do quadro da árvore, que é quem escuta o evento (o legado, no mundo da página,
-  só dispara o evento no documento da árvore).
+- Item "Personalizar menu" dos menus novos: chama `abrirPersonalizar` direto (`DepsLigar.personalizar`, obrigatória), na aba do menu de onde veio.
+- O ouvinte de `spro-processo-personalizar-abrir` (`personalizar/ligar.ts`) continua: era por ele que a janela antiga (apagada em
+  22/12/2026) cedia a vez à tela nova.
+- A tela abre na janela de TOPO (como os demais modais do módulo; a coluna da árvore é estreita) mas é montada pelo content script do quadro da árvore.
 
 ### Testes (`tests/verificar-personalizar.ts`, `tests/fixtures/`)
 
-Catálogo igual ao legado (fixture `personalizar-legado.json`, regerada por `tests/fixtures/extrair-personalizar.mjs`, e conferida também contra o `dist/js/sei-functions-pro.js` de hoje), todos os itens com glifo e
+Catálogo igual ao legado (fixture `personalizar-legado.json`, congelada: o legado de onde saiu não existe mais), todos os itens com glifo e
 conhecidos pelo menu, leitura/gravação nos formatos do legado (inclusive a captura real e a regravação byte a byte), aliases, migração da chave solta, restaurar padrão, lista vazia, busca (sem acento, por dica e
 grupo), ordem (`mover`, `moverPara`, `podeMover`), barramento e observador, a tela (abas, switches, chave geral, teclado, busca, Esc, restaurar com confirmação, tema escuro, cor do SEI, erro de gravação), a aplicação
-ao vivo (ícones, menu do processo e do documento, painéis) e a guarda do legado executada num `vm` (módulo presente, ausente, sem quadro). O linkedom não tem foco real, layout nem arrastar: isso é ao vivo.
+ao vivo (ícones, menu do processo e do documento, painéis). O linkedom não tem foco real, layout nem arrastar: isso é ao vivo.
 
-### Resultado ao vivo (26/10/2026, SEI SP de treinamento 4.1.5, unidade TESTE, processo `99906.713-630.000032/2025-82`, Chrome for Testing 156)
+### Resultado ao vivo (26/10/2026, antes de apagar o modal antigo; SEI SP de treinamento 4.1.5, unidade TESTE, processo `99906.713-630.000032/2025-82`, Chrome for Testing 156)
 
 Nada foi enviado, tramitado nem concluído. Sem erro de console (nem `pageerror`) em nenhum roteiro. Roteiros e capturas em `scratchpad/live/pz2.mjs` a `pz9.mjs`; capturas em `/private/tmp/claude-501/-Users-phs-Documents-Git-Lab2Code-SEI-Pro-sei-pro/76700c42-e537-4785-a338-862d657a28af/scratchpad/live/shots/personalizar-*.png`.
 
@@ -1659,7 +1656,6 @@ Se o DNS do SEI de treinamento não resolver (o resolvedor do sistema falhou por
 - Lista com nenhum item marcado volta ao padrão no menu (é o comportamento do legado, que não dá para mudar sem quebrar quem usa o pacote antigo): a tela avisa e sugere desligar a chave geral para esconder tudo.
 - "Restaurar padrão" não existia no legado; é novo e vale por aba.
 - `pages/MENURAPIDO.md` e o GIF `img/tela-menurapido2.gif` ainda mostram o modal antigo (texto continua correto: "Personalizar Menu" no pé do menu).
-- Legado que continua (só roda sem o módulo): ver a lista da auditoria; a remoção definitiva do `configFlashMenuPro` e dos catálogos `iconsFlash*` depende de portar `getLinksArvore`/`getLinksArvoreAjax`/"Ações em lote".
 - O `menurapido` desligado nas Opções não esconde a tela (ela só edita a personalização); a tela avisa em cada aba.
 
 ## Comandos
