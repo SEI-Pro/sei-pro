@@ -52,13 +52,10 @@ if (!sproCedeAoModulo()) { (function silenciarUnloadDoJqueryPro() {
 })(); }
 var dadosProcessoPro = window.dadosProcessoPro || {};
 var dialogBoxPro = false;
-var configBoxPro = false;
 var alertBoxPro = false;
-var iframeBoxPro = false;
-var editorBoxPro = false;
 var delayCrash = false;
 var isNewSEI = sproCedeAoModulo() ? false : getIsNewSEI(); // getIsNewSEI grava em optionsPro: na copia que cede nao grava nada
-// As globais abaixo (isSEI_5, divComandos, ifrVisualizacao_, targetIframeVisualizacao_...) dependem da
+// As globais abaixo (isSEI_5, ifrVisualizacao_, targetIframeVisualizacao_...) dependem da
 // versao do SEI guardada no sessionStorage, que so era gravada pelo initSeiPro do Controle de Processos.
 // Numa aba que abre o processo sem passar por ele (link colado, favorito, pesquisa em aba nova), a versao
 // ainda nao existia e as globais congelavam no valor do SEI 3: no SEI 4.1 a arvore ficava sem "Dividir em
@@ -67,27 +64,8 @@ var isNewSEI = sproCedeAoModulo() ? false : getIsNewSEI(); // getIsNewSEI grava 
 if (!sproCedeAoModulo()) { if (!getSeiVersionPro() && $('img[title*="Sistema Eletr\u00F4nico de Informa\u00E7\u00F5es - Vers\u00E3o"]').length) setSeiVersionPro(); }
 var isSEI_5 = isNewSEI && getSeiVersionPro() && compareVersionNumbers(getSeiVersionPro(),'5') >= 0 ? true : false;
 const lnkInfraUnidade = $('#lnkInfraUnidade').attr('onclick');
-const infra_unidade_atual = lnkInfraUnidade ? getParamsUrlPro(lnkInfraUnidade.split("'")[1]).infra_unidade_atual : null;
 var siglaUnidadeAtual = isNewSEI ? $('#lnkInfraUnidade').text().trim() : $('#selInfraUnidades').find('option:selected').text().trim();
 var frmEditor = isSEI_5 ? $('.infra-editor__editor-completo') : $('#frmEditor');
-var idUnidade = isNewSEI ? infra_unidade_atual : $('#selInfraUnidades').val();
-var divInformacao = isNewSEI ? '#divArvoreInformacao' : '#divInformacao';
-var ancoraArvoreDownload = isNewSEI ? 'a.ancoraVisualizacaoArvore' : 'a.ancoraArvoreDownload';
-var infraBarraComandos = isNewSEI ? '.barraBotoesSEI' : '.infraBarraComandos';
-var divComandos = isNewSEI && getSeiVersionPro() && compareVersionNumbers(getSeiVersionPro(),'4.1.0') >= 0 ? '#divBotoesControleProcessos' : '#divComandos';
-/*
- * A linha acima e avaliada no TOPO do arquivo, e nesse instante o
- * sessionStorage pode ainda nao ter a versao do SEI -- ela e gravada por
- * setSeiVersionPro(), que roda depois. Quando isso acontece, a global fica
- * congelada em '#divComandos', seletor que NAO existe no SEI 4.1+, e todos os
- * botoes da barra de acoes deixam de ser injetados: o append acontece sobre
- * um seletor que nao casa nada, sem erro nenhum no console. O sintoma e a
- * tela de Controle de Processos sem nenhum icone do SEI Pro ate o usuario
- * recarregar a pagina e a versao ja estar em cache.
- *
- * Esta funcao reavalia a global quando a informacao ja existe. E chamada de
- * initSeiPro(), que roda com o DOM pronto.
- */
 var ifrVisualizacao_ = isNewSEI && getSeiVersionPro() && compareVersionNumbers(getSeiVersionPro(),'4.1.0') >= 0 ? 'ifrConteudoVisualizacao' : 'ifrVisualizacao';
 var targetIframeVisualizacao_ = isSEI_5 ? 'ifrConteudoVisualizacao' : 'ifrVisualizacao';
 var $ifrVisualizacao = '#'+ifrVisualizacao_;
@@ -334,37 +312,6 @@ var URLPAGES_SPRO = (typeof nameSpaceSessionPro.URLPAGES_SPRO !== 'undefined') ?
 var VERSION_SPRO = (typeof nameSpaceSessionPro.VERSION_SPRO !== 'undefined') ? nameSpaceSessionPro.VERSION_SPRO : undefined;
 var ICON_SPRO = (typeof nameSpaceSessionPro.ICON_SPRO !== 'undefined') ? nameSpaceSessionPro.ICON_SPRO : undefined;
 
-
-/* Login do usuario logado no SEI.
- * 1) title do link do usuario no topo: "NOME (login/ORGAO)" (SEI 3.1 a 5.0). Preserva o login original.
- *    Procura no documento atual e, se for um quadro, no documento de topo.
- * 2) Reserva: #hdnInfraPrefixoCookie = "ORGAO_SISTEMA_login". A partir do SEI 4.1.5 o SEI troca
- *    "." e " " por "_" no prefixo, entao devolve TUDO depois de "ORGAO_SISTEMA_" (nao so o ultimo pedaco)
- *    e a comparacao tem que ser feita com loginsEquivalentesPro(). */
-function getLoginSEIPro() {
-    var docs = [document];
-    try { if (window.top !== window && window.top.document) docs.push(window.top.document); } catch (e) {}
-    for (var i = 0; i < docs.length; i++) {
-        var els = docs[i].querySelectorAll('[id="lnkUsuarioSistema"][title]');
-        for (var j = 0; j < els.length; j++) {
-            var m = String(els[j].getAttribute('title')).match(/\(([^\/()]+)(?:\/[^()]*)?\)\s*$/);
-            if (m && m[1].trim()) return { login: m[1].trim().toLowerCase(), fonte: 'lnkUsuarioSistema' };
-        }
-    }
-    for (var k = 0; k < docs.length; k++) {
-        var h = docs[k].getElementById('hdnInfraPrefixoCookie');
-        var partes = (h && h.value) ? String(h.value).split('_') : [];
-        if (partes.length > 2) return { login: partes.slice(2).join('_').toLowerCase(), fonte: 'hdnInfraPrefixoCookie' };
-    }
-    return false;
-}
-var userSEI = getLoginSEIPro();
-    userSEI = (userSEI) ? userSEI.login : false;
-
-
-
-var html_initContentPro = '<div class="sheetsUpdate seiProForm" id="sheetsCompleteEtapaForm" style="display:none"></div>';
-if (!sproCedeAoModulo()) { if ( $('#sheetsCompleteEtapaForm').length == 0 ) { $(isNewSEI ? '#divInfraBarraSistemaPadrao' : '#divInfraBarraSistema').append(html_initContentPro) } }
 
 function setSeiVersionPro() {
     var version = $('img[title*="Sistema Eletr\u00F4nico de Informa\u00E7\u00F5es - Vers\u00E3o"]').attr('title');
@@ -928,15 +875,6 @@ function reloadModalLink() {
         $.getScript(urlModalink);
     }
 }
-function loadStylePro(url, elementTo = $('head'), iframeTo = $('head')) {
-    if (iframeTo.find('link[data-style="seipro-style"]').length == 0) {
-        $("<link/>", {
-            rel: "stylesheet",
-            type: "text/css",
-            href: url
-        }).appendTo(elementTo);
-    }
-}
 function checkLoadFileRobot(callback = false) {
     if (typeof window.FilerobotImageEditor === 'undefined') {
         // scriptCharset UTF-8: o arquivo oficial do Filerobot traz caracteres fora do ASCII (as setas do recorte) e a pagina
@@ -956,10 +894,6 @@ function isJson(str) {
     }
     return true;
 }
-if (!sproCedeAoModulo()) { String.prototype.repeat = function( num )
-{
-    return new Array( num + 1 ).join( this );
-} }
 function resizeArvoreMaxWidth() {
     if ($('#ifrArvore').length > 0 && verifyConfigValue('resizearvore')) { // verifica se a arvore existe e se a opcao da extensao esta ativa
         var indent = 60; // adiciona 40 pixel a largura da arvore para compensar as margens internas e externas
@@ -1050,18 +984,6 @@ function resetDialogBoxPro(elementBox) {
         dialogBoxPro.dialog('destroy');
         dialogBoxPro = false;
         $('.dialogBoxDiv').remove();
-    } else if (elementBox == 'configBoxPro' && configBoxPro) { 
-        configBoxPro.dialog('destroy');
-        configBoxPro = false;
-        $('.configBoxProDiv').remove();
-    } else if (elementBox == 'iframeBoxPro' && iframeBoxPro) { 
-        iframeBoxPro.dialog('destroy');
-        iframeBoxPro = false;
-        $('.iframeBoxDiv').remove();
-    } else if (elementBox == 'editorBoxPro' && editorBoxPro) { 
-        editorBoxPro.dialog('destroy');
-        editorBoxPro = false;
-        $('.editorBoxProDiv').remove();
     }
     infraTooltipOcultar();
 }
@@ -1107,9 +1029,6 @@ function initTablePaginacaoHistorico() {
         getTablePaginacao(getContentsVisualizacaoPro(), '#frmProcedimentoHistorico', '#tblHistorico', 1);
     }
 }
-// Compatibilidade: a "sei-pro-arvore.js" de um pacote do modulo ja instalado ainda chama parent.getDocumentosActions()
-// pelo item "Acoes em lote" do menu rapido da arvore. As Acoes em lote agora sao do pacote acoes-lote/, que escuta o evento.
-function getDocumentosActions() { document.dispatchEvent(new CustomEvent('spro-acoes-lote-abrir')); }
 // "Cancelar" da remocao de paginacao: pela janela do processo, como o parent.getJanelaProcessoPro() de antes.
 function cancelarPaginacaoPro(el) {
     getJanelaProcessoPro().cancelTablePaginacao(el);
@@ -1881,79 +1800,6 @@ function initModalNewSEISigiloso(TimeOut = 1000) {
     }
 }
 function fnJqueryPro() {
-    $.fn.wrapInTag = function (opts) {
-        function getText(obj) {
-            return obj.textContent ? obj.textContent : obj.innerText;
-        }
-
-        var tag = opts.tag || 'span',
-            words = opts.words || [],
-            tagclass = opts.class || '',
-            regex = RegExp('\\b'+words.join('|')+'\\b', 'igm'),
-            replacement = '<'+tag+' class="'+tagclass+'">$&</'+tag+'>';
-
-        $(this).contents().each(function () {
-            if (this.nodeType === 3) //Node.TEXT_NODE
-            {
-                // O texto do no e TEXTO: escapado antes de ganhar as tags do destaque.
-                htmlPro($(this), atributoPro(getText(this)).replace(regex, replacement), 'replace');
-            }
-            else if (!opts.ignoreChildNodes) {
-                $(this).wrapInTag(opts);
-            }
-        });
-    };
-    $.fn.extend({
-        insertAtCaret: function(myValue) {
-        this.each(function() {
-            if (document.selection) {
-            this.focus();
-            var sel = document.selection.createRange();
-            sel.text = myValue;
-            this.focus();
-            } else if (this.selectionStart || this.selectionStart == '0') {
-            var startPos = this.selectionStart;
-            var endPos = this.selectionEnd;
-            var scrollTop = this.scrollTop;
-            this.value = this.value.substring(0, startPos) +
-                myValue + this.value.substring(endPos,this.value.length);
-            this.focus();
-            this.selectionStart = startPos + myValue.length;
-            this.selectionEnd = startPos + myValue.length;
-            this.scrollTop = scrollTop;
-            } else {
-            this.value += myValue;
-            this.focus();
-            }
-        });
-        return this;
-        }
-    });
-    $.fn.moveTo = function(selector){
-        return this.each(function(){
-            var cl = $(this).clone();
-            $(cl).prependTo(selector);
-            $(this).remove();
-        });
-    };
-    $.extend({
-        replaceTag: function (element, tagName, withDataAndEvents, deepWithDataAndEvents) {
-            var newTag = $("<" + tagName + ">")[0];
-            $.each(element.attributes, function() {
-                newTag.setAttribute(this.name, this.value);
-            });
-            $(element).children().clone(withDataAndEvents, deepWithDataAndEvents).appendTo(newTag);
-            return newTag;
-        }
-    })
-    $.fn.extend({
-        replaceTag: function (tagName, withDataAndEvents, deepWithDataAndEvents) {
-            // Use map to reconstruct the selector with newly created elements
-            return this.map(function() {
-                return jQuery.replaceTag(this, tagName, withDataAndEvents, deepWithDataAndEvents);
-            })
-        }
-    });
     if (isNewSEI) $('body').addClass('newSEI');
     if (isSEI_5) $('body').addClass('isSEI_5');
     initModalNewSEISigiloso();

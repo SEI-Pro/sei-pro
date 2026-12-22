@@ -308,9 +308,6 @@ a.newLink_confirm:hover i {
 .ui-dialog-buttonpane button:last-child {
     float: right;
 }
-#sheetsCompleteEtapaForm {
-    min-width: 95%;
-}
 .seiProForm {
     background-color: #fff;
     font-size: 9px;
