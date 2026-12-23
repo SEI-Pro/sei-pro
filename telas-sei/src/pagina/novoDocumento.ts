@@ -28,7 +28,6 @@ const dataDeHoje = (d: Date) => `${String(d.getDate()).padStart(2, "0")}/${Strin
 function formato(doc: Document, valor: string): void {
   const nato = doc.querySelector<HTMLInputElement>("#optNato");
   const digitalizado = doc.querySelector<HTMLInputElement>("#optDigitalizado");
-  const marcado = (r: HTMLInputElement | null) => !!r && (r.checked || r.hasAttribute("checked"));
   const quer = valor.includes("digitalizado");
   // Outro formato ja marcado e escolha do usuario.
   if (marcado(quer ? nato : digitalizado)) return;
@@ -39,26 +38,58 @@ function formato(doc: Document, valor: string): void {
   if (tipo && semEscolha(tipo) && [...tipo.options].some((o) => o.value === n)) selecionar(tipo, n);
 }
 
+const marcado = (r: HTMLInputElement | null) => !!r && (r.checked || r.hasAttribute("checked"));
+
+/**
+ * O SEI devolveu o formulario ja preenchido (volta de um erro, recarga do proprio formulario)? Vale o que so o usuario
+ * (ou este preenchimento, antes) poe: data, numero, descricao, observacoes e formato. Nivel e hipotese nao contam,
+ * porque o SEI os sugere num formulario novo.
+ */
+function reexibido(doc: Document): boolean {
+  const campos = ["#txtDataElaboracao", "#txtNumero", "#txtDescricao", "#txaObservacoes"];
+  return campos.some((s) => !!doc.querySelector<HTMLInputElement>(s)?.value) || ["#optNato", "#optDigitalizado"].some((s) => marcado(doc.querySelector(s)));
+}
+
+/** Passa a valer quando o usuario mexe na hipotese ou no nivel (os cliques do script nao geram estes eventos). */
+function vigiarEscolha(doc: Document): () => boolean {
+  let mexeu = false;
+  const alvo = '#selHipoteseLegal, input[name="rdoNivelAcesso"], label[for="optPublico"], label[for="optRestrito"], label[for="optSigiloso"]';
+  const ouvir = (e: Event) => {
+    const el = e.target as Element | null;
+    // Com `substituiselecao`, quem o usuario usa e a caixa com busca logo depois da original.
+    const combo = el?.closest?.(".spro-caixa-busca")?.previousElementSibling;
+    if (el?.closest?.(alvo) || combo?.id === "selHipoteseLegal") mexeu = true;
+  };
+  doc.addEventListener("pointerdown", ouvir, true);
+  doc.addEventListener("keydown", ouvir, true);
+  return () => mexeu;
+}
+
 function aplicar(c: Contexto, externo: boolean, agora: () => Date): void {
   const { doc, win } = c;
   const padrao = c.config.novoDocumento;
   const q = (s: string) => doc.querySelector(s);
+  // Lidos antes de preencher e de clicar: e o que o SEI (ou o usuario) trouxe.
+  const voltou = reexibido(doc);
+  const restritivo = nivelNaoPublicoMarcado(doc);
+  const nivelEscolhido = voltou && [...doc.querySelectorAll<HTMLInputElement>('input[name="rdoNivelAcesso"]')].some(marcado);
   if (externo) {
     formato(doc, padrao.formato);
     if (padrao.dataDeHoje) preencher(q("#txtDataElaboracao"), dataDeHoje(agora()));
   }
-  // Lido antes de qualquer clique: e o que o SEI (ou o usuario) trouxe marcado.
-  const restritivo = nivelNaoPublicoMarcado(doc);
-  if (padrao.publico && !restritivo) clicar(q("#optPublico"));
+  if (padrao.publico && !restritivo && !nivelEscolhido) clicar(q("#optPublico"));
   if (visivel(win, q("#txtNumero"))) preencher(q("#txtNumero"), padrao.numero);
   preencher(q("#txaObservacoes"), padrao.observacoes);
   preencher(q("#txtDescricao"), padrao.especificacao);
   if (padrao.sigilo) {
-    const radio = doc.querySelector<HTMLInputElement>(`input[name="rdoNivelAcesso"][value="${padrao.sigilo.nivel.replace(/"/g, "")}"]`);
-    // Um nivel restritivo ja marcado nao e trocado por outro.
-    if (restritivo && !(radio && (radio.checked || radio.hasAttribute("checked")))) return;
+    const { hipotese, nivel } = padrao.sigilo;
+    const radio = doc.querySelector<HTMLInputElement>(`input[name="rdoNivelAcesso"][value="${nivel.replace(/"/g, "")}"]`);
+    // Um nivel restritivo ja marcado nao e trocado por outro; num formulario reexibido, nenhum.
+    if ((restritivo || nivelEscolhido) && !marcado(radio)) return;
+    const mexeu = vigiarEscolha(doc);
     clicar(radio);
-    esperarHipotese(c, padrao.sigilo.hipotese, true);
+    // Como no legado, a hipotese configurada vence a sugerida pelo SEI, mas nao a escolhida a mao.
+    esperarHipotese(c, hipotese, { pode: (sel) => !mexeu() && marcado(radio) && (!voltou || semEscolha(sel)), insistir: true });
   }
 }
 

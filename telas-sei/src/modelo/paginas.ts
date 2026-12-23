@@ -1,8 +1,8 @@
 /** Paginacao das listas do SEI: quais telas, se ha proxima pagina e a legenda sem a faixa "1 a 100". */
 
-/** Os formularios de lista onde o legado removia a paginacao (`initRemovePaginacaoAll`). */
 export const FORMULARIO_DE_HISTORICO = '#frmProcedimentoHistorico[action*="acao=procedimento_consultar_historico"]';
 
+/** Os formularios de lista onde o legado removia a paginacao (`initRemovePaginacaoAll`). */
 export const FORMULARIOS_DE_LISTA: readonly string[] = [
   "#frmAcompanhamentoLista",
   "#frmProcedimentoSobrestar",

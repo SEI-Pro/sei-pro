@@ -740,22 +740,64 @@ await teste("aviso: os dados lidos do <html> entram so como texto", async () => 
   assert.ok(n.barra()!.textContent!.includes("<img src=x onerror=alert(1)>"));
 });
 
-await teste("aviso: o manifest repete os blocos do quadro do topo e libera o arquivo", () => {
+await teste("aviso: o manifest traz os dois blocos do quadro do topo e libera o arquivo", () => {
   const m = JSON.parse(readFileSync(new URL("../../dist/manifest.json", import.meta.url), "utf8"));
-  const chave = (b: Qualquer) => JSON.stringify([b.matches, b.exclude_matches]);
   const avisos = m.content_scripts.filter((b: Qualquer) => b.js?.includes("js/aviso_copias.js"));
-  for (const a of avisos) assert.ok(!a.all_frames && !a.world && !a.run_at);
-  const cobertos = new Set(avisos.map(chave));
-  const legado = m.content_scripts.filter((b: Qualquer) => b.js?.includes("js/sei-functions-pro.js"));
-  for (const b of legado) {
-    const coberto =
-      cobertos.has(chave(b)) ||
-      avisos.some(
-        (a: Qualquer) =>
-          b.matches.every((x: string) => a.matches.includes(x)) && chave({ ...a, matches: 0 }) === chave({ ...b, matches: 0 }),
-      );
-    assert.ok(coberto, b.matches[0]);
-  }
+  const geral = {
+    matches: [
+      "*://*.br/sei/*",
+      "*://*.br/sip/*",
+      "*://*.br/*/sei/*",
+      "*://*.br/*/sip/*",
+      "*://*.br/*controlador*.php?acao=*",
+      "*://*.org/sei/*",
+      "*://*.rio/sei/*",
+      "*://*.org/sip/*",
+      "*://*.rio/sip/*",
+      "*://*.org/*controlador*.php?acao=*",
+      "*://*.rio/*controlador*.php?acao=*",
+      "*://sip-sei.ans.gov.br/*",
+    ],
+    exclude_matches: [
+      "*://sei.antaq1.gov.br/*",
+      "*://*.br/*login.php*",
+      "*://*.br/sip/*controlador.php*",
+      "*://*.br/sei/*controlador_externo.php*",
+      "*://*.br/*/sip/*controlador.php*",
+      "*://*.br/*/sei/*controlador_externo.php*",
+      "*://*.org/*login.php*",
+      "*://*.rio/*login.php*",
+      "*://*.org/sip/*controlador.php*",
+      "*://*.rio/sip/*controlador.php*",
+      "*://*.org/sei/*controlador_externo.php*",
+      "*://*.rio/sei/*controlador_externo.php*",
+      "*://sip-sei.ans.gov.br/login.php*",
+      "*://sip-sei.ans.gov.br/controlador.php*",
+      "*://sip-sei.ans.gov.br/controlador_externo.php*",
+      "*://sistemas.unir.br/sip/*",
+    ],
+    js: ["js/aviso_copias.js"],
+  };
+  const telas = [
+    "procedimento_trabalhar",
+    "procedimento_controlar",
+    "rel_bloco_protocolo_listar",
+    "bloco_interno_listar",
+    "procedimento_sobrestado_listar",
+    "contato_listar",
+    "bloco_reuniao_listar",
+    "bloco_assinatura_listar",
+    "acompanhamento_listar",
+  ];
+  const acoes = ["*.br", "*.org", "*.rio", "sip-sei.ans.gov.br"].flatMap((host) =>
+    telas.map((t) => `*://${host}/${host.startsWith("*") ? "*" : ""}controlador.php?acao=${t}*`),
+  );
+  assert.equal(avisos.length, 2);
+  assert.deepEqual(avisos[0], geral);
+  assert.deepEqual(
+    { ...avisos[1], matches: [...avisos[1].matches].sort() },
+    { matches: acoes.sort(), exclude_matches: ["*://sei.antaq1.gov.br/*"], js: ["js/aviso_copias.js"] },
+  );
   assert.ok(m.web_accessible_resources[0].resources.includes("js/aviso_copias.js"));
 });
 

@@ -1,7 +1,7 @@
 import { recursoNovoDocumento } from "../src/pagina/novoDocumento";
 import { configTelas } from "../src/modelo/opcoes";
 import { documento } from "./fixtures";
-import { checar, secao } from "./util";
+import { checar, disparar, secao } from "./util";
 
 const EXTERNO = "controlador.php?acao=documento_receber&acao_origem=documento_receber&arvore=1&id_procedimento=1";
 const INTERNO = "controlador.php?acao=documento_gerar&acao_origem=documento_gerar&arvore=1&id_procedimento=1";
@@ -19,7 +19,8 @@ function tela(action = EXTERNO) {
 function rodar(doc: Document, cfg?: Record<string, unknown>) {
   const cliques: string[] = [];
   for (const id of ["optPublico", "optRestrito", "optSigiloso", "optNato", "optDigitalizado"]) {
-    doc.getElementById(id)?.addEventListener("click", () => cliques.push(id));
+    // No navegador o clique marca o radio; o linkedom nao.
+    doc.getElementById(id)?.addEventListener("click", () => (cliques.push(id), doc.getElementById(id)?.setAttribute("checked", "checked")));
   }
   const win = { location: { host: "x" }, setTimeout: (f: () => void) => (void f, 0), addEventListener() {} } as unknown as Window;
   recursoNovoDocumento({ doc, win, config: configTelas(dv(cfg), "x"), deps: {} as never, usarBase: () => {} }, hoje);
@@ -30,6 +31,7 @@ const escolhido = (d: Document, id: string) => [...d.querySelectorAll(`#${id} op
 const semMaxlength = (d: Document) => !d.getElementById("txtProtocoloDocumentoTextoBase")?.hasAttribute("maxlength");
 
 export function verificarNovoDocumento(): void {
+  hipotese();
   secao("novo documento interno");
   const i = tela(INTERNO);
   const ci = rodar(i, TUDO);
@@ -95,4 +97,76 @@ export function verificarNovoDocumento(): void {
   checar("desligada: so tira o maxlength", co.length === 0 && valor(off, "txtDescricao") === "" && semMaxlength(off));
   const o = tela("controlador.php?acao=documento_alterar_recebido&arvore=1");
   checar("alterar documento nao preenche", rodar(o, TUDO).length === 0 && valor(o, "txtDescricao") === "");
+}
+
+/** Tela com o nivel marcavel por clique e um relogio manual para a espera da hipotese. */
+function cenario(op: { nivelMarcado?: string; sugerida?: string; preenchido?: boolean } = {}) {
+  const doc = tela();
+  const sel = doc.getElementById("selHipoteseLegal") as HTMLSelectElement;
+  const encher = (sugerida?: string) => {
+    for (const o of [...sel.querySelectorAll("option")]) o.remove();
+    for (const v of ["null", "26", "30"]) {
+      const o = doc.createElement("option");
+      o.setAttribute("value", v);
+      if (v === (sugerida ?? "null")) o.setAttribute("selected", "");
+      sel.append(o);
+    }
+  };
+  const marcar = (id: string) => {
+    for (const r of doc.querySelectorAll('input[name="rdoNivelAcesso"]')) r.removeAttribute("checked");
+    doc.getElementById(id)?.setAttribute("checked", "checked");
+  };
+  for (const id of ["optPublico", "optRestrito", "optSigiloso"]) doc.getElementById(id)?.addEventListener("click", () => marcar(id));
+  if (op.nivelMarcado) marcar(op.nivelMarcado);
+  if (op.preenchido) doc.getElementById("txtDataElaboracao")?.setAttribute("value", "01/01/2020");
+  if (op.sugerida) encher(op.sugerida);
+  const fila: Array<() => void> = [];
+  let passado = 0;
+  const win = { location: { host: "x" }, setTimeout: (f: () => void, ms: number) => (fila.push(f), (passado += ms)), addEventListener() {} } as unknown as Window;
+  const iniciar = () => recursoNovoDocumento({ doc, win, config: configTelas(dv({ newdocsigilo: "26|1" }), "x"), deps: {} as never, usarBase: () => {} }, hoje);
+  const correr = (n = 100) => {
+    for (let i = 0; i < n && fila.length; i++) fila.shift()?.();
+  };
+  const tocar = (el: Element | null) => disparar(el as Element, "pointerdown");
+  return { doc, sel, encher, marcar, iniciar, correr, tocar, tempo: () => passado, atual: () => escolhido(doc, "selHipoteseLegal") };
+}
+
+function hipotese(): void {
+  secao("hipotese legal configurada");
+  const a = cenario({ nivelMarcado: "optRestrito", sugerida: "30" });
+  a.iniciar();
+  a.correr();
+  checar("vence a sugerida pelo SEI", a.atual() === "26", a.atual());
+  const b = cenario();
+  b.iniciar();
+  b.correr(10);
+  b.encher("30");
+  b.correr();
+  checar("opcoes que chegam depois, com sugestao", b.atual() === "26", b.atual());
+  b.encher("30");
+  checar("espera total de 6 s", b.tempo() === 6000, b.tempo());
+  const c = cenario({ sugerida: "30" });
+  c.iniciar();
+  c.encher("30");
+  c.correr();
+  checar("lista recarregada pelo SEI depois da primeira aplicacao", c.atual() === "26", c.atual());
+  const d = cenario();
+  d.iniciar();
+  d.tocar(d.doc.getElementById("selHipoteseLegal"));
+  d.encher("30");
+  d.correr();
+  checar("escolha a mao nao e trocada", d.atual() === "30", d.atual());
+  const e = cenario();
+  e.iniciar();
+  e.marcar("optSigiloso");
+  e.encher("30");
+  e.correr();
+  checar("nivel marcado diferente do configurado: nao mexe", e.atual() === "30", e.atual());
+  const f = cenario({ nivelMarcado: "optRestrito", sugerida: "30", preenchido: true });
+  f.iniciar();
+  f.correr();
+  checar("formulario reexibido mantem a hipotese", f.atual() === "30", f.atual());
+  const g = cenario({ nivelMarcado: "optPublico", preenchido: true });
+  g.iniciar();
+  checar("formulario reexibido nao troca o nivel", g.doc.getElementById("optPublico")?.hasAttribute("checked") === true);
 }

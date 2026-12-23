@@ -17,7 +17,8 @@ const SEPARADOR = String.fromCharCode(177);
 const SEPARADOR_ITENS = String.fromCharCode(165);
 const CHAVE_INTERESSADO = "spro-novoproc-unidade";
 const ESPERA_HIPOTESE_MS = 250;
-const TENTATIVAS_HIPOTESE = 16;
+// 24 x 250 ms = os 6 s do legado: cobre as duas chamadas encadeadas do SEI (nivel e lista).
+const TENTATIVAS_HIPOTESE = 24;
 
 export interface Interessado {
   id: string;
@@ -89,14 +90,22 @@ export function semEscolha(sel: HTMLSelectElement): boolean {
   return !o || o.value === "" || o.value === "null";
 }
 
+export interface EsperaDaHipotese {
+  /** Ainda pode trocar o que esta na caixa? */
+  pode?: (sel: HTMLSelectElement) => boolean;
+  /** Seguir conferindo ate o fim da espera: o SEI pode recarregar a lista por cima. */
+  insistir?: boolean;
+}
+
 /** A lista de hipoteses chega por AJAX do SEI depois do clique no nivel. */
-export function esperarHipotese(c: Contexto, valor: string, soSeVazia = false, tentativa = 0): void {
+export function esperarHipotese(c: Contexto, valor: string, op: EsperaDaHipotese = {}, tentativa = 0): void {
   const sel = c.doc.querySelector<HTMLSelectElement>("#selHipoteseLegal");
   if (sel && [...sel.options].some((o) => o.value === valor)) {
-    if (!soSeVazia || semEscolha(sel)) selecionar(sel, valor);
-    return;
+    const atual = [...sel.options].find((o) => o.selected || o.hasAttribute("selected"));
+    if (atual?.value !== valor && (op.pode?.(sel) ?? true)) selecionar(sel, valor);
+    if (!op.insistir) return;
   }
-  if (tentativa < TENTATIVAS_HIPOTESE) c.win.setTimeout(() => esperarHipotese(c, valor, soSeVazia, tentativa + 1), ESPERA_HIPOTESE_MS);
+  if (tentativa < TENTATIVAS_HIPOTESE) c.win.setTimeout(() => esperarHipotese(c, valor, op, tentativa + 1), ESPERA_HIPOTESE_MS);
 }
 
 export function incluirInteressado(doc: Document, i: Interessado): void {
