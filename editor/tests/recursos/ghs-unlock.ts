@@ -120,6 +120,14 @@ export async function verificarGhsUnlock(): Promise<void> {
     checar("liberar devolve true", ghs.liberar() === true);
     ghs.liberar();
     igual("liberar e idempotente: allowElement so uma vez", nomes(chamadas).filter((n) => n === "allowElement").length, 1);
+    // a API do DataFilter e `allowElement(nome: string | RegExp)`: com um objeto de regra nada casa e o elemento nao entra no schema
+    const elemento = chamadas.find((ch) => ch[0] === "allowElement")?.[1];
+    checar("allowElement recebe o NOME do elemento (RegExp), nao um objeto de regra", elemento instanceof RegExp, elemento);
+    checar(
+      "... que libera o span (a marca de sigilo e um span sem par no model) e so ele",
+      elemento instanceof RegExp && elemento.test("span") && !elemento.test("div") && !elemento.test("script") && !elemento.test("xspan"),
+      String(elemento),
+    );
     igual(
       "liberar poe as 3 regras de atributos separadas (attributes, classes, styles)",
       nomes(chamadas).filter((n) => n === "allowAttributes").length,

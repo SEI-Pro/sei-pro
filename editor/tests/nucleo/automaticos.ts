@@ -62,7 +62,8 @@ function sessaoCom(
     },
   };
 }
-const CERTIDAO = { dadosDocCertidao: "<p>conteudo original</p>", nomeDocCertidao: "Ofício 1" };
+/** Com um trecho marcado: a certidao de um documento sem marca de sigilo nao e salva. */
+const CERTIDAO = { dadosDocCertidao: '<p>conteudo original <span class="sigiloSEI">segredo</span></p>', nomeDocCertidao: "Ofício 1" };
 const AUTOMATICO = { dadosDocAutomatico: "<p>comparado</p>", nomeDocAutomatico: "Comparação" };
 
 function espioes(win: Window, registro: Chamada[]): void {
@@ -426,6 +427,122 @@ function verificarCk5(): void {
   }
 }
 
+/** Botao Salvar do CK5 falso: devolve a lista de cliques. */
+function salvarCk5(f: FalsoCk5): string[] {
+  const cliques: string[] = [];
+  const salvar = f.doc.createElement("button");
+  salvar.setAttribute("aria-label", "Salvar");
+  salvar.addEventListener("click", () => cliques.push("salvar"));
+  f.doc.body.append(salvar);
+  return cliques;
+}
+
+/**
+ * A certidao nunca e salva com o trecho sigiloso: a tarja entra no HTML ANTES de ele chegar ao editor (o CK5 pode descartar
+ * o `span.sigiloSEI`, e ai a tarja do editor nao acharia o que cobrir), e sem nada tarjado, ou com marca em claro no HTML
+ * que seria gravado, nada e salvo.
+ */
+function verificarSigiloDaCertidao(): void {
+  secao("automaticos: a certidao nunca e salva com o trecho sigiloso");
+  const AVISO_SEM_MARCA = "Nenhum trecho com marca de sigilo foi encontrado";
+  const nome = { nomeDocCertidao: "Ofício 1" };
+  const MARCADO =
+    '<body class="x"><p>publico <span class="sigiloSEI">SEGREDO <b>UM</b></span> meio <span class="sigiloSEI">a <span class="sigiloSEI">SEGREDO</span> b</span> fim</p></body>';
+  type Cena = { v: 4 | 5; html: () => string; enviados: () => number; aviso: () => string; win: Window };
+  /** Roda a certidao no editor `v`; `tarja` e o `actionsMarkSigilo` da pagina (padrao: nao faz nada, como o editor que perdeu a marca). */
+  const rodar = (v: 4 | 5, dados: string, tarja?: (corpo: HTMLElement, f: FalsoCk4 | FalsoCk5) => void): Cena => {
+    const original = console.warn;
+    console.warn = () => {};
+    try {
+      if (v === 4) {
+        const f = ck4Corpo();
+        espioes(f.win, []);
+        const corpo = () => f.instancia("txaEditor_3").corpo;
+        if (tarja) (f.win as unknown as Janela).actionsMarkSigilo = () => tarja(corpo(), f);
+        const envios: string[] = [];
+        formularioNaInstancia(f, "txaEditor_3", envios);
+        const rel = relogio(f.win);
+        executarAutomaticos(ctxDe(f.doc, f.win), URL_CERTIDAO, sessaoCom({ dadosDocCertidao: dados, ...nome }));
+        esvaziar(rel);
+        return {
+          v,
+          html: () => corpo().innerHTML,
+          enviados: () => envios.length,
+          aviso: () => f.doc.querySelector(".spro-aviso")?.textContent ?? "",
+          win: f.win,
+        };
+      }
+      const { f, ed } = ck5Pronto();
+      espioes(f.win, []);
+      if (tarja) (f.win as unknown as Janela).actionsMarkSigilo = () => tarja(null as unknown as HTMLElement, f);
+      const cliques = salvarCk5(f);
+      const rel = relogio(f.win);
+      executarAutomaticos(ctxDe(f.doc, f.win), URL_CERTIDAO, sessaoCom({ dadosDocCertidao: dados, ...nome }));
+      esvaziar(rel);
+      return {
+        v,
+        html: () => ed.dadosPorRaiz.main ?? "",
+        enviados: () => cliques.length,
+        aviso: () => f.doc.querySelector(".spro-aviso")?.textContent ?? "",
+        win: f.win,
+      };
+    } finally {
+      console.warn = original;
+    }
+  };
+
+  for (const v of [4, 5] as const) {
+    {
+      // o editor nao tarja nada (perdeu a marca): o segredo nao pode ter chegado a ele
+      const c = rodar(v, MARCADO);
+      const html = c.html();
+      checar(`[CK${v}] o texto sigiloso nao entra no editor`, !html.includes("SEGREDO") && !html.includes("<b>UM</b>"), html.slice(-400));
+      checar(`[CK${v}] o texto publico fica`, html.includes("publico") && html.includes(" meio ") && html.includes(" fim"));
+      igual(
+        `[CK${v}] duas tarjas (a marca aninhada some com a de fora), sem marca em claro`,
+        [(html.match(/class="sigiloSEI_tarja"/g) ?? []).length, /class="sigiloSEI"/.test(html)],
+        [2, false],
+      );
+      checar(`[CK${v}] a tarja e de 8 a 15 blocos`, /<span class="sigiloSEI_tarja">█{8,15}<\/span>/.test(html), html.slice(-400));
+      checar(`[CK${v}] o texto original nao fica em atributo (sem data-text)`, !html.includes("data-text"));
+      igual(`[CK${v}] salva uma vez`, c.enviados(), 1);
+    }
+    {
+      // documento sem marca alguma: a certidao nao ocultaria nada
+      const c = rodar(v, "<p>sem marca SEGREDO</p>");
+      igual(`[CK${v}] sem marca de sigilo: nao salva`, c.enviados(), 0);
+      checar(`[CK${v}] sem marca de sigilo: avisa`, c.aviso().includes(AVISO_SEM_MARCA), c.aviso());
+      checar(`[CK${v}] sem marca de sigilo: o conteudo fica no editor para o usuario marcar`, c.html().includes("sem marca SEGREDO"));
+    }
+    {
+      // documento ja tarjado antes: serve, e um data-text que viesse junto nao entra
+      const c = rodar(v, '<p>x <span class="sigiloSEI_tarja" data-text="SEGREDO">█████████</span></p>');
+      igual(`[CK${v}] documento ja tarjado: salva`, c.enviados(), 1);
+      checar(`[CK${v}] ... sem o data-text da tarja antiga`, !c.html().includes("SEGREDO"), c.html().slice(-300));
+    }
+    {
+      // o HTML que seria gravado ainda tem marca em claro: nao salva
+      const c = rodar(v, MARCADO, (corpo, f) => {
+        const sobra = '<p><span class="sigiloSEI">CLARO</span></p>';
+        if (corpo) corpo.innerHTML += sobra;
+        else (f as FalsoCk5).instancia().dadosPorRaiz.main += sobra;
+      });
+      igual(`[CK${v}] marca em claro no HTML a gravar: nao salva`, c.enviados(), 0);
+      checar(`[CK${v}] ... e avisa`, c.aviso().includes(AVISO_TARJA), c.aviso());
+    }
+    {
+      // o texto original numa tarja do HTML a gravar (filtro de saida falhou): nao salva
+      const c = rodar(v, MARCADO, (corpo, f) => {
+        const sobra = '<p><span class="sigiloSEI_tarja" data-text="CLARO">████████</span></p>';
+        if (corpo) corpo.innerHTML += sobra;
+        else (f as FalsoCk5).instancia().dadosPorRaiz.main += sobra;
+      });
+      igual(`[CK${v}] data-text numa tarja do HTML a gravar: nao salva`, c.enviados(), 0);
+      checar(`[CK${v}] ... e avisa`, c.aviso().includes(AVISO_TARJA), c.aviso());
+    }
+  }
+}
+
 /** O `iniciarNucleo` chama os automaticos depois dos inicializadores legados (esperam o `sei-functions-pro.js`). */
 function verificarBoot(): void {
   secao("automaticos: ligados ao boot, depois dos inicializadores legados");
@@ -499,6 +616,7 @@ export async function verificarNucleoAutomaticos(): Promise<void> {
   verificarSubmeter();
   verificarFluxo();
   verificarCk5();
+  verificarSigiloDaCertidao();
   verificarBoot();
   verificarEsperaDaSecao();
 }

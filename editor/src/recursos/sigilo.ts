@@ -3,6 +3,7 @@ import { htmlParaNos } from "../adaptador/html";
 import { abrirDialogo } from "../ui/abrir";
 import { avisarEditor } from "../ui/avisar";
 import { criarAbas, dica, formulario, grupo } from "../ui/formulario";
+import { CLASSE_MARCA, CLASSE_TARJA, tarjarMarcas } from "../util/sigilo";
 import type { Contexto, Recurso } from "./tipos";
 
 /**
@@ -18,10 +19,6 @@ import type { Contexto, Recurso } from "./tipos";
  *   (`registrarSaidaSigiloCK4Pro`/`CK5Pro`) tira esse atributo do HTML gravado.
  */
 
-/** Bloco cheio que forma a tarja. */
-const TARJA = "█";
-const CLASSE_MARCA = "sigiloSEI";
-const CLASSE_TARJA = "sigiloSEI_tarja";
 const URL_GUIA = "https://seipro.app/pages/SIGILODOC.html";
 
 // ---------------------------------------------------------------------------
@@ -557,13 +554,7 @@ export const recurso: Recurso = {
         A.transformBodyHtml(e, (html) =>
           comCorpo(html, (corpo) => {
             tarjasAntes = corpo.querySelectorAll(`span.${CLASSE_TARJA}`).length;
-            for (const sp of corpo.querySelectorAll(`span.${CLASSE_MARCA}`)) {
-              if (!corpo.contains(sp)) continue; // marca aninhada: sumiu junto com a de fora
-              sp.setAttribute("data-text", sp.innerHTML);
-              sp.textContent = TARJA.repeat(sorteio(8, 15));
-              sp.setAttribute("class", CLASSE_TARJA);
-              tarjadas++;
-            }
+            tarjadas = tarjarMarcas(corpo, { guardarOriginal: true, sorteio });
           }),
         );
         if (modelo && tarjadas > 0) {

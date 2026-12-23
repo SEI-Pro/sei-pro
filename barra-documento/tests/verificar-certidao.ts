@@ -39,6 +39,16 @@ export async function verificarCertidao(teste: Teste): Promise<void> {
       recarregar: "controlador.php?acao=procedimento_visualizar&id_procedimento=1&infra_hash=abc",
     });
     assert.equal(lerEditor("nada"), null);
+    // SEI 5: `iniciarEditor('<link>')`; SEI 6: `iniciarEditor('<id>','<link>')` (o primeiro texto entre aspas e o id, nao o link)
+    assert.equal(
+      lerEditor("  iniciarEditor('controlador.php?acao=editor_montar&amp;id_procedimento=1&amp;id_documento=81&amp;infra_hash=z');")?.url,
+      "controlador.php?acao=editor_montar&id_procedimento=1&id_documento=81&infra_hash=z",
+    );
+    assert.equal(
+      lerEditor("  iniciarEditor('39','controlador.php?acao=editor_montar&amp;id_procedimento=2&amp;id_documento=39&amp;infra_hash=z');")?.url,
+      "controlador.php?acao=editor_montar&id_procedimento=2&id_documento=39&infra_hash=z",
+    );
+    assert.equal(lerEditor("// acao=editor_montar sem link entre aspas"), null);
     const guardado: Record<string, string> = {};
     guardarParaEditor({ setItem: (k, v) => void (guardado[k] = v) }, "<p>a</p>", "Despacho (1)");
     assert.equal(JSON.parse(guardado.dadosDocCertidao!), "<p>a</p>");

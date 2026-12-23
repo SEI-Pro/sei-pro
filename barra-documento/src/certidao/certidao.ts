@@ -42,7 +42,8 @@ export function lerEditor(html: string): EditorDaResposta | null {
   let recarregar: string | null = null;
   for (const linha of html.split("\n")) {
     if (!recarregar && linha.includes("atualizarArvore('")) recarregar = linha.split("'")[1] ?? null;
-    if (!url && linha.includes("acao=editor_montar")) url = linha.split("'")[1] ?? null;
+    // O texto entre aspas QUE TRAZ o link: no SEI 6 a chamada e `iniciarEditor('<id>','<link>')` e o primeiro e o id.
+    if (!url) url = /'([^']*acao=editor_montar[^']*)'/.exec(linha)?.[1] ?? null;
     if (!usuario) usuario = /janelaEditor_(\d+)_/.exec(linha)?.[1] ?? null;
   }
   return url ? { url: url.replace(/&amp;/g, "&"), usuario, recarregar: recarregar?.replace(/&amp;/g, "&") ?? null } : null;

@@ -18,6 +18,15 @@ export const REGRA_TAGS =
   /^(p|span|a|div|section|font|strong|b|em|i|u|s|strike|sub|sup|br|hr|img|style|table|thead|tbody|tfoot|tr|td|th|caption|colgroup|col|ul|ol|li|dl|dt|dd|blockquote|pre|code|h1|h2|h3|h4|h5|h6)$/;
 
 /**
+ * Elementos que passam a existir no schema: `DataFilter.allowElement(nome: string | RegExp)` recebe o NOME, nao um objeto de
+ * regra (com o objeto que ia antes nada casava, e so valia o que a configuracao do proprio SEI ja liberava: p, table, div,
+ * label, style). O `span` e o que falta: a marca de sigilo (`span.sigiloSEI`) e a tarja nao tem outro par no model e viravam
+ * texto puro no CK5 do SEI 5.0 e 6.0. Os demais nomes de `REGRA_TAGS` continuam so com as regras de atributos abaixo, que valem
+ * para os elementos que o SEI ja conhece.
+ */
+export const REGRA_ELEMENTOS = /^span$/;
+
+/**
  * O `allowAttributes` do DataFilter usa o padrao como um Matcher UNICO e, no Matcher do CK5, `classes: true`
  * exige que o elemento TENHA classe (idem attributes e styles). Com a regra combinada so o elemento que
  * tivesse os tres ao mesmo tempo era liberado (a marca de sigilo `<span class="sigiloSEI">` virava `<span>`).
@@ -263,7 +272,7 @@ function criarGhs(c: Contexto) {
       return false;
     }
     try {
-      df.allowElement({ name: REGRA_TAGS, attributes: true, classes: true, styles: true });
+      df.allowElement(REGRA_ELEMENTOS);
       for (const regra of REGRAS_ATRIBUTOS) df.allowAttributes(regra);
       if (typeof df.disallowAttributes === "function") for (const regra of REGRAS_ATRIBUTOS_PROIBIDOS) df.disallowAttributes(regra);
     } catch (e) {
