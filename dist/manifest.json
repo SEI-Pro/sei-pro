@@ -1445,6 +1445,89 @@
       ],
       "all_frames": true,
       "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "*://*.br/sei/*",
+        "*://*.br/sip/*",
+        "*://*.br/*/sei/*",
+        "*://*.br/*/sip/*",
+        "*://*.br/*controlador*.php?acao=*",
+        "*://*.org/sei/*",
+        "*://*.rio/sei/*",
+        "*://*.org/sip/*",
+        "*://*.rio/sip/*",
+        "*://*.org/*controlador*.php?acao=*",
+        "*://*.rio/*controlador*.php?acao=*",
+        "*://sip-sei.ans.gov.br/*"
+      ],
+      "exclude_matches": [
+        "*://sei.antaq1.gov.br/*",
+        "*://*.br/*login.php*",
+        "*://*.br/sip/*controlador.php*",
+        "*://*.br/sei/*controlador_externo.php*",
+        "*://*.br/*/sip/*controlador.php*",
+        "*://*.br/*/sei/*controlador_externo.php*",
+        "*://*.org/*login.php*",
+        "*://*.rio/*login.php*",
+        "*://*.org/sip/*controlador.php*",
+        "*://*.rio/sip/*controlador.php*",
+        "*://*.org/sei/*controlador_externo.php*",
+        "*://*.rio/sei/*controlador_externo.php*",
+        "*://sip-sei.ans.gov.br/login.php*",
+        "*://sip-sei.ans.gov.br/controlador.php*",
+        "*://sip-sei.ans.gov.br/controlador_externo.php*",
+        "*://sistemas.unir.br/sip/*"
+      ],
+      "js": [
+        "js/aviso_copias.js"
+      ]
+    },
+    {
+      "matches": [
+        "*://*.br/*controlador.php?acao=procedimento_trabalhar*",
+        "*://*.br/*controlador.php?acao=procedimento_controlar*",
+        "*://*.br/*controlador.php?acao=rel_bloco_protocolo_listar*",
+        "*://*.br/*controlador.php?acao=bloco_interno_listar*",
+        "*://*.br/*controlador.php?acao=procedimento_sobrestado_listar*",
+        "*://*.br/*controlador.php?acao=contato_listar*",
+        "*://*.br/*controlador.php?acao=bloco_reuniao_listar*",
+        "*://*.br/*controlador.php?acao=bloco_assinatura_listar*",
+        "*://*.br/*controlador.php?acao=acompanhamento_listar*",
+        "*://*.org/*controlador.php?acao=procedimento_trabalhar*",
+        "*://*.rio/*controlador.php?acao=procedimento_trabalhar*",
+        "*://*.org/*controlador.php?acao=procedimento_controlar*",
+        "*://*.rio/*controlador.php?acao=procedimento_controlar*",
+        "*://*.org/*controlador.php?acao=rel_bloco_protocolo_listar*",
+        "*://*.rio/*controlador.php?acao=rel_bloco_protocolo_listar*",
+        "*://*.org/*controlador.php?acao=bloco_interno_listar*",
+        "*://*.rio/*controlador.php?acao=bloco_interno_listar*",
+        "*://*.org/*controlador.php?acao=procedimento_sobrestado_listar*",
+        "*://*.rio/*controlador.php?acao=procedimento_sobrestado_listar*",
+        "*://*.org/*controlador.php?acao=contato_listar*",
+        "*://*.rio/*controlador.php?acao=contato_listar*",
+        "*://*.org/*controlador.php?acao=bloco_reuniao_listar*",
+        "*://*.rio/*controlador.php?acao=bloco_reuniao_listar*",
+        "*://*.org/*controlador.php?acao=bloco_assinatura_listar*",
+        "*://*.rio/*controlador.php?acao=bloco_assinatura_listar*",
+        "*://*.org/*controlador.php?acao=acompanhamento_listar*",
+        "*://*.rio/*controlador.php?acao=acompanhamento_listar*",
+        "*://sip-sei.ans.gov.br/controlador.php?acao=procedimento_trabalhar*",
+        "*://sip-sei.ans.gov.br/controlador.php?acao=procedimento_controlar*",
+        "*://sip-sei.ans.gov.br/controlador.php?acao=rel_bloco_protocolo_listar*",
+        "*://sip-sei.ans.gov.br/controlador.php?acao=bloco_interno_listar*",
+        "*://sip-sei.ans.gov.br/controlador.php?acao=procedimento_sobrestado_listar*",
+        "*://sip-sei.ans.gov.br/controlador.php?acao=contato_listar*",
+        "*://sip-sei.ans.gov.br/controlador.php?acao=bloco_reuniao_listar*",
+        "*://sip-sei.ans.gov.br/controlador.php?acao=bloco_assinatura_listar*",
+        "*://sip-sei.ans.gov.br/controlador.php?acao=acompanhamento_listar*"
+      ],
+      "exclude_matches": [
+        "*://sei.antaq1.gov.br/*"
+      ],
+      "js": [
+        "js/aviso_copias.js"
+      ]
     }
   ],
   "action": {
@@ -1469,6 +1552,7 @@
         "js/lib/buffer.min.js",
         "js/lib/mammoth.browser.min.js",
         "js/sei-functions-pro.js",
+        "js/aviso_copias.js",
         "js/sei-pro.js",
         "js/modules/editor/*.js",
         "icons/lab/icon-32.png",

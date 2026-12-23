@@ -2,10 +2,12 @@
  * Testes dos carregadores com navegador de mentira (linkedom + objetos falsos).
  */
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import { build } from "esbuild";
 import { parseHTML } from "linkedom";
+import { iniciarAviso } from "../src/aviso-copias/aviso";
 import { autopreencherSenha, telaDeSenha } from "../src/login/senha";
 import { iniciarProtecaoSessao } from "../src/protecao-sessao/protecao";
 
@@ -617,6 +619,144 @@ await teste("fundo: no Firefox le CheckTypes por promessa e grava a versao do na
   assert.deepEqual(await n.instalar({ reason: "install" }), ["https://seipro.app/"]);
   const calado = await carregarFundo({ firefox: true, checkTypes: "hidemsgupdate" });
   assert.deepEqual(await calado.instalar({ reason: "update", previousVersion: "2.2" }), []);
+});
+
+// ---------------------------------------------------------------- aviso de copias duplicadas
+
+const ESTA = "a".repeat(32);
+const OUTRA = "b".repeat(32);
+const base = (host: string) => `chrome-extension://${host}/`;
+
+interface OpcoesAviso {
+  registradas?: object[];
+  head?: string;
+  sessao?: Record<string, string>;
+  /** Arquivos que respondem ao HEAD. */
+  existentes?: string[];
+  short?: string;
+  url?: string;
+  quadro?: boolean;
+}
+
+async function aviso(o: OpcoesAviso = {}) {
+  const { document, Event } = parseHTML(`<!DOCTYPE html><html><head>${o.head ?? ""}</head><body><p>sei</p></body></html>`);
+  if (o.registradas) document.documentElement.setAttribute("data-spro-copias", JSON.stringify(o.registradas));
+  const atrasos: number[] = [];
+  const pendentes: Array<() => void> = [];
+  const win: Qualquer = {
+    sessionStorage: guarda(o.sessao),
+    setTimeout: (f: () => void, ms: number) => (atrasos.push(ms), pendentes.push(f)),
+  };
+  win.top = o.quadro ? {} : win;
+  const runtime = {
+    id: ESTA,
+    getURL: () => o.url ?? base(ESTA),
+    getManifest: () => ({ name: "SEI Pro Lab", short_name: o.short ?? "SEI Pro Lab", version: "3.9.8" }),
+  };
+  const sondadas: string[] = [];
+  const sondar = async (url: string) => (sondadas.push(url), (o.existentes ?? []).includes(url));
+  const rodar = () => iniciarAviso(document as unknown as Document, win, runtime as Qualquer, sondar);
+  rodar();
+  const correr = async () => {
+    for (const f of pendentes.splice(0)) {
+      f();
+      await tique();
+    }
+  };
+  await correr();
+  const barra = () => document.getElementById("sproAlertaCopias");
+  return { document, win, Event, atrasos, sondadas, barra, rodar, correr };
+}
+const OUTRA_REGISTRADA = { host: OUTRA, nome: "SEI Pro", versao: "3.9.7", origem: "https://clients2.google.com/service/update2/crx" };
+
+await teste("aviso: duas copias registradas mostram a barra e esta se registra", async () => {
+  const n = await aviso({ registradas: [OUTRA_REGISTRADA] });
+  assert.deepEqual(n.atrasos, [0, 3000, 10000]);
+  const registro = JSON.parse(n.document.documentElement.getAttribute("data-spro-copias")!);
+  assert.deepEqual(registro[1], { host: ESTA, id: ESTA, nome: "SEI Pro Lab", versao: "3.9.8", origem: "descompactada" });
+  const b = n.barra()!;
+  assert.equal(b.getAttribute("role"), "alert");
+  assert.equal(b.querySelector("strong")!.textContent, "\u26A0 2 c\u00F3pias do SEI Pro ativas neste navegador");
+  assert.ok(
+    b.textContent!.includes(
+      "chrome://extensions. C\u00F3pias: SEI Pro 3.9.7 (Chrome Web Store) e SEI Pro Lab 3.9.8 (sem compacta\u00E7\u00E3o).",
+    ),
+    b.textContent!,
+  );
+  assert.equal(n.document.querySelectorAll("#sproAlertaCopias").length, 1);
+});
+
+await teste("aviso: uma copia so nao mostra nada e nao se inicia duas vezes", async () => {
+  const n = await aviso();
+  n.rodar();
+  assert.equal(n.barra(), null);
+  assert.deepEqual(n.atrasos, [0, 3000, 10000]);
+  assert.deepEqual(n.sondadas, []);
+});
+
+await teste("aviso: quadro interno, extensao SPro, copia do modulo e pagina com o modulo nao registram", async () => {
+  for (const o of [
+    { quadro: true },
+    { short: "SPro" },
+    { url: "https://sei.gov.br/sei/modulos/seipro/ext/" },
+    { head: '<meta name="seipro-modulo" content="1">' },
+  ]) {
+    const n = await aviso({ ...o, registradas: [OUTRA_REGISTRADA] });
+    assert.equal(n.barra(), null, JSON.stringify(o));
+    assert.equal(JSON.parse(n.document.documentElement.getAttribute("data-spro-copias")!).length, 1, JSON.stringify(o));
+  }
+});
+
+await teste("aviso: copia antiga, so com sei-functions-pro.js, e confirmada pelo arquivo velho", async () => {
+  const css = `<link href="${base(OUTRA)}css/jquery-ui.css" rel="stylesheet">`;
+  const n = await aviso({ head: css, existentes: [`${base(OUTRA)}js/sei-functions-pro.js`] });
+  assert.deepEqual(n.sondadas, [`${base(OUTRA)}js/aviso_copias.js`, `${base(OUTRA)}js/sei-functions-pro.js`]);
+  assert.ok(n.barra()!.textContent!.includes(`outra c\u00F3pia (ID ${OUTRA.slice(0, 8)}\u2026)`));
+});
+
+await teste("aviso: copia nova e confirmada pelo aviso_copias.js; candidato sem arquivo nao conta", async () => {
+  const sessao = { new_extension: JSON.stringify({ URL_SPRO: base(OUTRA) }) };
+  const n = await aviso({ sessao, existentes: [`${base(OUTRA)}js/aviso_copias.js`] });
+  assert.deepEqual(n.sondadas, [`${base(OUTRA)}js/aviso_copias.js`]);
+  assert.ok(n.barra());
+  const outra = await aviso({ sessao });
+  assert.equal(outra.barra(), null);
+  assert.equal(outra.sondadas.length, 2, "um par de pedidos por host e pagina");
+});
+
+await teste("aviso: fechado nao volta na mesma aba para o mesmo conjunto", async () => {
+  const n = await aviso({ registradas: [OUTRA_REGISTRADA] });
+  n.barra()!.querySelector("button")!.dispatchEvent(new n.Event("click"));
+  assert.equal(n.barra(), null);
+  const chave = `${ESTA},${OUTRA}`;
+  assert.equal(n.win.sessionStorage.getItem("sproAlertaCopiasFechado"), chave);
+  const depois = await aviso({ registradas: [OUTRA_REGISTRADA], sessao: { sproAlertaCopiasFechado: chave } });
+  assert.equal(depois.barra(), null);
+});
+
+await teste("aviso: os dados lidos do <html> entram so como texto", async () => {
+  const n = await aviso({ registradas: [{ host: OUTRA, nome: "<img src=x onerror=alert(1)>" }] });
+  assert.equal(n.barra()!.querySelector("img"), null);
+  assert.ok(n.barra()!.textContent!.includes("<img src=x onerror=alert(1)>"));
+});
+
+await teste("aviso: o manifest repete os blocos do quadro do topo e libera o arquivo", () => {
+  const m = JSON.parse(readFileSync(new URL("../../dist/manifest.json", import.meta.url), "utf8"));
+  const chave = (b: Qualquer) => JSON.stringify([b.matches, b.exclude_matches]);
+  const avisos = m.content_scripts.filter((b: Qualquer) => b.js?.includes("js/aviso_copias.js"));
+  for (const a of avisos) assert.ok(!a.all_frames && !a.world && !a.run_at);
+  const cobertos = new Set(avisos.map(chave));
+  const legado = m.content_scripts.filter((b: Qualquer) => b.js?.includes("js/sei-functions-pro.js"));
+  for (const b of legado) {
+    const coberto =
+      cobertos.has(chave(b)) ||
+      avisos.some(
+        (a: Qualquer) =>
+          b.matches.every((x: string) => a.matches.includes(x)) && chave({ ...a, matches: 0 }) === chave({ ...b, matches: 0 }),
+      );
+    assert.ok(coberto, b.matches[0]);
+  }
+  assert.ok(m.web_accessible_resources[0].resources.includes("js/aviso_copias.js"));
 });
 
 console.log(`verificar: ${total} ok`);

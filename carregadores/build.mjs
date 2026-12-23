@@ -6,6 +6,7 @@ const saidas = [
   ['src/protecao-sessao/main.ts', '../dist/js/protecao-sessao.js'],
   ['src/login/main.ts', '../dist/js/init_pwd.js'],
   ['src/fundo/main.ts', '../dist/background.js'],
+  ['src/aviso-copias/main.ts', '../dist/js/aviso_copias.js'],
 ];
 for (const [entrada, saida] of saidas) {
   const outfile = fileURLToPath(new URL(saida, import.meta.url));
