@@ -65,7 +65,7 @@ function lerCacheInteressado(arm: Pick<Storage, "getItem"> | null, sigla: string
   }
 }
 
-function clicar(el: Element | null): void {
+export function clicar(el: Element | null): void {
   (el as HTMLElement | null)?.click();
 }
 
@@ -73,20 +73,30 @@ function definirTexto(el: Element | null, valor: string): void {
   if (el && valor) (el as HTMLInputElement | HTMLTextAreaElement).value = valor;
 }
 
-function esperarHipotese(c: Contexto, valor: string, tentativa = 0): void {
+export function selecionar(sel: HTMLSelectElement, valor: string): void {
+  for (const o of sel.options) o.selected = o.value === valor;
+  for (const o of sel.options) {
+    if (o.value === valor) o.setAttribute("selected", "");
+    else o.removeAttribute("selected");
+  }
+  const Ev = (sel.ownerDocument.defaultView as unknown as { Event: typeof Event }).Event;
+  sel.dispatchEvent(new Ev("change", { bubbles: true }));
+}
+
+/** Nenhuma opcao escolhida alem da vazia do SEI (`null`). */
+export function semEscolha(sel: HTMLSelectElement): boolean {
+  const o = [...sel.options].find((x) => x.selected || x.hasAttribute("selected"));
+  return !o || o.value === "" || o.value === "null";
+}
+
+/** A lista de hipoteses chega por AJAX do SEI depois do clique no nivel. */
+export function esperarHipotese(c: Contexto, valor: string, soSeVazia = false, tentativa = 0): void {
   const sel = c.doc.querySelector<HTMLSelectElement>("#selHipoteseLegal");
-  const existe = sel && [...sel.options].some((o) => o.value === valor);
-  if (existe && sel) {
-    for (const o of sel.options) o.selected = o.value === valor;
-    for (const o of sel.options) {
-      if (o.value === valor) o.setAttribute("selected", "");
-      else o.removeAttribute("selected");
-    }
-    const Ev = (c.doc.defaultView as unknown as { Event: typeof Event }).Event;
-    sel.dispatchEvent(new Ev("change", { bubbles: true }));
+  if (sel && [...sel.options].some((o) => o.value === valor)) {
+    if (!soSeVazia || semEscolha(sel)) selecionar(sel, valor);
     return;
   }
-  if (tentativa < TENTATIVAS_HIPOTESE) c.win.setTimeout(() => esperarHipotese(c, valor, tentativa + 1), ESPERA_HIPOTESE_MS);
+  if (tentativa < TENTATIVAS_HIPOTESE) c.win.setTimeout(() => esperarHipotese(c, valor, soSeVazia, tentativa + 1), ESPERA_HIPOTESE_MS);
 }
 
 export function incluirInteressado(doc: Document, i: Interessado): void {

@@ -30,6 +30,21 @@ export interface NovoProcessoPadrao {
   unidadeInteressada: boolean;
 }
 
+export interface NovoDocumentoPadrao {
+  ligado: boolean;
+  /** `newdocnivel` GRAVADA como verdadeira (ausente nao marca "Publico"). */
+  publico: boolean;
+  /** `newdocname`. */
+  numero: string;
+  observacoes: string;
+  especificacao: string;
+  /** `newdocformat`: "nato" ou "digitalizado_N". */
+  formato: string;
+  /** `newdoctoday`. */
+  dataDeHoje: boolean;
+  sigilo: NovoProcessoPadrao["sigilo"];
+}
+
 export interface ConfigTelas {
   ordenarTabelas: boolean;
   rolagemInfinita: boolean;
@@ -44,6 +59,7 @@ export interface ConfigTelas {
   /** `disablequery` (com a regra dos hosts de fábrica): nenhuma consulta além do que o usuário faria. */
   consultasBloqueadas: boolean;
   novoProcesso: NovoProcessoPadrao;
+  novoDocumento: NovoDocumentoPadrao;
 }
 
 function texto(dataValues: unknown, nome: string): string {
@@ -54,6 +70,7 @@ function texto(dataValues: unknown, nome: string): string {
 export function configTelas(dataValues: unknown, host: string): ConfigTelas {
   const sigiloBruto = opcaoLegadaLigada(dataValues, "newdocsigilo") ? texto(dataValues, "newdocsigilo") : "";
   const [hipotese = "", nivel = ""] = sigiloBruto.includes("|") ? sigiloBruto.split("|") : [];
+  const sigilo = hipotese && nivel ? { hipotese, nivel } : null;
   return {
     ordenarTabelas: opcaoLegadaLigada(dataValues, "ordernartabela"),
     rolagemInfinita: opcaoLegadaMarcada(dataValues, "rolageminfinita"),
@@ -71,8 +88,18 @@ export function configTelas(dataValues: unknown, host: string): ConfigTelas {
       publico: opcaoLegadaLigada(dataValues, "newdocnivel"),
       observacoes: texto(dataValues, "newdocobs"),
       especificacao: texto(dataValues, "newdocespec"),
-      sigilo: hipotese && nivel ? { hipotese, nivel } : null,
+      sigilo,
       unidadeInteressada: opcaoLegadaLigada(dataValues, "newproc_selfunidade"),
+    },
+    novoDocumento: {
+      ligado: opcaoLegadaLigada(dataValues, "newdocdefault"),
+      publico: opcaoLegadaMarcada(dataValues, "newdocnivel"),
+      numero: texto(dataValues, "newdocname"),
+      observacoes: texto(dataValues, "newdocobs"),
+      especificacao: texto(dataValues, "newdocespec"),
+      formato: texto(dataValues, "newdocformat"),
+      dataDeHoje: opcaoLegadaLigada(dataValues, "newdoctoday"),
+      sigilo,
     },
   };
 }

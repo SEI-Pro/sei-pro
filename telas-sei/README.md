@@ -15,6 +15,7 @@ Content script TS isolado (`dist/js/init_telas_sei.js`, `document_idle`, `all_fr
 | `paginacao.ts` | botão "Carregar todas as páginas", só por clique | `removepaginacao` |
 | `caixas.ts` | caixas de seleção com busca (sem chosen) e troca de unidade; a lista de unidades é lida no primeiro uso | `substituiselecao`, `trocaunidade` |
 | `novoProcesso.ts` | valores padrão ao iniciar processo (SEI 3, 4 e 5); botão "Incluir minha unidade" por clique; só aplica "Público" se o SEI não trouxe Restrito ou Sigiloso | `newdocdefault`, `newdocnivel`, `newdocobs`, `newdocespec`, `newdocsigilo`, `newproc_selfunidade` |
+| `novoDocumento.ts` | valores padrão do documento novo (interno e externo); não sobrescreve campo preenchido; "Público" só com `newdocnivel` gravada e sem Restrito/Sigiloso marcado; tira o limite do número do modelo | `newdocdefault`, `newdocnivel`, `newdocname`, `newdocobs`, `newdocespec`, `newdocsigilo`, `newdocformat`, `newdoctoday` |
 
 O interruptor e a paleta do `initSlimPro` ficam em `estilo-avancado/src/pagina/interruptor.ts`, e a barra de comandos fixa (`initToolbarOnTop`) em `estilo-avancado/src/pagina/barraFixa.ts` (CSS `position: sticky`).
 
