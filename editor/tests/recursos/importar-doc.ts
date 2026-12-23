@@ -4,7 +4,7 @@ import { recurso as importarDoc, linksDiretos, wordParaSei } from "../../src/rec
 import type { Contexto } from "../../src/recursos/tipos";
 import { sanitizarImportado } from "../../src/util/sanitizar";
 import { clicar, usarDocumento } from "../dialogo";
-import { type CasoEditor, criarCk4, type FalsoCk4, type FalsoCk5, nosDoisEditores, ultimoInserido } from "../falsos";
+import { type CasoEditor, criarCk4, criarCk5, type FalsoCk4, type FalsoCk5, nosDoisEditores, ultimoInserido } from "../falsos";
 import { checar, espiarSalvar, igual, instalarDom, secao, tique } from "../util";
 
 type Fn = (...a: unknown[]) => unknown;
@@ -62,9 +62,158 @@ async function verificarSomenteLeitura(): Promise<void> {
   igual("importar-doc: secao somente leitura recusa sem pedir nada a rede", [feito, html, pedidos, recusas], [false, false, 0, 2]);
 }
 
+/** Recurso com a rede presa: `soltar` responde o pedido pendente. */
+function comRedePresa(win: Window, doc: Document) {
+  usarDocumento(doc);
+  const purificador = new JSDOM("").window as unknown as Window;
+  let soltar: (r: { ok: boolean; texto: string }) => void = () => {};
+  const adaptador = criarAdaptador(win);
+  const g = importarDoc.globais({
+    adaptador,
+    doc,
+    win,
+    base: "",
+    checkOpcao: () => true,
+    verifyOpcao: () => false,
+    sanitizar: (html) => sanitizarImportado(html, purificador),
+    fetch: (() =>
+      new Promise((ok) => {
+        soltar = (r) => ok({ ok: r.ok, text: async () => r.texto });
+      })) as unknown as typeof fetch,
+  }) as Record<string, Fn>;
+  const abrir = async () => {
+    g.importDocPro(null);
+    const d = dialogos(doc)[0] as HTMLElement;
+    (d.querySelector("#impTab_docs") as HTMLElement).click();
+    (d.querySelector("#urlGDocs") as HTMLInputElement).value = "https://docs.google.com/document/d/A/edit";
+    clicar(d, "Inserir");
+    await tique(10);
+    return d;
+  };
+  const botao = (d: HTMLElement) => d.querySelector(".spro-dialogo-rodape button") as HTMLButtonElement;
+  const confirmacao = () => dialogos(doc).at(-1) as HTMLElement;
+  return {
+    g,
+    adaptador,
+    abrir,
+    botao,
+    confirmacao,
+    soltar: (ok = true) => soltar({ ok, texto: "<html><body><p>importado</p></body></html>" }),
+  };
+}
+
+const IMPORTADO = '<p class="Texto_Alinhado_Esquerda">importado</p>';
+const SECOES = [
+  { nome: "txaEditor_1", titulo: "Cabeçalho", html: "<p>cab</p>", somenteLeitura: true },
+  { nome: "txaEditor_2", titulo: "Título", html: "<p>titulo</p>" },
+  { nome: "txaEditor_3", titulo: "Corpo do Texto", html: "<p>corpo</p>" },
+];
+
+async function verificarAlvoEProgresso(): Promise<void> {
+  const htmlDe = (f: FalsoCk4) => ["1", "2", "3"].map((n) => f.instancia(`txaEditor_${n}`).corpo.innerHTML);
+  {
+    const f = criarCk4({ secoes: SECOES });
+    const t = comRedePresa(f.win, f.doc);
+    const d = await t.abrir();
+    checar(
+      "importar-doc: confirmacao diz a secao que sera substituida (sem foco: Corpo do Texto)",
+      /seção “Corpo do Texto”/.test(t.confirmacao().textContent ?? "") && /outras seções não mudam/.test(t.confirmacao().textContent ?? ""),
+      t.confirmacao().textContent,
+    );
+    clicar(t.confirmacao(), "Substituir");
+    await tique(10);
+    igual(
+      "importar-doc: durante a importacao o Inserir fica desabilitado",
+      [t.botao(d).disabled, t.botao(d).textContent],
+      [true, "Importando…"],
+    );
+    t.soltar(false);
+    await tique(20);
+    igual("importar-doc: no erro o Inserir volta", [t.botao(d).disabled, t.botao(d).textContent], [false, "Inserir"]);
+    clicar(d, "Inserir");
+    await tique(10);
+    clicar(t.confirmacao(), "Substituir");
+    await tique(10);
+    t.soltar();
+    await tique(30);
+    igual("importar-doc: sem foco, substitui o Corpo do Texto", htmlDe(f), ["<p>cab</p>", "<p>titulo</p>", IMPORTADO]);
+  }
+  {
+    const f = criarCk4({ secoes: SECOES });
+    const t = comRedePresa(f.win, f.doc);
+    f.focar("txaEditor_2");
+    await t.abrir();
+    checar("importar-doc: com foco, cita a secao do cursor", /seção “Título”/.test(t.confirmacao().textContent ?? ""));
+    clicar(t.confirmacao(), "Substituir");
+    await tique(10);
+    t.soltar();
+    await tique(30);
+    igual("importar-doc: com foco, substitui a secao focada", htmlDe(f), ["<p>cab</p>", IMPORTADO, "<p>corpo</p>"]);
+  }
+  {
+    // no SEI o CK4 nao traz o nome da secao: fica a de mais paragrafos
+    const f = criarCk4({
+      secoes: [
+        { nome: "txaEditor_2", titulo: "", html: "<p>t</p>" },
+        { nome: "txaEditor_3", titulo: "", html: "<p>a</p><p>b</p>" },
+      ],
+    });
+    const t = comRedePresa(f.win, f.doc);
+    await t.abrir();
+    checar(
+      "importar-doc: sem nome de secao, a confirmacao nao promete o documento todo",
+      /texto principal/.test(t.confirmacao().textContent ?? ""),
+    );
+    clicar(t.confirmacao(), "Substituir");
+    await tique(10);
+    t.soltar();
+    await tique(30);
+    igual(
+      "importar-doc: sem nome de secao, substitui a de mais paragrafos",
+      [f.instancia("txaEditor_2").corpo.innerHTML, f.instancia("txaEditor_3").corpo.innerHTML],
+      ["<p>t</p>", IMPORTADO],
+    );
+  }
+  {
+    const f = criarCk4({ secoes: SECOES });
+    const t = comRedePresa(f.win, f.doc);
+    const d = await t.abrir();
+    clicar(t.confirmacao(), "Substituir");
+    await tique(10);
+    (d.closest("dialog") as HTMLDialogElement).close();
+    t.soltar();
+    await tique(30);
+    igual("importar-doc: dialogo fechado durante a importacao: nada entra", htmlDe(f), ["<p>cab</p>", "<p>titulo</p>", "<p>corpo</p>"]);
+  }
+  {
+    const f = criarCk5({
+      montarLogo: false,
+      secoes: [
+        { raiz: "cab", label: "Cabeçalho", html: "<p>cab</p>", somenteLeitura: true },
+        { raiz: "main", label: "Corpo do Texto", html: "<p>corpo</p>", principal: true },
+      ],
+    });
+    const inst = f.montar();
+    const t = comRedePresa(f.win, f.doc);
+    f.selecionar({ raiz: "cab", elemento: f.elemento("cab").querySelector("p") });
+    await t.abrir();
+    checar("importar-doc [CK5]: confirmacao cita o Corpo do Texto", /seção “Corpo do Texto”/.test(t.confirmacao().textContent ?? ""));
+    clicar(t.confirmacao(), "Substituir");
+    await tique(10);
+    t.soltar();
+    await tique(30);
+    igual(
+      "importar-doc [CK5]: cursor no Cabecalho somente leitura nao impede substituir o Corpo",
+      [inst.dadosPorRaiz.main, inst.dadosPorRaiz.cab],
+      [IMPORTADO, "<p>cab</p>"],
+    );
+  }
+}
+
 export async function verificarImportarDoc(): Promise<void> {
   secao("recurso importar-doc");
   await verificarSomenteLeitura();
+  await verificarAlvoEProgresso();
 
   // ---- limpeza Word -> SEI (sobre string) ----
   const doc = instalarDom();

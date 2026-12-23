@@ -7,6 +7,8 @@ import createDOMPurify from "dompurify";
 
 const PROIBIDAS = ["script", "style", "iframe", "object", "embed", "form", "input", "button", "select", "textarea", "link", "meta", "base"];
 const ATRIBUTOS_DE_COMANDO = /^data-(spro-|seipro-dica$|cke-)/i;
+/** O que o navegador busca sozinho: so de fora (https) ou embutido (data, o caso do .docx). Relativo iria ao SEI. */
+const RECURSO_PERMITIDO = /^(data:|https:)/i;
 
 /** Sem um DOM em que o DOMPurify funcione, devolve "" (ele devolveria a entrada como veio). */
 export function sanitizarImportado(html: string, win: Window = window): string {
@@ -16,6 +18,11 @@ export function sanitizarImportado(html: string, win: Window = window): string {
     if (ATRIBUTOS_DE_COMANDO.test(dado.attrName)) dado.keepAttr = false;
   });
   purify.addHook("afterSanitizeAttributes", (no) => {
+    no.removeAttribute("srcset");
+    for (const nome of ["src", "poster", "background"]) {
+      const valor = no.getAttribute(nome);
+      if (valor !== null && !RECURSO_PERMITIDO.test(valor.trim())) no.removeAttribute(nome);
+    }
     if (no.getAttribute("target") && !no.getAttribute("rel")) no.setAttribute("rel", "noreferrer");
   });
   return purify.sanitize(html, { USE_PROFILES: { html: true }, FORBID_TAGS: PROIBIDAS, ADD_ATTR: ["target"] });

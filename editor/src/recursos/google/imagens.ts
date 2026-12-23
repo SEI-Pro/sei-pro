@@ -32,23 +32,17 @@ function semRecorte(img: Element): void {
 
 /**
  * Troca as imagens do documento inerte por data URI (o SEI nao deve depender de imagem hospedada fora). Uma tentativa por
- * imagem; a que falha, a de tipo fora de `permitidas` (o `arrImgPermitida` da pagina; ausente = sem restricao) e todas, se
- * a lista vier vazia, viram o aviso no lugar.
+ * imagem; a que falha vira o aviso no lugar. A convertida fica mesmo com PNG fora do `arrImgPermitida` da pagina, como no
+ * legado (quem recusa e o SEI, ao salvar).
  */
-export async function imagensParaDataUri(
-  doc: Document,
-  carregar: (src: string) => Promise<string>,
-  permitidas?: string[],
-  prazo = 15000,
-): Promise<void> {
+export async function imagensParaDataUri(doc: Document, carregar: (src: string) => Promise<string>, prazo = 15000): Promise<void> {
   await Promise.all(
     Array.from(doc.querySelectorAll("img"), async (img) => {
       const src = img.getAttribute("src") ?? "";
       try {
-        if (permitidas?.length === 0 || !REMOTA.test(src)) throw new Error("imagem recusada");
+        if (!REMOTA.test(src)) throw new Error("imagem recusada");
         const dados = await comPrazo(carregar(src), prazo);
-        const tipo = /^data:image\/([^;,]+);/i.exec(dados)?.[1]?.toLowerCase();
-        if (!tipo || (permitidas && !permitidas.includes(tipo))) throw new Error("tipo de imagem nao permitido");
+        if (!/^data:image\//i.test(dados)) throw new Error("nao e imagem");
         img.setAttribute("src", dados);
         img.removeAttribute("srcset");
         img.classList.add("img-base64");

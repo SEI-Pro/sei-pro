@@ -42,5 +42,16 @@ export function verificarSanitizar(): void {
     s('<a href="https://x.gov.br/" target="_blank">l</a>'),
     '<a href="https://x.gov.br/" target="_blank" rel="noreferrer">l</a>',
   );
+  igual(
+    "img: so data: e https: ficam; srcset, poster e src relativo saem",
+    s(
+      [
+        '<img src="controlador.php?acao=x" alt="a"><img src="/sei/a.png"><img src="http://x.gov.br/a.png">',
+        '<img src="//x.gov.br/a.png"><img src="https://x.gov.br/a.png" srcset="a.png 1x, /b.png 2x">',
+        '<img src="data:image/png;base64,AAAA"><video poster="/p.png"><source src="v.mp4" srcset="v2.mp4"></video>',
+      ].join(""),
+    ),
+    '<img alt="a"><img><img><img><img src="https://x.gov.br/a.png"><img src="data:image/png;base64,AAAA"><video><source></video>',
+  );
   igual("sem DOM utilizavel falha fechado", sanitizarImportado("<p>x</p>", {} as Window), "");
 }

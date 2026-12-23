@@ -42,6 +42,8 @@ interface Opcoes {
   trocarCampos: boolean;
   /** Le o .html como Windows-1252 (arquivos do Word com acento quebrado). */
   windows1252: boolean;
+  /** O dialogo foi fechado durante a leitura: nada entra. */
+  cancelado?: () => boolean;
 }
 
 function removerComentarios(no: Node): void {
@@ -139,26 +141,60 @@ export const recurso: Recurso = {
       return carregandoMammoth;
     }
 
-    async function confirmarSubstituicao(): Promise<boolean> {
-      garantirEstiloBase(c.doc);
-      return criarConfirmar(criarAbrirModal())(
-        "Substituir todo o conteúdo atual do documento pelo conteúdo importado?",
-        "Substituir",
-        "Voltar",
+    const ck4 = () => c.win as unknown as { CKEDITOR?: { currentInstance?: unknown }; oEditor?: unknown };
+
+    /**
+     * A secao que recebe a importacao. CK5: sempre o editor (a troca e no Corpo do Texto). CK4: a do cursor; sem foco
+     * anterior, a editavel chamada "Corpo do Texto" ou, sem nome (o SEI nao o poe na instancia), a de mais paragrafos.
+     */
+    function alvo(ref?: Element | null): object | null {
+      const ed = A.getInstance(ref) as object | null;
+      if (A.versao !== 4 || !ed) return ed;
+      const w4 = ck4();
+      if (ed === w4.CKEDITOR?.currentInstance || (ed === w4.oEditor && !A.somenteLeitura(ed))) return ed;
+      const editaveis = (A.getAllInstances() as object[]).filter((e) => !A.somenteLeitura(e));
+      if (editaveis.length < 2) return ed;
+      const paragrafos = (e: object) => A.findInBody(e, "p").length;
+      return (
+        editaveis.find((e) => nomeDaSecao(e) === "Corpo do Texto") ?? editaveis.reduce((a, b) => (paragrafos(b) > paragrafos(a) ? b : a))
       );
     }
 
+    /** O titulo da secao, quando o editor o tem (o padrao do CK4, "Rich Text Editor, ...", nao serve). */
+    function nomeDaSecao(ed: object): string {
+      if (A.versao === 5) return A.getBodyContainer(ed)?.getAttribute("aria-label") || "Corpo do Texto";
+      const titulo = (ed as { config?: { title?: unknown } }).config?.title;
+      return typeof titulo === "string" && !titulo.startsWith("Rich Text") ? titulo : "";
+    }
+
+    /** O que a troca de fato alcanca: com varias secoes, so uma. */
+    function perguntaDeSubstituicao(ed: object): string {
+      if (A.versao === 4 && A.getAllInstances().length < 2) {
+        return "Substituir todo o conteúdo atual do documento pelo conteúdo importado?";
+      }
+      const nome = nomeDaSecao(ed);
+      const comCursor = ed === ck4().CKEDITOR?.currentInstance || ed === ck4().oEditor;
+      const secao = nome ? `da seção “${nome}”` : comCursor ? "da seção em que está o cursor" : "da seção do texto principal";
+      return `Substituir todo o conteúdo ${secao} pelo conteúdo importado? As outras seções não mudam.`;
+    }
+
+    async function confirmarSubstituicao(ed: object): Promise<boolean> {
+      garantirEstiloBase(c.doc);
+      return criarConfirmar(criarAbrirModal())(perguntaDeSubstituicao(ed), "Substituir", "Voltar");
+    }
+
     /** Secao somente leitura: avisa pelo adaptador e devolve false (o dialogo continua aberto). */
-    function podeEscrever(ed: object): boolean {
-      if (!A.somenteLeitura(ed)) return true;
+    function podeEscrever(ed: object, substituir: boolean): boolean {
+      // CK5: a troca e na raiz do Corpo, esteja o cursor onde estiver
+      if ((A.versao === 5 && substituir) || !A.somenteLeitura(ed)) return true;
       A.recusarEscrita();
       return false;
     }
 
     /** Sanitiza e poe o HTML no editor (todo o documento ou antes do paragrafo do cursor). Devolve se inseriu. */
     function loadFileImportEditor(result: string, opcoes: Pick<Opcoes, "substituir">, editor?: object, limparWord = true): boolean {
-      const ed = editor ?? A.getInstance();
-      if (!ed || !podeEscrever(ed)) return false;
+      const ed = editor ?? alvo();
+      if (!ed || !podeEscrever(ed, opcoes.substituir)) return false;
       const html = sanitizar(result);
       if (!html.trim()) {
         avisar(MSG_VAZIO);
@@ -213,12 +249,12 @@ export const recurso: Recurso = {
         avisar("Formato não suportado. Use um arquivo .docx ou .html");
         return false;
       }
-      const ed = editor ?? A.getInstance();
-      if (!ed || !podeEscrever(ed)) return false;
-      if (opcoes.substituir && !(await confirmarSubstituicao())) return false;
+      const ed = editor ?? alvo();
+      if (!ed || !podeEscrever(ed, opcoes.substituir)) return false;
+      if (opcoes.substituir && !(await confirmarSubstituicao(ed))) return false;
       try {
         const html = ext === "docx" ? await converterDocxParaHtml(arquivo) : await lerArquivoHtml(arquivo, opcoes.windows1252);
-        if (html === null) return false;
+        if (html === null || opcoes.cancelado?.()) return false;
         // a limpeza do Word antes do sanitizador: ele desembrulha o `o:p`, que aqui some com o conteudo
         if (!loadFileImportEditor(wordParaSei(html, analisar), opcoes, ed)) return false;
         if (opcoes.trocarCampos) setTimeout(() => substituirCampos(c, ed), 500);
@@ -233,14 +269,20 @@ export const recurso: Recurso = {
      * Google Docs/Planilhas pelo endereco publico. O HTML e tratado num documento inerte e sanitizado antes de inserir; a
      * limpeza age so no que foi importado.
      */
-    async function importGoogleByUrl(url: string, modo: ModoGoogle, substituir: boolean, editor?: object): Promise<boolean> {
-      const ed = editor ?? A.getInstance();
+    async function importGoogleByUrl(
+      url: string,
+      modo: ModoGoogle,
+      substituir: boolean,
+      editor?: object,
+      cancelado?: () => boolean,
+    ): Promise<boolean> {
+      const ed = editor ?? alvo();
       if (!ed) {
         avisar("Editor não encontrado.");
         return false;
       }
-      if (!podeEscrever(ed)) return false;
-      if (substituir && !(await confirmarSubstituicao())) return false;
+      if (!podeEscrever(ed, substituir)) return false;
+      if (substituir && !(await confirmarSubstituicao(ed))) return false;
       try {
         const resposta = await buscar(url);
         const dados = resposta.ok ? await resposta.text() : "";
@@ -251,8 +293,9 @@ export const recurso: Recurso = {
         const inerte = analisar(dados);
         converterGoogle(inerte);
         const carregar = c.imagemParaDataUri ?? ((src: string) => imagemParaDataUri(c.win as Window & typeof globalThis, src));
-        await imagensParaDataUri(inerte, carregar, (c.win as { arrImgPermitida?: string[] }).arrImgPermitida);
+        await imagensParaDataUri(inerte, carregar);
         linksDiretos(inerte.body);
+        if (cancelado?.()) return false;
         return loadFileImportEditor(inerte.body.innerHTML, { substituir }, ed, false);
       } catch {
         avisar(MSG_GOOGLE);
@@ -260,26 +303,26 @@ export const recurso: Recurso = {
       }
     }
 
-    function getGoogleDocs(url: string, substituir: boolean, editor?: object): Promise<boolean> {
+    function getGoogleDocs(url: string, substituir: boolean, editor?: object, cancelado?: () => boolean): Promise<boolean> {
       const m = /\/d\/(.*?)(\/|$)/.exec(url);
       if (!m) {
         avisar("Endereço do documento inválido!");
         return Promise.resolve(false);
       }
-      return importGoogleByUrl(`${URL_DOCS}${m[1]}&exportFormat=html`, "docs", substituir, editor);
+      return importGoogleByUrl(`${URL_DOCS}${m[1]}&exportFormat=html`, "docs", substituir, editor, cancelado);
     }
 
-    function getGoogleSheets(url: string, substituir: boolean, editor?: object): Promise<boolean> {
+    function getGoogleSheets(url: string, substituir: boolean, editor?: object, cancelado?: () => boolean): Promise<boolean> {
       const m = /\/e\/(.*?)(\/|$)/.exec(url);
       if (!m) {
         avisar("Endereço da planilha inválido!");
         return Promise.resolve(false);
       }
-      return importGoogleByUrl(`${URL_PLANILHA}${m[1]}/pubhtml`, "sheets", substituir, editor);
+      return importGoogleByUrl(`${URL_PLANILHA}${m[1]}/pubhtml`, "sheets", substituir, editor, cancelado);
     }
 
     function importDocPro(this_: Element | null): void {
-      const ed = A.getInstance(this_);
+      const ed = alvo(this_);
       if (!ed) return;
       void garantirMammoth();
 
@@ -364,32 +407,57 @@ export const recurso: Recurso = {
 
       const marcado = (id: string) => estaMarcado(c.doc.querySelector<HTMLInputElement>(`#${id}`));
       const inserir = h("button", { type: "button", class: "spro-botao primario" }, "Inserir");
+      let fechado = false;
+      const cancelado = () => fechado;
+      /** A importacao da aba ativa, ou null (com o aviso) quando falta o que importar. */
+      const pedido = (): (() => Promise<boolean>) | null => {
+        const faltou = (t: string) => {
+          avisar(t);
+          return null;
+        };
+        if (ativa === "arquivo") {
+          const f = (arquivo as HTMLInputElement).files?.[0];
+          if (!f) return faltou("Escolha um arquivo .docx ou .html.");
+          const opcoes = {
+            substituir: marcado("replaceText"),
+            trocarCampos: marcado("replaceTags"),
+            windows1252: marcado("importWord"),
+            cancelado,
+          };
+          return () => handleFileImport(f, opcoes, ed);
+        }
+        if (ativa === "docs") {
+          const u = urlDocs.value.trim();
+          if (!u) return faltou("Informe o endereço do Google Docs.");
+          return () => getGoogleDocs(u, marcado("replaceTextDocs"), ed, cancelado);
+        }
+        const u = urlPlanilha.value.trim();
+        if (!u) return faltou("Informe o endereço da planilha publicada.");
+        return () => getGoogleSheets(u, marcado("replaceTextSheets"), ed, cancelado);
+      };
       inserir.addEventListener("click", () => {
-        void (async () => {
-          let feito = false;
-          if (ativa === "arquivo") {
-            const f = (arquivo as HTMLInputElement).files?.[0];
-            if (!f) return void avisar("Escolha um arquivo .docx ou .html.");
-            feito = await handleFileImport(
-              f,
-              { substituir: marcado("replaceText"), trocarCampos: marcado("replaceTags"), windows1252: marcado("importWord") },
-              ed,
-            );
-          } else if (ativa === "docs") {
-            const u = urlDocs.value.trim();
-            if (!u) return void avisar("Informe o endereço do Google Docs.");
-            feito = await getGoogleDocs(u, marcado("replaceTextDocs"), ed);
-          } else {
-            const u = urlPlanilha.value.trim();
-            if (!u) return void avisar("Informe o endereço da planilha publicada.");
-            feito = await getGoogleSheets(u, marcado("replaceTextSheets"), ed);
-          }
-          if (feito) dialogo.fechar();
-        })();
+        const importar = inserir.disabled ? null : pedido();
+        if (!importar) return;
+        inserir.disabled = true;
+        inserir.textContent = "Importando…";
+        void importar().then(
+          (feito) => {
+            inserir.disabled = false;
+            inserir.textContent = "Inserir";
+            if (feito) dialogo.fechar();
+          },
+          () => {
+            inserir.disabled = false;
+            inserir.textContent = "Inserir";
+          },
+        );
       });
       const dialogo = abrirDialogo(c.doc, {
         titulo: "Inserir conteúdo externo",
         largura: 640,
+        aoFechar: () => {
+          fechado = true;
+        },
         conteudo: h(
           "div",
           { class: "spro-form" },

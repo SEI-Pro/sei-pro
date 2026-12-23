@@ -37,21 +37,6 @@ export async function verificarGoogleImagens(): Promise<void> {
     checar("vermelho sobre amarelo", /color:\s*#FF0000/i.test(doc.body.innerHTML) && /#FFFF00/i.test(doc.body.innerHTML));
   }
   {
-    const doc = docDe(ENVELOPE);
-    await imagensParaDataUri(doc, async () => "data:image/png;base64,AAA", ["jpeg", "gif"]);
-    checar("tipo fora de arrImgPermitida vira aviso", !doc.querySelector("img") && !!doc.body.textContent?.includes(ERRO));
-    const ok = docDe(ENVELOPE);
-    await imagensParaDataUri(ok, async () => "data:image/png;base64,AAA", ["jpeg", "png"]);
-    checar("tipo permitido fica", !!ok.querySelector("img.img-base64"), ok.body.innerHTML);
-    const nada = docDe(ENVELOPE);
-    let pedidos = 0;
-    await imagensParaDataUri(nada, async () => {
-      pedidos += 1;
-      return "data:image/png;base64,AAA";
-    }, []);
-    igual("lista vazia: nenhuma imagem e nenhum pedido", [pedidos, nada.querySelectorAll("img").length], [0, 0]);
-  }
-  {
     const doc = docDe('<p><img src="controlador.php?acao=x"><img src="/sei/a.png"><img></p>');
     let pedidos = 0;
     await imagensParaDataUri(doc, async () => {
@@ -62,7 +47,7 @@ export async function verificarGoogleImagens(): Promise<void> {
   }
   {
     const doc = docDe(ENVELOPE);
-    await imagensParaDataUri(doc, () => new Promise<string>(() => {}), undefined, 5);
+    await imagensParaDataUri(doc, () => new Promise<string>(() => {}), 5);
     checar("imagem que nunca responde nao prende a importacao", !!doc.body.textContent?.includes(ERRO));
   }
 }

@@ -20,6 +20,15 @@ const MANTIDOS_NA_LISTA = [
   ...MANTIDOS_NO_SPAN,
 ];
 
+/** `text-align` -> classe do SEI no texto e a variante dentro de celula. */
+const ESQUERDA: [string, string] = ["Texto_Alinhado_Esquerda", "Tabela_Texto_Alinhado_Esquerda"];
+const CLASSES_DE_ALINHAMENTO: Record<string, [string, string]> & { left: [string, string] } = {
+  left: ESQUERDA,
+  center: ["Texto_Centralizado", "Tabela_Texto_Centralizado"],
+  right: ["Texto_Alinhado_Direita", "Tabela_Texto_Alinhado_Direita"],
+  justify: ["Texto_Justificado", "Tabela_Texto_Justificado"],
+};
+
 function declaracoes(corpo: string): Estilo {
   const estilo: Estilo = new Map();
   for (const parte of corpo.split(";")) {
@@ -81,8 +90,9 @@ function marcas(el: Element, estilo: Estilo): void {
 
 function classeDoParagrafo(p: Element, estilo: Estilo): string {
   if (p.classList.contains("Tabela_Texto_Alinhado_Esquerda")) return "Tabela_Texto_Alinhado_Esquerda";
-  const centro = estilo.get("text-align") === "center" || p.classList.contains("Texto_Centralizado");
-  return centro ? "Texto_Centralizado" : "Texto_Alinhado_Esquerda";
+  const alinhamento = p.classList.contains("Texto_Centralizado") ? "center" : (estilo.get("text-align") ?? "");
+  const [normal, naTabela] = CLASSES_DE_ALINHAMENTO[alinhamento] ?? CLASSES_DE_ALINHAMENTO.left;
+  return p.closest("td, th") ? naTabela : normal;
 }
 
 /** Planilha publicada: todas as abas, o nome de cada uma antes dela, sem a barra de abas, o rodape e os numeros de linha. */

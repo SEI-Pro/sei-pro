@@ -52,6 +52,26 @@ export function verificarGoogleConverter(): void {
   );
   checar("nenhuma classe cN sobra", !/class="[^"]*\bc\d+\b/.test(html), html);
 
+  {
+    const alinhado = parseHTML(
+      `<html><head><style>.c1{text-align:justify}.c2{text-align:right}.c3{text-align:center}</style></head><body>` +
+        `<p class="c1">a</p><p class="c2">b</p><table><tbody><tr><td><p class="c1">c</p><p class="c2">d</p><p class="c3">e</p><p>f</p></td></tr></tbody></table></body></html>`,
+    ).document as unknown as Document;
+    converterGoogle(alinhado);
+    igual(
+      "justificado, direita e centro; na celula, a variante de tabela",
+      [...alinhado.querySelectorAll("p")].map((e) => e.getAttribute("class")),
+      [
+        "Texto_Justificado",
+        "Texto_Alinhado_Direita",
+        "Tabela_Texto_Justificado",
+        "Tabela_Texto_Alinhado_Direita",
+        "Tabela_Texto_Centralizado",
+        "Tabela_Texto_Alinhado_Esquerda",
+      ],
+    );
+  }
+
   secao("google/converter: planilha");
   const planilha = fixture("google-planilha.html");
   converterGoogle(planilha);
