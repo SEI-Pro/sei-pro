@@ -100,8 +100,8 @@ export function verificarNovoDocumento(): void {
 }
 
 /** Tela com o nivel marcavel por clique e um relogio manual para a espera da hipotese. */
-function cenario(op: { nivelMarcado?: string; sugerida?: string; preenchido?: boolean } = {}) {
-  const doc = tela();
+function cenario(op: { nivelMarcado?: string; sugerida?: string; preenchido?: boolean; action?: string } = {}) {
+  const doc = tela(op.action);
   const sel = doc.getElementById("selHipoteseLegal") as HTMLSelectElement;
   const encher = (sugerida?: string) => {
     for (const o of [...sel.querySelectorAll("option")]) o.remove();
@@ -169,4 +169,14 @@ function hipotese(): void {
   const g = cenario({ nivelMarcado: "optPublico", preenchido: true });
   g.iniciar();
   checar("formulario reexibido nao troca o nivel", g.doc.getElementById("optPublico")?.hasAttribute("checked") === true);
+  // No interno a data vem oculta e preenchida pelo SEI num formulario novo.
+  for (const [atributo, valor] of [["type", "hidden"], ["style", "display: none;"]] as const) {
+    const h = cenario({ action: INTERNO, nivelMarcado: "optRestrito", sugerida: "30" });
+    const data = h.doc.getElementById("txtDataElaboracao");
+    data?.setAttribute("value", "23/12/2026");
+    data?.setAttribute(atributo, valor);
+    h.iniciar();
+    h.correr();
+    checar(`interno com data oculta (${atributo}) e novo: a configurada vence`, h.atual() === "26", h.atual());
+  }
 }

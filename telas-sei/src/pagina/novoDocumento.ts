@@ -41,13 +41,17 @@ function formato(doc: Document, valor: string): void {
 const marcado = (r: HTMLInputElement | null) => !!r && (r.checked || r.hasAttribute("checked"));
 
 /**
- * O SEI devolveu o formulario ja preenchido (volta de um erro, recarga do proprio formulario)? Vale o que so o usuario
- * (ou este preenchimento, antes) poe: data, numero, descricao, observacoes e formato. Nivel e hipotese nao contam,
- * porque o SEI os sugere num formulario novo.
+ * O SEI devolveu o formulario ja preenchido (volta de um erro, recarga do proprio formulario)? So conta campo que o
+ * usuario (ou este preenchimento, antes) preenche e esta a vista. Nivel e hipotese nao contam, porque o SEI os sugere
+ * num formulario novo; a data so conta no externo, porque o interno a traz oculta e ja preenchida.
  */
-function reexibido(doc: Document): boolean {
-  const campos = ["#txtDataElaboracao", "#txtNumero", "#txtDescricao", "#txaObservacoes"];
-  return campos.some((s) => !!doc.querySelector<HTMLInputElement>(s)?.value) || ["#optNato", "#optDigitalizado"].some((s) => marcado(doc.querySelector(s)));
+function reexibido(win: Window, doc: Document, externo: boolean): boolean {
+  const campos = ["#txtNumero", "#txtDescricao", "#txaObservacoes", ...(externo ? ["#txtDataElaboracao"] : [])];
+  const preenchido = (s: string) => {
+    const el = doc.querySelector<HTMLInputElement>(s);
+    return !!el?.value && el.getAttribute("type") !== "hidden" && visivel(win, el);
+  };
+  return campos.some(preenchido) || ["#optNato", "#optDigitalizado"].some((s) => marcado(doc.querySelector(s)));
 }
 
 /** Passa a valer quando o usuario mexe na hipotese ou no nivel (os cliques do script nao geram estes eventos). */
@@ -70,7 +74,7 @@ function aplicar(c: Contexto, externo: boolean, agora: () => Date): void {
   const padrao = c.config.novoDocumento;
   const q = (s: string) => doc.querySelector(s);
   // Lidos antes de preencher e de clicar: e o que o SEI (ou o usuario) trouxe.
-  const voltou = reexibido(doc);
+  const voltou = reexibido(win, doc, externo);
   const restritivo = nivelNaoPublicoMarcado(doc);
   const nivelEscolhido = voltou && [...doc.querySelectorAll<HTMLInputElement>('input[name="rdoNivelAcesso"]')].some(marcado);
   if (externo) {
