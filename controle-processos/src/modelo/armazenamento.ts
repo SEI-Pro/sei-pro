@@ -1,6 +1,8 @@
 /** Acesso ao `localStorage` do SEI nas chaves do legado (`optionsPro` e a lista de acompanhamentos). */
 import { CHAVE_LISTA, type ItemAcompanhamento } from "./acompanhamento";
 
+export { lerOpcaoPro } from "@comum/opcoes/pro";
+
 export type Armazenamento = Pick<Storage, "getItem" | "setItem">;
 
 function objeto(a: Armazenamento, chave: string): Record<string, unknown> {
@@ -10,10 +12,6 @@ function objeto(a: Armazenamento, chave: string): Record<string, unknown> {
   } catch {
     return {};
   }
-}
-
-export function lerOpcaoPro(a: Armazenamento, nome: string): unknown {
-  return objeto(a, "optionsPro")[nome];
 }
 
 export function gravarOpcaoPro(a: Armazenamento, nome: string, valor: unknown): void {

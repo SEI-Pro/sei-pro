@@ -1,5 +1,6 @@
 import type { Editor } from "../adaptador";
 import { siglaDaJanela } from "../dados/origem";
+import { citacaoDoc, citaPorTitulo } from "../opcoes";
 import type { Contexto } from "../recursos/tipos";
 import { dataLonga } from "../util/data-por-extenso";
 import { escaparHtml } from "../util/html";
@@ -52,7 +53,7 @@ interface DocumentoDoProcesso {
   documento?: string;
 }
 
-/** Como as referencias a documentos saem: prefixo (`getCitacaoDoc`), opcao `citacaodoc_4` e o documento aberto no editor. */
+/** Como as referencias a documentos saem: prefixo (`citacaoDoc`), opcao `citacaodoc_4` e o documento aberto no editor. */
 export interface OpcoesDocumentos {
   citacao: string;
   cita4: boolean;
@@ -354,27 +355,12 @@ export function qrDoProcesso(d: DadosProcesso, win: Window): string {
 /** O que o legado deixa em `window` e a substituicao le. */
 interface Pagina {
   dadosProcessoPro?: DadosProcesso;
-  getCitacaoDoc?(): string;
-  getConfigValue?(chave: string): string | undefined;
   DOMParser?: typeof DOMParser;
 }
 
 /** Prefixo das referencias, opcao `citacaodoc_4` e documento aberto (para `#documento+N`). */
 export function opcoesDocumentos(c: Contexto): OpcoesDocumentos {
-  const w = c.win as unknown as Pagina;
-  let citacao = PADRAO_DOCUMENTOS.citacao;
-  try {
-    if (typeof w.getCitacaoDoc === "function") citacao = String(w.getCitacaoDoc());
-  } catch {
-    // sem o ajudante: o prefixo padrao
-  }
-  let cita4 = false;
-  try {
-    cita4 = w.getConfigValue?.("citacaodoc") === "citacaodoc_4";
-  } catch {
-    // idem
-  }
-  return { citacao, cita4, idDocumentoAtual: paramDoEditor(c.win, "id_documento") };
+  return { citacao: citacaoDoc(c), cita4: citaPorTitulo(c), idDocumentoAtual: paramDoEditor(c.win, "id_documento") };
 }
 
 /** `[...]` ordenado e sem repetidos (o `uniqPro`). */

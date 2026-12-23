@@ -15,7 +15,7 @@ import type { Contexto } from "../../src/recursos/tipos";
 import { dataLonga } from "../../src/util/data-por-extenso";
 import { bruto, fetchFalso, origemNaJanela } from "../dados/escritas";
 import { criarCk4, criarCk5, nosDoisEditores } from "../falsos";
-import { checar, disparar, igual, secao, tique } from "../util";
+import { checar, definirArmazem, disparar, igual, secao, tique } from "../util";
 
 // biome-ignore lint/suspicious/noExplicitAny: os falsos e os globais do monolito sao dinamicos
 type Qualquer = any;
@@ -284,8 +284,6 @@ function instalarPagina(win: Qualquer, extra: Qualquer = {}): void {
       { id_protocolo: "222", documento: "Anexo sem numero", nr_sei: "" },
     ],
   };
-  win.getCitacaoDoc = () => "SEI nº ";
-  win.getConfigValue = () => undefined;
   Object.assign(win, extra);
 }
 
@@ -397,13 +395,13 @@ export async function verificarEscritaInterativa(): Promise<void> {
       todos[5]?.html,
       '<span contenteditable="false" style="text-indent:0;"><a class="ancoraSei" id="lnkSei222" style="text-indent:0;">Anexo sem numero</a></span>',
     );
-    k.win.getConfigValue = (n: string) => (n === "citacaodoc" ? "citacaodoc_4" : undefined);
+    definirArmazem(k.win, { citacaodoc: "citacaodoc_4" });
     igual(
       "citacaodoc_4: documento sem numero tambem leva titulo + citacao",
       (await api.buscar("#", "anexo"))[0]?.html,
-      'Anexo sem numero&nbsp;(SEI nº <span contenteditable="false" style="text-indent:0;"><a class="ancoraSei" id="lnkSei222" style="text-indent:0;">Anexo sem numero</a></span>)',
+      'Anexo sem numero&nbsp;(<span contenteditable="false" style="text-indent:0;"><a class="ancoraSei" id="lnkSei222" style="text-indent:0;">Anexo sem numero</a></span>)',
     );
-    k.win.getConfigValue = () => undefined;
+    definirArmazem(k.win);
     igual(
       "filtro ignora acento e caixa",
       (await api.buscar("#", "NUMERO")).map((i) => i.rotulo),

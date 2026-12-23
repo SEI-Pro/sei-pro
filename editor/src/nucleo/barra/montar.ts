@@ -1,5 +1,6 @@
 import { h } from "@comum/ui/dom";
 import type { Editor } from "../../adaptador";
+import { limiteDoHost } from "../../opcoes";
 import type { Contexto } from "../../recursos/tipos";
 import { temaEscuroNoPainel } from "../css-conteudo";
 import {
@@ -222,7 +223,7 @@ function executar(c: Contexto, b: BotaoPro, botao: Element): void {
   const w = c.win as unknown as Record<string, unknown>;
   if (typeof b.acao === "object") {
     if (b.acao.abrir === "agente") c.win.top?.postMessage({ __seiProAgente: "abrir" }, "*");
-    else c.win.open(`${(w.URLPAGES_SPRO as string | undefined) || "https://seipro.app"}/pages/LEGISTICA.html`, "_blank");
+    else c.win.open(`${c.paginas || "https://seipro.app"}/pages/LEGISTICA.html`, "_blank");
     return;
   }
   const fn = w[b.acao];
@@ -329,7 +330,7 @@ function marcar(raizes: Element[], seletor: string, desligar: boolean): void {
 
 /**
  * CK4 (o `activeIconsSelectedText` + `checkHostLimitIcons`): estilo de tabela so com o cursor numa tabela; fonte e
- * primeira letra so com selecao; com `checkHostLimit()`, citacao e dados do processo desativados. No CK5 o legado
+ * primeira letra so com selecao; com `limiteDoHost`, citacao e dados do processo desativados. No CK5 o legado
  * procurava `#cke_undefined` e nao mudava nada: continua assim.
  */
 export function atualizarEstados(c: Contexto, editor: Editor): void {
@@ -340,8 +341,7 @@ export function atualizarEstados(c: Contexto, editor: Editor): void {
   marcar(raizes, ".getTablestylesButtom", !naTabela);
   const comSelecao = c.adaptador.temSelecao(editor);
   marcar(raizes, ".getFontSizeUpButtom, .getFontSizeDownButtom, .getCapLetterButtom", !comSelecao);
-  const limite = (c.win as unknown as { checkHostLimit?: () => unknown }).checkHostLimit;
-  if (typeof limite === "function" && limite()) marcar(raizes, ".getCitacaoDocumentoButtom, .getDadosProcessoButtom", true);
+  if (limiteDoHost(c)) marcar(raizes, ".getCitacaoDocumentoButtom, .getDadosProcessoButtom", true);
 }
 
 /** CK4, no foco da instancia: a barra dela fica ativa se a secao e editavel (ou se nao ha `frmEditor`). */

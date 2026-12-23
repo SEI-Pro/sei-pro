@@ -72,7 +72,7 @@ export const recurso: Recurso = {
     const avisar = (t: string) => avisarEditor(c.doc, t);
     const q = <T extends Element>(sel: string) => c.doc.querySelector<T>(sel);
     const valor = (id: string) => q<HTMLInputElement>(`#${id}`)?.value ?? "";
-    const nomeDaMarca = () => (c.win as unknown as { NAMESPACE_SPRO?: string }).NAMESPACE_SPRO ?? "SEI Pro";
+    const nomeDaMarca = () => c.nome || "SEI Pro";
     const iconePadrao = () => `${c.base}icons/menu/seipro.png`;
 
     const faixa = (id: string, min: number, max: number, passo: number) =>

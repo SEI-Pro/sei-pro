@@ -2,6 +2,7 @@ import { htmlParaNos } from "../adaptador/html";
 import type { Editor } from "../adaptador/tipos";
 import { aquecerUnidadesEnvio, pesquisarUnidadesEnvio } from "../dados/escritas";
 import { type DadosProcesso, htmlLinksProtocolo, listaDadosEditor, qrDoProcesso } from "../nucleo/campos-dinamicos";
+import { citacaoDoc, citaPorTitulo } from "../opcoes";
 import { escaparHtml } from "../util/html";
 import type { Contexto, Recurso } from "./tipos";
 
@@ -72,8 +73,6 @@ interface DocumentoDoProcesso {
 /** Globais da pagina que este recurso usa (`sei-functions-pro.js` e dados do processo; todos opcionais: a ausencia nunca derruba a escrita). */
 interface Monolito {
   dadosProcessoPro?: { propProcesso?: unknown; listDocumentos?: DocumentoDoProcesso[] };
-  getCitacaoDoc?(): string;
-  getConfigValue?(chave: string): string | undefined;
   DOMParser?: typeof DOMParser;
 }
 
@@ -249,8 +248,8 @@ function montar(c: Contexto, opcoes: OpcoesCriar): Instancia {
     }
     try {
       const docs = w.dadosProcessoPro?.listDocumentos ?? [];
-      const citacaoDoc = typeof w.getCitacaoDoc === "function" ? w.getCitacaoDoc() : "";
-      const cita4 = typeof w.getConfigValue === "function" && w.getConfigValue("citacaodoc") === "citacaodoc_4";
+      const prefixo = citacaoDoc(c);
+      const cita4 = citaPorTitulo(c);
       const esc = (t: unknown): string => escaparHtml(String(t ?? ""));
       for (const v of docs) {
         if (!v?.documento) continue;
@@ -258,7 +257,7 @@ function montar(c: Contexto, opcoes: OpcoesCriar): Instancia {
         const nrSei = temNr ? (v.nr_sei as string) : v.documento;
         const rotulo = temNr ? `${v.documento} (${v.nr_sei})` : v.documento;
         const link = `<span contenteditable="false" style="text-indent:0;"><a class="ancoraSei" id="lnkSei${esc(v.id_protocolo)}" style="text-indent:0;">${esc(nrSei)}</a></span>`;
-        const valor = temNr || cita4 ? `${esc(String(v.documento).trim())}&nbsp;(${citacaoDoc}${link})` : link;
+        const valor = temNr || cita4 ? `${esc(String(v.documento).trim())}&nbsp;(${prefixo}${link})` : link;
         add(esc(rotulo), valor, "documento");
       }
     } catch (e) {

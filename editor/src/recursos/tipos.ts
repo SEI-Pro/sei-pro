@@ -8,6 +8,9 @@ export interface Contexto {
   win: Window;
   /** URL base da extensao (`chrome-extension://<id>/`), vinda do `data-base` do `<script>`. */
   base: string;
+  /** `short_name` e `homepage_url` do manifest (`data-nome`/`data-paginas` do `<script>`). */
+  nome?: string;
+  paginas?: string;
   /** Regra `checkConfigValue`: opcao ausente conta como ligada. */
   checkOpcao(nome: string): boolean;
   /** Regra `verifyConfigValue`: opcao ausente conta como desligada. */

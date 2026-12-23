@@ -1,5 +1,6 @@
 import { h } from "@comum/ui/dom";
 import { htmlLinksProtocolo } from "../nucleo/campos-dinamicos";
+import { citacaoDoc, citaPorTitulo } from "../opcoes";
 import { dadosDoProcesso, SEM_DADOS, SEM_ORIGEM } from "../pagina/dados";
 import { abrirDialogo } from "../ui/abrir";
 import { avisarEditor } from "../ui/avisar";
@@ -10,7 +11,7 @@ import type { Contexto, Recurso } from "./tipos";
 /**
  * Referencia de documento do processo (porte de `citacao.js`): o dialogo lista os documentos do processo, com filtro e
  * caixas de marcacao; Inserir poe no cursor a referencia (ancora SEI) de cada um, separadas por virgula e "e". A lista
- * (`dadosProcessoPro.listDocumentos`) vem dos dados do processo e o prefixo ("SEI no "), do `getCitacaoDoc` do `sei-functions-pro.js`.
+ * (`dadosProcessoPro.listDocumentos`) vem dos dados do processo e o prefixo ("SEI no "), da opcao `citacaodoc`.
  */
 
 interface DocumentoDoProcesso {
@@ -23,8 +24,6 @@ interface DocumentoDoProcesso {
 interface Monolito {
   dadosProcessoPro?: { listDocumentos?: DocumentoDoProcesso[]; seiPro?: { origem: boolean } };
   checkProcessoSigiloso?(): boolean;
-  getCitacaoDoc?(): string;
-  getConfigValue?(chave: string): string | undefined;
   DOMParser?: typeof DOMParser;
 }
 
@@ -159,12 +158,9 @@ export const recurso: Recurso = {
       const d = documentos().find((x) => x.id_protocolo === id_protocolo);
       if (!d?.documento) return false;
       const nrSei = d.nr_sei !== "" ? d.nr_sei : d.documento;
-      const prefixo = w.getCitacaoDoc?.() ?? "SEI nº ";
+      const prefixo = citacaoDoc(c);
       const ancora = `<span contenteditable="false" style="text-indent:0;"><a class="ancoraSei" id="lnkSei${escaparHtml(d.id_protocolo)}" style="text-indent:0;">${escaparHtml(nrSei)}</a></span>`;
-      let html =
-        d.nr_sei !== "" || w.getConfigValue?.("citacaodoc") === "citacaodoc_4"
-          ? `${escaparHtml(d.documento.trim())}&nbsp;(${prefixo}${ancora})`
-          : ancora;
+      let html = d.nr_sei !== "" || citaPorTitulo(c) ? `${escaparHtml(d.documento.trim())}&nbsp;(${prefixo}${ancora})` : ancora;
       // CK5: o link vai no formato do plugin de links do SEI (no CK4 nada muda)
       html = htmlLinksProtocolo(html, A.versao === 5 ? 5 : 4, w.DOMParser);
       A.withEdit(ed, () => A.insertHtml(ed, html));

@@ -6,7 +6,7 @@ import type { Contexto } from "../../src/recursos/tipos";
 import { comMensagens } from "../dados/mensagens";
 import { clicar, dialogoAberto, usarDocumento } from "../dialogo";
 import { type CasoEditor, nosDoisEditores, totalInseridos, ultimoInserido } from "../falsos";
-import { checar, disparar, igual, secao } from "../util";
+import { checar, definirArmazem, disparar, igual, secao } from "../util";
 import { comUnidade } from "./dados-processo";
 
 type Fn = (...a: unknown[]) => unknown;
@@ -38,11 +38,9 @@ export async function verificarCitacao(): Promise<void> {
       checkOpcao: () => true,
       verifyOpcao: () => false,
     });
-    const estado = { sigiloso: false, config: "citacaodoc_1" };
+    const estado = { sigiloso: false };
     w.dadosProcessoPro = { listDocumentos: DOCS };
     w.checkProcessoSigiloso = () => estado.sigiloso;
-    w.getCitacaoDoc = () => "SEI nº ";
-    w.getConfigValue = () => estado.config;
     const g = citacao.globais(ctx()) as Record<string, Fn>;
     igual(`citacao ${v}: globais do contrato`, Object.keys(g).sort(), [
       "getCitacaoDocumento",
@@ -127,9 +125,6 @@ export async function verificarCitacao(): Promise<void> {
     const w = c.win as unknown as Record<string, unknown>;
     w.dadosProcessoPro = { listDocumentos: DOCS };
     w.checkProcessoSigiloso = () => false;
-    w.getCitacaoDoc = () => "SEI nº ";
-    let config = "citacaodoc_1";
-    w.getConfigValue = () => config;
     const g = citacao.globais({
       adaptador: criarAdaptador(c.win),
       doc: c.doc,
@@ -160,13 +155,22 @@ export async function verificarCitacao(): Promise<void> {
       inserido().includes(">Nota Técnica</a>") && !inserido().includes("&nbsp;("),
       ultimoInserido(c),
     );
-    config = "citacaodoc_4";
+    definirArmazem(c.win, { citacaodoc: "citacaodoc_4" });
     g.insertCitacaoDocumento("103");
     checar(
       `citacao ${v}: com a opcao citacaodoc_4 o tipo vem antes, mesmo sem numero`,
       inserido().startsWith("Nota Técnica&nbsp;("),
       ultimoInserido(c),
     );
+    for (const [opcao, prefixo] of [
+      ["citacaodoc_2", "SEI "],
+      ["citacaodoc_3", ""],
+      ["citacaodoc_5", "Doc. SEI n\u00ba "],
+    ]) {
+      definirArmazem(c.win, { citacaodoc: opcao });
+      g.insertCitacaoDocumento("102");
+      checar(`citacao ${v}: prefixo da opcao ${opcao}`, inserido().includes(`&nbsp;(${prefixo}<span`), ultimoInserido(c));
+    }
   });
 
   // lista vazia: o texto depende de o editor ter sido aberto a partir do processo
@@ -175,8 +179,6 @@ export async function verificarCitacao(): Promise<void> {
     const v = `[CK${c.versao}]`;
     const w = c.win as unknown as Record<string, unknown>;
     w.checkProcessoSigiloso = () => false;
-    w.getCitacaoDoc = () => "SEI nº ";
-    w.getConfigValue = () => "citacaodoc_1";
     const g = citacao.globais({
       adaptador: criarAdaptador(c.win),
       doc: c.doc,
@@ -223,8 +225,6 @@ export async function verificarCitacao(): Promise<void> {
     const bus = comMensagens(c.win, "https://sei.exemplo");
     w.location = { href: "https://sei.exemplo/sei/controlador.php?acao=editor_montar", origin: "https://sei.exemplo", host: "sei.exemplo" };
     w.checkProcessoSigiloso = () => false;
-    w.getCitacaoDoc = () => "SEI nº ";
-    w.getConfigValue = () => "citacaodoc_1";
     comUnidade(c.doc, "GPF");
     const ctx: Contexto = {
       adaptador: criarAdaptador(c.win),

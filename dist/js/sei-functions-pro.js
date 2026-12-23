@@ -594,8 +594,6 @@ function getIsNewSEI() {
 
 
 
-// Dominios de SEI com tratamento proprio (antes em config_hosts.json).
-var CONFIG_HOSTS_PRO = { matches: ['.sp.gov.br', '.antt.gov.br'] };
 function initUrlExtension(url) {
     if (typeof getUrlExtension === 'function') {
         return getUrlExtension(url);
@@ -784,26 +782,6 @@ function verifyConfigValue(name) {
         return false;
     }
 }
-function checkHostLimit() {
-    if (verifyConfigValue('disablequery')) {
-        return true;
-    } else {
-        if (NAMESPACE_SPRO == 'SEI Pro') {
-            var set_host = false;
-            for (i = 0; i < CONFIG_HOSTS_PRO.matches.length; i++) {
-                if (window.location.host.indexOf(CONFIG_HOSTS_PRO.matches[i]) !== -1) set_host = true;
-            }
-            if (set_host) {
-                if (!checkConfigValue('disablequery') && !verifyConfigValue('disablequery')) return false;
-                else return true;
-            } else {
-                return false;
-            }
-        } else {
-            return false;
-        }
-    }
-}
 function restrictConfigValue(name) {
     if (NAMESPACE_SPRO == 'ANTAQ Pro' || NAMESPACE_SPRO == 'ANTT Pro') {
         // As unidades liberadas vinham da configuracao do servidor do Atividades (checkUnidadeFuncBeta), que saiu em
@@ -837,15 +815,6 @@ function getParamsUrlPro(url) {
 }
 
 
-// Prefixo da citacao de documento (opcao citacaodoc). Fica: o editor TS le window.getCitacaoDoc (editor/src/recursos/citacao.ts,
-// escrita-interativa.ts, campos-dinamicos.ts, processo-publico.ts). O porte da barra da visualizacao e barra-documento/src/modelo/opcoes.ts.
-function getCitacaoDoc() {
-    var citacaoDoc = 'SEI n\u00BA ';
-        citacaoDoc = (getConfigValue('citacaodoc') == 'citacaodoc_2') ? 'SEI ' : citacaoDoc;
-        citacaoDoc = (getConfigValue('citacaodoc') == 'citacaodoc_5') ? 'Doc. SEI n\u00BA ' : citacaoDoc;
-        citacaoDoc = (getConfigValue('citacaodoc') == 'citacaodoc_3' || getConfigValue('citacaodoc') == 'citacaodoc_4') ? '' : citacaoDoc;
-    return citacaoDoc;
-}
 function alertaBoxPro(status, icon, text, func_ok = false) {
     resetDialogBoxPro('alertBoxPro');
     alertBoxPro = htmlPro($('#alertaBoxPro'), '<strong class="alerta'+status+'Pro dialogBoxDiv"><i class="fas fa-'+icon+'" style="margin-right: 5px;"></i> '+text+'</strong>')

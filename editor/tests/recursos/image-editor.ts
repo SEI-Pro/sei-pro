@@ -18,6 +18,7 @@ const ctxDe = (c: { win: Window; doc: Document }, opcao = true): Contexto => ({
   doc: c.doc,
   win: c.win,
   base: "chrome-extension://abc/",
+  nome: "SEI Pro",
   checkOpcao: () => opcao,
   verifyOpcao: () => false,
 });
@@ -78,7 +79,6 @@ function porImagem(c: CasoEditor, src = ANTIGA): { img: HTMLImageElement; widget
 /** Instala a biblioteca falsa no `window` da pagina (o `checkLoadFileRobot` do monolito chama o callback na hora). */
 function instalarBiblioteca(c: CasoEditor, carregada = true): { chamadas: number } {
   const estado = { chamadas: 0 };
-  janela(c).NAMESPACE_SPRO = "SEI Pro";
   janela(c).checkLoadFileRobot = (cb: () => void) => {
     estado.chamadas += 1;
     if (carregada) janela(c).FilerobotImageEditor = FalsoFilerobot;

@@ -70,7 +70,10 @@ export function verificarCedencia(): void {
 
   secao("cedencia: init_editor.js");
   const novo = () => parseHTML("<!doctype html><html><head></head><body></body></html>").document as unknown as Document;
-  const runtime = { getURL: (c: string) => `chrome-extension://abc/${c}` };
+  const runtime = {
+    getURL: (c: string) => `chrome-extension://abc/${c}`,
+    getManifest: () => ({ short_name: "SEI Pro Lab", homepage_url: "https://seipro.app" }),
+  };
 
   const d1 = novo();
   const ordem: string[] = [];
@@ -84,6 +87,12 @@ export function verificarCedencia(): void {
   const s = d1.querySelector("script");
   igual("o script aponta para o bundle da pagina", s?.getAttribute("src"), "chrome-extension://abc/js/editor/pagina.js");
   igual("o script leva a base da extensao em data-base", s?.getAttribute("data-base"), "chrome-extension://abc/");
+
+  igual(
+    "o script leva o nome e a pagina do manifest",
+    [s?.getAttribute("data-nome"), s?.getAttribute("data-paginas")],
+    ["SEI Pro Lab", "https://seipro.app"],
+  );
 
   executarInit(d1, ["page-break", "checkbox"], runtime);
   igual("segunda execucao nao injeta o script de novo", d1.querySelectorAll("script").length, 1);

@@ -1,6 +1,7 @@
 import { h, icone } from "@comum/ui/dom";
 import { htmlParaNos } from "../adaptador/html";
 import type { Editor } from "../adaptador/tipos";
+import { opcaoPro } from "../opcoes";
 import { abrirDialogo } from "../ui/abrir";
 import { avisarEditor } from "../ui/avisar";
 import { dica, formulario } from "../ui/formulario";
@@ -24,10 +25,6 @@ import type { Contexto, Recurso } from "./tipos";
 export type TipoRevisao = "add" | "delete";
 
 /** Global da pagina que este recurso usa (`sei-functions-pro.js`; opcional: a ausencia nunca derruba a revisao). */
-interface Monolito {
-  getOptionsPro?(item: string): unknown;
-}
-
 // ---------- API crua do CK4 usada so no rastreio tecla a tecla (o adaptador nao a expoe) ----------
 interface Ck4No {
   type: number;
@@ -246,12 +243,11 @@ const estadoDe = (c: Contexto): Estado => {
 function criar(c: Contexto) {
   const A = c.adaptador;
   const estado = estadoDe(c);
-  const w = c.win as unknown as Monolito;
   const doc = c.doc;
   const avisar = (t: string) => avisarEditor(doc, t);
 
   const usuarioAtual = (): string => {
-    const u = w.getOptionsPro?.("usuarioSistema");
+    const u = opcaoPro(c, "usuarioSistema");
     return typeof u === "string" ? u : "";
   };
   const analisar = (html: string): Document =>

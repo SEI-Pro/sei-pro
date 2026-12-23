@@ -7,3 +7,6 @@ export const ATRIBUTO_CEDENCIA = "data-seipro-editor-ts";
 export const ID_NUCLEO = "nucleo";
 /** Atributo do <script> do bundle com a URL base da extensao. */
 export const ATRIBUTO_BASE = "data-base";
+/** Atributos do <script> do bundle com o `short_name` e o `homepage_url` do manifest. */
+export const ATRIBUTO_NOME = "data-nome";
+export const ATRIBUTO_PAGINAS = "data-paginas";

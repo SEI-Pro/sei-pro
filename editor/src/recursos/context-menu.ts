@@ -26,7 +26,6 @@ interface Monolito {
   openDialogSyleTable?(editor: Editor): void;
   getSyleSelectedTable?(this_?: Element | null): void;
   menuCopyStyle?(editor: Editor): void;
-  restrictConfigValue?(nome: string): boolean;
 }
 
 /** O que o `menuPlataformAI` usa do editor CK4 (menu de contexto nativo). */
@@ -43,12 +42,6 @@ type EditorMarcado = Editor & { __seiProCtxIniciado?: boolean; readOnly?: boolea
 const CLASSE_NOVA_LINHA = "Texto_Justificado_Recuo_Primeira_Linha";
 /** Trava contra laco no encadeamento de paragrafos do "Bloquear Edicao". */
 const LIMITE_PARAGRAFOS = 5000;
-
-/** Ferramentas de IA liberadas: a regra `restrictConfigValue("ferramentasia")` do legado; sem o helper, desligadas. */
-export function ferramentasIALigadas(win: Window): boolean {
-  const w = win as unknown as Monolito;
-  return typeof w.restrictConfigValue === "function" ? !!w.restrictConfigValue("ferramentasia") : false;
-}
 
 /** `closest` tolerante: o alvo do contextmenu pode ser um no de texto ou nulo. */
 export function maisProximo(alvo: Node | null | undefined, seletor: string): Element | null {
@@ -222,7 +215,7 @@ export const recurso: Recurso = {
       tableSorterPro(ed);
       if (typeof w.menuCopyStyle === "function") w.menuCopyStyle(ed);
       menuBlockEdition(ed);
-      if (ferramentasIALigadas(c.win)) menuPlataformAI(ed);
+      if (c.checkOpcao("ferramentasia")) menuPlataformAI(ed);
       if (c.checkOpcao("editarimagens")) {
         // Como o `editImgPro` do legado: sem `contextMenu` e com `model` e o CK5; o resto e o menu nativo do CK4.
         const cru = ed as unknown as { contextMenu?: unknown; model?: unknown };

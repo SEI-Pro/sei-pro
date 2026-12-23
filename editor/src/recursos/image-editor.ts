@@ -32,7 +32,6 @@ interface FilerobotClasse {
 interface Monolito {
   checkLoadFileRobot?: (callback: () => void) => void;
   FilerobotImageEditor?: FilerobotClasse;
-  NAMESPACE_SPRO?: string;
   openDialogUploadImgBase64?: (editor: unknown, img?: Element | null) => void;
   imgEditor?: FilerobotInstancia | null;
   innerHeight?: number;
@@ -259,7 +258,7 @@ function criar(c: Contexto) {
         source: antigo,
         onSave: (editada?: { imageBase64?: string }) => aplicarEFechar(editada?.imageBase64),
         annotationsCommon: { fill: "#ff0000" },
-        Text: { text: `${M.NAMESPACE_SPRO ?? ""}...` },
+        Text: { text: `${c.nome ?? ""}...` },
         translations: { "toolbar.adjust": "Ajustes" },
         language: "pt",
         // O padrao do Filerobot 4 e true: baixa traducoes de i18n.ultrafast.io e envia as chaves que faltam para

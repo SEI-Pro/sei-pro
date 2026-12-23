@@ -5,7 +5,7 @@
  * recursos e o nucleo quando o editor estiver pronto.
  */
 import { criarAdaptador } from "../adaptador";
-import { ATRIBUTO_BASE } from "../contrato";
+import { ATRIBUTO_BASE, ATRIBUTO_NOME, ATRIBUTO_PAGINAS } from "../contrato";
 import { iniciarNucleo } from "../nucleo/boot";
 import { instalarCompat } from "../nucleo/compat";
 import { checkOpcao, verifyOpcao } from "../opcoes";
@@ -23,11 +23,14 @@ if (!janela[marca]) {
   janela[marca] = true;
   const adaptador = criarAdaptador(window);
   adaptador.aoRecusarEscrita(() => avisarEditor(document, "Esta se\u00E7\u00E3o do documento \u00E9 somente leitura."));
+  const script = document.currentScript;
   const c: Contexto = {
     adaptador,
     doc: document,
     win: window,
-    base: document.currentScript?.getAttribute(ATRIBUTO_BASE) ?? "",
+    base: script?.getAttribute(ATRIBUTO_BASE) ?? "",
+    nome: script?.getAttribute(ATRIBUTO_NOME) ?? "",
+    paginas: script?.getAttribute(ATRIBUTO_PAGINAS) ?? "",
     checkOpcao: (n) => checkOpcao(n),
     verifyOpcao: (n) => verifyOpcao(n),
   };

@@ -12,6 +12,7 @@ const ctxDe = (c: { win: Window; doc: Document }): Contexto => ({
   doc: c.doc,
   win: c.win,
   base: "chrome-extension://abc/",
+  nome: "SEI Pro Lab",
   checkOpcao: () => true,
   verifyOpcao: () => false,
 });
@@ -38,7 +39,6 @@ export async function verificarQrCode(): Promise<void> {
     const v = `[CK${c.versao}]`;
     const chamadas: Array<Record<string, unknown>> = [];
     instalarQr(c, chamadas);
-    (c.win as unknown as Record<string, unknown>).NAMESPACE_SPRO = "SEI Pro";
     const g = qrCode.globais(ctxDe(c)) as Record<string, Fn>;
     igual(`qr-code ${v}: os 11 globais do contrato`, Object.keys(g).sort(), [
       "buildHtmlQrCodeLab",
@@ -77,7 +77,7 @@ export async function verificarQrCode(): Promise<void> {
       mSize: 0.2,
       mPosX: 0.5,
       mPosY: 0.5,
-      label: "SEI Pro",
+      label: "SEI Pro Lab",
       fontname: "Arial",
       fontcolor: "#ff9818",
       image: d.querySelector("#QrPro-img-buffer"),

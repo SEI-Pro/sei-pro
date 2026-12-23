@@ -364,8 +364,7 @@ export async function verificarContextMenu(): Promise<void> {
     const j = f.win as unknown as Janela;
     const chamadas: Record<string, unknown[]> = { copy: [], img: [] };
     j.menuCopyStyle = (e: unknown) => chamadas.copy?.push(e);
-    j.restrictConfigValue = (n: string) => n === "ferramentasia";
-    const g = contextMenu.globais(ctxDe(c, { editarimagens: true })) as Record<string, Fn>;
+    const g = contextMenu.globais(ctxDe(c, { editarimagens: true, ferramentasia: true })) as Record<string, Fn>;
     g.initContextMenuPro();
     igual("context-menu init: registra copiar formatacao nas secoes editaveis (nao na somente leitura)", chamadas.copy?.length, 2);
     const itensImagem = () => ["txaEditor_1", "txaEditor_2", "txaEditor_3"].map((n) => f.instancia(n).itensMenu.has("ImageEditorPro"));
@@ -412,9 +411,7 @@ export async function verificarContextMenu(): Promise<void> {
   {
     const f = criarCk4({ secoes: [{ nome: "txaEditor_1", titulo: "Corpo", html: "<p>a</p>" }] });
     const c = { win: f.win, doc: f.doc };
-    const j = f.win as unknown as Janela;
-    j.restrictConfigValue = () => false;
-    (contextMenu.globais(ctxDe(c, { editarimagens: false })) as Record<string, Fn>).initContextMenuPro();
+    (contextMenu.globais(ctxDe(c, { editarimagens: false, ferramentasia: false })) as Record<string, Fn>).initContextMenuPro();
     igual(
       "context-menu init: opcoes desligadas: sem IA e sem edicao de imagem",
       [f.instancia("txaEditor_1").itensMenu.has("plataform_ai"), f.instancia("txaEditor_1").itensMenu.size],

@@ -312,7 +312,7 @@ function verificarCorpo(): void {
 }
 
 /** Pagina CK4 pronta para o boot: sei-functions-pro carregado, relogio falso e os inicializadores espionados. */
-function paraBoot(o: { url?: string; limite?: boolean; legado?: boolean; salvarOff?: boolean; terceira?: boolean } = {}) {
+function paraBoot(o: { url?: string; legado?: boolean; salvarOff?: boolean; terceira?: boolean } = {}) {
   const f = ck4Secoes(o.terceira);
   const w = f.win as unknown as Janela;
   if (o.legado !== false) w.restrictConfigValue = () => false;
@@ -331,7 +331,6 @@ function paraBoot(o: { url?: string; limite?: boolean; legado?: boolean; salvarO
     if (a.length === 1) ordem.push(`insertFontIcon:${String(a[0])}`);
     else fontes.push((a[1] as { jq?: unknown } | undefined)?.jq);
   };
-  w.checkHostLimit = () => !!o.limite;
   w.getDadosIframeProcessoPro = (...a: unknown[]) => ordem.push(`getDadosIframeProcessoPro:${a.join(",")}`);
   w.habilitaSalvar = () => {};
   w.readOnlyColor = "#eeeeee";
@@ -412,8 +411,6 @@ function verificarBoot(): void {
   for (const [rotulo, o] of [
     ["URL com id_procedimento", {}],
     ["URL sem id_procedimento", { url: URL_SEM_PROCESSO }],
-    ["checkHostLimit() falso", { limite: false }],
-    ["checkHostLimit() verdadeiro", { limite: true }],
   ] as const) {
     const p = paraBoot(o);
     avisos(() => iniciarNucleo(p.c));
@@ -465,7 +462,6 @@ function verificarBoot(): void {
     teclas5 += 1;
   };
   const reg5 = espioes(f5.win, INICIALIZADORES_LEGADOS);
-  w5.checkHostLimit = () => false;
   avisos(() => iniciarNucleo(ctxDe(f5.doc, f5.win)));
   esvaziar(r5);
   igual("CK5: nada de CK4 (nenhum setKeystroke)", teclas5, 0);

@@ -1,4 +1,4 @@
-import { ferramentasIALigadas } from "../../recursos/context-menu";
+import { seiNovo } from "../../opcoes";
 import type { Contexto } from "../../recursos/tipos";
 
 /**
@@ -31,7 +31,7 @@ export interface AmbienteBarra {
   ferramentasIA: boolean;
   revisao: boolean;
   ditado: boolean;
-  /** `window.isNewSEI` (SEI 4+). */
+  /** SEI 4+ (`seiNovo` das opcoes). */
   seiNovo: boolean;
   /** `localStorage.seiSlim_editor` (Estilo Avancado do editor). */
   estiloAvancadoEditor: boolean;
@@ -507,10 +507,10 @@ export function ambienteBarra(c: Contexto): AmbienteBarra {
   return {
     versao: c.adaptador.versao === 5 ? 5 : 4,
     temFrmEditor: temFrmEditor(c),
-    ferramentasIA: ferramentasIALigadas(c.win),
+    ferramentasIA: c.checkOpcao("ferramentasia"),
     revisao: c.checkOpcao("revisaotexto"),
     ditado: c.checkOpcao("ditado"),
-    seiNovo: !!(c.win as unknown as { isNewSEI?: unknown }).isNewSEI,
+    seiNovo: seiNovo(c),
     estiloAvancadoEditor: ligadoNoLocal(c.win, "seiSlim_editor"),
     seiSlim: ligadoNoLocal(c.win, "seiSlim"),
   };

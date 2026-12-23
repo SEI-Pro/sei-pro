@@ -50,7 +50,6 @@ export async function verificarProcessoPublico(): Promise<void> {
     const v = `[CK${c.versao}]`;
     const w = c.win as unknown as Record<string, unknown>;
     w.dadosProcessoPro = { listAndamento: { processo: "50300.000001/2024-00" } };
-    w.getCitacaoDoc = () => "SEI nº ";
     Object.defineProperty(c.win, "location", { configurable: true, value: { origin: "https://sei.x" } });
     const ctx: Contexto = {
       adaptador: criarAdaptador(c.win),

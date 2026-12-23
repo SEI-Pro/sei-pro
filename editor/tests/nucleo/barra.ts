@@ -14,7 +14,7 @@ import {
 import { iniciarNucleo } from "../../src/nucleo/boot";
 import type { Contexto } from "../../src/recursos/tipos";
 import { criarCk4, criarCk5, type FalsoCk4 } from "../falsos";
-import { checar, igual, secao } from "../util";
+import { checar, definirArmazem, igual, secao } from "../util";
 
 interface BotaoLegado {
   variavel: string;
@@ -510,9 +510,8 @@ function verificarCondicoes(): void {
   secao("nucleo/barra: condicoes");
   // texto padrao / secao de modelo: CK4 sem #frmEditor, instancia txaConteudo
   const f = ck4ComBarras({ frmEditor: false, nomes: ["txaConteudo", "txaOutro"] });
-  f.win.restrictConfigValue = () => false;
-  f.win.localStorage = { getItem: () => null } as unknown as Storage;
-  const c = ctxDe(f.doc, f.win, { revisaotexto: false, ditado: false });
+  definirArmazem(f.win);
+  const c = ctxDe(f.doc, f.win, { revisaotexto: false, ditado: false, ferramentasia: false });
   const a = ambienteBarra(c);
   igual("ambiente lido da pagina", a, NADA);
   montarBarra(c, a);
@@ -532,8 +531,8 @@ function verificarCondicoes(): void {
     checar(`desligado: sem ${k}`, !f.doc.querySelector(`.${k}`));
 
   const g = ck4ComBarras();
-  g.win.restrictConfigValue = (n: string) => n === "ferramentasia";
-  g.win.isNewSEI = true;
+  // SEI 4+: o menu lateral no DOM (o gravado em optionsPro.isNewSEI e conferido abaixo)
+  htmlEm(g.doc, g.doc.body, '<div id="divInfraSidebarMenu"><ul id="infraMenu"></ul></div>');
   g.win.localStorage = { getItem: (k: string) => (k === "seiSlim_editor" ? "1" : null) } as unknown as Storage;
   const cg = ctxDe(g.doc, g.win);
   igual("ambiente ligado (CK4 com frmEditor)", ambienteBarra(cg), { ...TUDO, estiloAvancadoEditor: true });
@@ -585,9 +584,9 @@ async function verificarCliques(): Promise<void> {
   const abertos: unknown[][] = [];
   f.win.open = ((...a: unknown[]) => abertos.push(a)) as unknown as Window["open"];
   const evAjuda = clicar(f, f.doc.querySelector("#cke_txaEditor_1 .helpLegisButtom"));
-  f.win.URLPAGES_SPRO = "https://paginas.exemplo";
+  c.paginas = "https://paginas.exemplo";
   clicar(f, f.doc.querySelector("#cke_txaEditor_1 .helpLegisButtom"));
-  igual("ajuda da legistica: nova aba (seipro.app ou URLPAGES_SPRO)", abertos, [
+  igual("ajuda da legistica: nova aba (seipro.app ou a pagina do manifest)", abertos, [
     ["https://seipro.app/pages/LEGISTICA.html", "_blank"],
     ["https://paginas.exemplo/pages/LEGISTICA.html", "_blank"],
   ]);
@@ -666,9 +665,12 @@ function verificarEstados(): void {
     [false, false, false],
   );
   igual("sem limite de host: citacao e dados ativos", [des("getCitacaoDocumentoButtom"), des("getDadosProcessoButtom")], [false, false]);
-  f.win.checkHostLimit = () => true;
+  // o `checkHostLimit` proprio: "SEI Pro" num host de fabrica
+  c.nome = "SEI Pro";
+  (f.win as unknown as { location: unknown }).location = { host: "sei.sp.gov.br" };
+  definirArmazem(f.win);
   atualizarEstados(c, ed);
-  igual("checkHostLimit(): citacao e dados desativados", [des("getCitacaoDocumentoButtom"), des("getDadosProcessoButtom")], [true, true]);
+  igual("limite do host: citacao e dados desativados", [des("getCitacaoDocumentoButtom"), des("getDadosProcessoButtom")], [true, true]);
 
   const { f: f5 } = ck5ComBarra();
   const c5 = ctxDe(f5.doc, f5.win);
@@ -764,7 +766,7 @@ function verificarBoot(): void {
   re.passo();
   checar("barra presente, legado ausente: ainda nada", !e.doc.querySelector(".cke_buttonPro"));
   e.win.restrictConfigValue = (n: string) => n === "ferramentasia";
-  e.win.isNewSEI = true;
+  definirArmazem(e.win, {}, { isNewSEI: true });
   re.passo();
   checar("legado chegou na 3a tentativa: botao do agente de IA presente", !!e.doc.querySelector(".getPlataformAIButtom"));
   checar("legado chegou: botao do Estilo Avancado presente", !!e.doc.querySelector(".getNewStyleButton"));
@@ -775,7 +777,7 @@ function verificarBoot(): void {
   montarBarraQuandoPronta(ctxDe(d.doc, d.win), 2, 1);
   while (rd.passo());
   checar("tentativas esgotadas sem o legado, com a barra: monta assim mesmo", !!d.doc.querySelector(".getSumarioButtom"));
-  checar("...com o ambiente como esta (sem o agente de IA)", !d.doc.querySelector(".getPlataformAIButtom"));
+  checar("...com o ambiente das opcoes proprias (agente de IA ligado por padrao)", !!d.doc.querySelector(".getPlataformAIButtom"));
 
   const semBarra = criarCk4({ secoes: [{ nome: "txaEditor_1", titulo: "Corpo do Texto", html: "<p>x</p>" }] });
   semBarra.doc.querySelector("span.cke_toolbox")?.remove();

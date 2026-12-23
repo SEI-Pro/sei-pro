@@ -1,4 +1,5 @@
 import { h, icone } from "@comum/ui/dom";
+import { citacaoDoc } from "../opcoes";
 import { abrirDialogo } from "../ui/abrir";
 import { avisarEditor } from "../ui/avisar";
 import { caixa, formulario, grade, grupo, previa } from "../ui/formulario";
@@ -58,7 +59,6 @@ export function lerDocumentosPublicos(doc: Document, origem: string, hrefProcess
 
 interface Monolito {
   dadosProcessoPro?: { listAndamento?: { processo?: string } };
-  getCitacaoDoc?(): string;
 }
 
 export const recurso: Recurso = {
@@ -208,7 +208,7 @@ export const recurso: Recurso = {
         try {
           const resposta = await (c.fetch ?? c.win.fetch.bind(c.win))(href);
           const doc = analisar(await resposta.text());
-          documentos = lerDocumentosPublicos(doc, origem(), href, w.getCitacaoDoc?.() ?? "SEI nº ");
+          documentos = lerDocumentosPublicos(doc, origem(), href, citacaoDoc(c));
         } catch {
           ocupado(false, "Não foi possível ler o processo. Tente de novo.");
           return;

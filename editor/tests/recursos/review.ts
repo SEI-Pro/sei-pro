@@ -14,7 +14,7 @@ import {
   totalInseridos,
   ultimoInserido,
 } from "../falsos";
-import { checar, igual, secao } from "../util";
+import { checar, definirArmazem, igual, secao } from "../util";
 
 type Fn = (...a: unknown[]) => unknown;
 
@@ -79,7 +79,7 @@ const idsDoDocumento = (c: CasoEditor): string[] => {
 };
 
 function usuario(c: { win: Window }, nome: string | false): void {
-  (c.win as unknown as Record<string, unknown>).getOptionsPro = (k: string) => (k === "usuarioSistema" ? nome : false);
+  definirArmazem(c.win, {}, nome === false ? {} : { usuarioSistema: nome });
 }
 
 export async function verificarReview(): Promise<void> {
