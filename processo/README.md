@@ -168,7 +168,10 @@ ser lidos do `#ifrPasta` que o SEI já carregou (`guardarLinksPastaArvorePro`), 
 
 `dist/js/sei-pro-arvore.js` e `dist/js/init_arvore.js` foram apagados (com o jQuery, o jmespath, o purify e o moment que o
 segundo injetava no quadro da árvore), e do `sei-functions-pro.js` o grupo da árvore. O bloco do manifest do quadro da
-árvore ficou só com o `css/sei-pro.css`. O que ainda fazia e onde está:
+árvore ficou só com o `css/sei-pro.css`. Na ANS o SEI responde em `sip-sei.ans.gov.br/controlador.php` (raiz), que o bloco
+geral do `processo/` exclui: um bloco próprio do manifest leva o `init_processo_arvore.js` à janela do processo e ao quadro
+da árvore de lá, onde o legado rodava. A alça de redimensionar do próprio SEI 4.1 (`.ui-resizable-e`) também grava a largura
+ao soltar. O que ainda fazia e onde está:
 
 | Peça | Arquivo | Opção |
 | --- | --- | --- |

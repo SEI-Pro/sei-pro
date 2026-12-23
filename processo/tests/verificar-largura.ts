@@ -241,4 +241,125 @@ export async function verificarLargura(): Promise<void> {
     checar("quadro recarregado: ajusta pela arvore nova", t.caixa.style.width === "860px", t.caixa.style.width);
     checar("sem duplicar as alcas", alcas(t.caixa).length === 2);
   }
+
+  secao("largura: a alca do proprio SEI (.ui-resizable-e)");
+  {
+    const t = tela41(100);
+    const a = armazemFalso(300);
+    let gravacoes = 0;
+    const gravar = a.setItem.bind(a);
+    a.setItem = (k: string, v: string) => {
+      gravacoes++;
+      gravar(k, v);
+    };
+    const escutas: Array<[string, unknown]> = [];
+    const escutar = t.topo.addEventListener.bind(t.topo);
+    t.topo.addEventListener = (tipo: string, fn: never, captura?: never) => {
+      escutas.push([tipo, captura]);
+      escutar(tipo, fn, captura);
+    };
+    ligarLargura(t.topo, t.obter, { auto: false, armazem: a });
+    ligarLargura(t.topo, t.obter, { auto: false, armazem: a });
+    // O SEI cria a alca dele no onload, depois das nossas (e a recria a cada destroy/resizable).
+    const nativa = t.topo.createElement("div");
+    nativa.className = "ui-resizable-handle ui-resizable-e";
+    t.caixa.append(nativa);
+    // Na captura: quem parar a propagacao na alca nao impede a escuta (o linkedom nao simula a captura: confere o registro).
+    checar(
+      "escuta o mousedown uma vez so, no documento, na captura",
+      escutas.filter(([tipo, captura]) => tipo === "mousedown" && captura === true).length === 1,
+      escutas,
+    );
+
+    ponteiro(nativa, "mousedown", 300);
+    t.caixa.style.width = "480px";
+    ponteiro(t.topo, "mouseup", 480);
+    checar("arrasto pela alca do SEI grava a largura final ao soltar", a.largura() === 480, a.largura());
+    checar("uma gravacao so, mesmo ligando duas vezes", gravacoes === 1, gravacoes);
+    t.caixa.style.width = "500px";
+    ponteiro(t.topo, "mouseup", 500);
+    checar("mouseup solto depois nao grava", gravacoes === 1);
+    ponteiro(nativa, "mousedown", 500);
+    ponteiro(t.topo, "mouseup", 500);
+    checar("clique sem mudar a largura nao grava", gravacoes === 1 && a.largura() === 480);
+    ponteiro(t.caixa, "mousedown", 500);
+    t.caixa.style.width = "520px";
+    ponteiro(t.topo, "mouseup", 520);
+    checar("mousedown fora da alca do SEI nao grava", gravacoes === 1);
+
+    const dir = alcas(t.caixa)[1]!;
+    ponteiro(dir, "pointerdown", 500);
+    ponteiro(dir, "mousedown", 500);
+    ponteiro(t.topo, "pointermove", 550);
+    ponteiro(t.topo, "pointerup", 550, { buttons: 0 });
+    ponteiro(t.topo, "mouseup", 550);
+    checar("a nossa alca grava uma vez so", gravacoes === 2 && a.largura() === 570, [gravacoes, a.largura()]);
+
+    const estilo = t.topo.querySelector("style[data-spro-estilo-largura]")?.textContent ?? "";
+    checar(
+      "com a alca do SEI presente a nossa da direita some, em qualquer ordem",
+      estilo.includes('#divIframeArvore:has(> .ui-resizable-e) > [data-spro-alca="direita"]') &&
+        estilo.includes("display: none") &&
+        t.topo.querySelectorAll("style[data-spro-estilo-largura]").length === 1,
+      estilo,
+    );
+    checar(
+      "as nossas alcas nao se passam por alcas do jQuery UI",
+      alcas(t.caixa).every((h) => !/ui-resizable/.test(h.className)),
+    );
+  }
+
+  secao("largura: SEI 3/4.0, o onload da janela refaz as larguras");
+  for (const mexeu of [false, true]) {
+    const t = classico(100);
+    const quadro = t.a as HTMLIFrameElement;
+    prop(quadro, "contentDocument", t.obter);
+    prop(t.topo, "readyState", () => "interactive");
+    const ouvintes: Array<() => void> = [];
+    const janela = { addEventListener: (_t: string, fn: () => void) => void ouvintes.push(fn) } as unknown as Window;
+    acompanharLargura(t.topo, quadro, { auto: false, armazem: armazemFalso(400) }, async () => true, janela);
+    await tique();
+    // o redimensionar() do SEI, no onload da janela
+    t.a.style.width = "250px";
+    t.v.style.width = "750px";
+    if (mexeu) ponteiro(t.topo, "mousedown", 250);
+    for (const fn of ouvintes.splice(0)) fn();
+    await tique();
+    if (mexeu) checar("se o usuario ja mexeu na tela, nao passa por cima", t.a.style.width === "250px", t.a.style.width);
+    else
+      checar("depois do load da janela reaplica a largura salva", t.a.style.width === "400px" && t.v.style.width === "600px", [
+        t.a.style.width,
+        t.v.style.width,
+      ]);
+  }
+
+  secao("largura: cargas seguidas do quadro nao acumulam ouvintes de pasta");
+  {
+    const t = tela41(100);
+    const quadro = t.ifr as HTMLIFrameElement;
+    const arvore = instalarDom('<html><body><div id="divArvore"></div><iframe id="ifrPasta"></iframe></body></html>');
+    prop(quadro, "contentDocument", () => arvore);
+    const pasta = arvore.getElementById("ifrPasta")!;
+    const vivos = new Set<unknown>();
+    const somar = pasta.addEventListener.bind(pasta);
+    const tirar = pasta.removeEventListener.bind(pasta);
+    pasta.addEventListener = (tipo: string, fn: never) => {
+      vivos.add(fn);
+      somar(tipo, fn);
+    };
+    pasta.removeEventListener = (tipo: string, fn: never) => {
+      vivos.delete(fn);
+      tirar(tipo, fn);
+    };
+    const esperas: Array<(v: unknown) => void> = [];
+    acompanharLargura(t.topo, quadro, { auto: false, armazem: armazemFalso() }, () => new Promise((r) => esperas.push(r)));
+    disparar(quadro, "load");
+    for (const resolver of esperas) resolver(true);
+    await tique();
+    checar("a carga inicial e o load antes da arvore chegar deixam um ouvinte so", esperas.length === 2 && vivos.size === 1, vivos.size);
+    disparar(quadro, "load");
+    esperas[2]!(true);
+    await tique();
+    checar("a recarga seguinte troca o ouvinte", vivos.size === 1, vivos.size);
+  }
 }

@@ -509,6 +509,29 @@ for (const arq of ARQUIVOS) {
   );
 }
 
+// 6c) Na ANS o SEI responde na raiz (/controlador.php), que o bloco geral do processo/ exclui: o que o legado da arvore
+// fazia la (quadro da arvore e janela do processo) segue coberto por um bloco proprio.
+{
+  const blocos: { js?: string[]; matches: string[]; exclude_matches?: string[]; all_frames?: boolean; run_at?: string }[] = JSON.parse(
+    readFileSync(resolve(RAIZ, "..", "dist", "manifest.json"), "utf8"),
+  ).content_scripts;
+  const doProcesso = blocos.filter((b) => b.js?.includes("js/init_processo_arvore.js"));
+  const ans = doProcesso.filter((b) => b.matches.every((m) => m.startsWith("*://sip-sei.ans.gov.br/")));
+  assert.equal(ans.length, 1, "manifest: falta o bloco do processo/ para a ANS");
+  assert.deepEqual(
+    ans[0].matches,
+    [
+      "*://sip-sei.ans.gov.br/controlador.php?acao=procedimento_trabalhar*",
+      "*://sip-sei.ans.gov.br/controlador.php?acao=procedimento_visualizar*",
+    ],
+    "manifest: a ANS recebe so a janela do processo e o quadro da arvore",
+  );
+  assert.ok(ans[0].all_frames && ans[0].run_at === "document_start" && !ans[0].exclude_matches, "manifest: bloco da ANS");
+  // o bloco geral continua excluindo a raiz da ANS: sem injecao em dobro
+  const geral = doProcesso.filter((b) => b !== ans[0]);
+  assert.ok(geral.length === 1 && geral[0].exclude_matches?.includes("*://sip-sei.ans.gov.br/controlador.php*"));
+}
+
 // 7) Carga da configuracao no init.js sem o sei-functions-pro.js (bloco do editor em sip-sei.ans.gov.br): nada lanca,
 // e as chaves de OpenAI/Gemini nao vao para o localStorage do SEI; o que versoes anteriores gravaram e apagado em toda
 // carga, mesmo com o chrome.storage vazio. Os perfis das Opcoes (chrome.storage) nao mudam.

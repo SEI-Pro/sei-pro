@@ -124,10 +124,46 @@ function criarAlca(topo: Document, caixa: HTMLElement, lado: "esquerda" | "direi
   return alca;
 }
 
+const comAlcaDoSei = new WeakSet<Document>();
+
+/**
+ * O próprio SEI 4.1 torna o `#divIframeArvore` redimensionável no onload (alça `.ui-resizable-e`) e não grava nada ao
+ * soltar. Escuta delegada, na captura e no documento do topo: vale para a alça criada antes ou depois, e recriada. Grava a
+ * largura do quadro no `mouseup` seguinte, se mudou. As nossas alças não entram aqui (não têm a classe).
+ */
+function ligarAlcaDoSei(topo: Document, armazem: Storage): void {
+  if (comAlcaDoSei.has(topo)) return;
+  comAlcaDoSei.add(topo);
+  const largura = () => topo.getElementById("ifrArvore")?.clientWidth ?? 0;
+  let antes = 0;
+  const soltar = () => {
+    topo.removeEventListener("mouseup", soltar, true);
+    const depois = largura();
+    if (depois > 0 && depois !== antes) gravarOpcao(armazem, CHAVE_LARGURA, depois);
+  };
+  topo.addEventListener(
+    "mousedown",
+    (ev) => {
+      const alca = (ev.target as Element | null)?.closest?.(".ui-resizable-e");
+      if (alca?.parentElement?.id !== "divIframeArvore") return;
+      antes = largura();
+      topo.addEventListener("mouseup", soltar, true);
+    },
+    true,
+  );
+  // Havendo a alça do SEI (que tem o realce do tema), a nossa da direita sai de cena, seja qual for a ordem de criação.
+  const estilo = topo.createElement("style");
+  estilo.setAttribute("data-spro-estilo-largura", "");
+  estilo.textContent = '#divIframeArvore:has(> .ui-resizable-e) > [data-spro-alca="direita"] { display: none !important; }';
+  (topo.head ?? topo.documentElement).append(estilo);
+}
+
 /** Alças, duplo clique e dica no `#divIframeArvore`, uma vez por elemento. */
 function ligarManual(topo: Document, obterArvore: () => Document | null, armazem: Storage): void {
   const caixa = topo.getElementById("divIframeArvore");
-  if (!caixa || caixa.hasAttribute(ATRIBUTO)) return;
+  if (!caixa) return;
+  ligarAlcaDoSei(topo, armazem);
+  if (caixa.hasAttribute(ATRIBUTO)) return;
   caixa.setAttribute(ATRIBUTO, "1");
   const posicao = topo.defaultView?.getComputedStyle?.(caixa)?.position;
   if (!posicao || posicao === "static") caixa.style.position = "relative";
@@ -153,13 +189,14 @@ const ESPERA_PASTA_MS = 80;
 
 /**
  * Liga a largura ao quadro da árvore: aplica a cada carga dele (o SEI recarrega a árvore depois de várias ações) e a cada
- * pasta aberta depois. `esperar` é a espera pela árvore montada (trocada nos testes).
+ * pasta aberta depois. `esperar` é a espera pela árvore montada e `janela` a do topo (trocadas nos testes).
  */
 export function acompanharLargura(
   topo: Document,
   quadro: HTMLIFrameElement,
   opcoes: OpcoesLargura,
   esperar: (doc: Document) => Promise<unknown> = aguardarArvore,
+  janela: Window | null = topo.defaultView,
 ): void {
   const obter = (): Document | null => {
     try {
@@ -170,11 +207,14 @@ export function acompanharLargura(
   };
   const aplicar = () => ligarLargura(topo, obter, opcoes);
   let pararPastas: () => void = () => undefined;
+  // A carga inicial e o `load` podem estar esperando ao mesmo tempo: só a última segue, e um ouvinte de pasta por vez.
+  let vez = 0;
   const aoCarregar = async () => {
+    const minha = ++vez;
     pararPastas();
     pararPastas = () => undefined;
     const doc = obter();
-    if (!doc || !(await esperar(doc)) || obter() !== doc) return;
+    if (!doc || !(await esperar(doc)) || minha !== vez || obter() !== doc) return;
     aplicar();
     // Cada pasta aberta depois chega pelo `#ifrPasta` (SEI 4.1+), que o SEI carrega sem recarregar a árvore.
     const pasta = doc.getElementById("ifrPasta");
@@ -192,4 +232,27 @@ export function acompanharLargura(
   };
   quadro.addEventListener("load", () => void aoCarregar());
   void aoCarregar();
+  reaplicarAposACargaDaJanela(topo, janela, aplicar);
+}
+
+/**
+ * No layout clássico o `redimensionar()` do SEI roda no onload da janela e passa por cima da largura aplicada quando o
+ * quadro chegou. Reaplica uma vez, depois dele; se o usuário já mexeu na tela (inclusive na divisória do SEI), não.
+ */
+function reaplicarAposACargaDaJanela(topo: Document, janela: Window | null, aplicar: () => void): void {
+  if (!janela || !topo.readyState || topo.readyState === "complete") return;
+  let mexeu = false;
+  const marcar = () => {
+    mexeu = true;
+  };
+  topo.addEventListener("mousedown", marcar, true);
+  janela.addEventListener(
+    "load",
+    () =>
+      setTimeout(() => {
+        topo.removeEventListener("mousedown", marcar, true);
+        if (!mexeu && !topo.getElementById("divIframeArvore")) aplicar();
+      }, 0),
+    { once: true },
+  );
 }
