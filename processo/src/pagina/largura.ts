@@ -66,6 +66,18 @@ function ajustarPelaArvore(topo: Document, arvore: Document | null, armazem: Sto
   medir(false);
 }
 
+/**
+ * Só alarga, quando o conteúdo passou do quadro: os ícones, as fontes e a decoração chegam depois da carga. Sem o
+ * encolhimento de `ajustarPelaArvore`, não há laço.
+ */
+function alargarSeCresceu(topo: Document, arvore: Document, armazem: Storage): void {
+  const conteudo = arvore.getElementById("divArvore");
+  const quadro = topo.getElementById("ifrArvore");
+  if (!conteudo || !quadro || conteudo.scrollWidth <= quadro.clientWidth) return;
+  removerOpcao(armazem, CHAVE_LARGURA);
+  aplicarLargura(topo, conteudo.scrollWidth + FOLGA);
+}
+
 function larguraDoDocumento(doc: Document): number {
   return Math.max(doc.documentElement.scrollWidth || 0, doc.documentElement.clientWidth || 0, doc.body?.scrollWidth || 0);
 }
@@ -187,6 +199,11 @@ export function ligarLargura(topo: Document, obterArvore: () => Document | null,
 /** O `onload` do SEI (processarPasta) insere os nós no mesmo evento da carga: a medida espera um pouco. */
 const ESPERA_PASTA_MS = 80;
 
+/** Por quanto tempo (`passo` x `vezes`, em ms) a opção `resizearvore` ainda acompanha o conteúdo depois de ajustar. */
+const RITMO = { passo: 200, vezes: 25 };
+/** O que o usuário faz no topo para escolher uma largura (a nossa alça engole o `mousedown`; a do SEI não). */
+const GESTOS = ["pointerdown", "mousedown", "dblclick"];
+
 /**
  * Liga a largura ao quadro da árvore: aplica a cada carga dele (o SEI recarrega a árvore depois de várias ações) e a cada
  * pasta aberta depois. `esperar` é a espera pela árvore montada e `janela` a do topo (trocadas nos testes).
@@ -197,6 +214,7 @@ export function acompanharLargura(
   opcoes: OpcoesLargura,
   esperar: (doc: Document) => Promise<unknown> = aguardarArvore,
   janela: Window | null = topo.defaultView,
+  ritmo = RITMO,
 ): void {
   const obter = (): Document | null => {
     try {
@@ -205,7 +223,20 @@ export function acompanharLargura(
       return null; // quadro de outra origem
     }
   };
-  const aplicar = () => ligarLargura(topo, obter, opcoes);
+  let seguindo: ReturnType<typeof setInterval> | undefined;
+  const pararDeSeguir = () => clearInterval(seguindo);
+  for (const gesto of GESTOS) topo.addEventListener(gesto, pararDeSeguir, true);
+  const aplicar = () => {
+    pararDeSeguir();
+    ligarLargura(topo, obter, opcoes);
+    const doc = obter();
+    if (!opcoes.auto || !doc) return;
+    let restam = ritmo.vezes;
+    seguindo = setInterval(() => {
+      if (--restam < 0 || obter() !== doc) return pararDeSeguir();
+      alargarSeCresceu(topo, doc, opcoes.armazem);
+    }, ritmo.passo);
+  };
   let pararPastas: () => void = () => undefined;
   // A carga inicial e o `load` podem estar esperando ao mesmo tempo: só a última segue, e um ouvinte de pasta por vez.
   let vez = 0;
@@ -213,6 +244,7 @@ export function acompanharLargura(
     const minha = ++vez;
     pararPastas();
     pararPastas = () => undefined;
+    pararDeSeguir();
     const doc = obter();
     if (!doc || !(await esperar(doc)) || minha !== vez || obter() !== doc) return;
     aplicar();

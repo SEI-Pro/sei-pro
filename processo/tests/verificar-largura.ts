@@ -362,4 +362,54 @@ export async function verificarLargura(): Promise<void> {
     await tique();
     checar("a recarga seguinte troca o ouvinte", vivos.size === 1, vivos.size);
   }
+
+  secao("largura: resizearvore reajusta quando o conteudo cresce depois da carga");
+  {
+    const ritmo = { passo: 5, vezes: 20 };
+    const depois = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    const montar = async (auto = true) => {
+      const t = tela41(0);
+      const estado = { conteudo: 281 };
+      let medidas = 0;
+      prop(t.arvore.getElementById("divArvore")!, "scrollWidth", () => (medidas++, Math.max(estado.conteudo, t.ifr.clientWidth)));
+      const quadro = t.ifr as HTMLIFrameElement;
+      prop(quadro, "contentDocument", t.obter);
+      const armazem = armazemFalso();
+      acompanharLargura(t.topo, quadro, { auto, armazem }, async () => true, null, ritmo);
+      await tique();
+      return { ...t, estado, armazem, medidas: () => medidas };
+    };
+
+    const t = await montar();
+    checar("na carga ajusta ao que ha", px(t.caixa) === 341, px(t.caixa));
+    t.estado.conteudo = 368;
+    await depois(30);
+    checar("conteudo que cresce pouco depois e medido de novo", px(t.caixa) === 428, px(t.caixa));
+    t.estado.conteudo = 494;
+    await depois(30);
+    checar("e de novo a cada crescimento", px(t.caixa) === 554, px(t.caixa));
+    checar("o ajuste automatico nao grava largura", t.armazem.largura() === undefined, t.armazem.largura());
+    t.estado.conteudo = 100;
+    await depois(30);
+    checar("so cresce: nao encolhe de novo", px(t.caixa) === 554, px(t.caixa));
+    await depois(200);
+    const paradas = t.medidas();
+    t.estado.conteudo = 900;
+    await depois(30);
+    checar("o acompanhamento tem fim", t.medidas() === paradas && px(t.caixa) === 554, [paradas, t.medidas(), px(t.caixa)]);
+
+    for (const tipo of ["pointerdown", "mousedown", "dblclick"]) {
+      const g = await montar();
+      ponteiro(g.topo, tipo, 0);
+      g.caixa.style.width = "320px"; // a largura que o usuario escolheu
+      g.estado.conteudo = 494;
+      await depois(30);
+      checar(`depois de ${tipo} do usuario nao passa por cima`, px(g.caixa) === 320, px(g.caixa));
+    }
+
+    const off = await montar(false);
+    off.estado.conteudo = 494;
+    await depois(30);
+    checar("sem resizearvore nao acompanha", px(off.caixa) === 0, px(off.caixa));
+  }
 }
