@@ -532,6 +532,24 @@ for (const arq of ARQUIVOS) {
   assert.ok(geral.length === 1 && geral[0].exclude_matches?.includes("*://sip-sei.ans.gov.br/controlador.php*"));
 }
 
+// 6d) Visualizacao, historico e aviso de copias sairam do sei-functions-pro.js (telas-sei/ e o content script
+// aviso_copias.js os substituem). A visualizacao segue levando as fontes ao visualizador.
+{
+  const src = fonte("sei-functions-pro.js");
+  for (const nome of [
+    "IDS_LOJA_SEIPRO", "isFirefoxSeiPro", "getCopiasRegistradasSeiPro", "initAlertaCopiasSeiPro", "confirmarCopiaSeiPro",
+    "verificarCopiasSeiPro", "descricaoCopiaSeiPro", "mostrarAlertaCopiasSeiPro", "initTablePaginacaoHistorico",
+    "cancelarPaginacaoPro", "getTablePaginacao", "cancelTablePaginacao", "checkPageVisualizacao", "setNewDocDefault",
+    "waitLoadPro", "getJanelaProcessoPro", "isCopiaResponsavelVisualizacaoPro",
+  ]) {
+    assert.ok(!new RegExp(`\\b${nome}\\b`).test(src), `sei-functions-pro.js: sobrou ${nome}`);
+  }
+  for (const termo of ["data-spro-copias", "data-spro-visualizacao"]) assert.ok(!src.includes(termo), `sobrou ${termo}`);
+  for (const nome of ["loadScriptVisualizacaoPro", "scriptVisualizacaoPro", "getRuntimeExtensaoPro", "isCopiaIsoladaPro"]) {
+    assert.ok(src.includes(`function ${nome}(`), `sei-functions-pro.js: falta ${nome}`);
+  }
+}
+
 // 7) Carga da configuracao no init.js sem o sei-functions-pro.js (bloco do editor em sip-sei.ans.gov.br): nada lanca,
 // e as chaves de OpenAI/Gemini nao vao para o localStorage do SEI; o que versoes anteriores gravaram e apagado em toda
 // carga, mesmo com o chrome.storage vazio. Os perfis das Opcoes (chrome.storage) nao mudam.

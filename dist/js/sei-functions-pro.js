@@ -84,25 +84,8 @@ function getIframeVisualizacaoPro() {
 function getContentsVisualizacaoPro() {
     return getIframeVisualizacaoPro().contents();
 }
-// Janela da tela do processo (a que tem o #ifrArvore). O HTML que o SEI Pro injeta no
-// visualizador chama parent.xxx(): no SEI 3.x esse parent ja e a tela do processo, mas a partir
-// do SEI 4.1 o documento fica aninhado e o parent vira o #ifrConteudoVisualizacao, que nao tem
-// a arvore nem os dados do processo. Sobe na hierarquia ate achar o #ifrArvore.
-function getJanelaProcessoPro() {
-    var janela = window;
-    while (janela) {
-        try {
-            if (janela.document.getElementById('ifrArvore')) { return janela; }
-        } catch (e) { break; }
-        if (janela === janela.parent) { break; }
-        janela = janela.parent;
-    }
-    return window;
-}
 // Na tela do processo este arquivo roda em DUAS copias: a do manifest (content script, mundo
-// isolado) e a do $.getScript de init_all.js (mundo da pagina). Cada uma liga os proprios handlers
-// da visualizacao. So a copia da pagina enxerga as funcoes do SEI.
-// Por isso os handlers que gravam dados ou acumulam linhas ficam com uma copia so.
+// isolado) e a do $.getScript de init_all.js (mundo da pagina). So a copia da pagina enxerga as funcoes do SEI.
 // Runtime da extensao, ou null no mundo da pagina. Nao basta existir browser.runtime.getURL: outra extensao ou
 // script da pagina pode definir um 'browser' falso no mundo da pagina (ex.: um Proxy em que todo metodo devolve
 // Promise). A copia da pagina tomava esse objeto pelo runtime e montava URL_SPRO como "[object Promise]": os icones
@@ -122,11 +105,6 @@ function getRuntimeExtensaoPro() {
 function isCopiaIsoladaPro() {
     return getRuntimeExtensaoPro() !== null;
 }
-// A copia da pagina marca o <html> (visivel aos dois mundos) quando registra a visualizacao; se ela
-// nao chegou a registrar, a copia isolada continua responsavel, como antes.
-function isCopiaResponsavelVisualizacaoPro() {
-    return !isCopiaIsoladaPro() || document.documentElement.getAttribute('data-spro-visualizacao') !== 'pagina';
-}
 // O SEI 4 e o 5 carregam o Bootstrap 4 depois do jQuery UI, e o plugin de botao do Bootstrap toma o nome $.fn.button.
 // O dialogo do jQuery UI monta os botoes (e o de fechar do titulo) com .button(): caia no Bootstrap, que nao aplica as
 // classes ui-button nem o icone, e os botoes saiam com a borda padrao do navegador e o fechar como um quadrado vazio
@@ -142,140 +120,6 @@ function restaurarBotaoJqueryUIPro(jq) {
     } catch (e) {}
 }
 if (!sproCedeAoModulo()) { restaurarBotaoJqueryUIPro(window.jQuery); }
-// Mais de uma instalacao do SEI Pro ativa no navegador (ex.: o SEI Pro Lab da Chrome Web Store e uma copia carregada
-// sem compactacao, ou uma versao institucional). As copias disputam os mesmos nomes no mundo da pagina e o mesmo
-// sessionStorage ('new_extension'), o que gera falhas dificeis de diagnosticar: icones que nao carregam, "Identifier
-// '...' has already been declared", scripts bloqueados pelo CSP do mundo isolado. A copia isolada do topo registra
-// no <html> (que todas as extensoes enxergam) o host da propria URL, nome, versao e origem. As versoes anteriores nao
-// registram e sao reconhecidas pelos arquivos que carregam com a URL da propria extensao, confirmados um a um (ver
-// verificarCopiasSeiPro). Com mais de uma copia aparece uma barra amarela fixa no topo da pagina; fechada,
-// nao volta na mesma aba para o mesmo conjunto de copias. Os dados lidos do <html> entram so como texto.
-var IDS_LOJA_SEIPRO = {'ajchjgnbfdchmhldfbmajofhgnkojhab': 'SEI Pro Lab', 'pdbbapplhjopafpgidbgceccbbmehcjj': 'SEI Pro'};
-function isFirefoxSeiPro() {
-    var runtimePro = getRuntimeExtensaoPro();
-    return !!runtimePro && typeof runtimePro.getBrowserInfo === 'function' && /^moz-extension:/.test(runtimePro.getURL(''));
-}
-function getCopiasRegistradasSeiPro() {
-    try {
-        var lista = JSON.parse(document.documentElement.getAttribute('data-spro-copias') || '[]');
-        return Array.isArray(lista) ? lista.filter(function (c) { return c && typeof c.host === 'string' && c.host != ''; }) : [];
-    } catch (e) { return []; }
-}
-function initAlertaCopiasSeiPro() {
-    if (window.alertaCopiasSeiProIniciado || window.top !== window || !isCopiaIsoladaPro()) { return; }
-    window.alertaCopiasSeiProIniciado = true;
-    try {
-        var runtimePro = getRuntimeExtensaoPro();
-        var manifestPro = runtimePro.getManifest();
-        // A extensao antiga (SPro) convive de proposito com a nova durante a migracao e se desliga sozinha (init_all.js).
-        if (manifestPro.short_name == 'SPro') { return; }
-        var host = String(runtimePro.getURL('')).split('/')[2];
-        var copias = getCopiasRegistradasSeiPro();
-        if (!copias.some(function (c) { return c.host == host; })) {
-            // update_url so existe no manifest de quem veio de uma loja (o Chrome acrescenta ao instalar).
-            copias.push({host: host, id: runtimePro.id, nome: manifestPro.name, versao: manifestPro.version,
-                         origem: manifestPro.update_url || (isFirefoxSeiPro() ? '' : 'descompactada')});
-            document.documentElement.setAttribute('data-spro-copias', JSON.stringify(copias));
-        }
-        // As outras copias podem terminar de carregar depois desta.
-        [0, 3000, 10000].forEach(function (espera) { setTimeout(function () { verificarCopiasSeiPro(espera > 0); }, espera); });
-    } catch (e) {}
-}
-// Versoes anteriores deixam o css/jquery-ui.css do loadFilesUI e, quando carregam primeiro, as fontes (o loadFontIcons
-// pula se ja ha fontes na pagina). Nenhum desses rastros e exclusivo do SEI Pro: extensoes derivadas do codigo dele
-// (ex.: SFIS Pro) injetam o mesmo CSS e as mesmas fontes em /webfonts/, com a mesma marca data-style="seipro-fonticon",
-// e contar as fontes direto acusava essas extensoes como copia. Os rastros e o host que outra copia grava no
-// sessionStorage ('new_extension', lido so a partir de 3 s, quando todas ja gravaram) viram candidatos, confirmados pelo
-// arquivo proprio do SEI Pro (js/sei-functions-pro.js, acessivel pela web em todas as versoes): outra extensao, ou uma
-// copia ja desinstalada que ficou no sessionStorage, nao contam. Um pedido por host e pagina.
-var verificacaoHostsSeiPro = {};
-function confirmarCopiaSeiPro(base, incluirSessao) {
-    var host = base.split('/')[2];
-    if (verificacaoHostsSeiPro[host] !== undefined) { return verificacaoHostsSeiPro[host] === true; }
-    verificacaoHostsSeiPro[host] = 'pendente';
-    fetch(base + 'js/sei-functions-pro.js', {method: 'HEAD', cache: 'no-store'}).then(function (r) {
-        verificacaoHostsSeiPro[host] = r.ok;
-        if (r.ok) { verificarCopiasSeiPro(incluirSessao); }
-    }, function () { verificacaoHostsSeiPro[host] = false; });
-    return false;
-}
-function verificarCopiasSeiPro(incluirSessao) {
-    try {
-        var copias = getCopiasRegistradasSeiPro();
-        var hosts = copias.map(function (c) { return c.host; });
-        var candidatos = [];
-        document.querySelectorAll('link[href*="-extension://"][href$="/css/jquery-ui.css"]').forEach(function (l) { candidatos.push(l.getAttribute('href')); });
-        if (incluirSessao) {
-            try { var ns = JSON.parse(sessionStorage.getItem('new_extension')); if (ns && ns.URL_SPRO) { candidatos.push(String(ns.URL_SPRO)); } } catch (e) {}
-        }
-        var rastros = [];
-        document.querySelectorAll('link[href*="fontawesome.pro.min.css"]').forEach(function (l) { rastros.push(l.getAttribute('href')); });
-        document.querySelectorAll('style').forEach(function (s) { if (s.textContent.indexOf('/webfonts/') !== -1) rastros.push(s.textContent); });
-        var reFontes = /(?:chrome|moz)-extension:\/\/[^\/"'\s)]+\/(?=webfonts\/|css\/fontawesome\.pro\.min\.css)/g, fonte;
-        var textoFontes = rastros.join(' ');
-        while ((fonte = reFontes.exec(textoFontes)) !== null) { candidatos.push(fonte[0]); }
-        candidatos.forEach(function (url) {
-            var m = String(url).match(/^((?:chrome|moz)-extension:\/\/[^\/"'\s)]+\/)/);
-            if (!m) { return; }
-            var host = m[1].split('/')[2];
-            if (hosts.indexOf(host) === -1 && confirmarCopiaSeiPro(m[1], incluirSessao)) { hosts.push(host); copias.push({host: host}); }
-        });
-        if (copias.length > 1) { mostrarAlertaCopiasSeiPro(copias); }
-    } catch (e) {}
-}
-function descricaoCopiaSeiPro(c) {
-    if (!c.nome) {
-        return IDS_LOJA_SEIPRO[c.host] ? IDS_LOJA_SEIPRO[c.host] + ' da Chrome Web Store (vers\u00E3o antiga)' : 'outra c\u00F3pia (ID ' + c.host.slice(0, 8) + '\u2026)';
-    }
-    var origem = (c.origem == 'descompactada') ? 'sem compacta\u00E7\u00E3o'
-               : /google\.com/.test(c.origem || '') ? 'Chrome Web Store'
-               : /microsoft\.com/.test(c.origem || '') ? 'Microsoft Edge Add-ons' : '';
-    return String(c.nome) + ' ' + String(c.versao || '') + (origem ? ' (' + origem + ')' : '');
-}
-// A barra e fixa: o layout do SEI ocupa a janela inteira, e uma barra no fluxo criava rolagem na pagina, que o SEI
-// chegava a rolar sozinho, escondendo a barra. A instrucao vem antes da lista de copias, que e cortada em telas estreitas
-// (o texto completo fica no title).
-function mostrarAlertaCopiasSeiPro(copias) {
-    var chave = copias.map(function (c) { return c.host; }).sort().join(',');
-    try { if (sessionStorage.getItem('sproAlertaCopiasFechado') === chave) { return; } } catch (e) {}
-    if (!document.body) { return; }
-    var barra = document.getElementById('sproAlertaCopias');
-    if (!barra) {
-        barra = document.createElement('div');
-        barra.id = 'sproAlertaCopias';
-        barra.setAttribute('role', 'alert');
-        barra.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:2147483000;box-sizing:border-box;margin:0;padding:3px 36px 3px 12px;'+
-                              'background:#FFD700;color:#1f1f1f;border-bottom:1px solid #c9a400;box-shadow:0 1px 4px rgba(0,0,0,.25);'+
-                              'font:12px/1.4 Arial,Helvetica,sans-serif;text-align:center;text-shadow:none;letter-spacing:normal;'+
-                              'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
-        document.body.insertBefore(barra, document.body.firstChild);
-    }
-    var nomes = copias.map(descricaoCopiaSeiPro);
-    var lista = nomes.slice(0, -1).join(', ') + ' e ' + nomes[nomes.length - 1];
-    var titulo = '\u26A0 ' + copias.length + ' c\u00F3pias do SEI Pro ativas neste navegador';
-    var texto = ': elas conflitam e causam falhas, como \u00EDcones que n\u00E3o carregam. Deixe s\u00F3 uma ativa em ' +
-                (isFirefoxSeiPro() ? 'about:addons' : 'chrome://extensions') + '. C\u00F3pias: ' + lista + '.';
-    barra.textContent = '';
-    barra.title = titulo + texto;
-    var forte = document.createElement('strong');
-    forte.style.cssText = 'font-weight:bold;';
-    forte.textContent = titulo;
-    barra.appendChild(forte);
-    barra.appendChild(document.createTextNode(texto));
-    var fechar = document.createElement('button');
-    fechar.type = 'button';
-    fechar.title = 'Fechar aviso';
-    fechar.setAttribute('aria-label', 'Fechar aviso');
-    fechar.textContent = '\u00D7';
-    fechar.style.cssText = 'position:absolute;right:8px;top:50%;transform:translateY(-50%);margin:0;padding:0 6px;border:0;background:transparent;'+
-                           'color:#1f1f1f;font:bold 16px/1 Arial,Helvetica,sans-serif;cursor:pointer;min-width:0;width:auto;height:auto;box-shadow:none;';
-    fechar.addEventListener('click', function () {
-        try { sessionStorage.setItem('sproAlertaCopiasFechado', chave); } catch (e) {}
-        barra.remove();
-    });
-    barra.appendChild(fechar);
-}
-if (!sproCedeAoModulo()) { initAlertaCopiasSeiPro(); }
 // Namespace da extensao gravado no sessionStorage ('new_extension') por init_all.js/init.js. No content
 // script este arquivo roda ANTES deles (ordem do manifest); na primeira pagina de uma aba nova o
 // sessionStorage ainda esta vazio, _P() devolve null e parent._P().NAMESPACE_SPRO lancava
@@ -961,96 +805,6 @@ function resetDialogBoxPro(elementBox) {
 // so dispara o evento dele. Sem o content script na pagina, avisa em vez de sumir.
 // initDialogCompareDocs() -> barra-documento (plano 8)/ (extraido para modulo)
 // getLinhaNumerada() -> barra-documento (plano 8)/ (extraido para modulo)
-function waitLoadPro(Obj, ElemRaiz, Elem, func, TimeOut = 6000) {
-  if (TimeOut <= 0) { 
-    //   console.log("Script não executado: TIMEOUT"); 
-      return; 
-  }
-  setTimeout(function () {
-    if (Obj.find(ElemRaiz).find(Elem).length == 0) {
-    //   console.log(ElemRaiz + ": find -> " + Elem + " : carregando...");
-      waitLoadPro(Obj, ElemRaiz, Elem, func, TimeOut - 100);
-    } else {
-    //   console.log(ElemRaiz + " : Script executado.");
-      func();
-    }
-  }, 100);
-}
-function initTablePaginacaoHistorico() {
-    // Cada copia anexaria as mesmas paginas na tabela (historico duplicado): so uma remove a paginacao.
-    // A coleta do historico completo (e o registro de coletas interrompidas) e do sei-nucleo.
-    if (!isCopiaResponsavelVisualizacaoPro()) return;
-    if (typeof verifyConfigValue !== 'undefined' && verifyConfigValue('removepaginacao')) {
-        getTablePaginacao(getContentsVisualizacaoPro(), '#frmProcedimentoHistorico', '#tblHistorico', 1);
-    }
-}
-// "Cancelar" da remocao de paginacao: pela janela do processo, como o parent.getJanelaProcessoPro() de antes.
-function cancelarPaginacaoPro(el) {
-    getJanelaProcessoPro().cancelTablePaginacao(el);
-}
-function getTablePaginacao(ifrView, formID, tableID, index) {
-    if (ifrView.find('.infraAreaPaginacao a').length > 0 && typeof window.tablepaginacao_cancel == 'undefined') {
-        var form = ifrView.find(formID);
-        // A lista pode abrir numa pagina do meio (o SEI guarda na sessao a pagina do ultimo POST): as paginas
-        // seguintes eram anexadas a partir dela, fora de ordem e repetindo as anteriores. Recomeca da pagina 0.
-        var paginaExibida = parseInt(form.find('#hdnInfraPaginaAtual').val(), 10);
-        if (index == 1 && paginaExibida > 0) {
-            ifrView.find(tableID+' tbody').find('tr').not('.infraTrOrdenacao').filter(function(){
-                return $(this).find('th').length == 0 && $(this).find('td').length > 0 && !$(this).find('td').hasClass('infraTdSetaOrdenacao');
-            }).remove();
-            form.find('#hdnInfraPaginaAtual').val('0');
-            index = 0;
-        }
-        var href = form.attr('action');
-        var param = {};
-            form.find("input[type=hidden]").map(function () { 
-                if ( $(this).attr('name') && $(this).attr('id').indexOf('hdn') !== -1) { 
-                    param[$(this).attr('name')] = $(this).val(); 
-                }
-            });
-            param['hdnInfraPaginaAtual'] = index;
-            console.log(index);
-
-        $.ajax({ 
-            method: 'POST',
-            data: param,
-            url: href
-        }).done(function (html) {
-            let $html = lerHtmlPro(html);
-            var tr = $html.find(tableID+' tbody').find('tr').not('.infraTrOrdenacao');
-                if(tr.length > 0) {
-                    tr.each(function(index){
-                        if ($(this).find('th').length == 0 && !$(this).find('td').hasClass('infraTdSetaOrdenacao')) {
-                            if ($(this).find('input.infraCheckbox').length > 0) {
-                                $(this).find('input.infraCheckbox').attr('disabled', true).closest('td').attr('data-spro-tip', 'Desative a op\u00E7\u00E3o "Remover pagina\u00E7\u00E3o de processos" nas configura\u00E7\u00F0es do '+NAMESPACE_SPRO+' para utilizar esta sele\u00E7\u00E3o');
-                            }
-                            // A linha vem do documento inerte da resposta: e movida, nao reparseada (P4).
-                            ifrView.find(tableID+' tbody').append(this);
-                        }
-                    });
-                    getTablePaginacao(ifrView, formID, tableID, index+1);
-                    var caption = ifrView.find(tableID).find('caption.infraCaption');
-                    var nrRegistros = caption.text();
-                        nrRegistros = (nrRegistros.indexOf('-') !== -1) ? nrRegistros.split('-')[0].trim()+'):' : nrRegistros;
-                        htmlPro(caption, '<span>'+nrRegistros+'</span>');
-                } else {
-                    param['hdnInfraPaginaAtual'] = 0;
-                    $.ajax({  method: 'POST', data: param, url: href });
-                    ifrView.find('.infraAreaPaginacao').css('visibility','hidden');
-                    ifrView.find('.loadRemovePag').remove();
-                    ifrView.find(tableID).trigger('update');
-                }
-        });
-        if (ifrView.find('.loadRemovePag').length == 0) {
-            htmlPro(ifrView.find('.infraAreaPaginacao'), '<label class="loadRemovePag" style="float: right;margin-right: 30px;"><i class="fas fa-sync fa-spin"></i> Removendo pagina\u00E7\u00E3o... <a href="javascript:void(0);" style="font-size: 1em;" data-spro-click="cancelarPaginacaoPro"><i class="fas fa-times" style="text-decoration: underline;"></i> Cancelar</a></label>', 'prepend');
-        }
-    }
-}
-function cancelTablePaginacao(this_) {
-    var _this = $(this_);
-    window.tablepaginacao_cancel = true;
-    _this.closest('label').remove();
-}
 function getConfigValue(name) {
     var configBasePro = ( typeof localStorage.getItem('configBasePro') !== 'undefined' && localStorage.getItem('configBasePro') != '' ) ? JSON.parse(localStorage.getItem('configBasePro')) : [];
     var dataValuesConfig = (typeof jmespath !== 'undefined') ? jmespath.search(configBasePro, "[*].configGeral | [0]") : false;
@@ -1602,61 +1356,6 @@ function ImgToBase64(iframeDoc, TimeOut = 1000) {
 // getChecksumPro() -> barra-documento (plano 8)/ (extraido para modulo)
 
 
-function checkPageVisualizacao() {
-    const ifrV = getContentsVisualizacaoPro();
-
-    waitLoadPro(ifrV, '#frmDocumentoCadastro', "label#lblPublico", setNewDocDefault);
-    waitLoadPro(ifrV, '#frmProcedimentoHistorico[action*="acao=procedimento_consultar_historico"]', ".infraAreaTabela", initTablePaginacaoHistorico);
-}
-function setNewDocDefault() {
-    var ifrVisualizacao = getContentsVisualizacaoPro();
-        ifrVisualizacao.find('#txtProtocoloDocumentoTextoBase').removeAttr('maxlength'); // remove atributo de largura do campo de modelo de documento
-
-    var form = ifrVisualizacao.find('#frmDocumentoCadastro');
-    var now = moment().format('DD/MM/YYYY');
-    if (form.length > 0 && typeof checkConfigValue !== 'undefined' && checkConfigValue('newdocdefault') ) {
-        if (form.attr('action').indexOf('controlador.php?acao=documento_gerar&acao_origem=documento_gerar&arvore=1') !== -1) {
-            if (checkConfigValue('newdocnivel')) { ifrVisualizacao.find('#optPublico').trigger('click') }
-            if (getConfigValue('newdocname') && ifrVisualizacao.find('#txtNumero').is(':visible')) { ifrVisualizacao.find('#txtNumero').val(getConfigValue('newdocname')) }
-            if (getConfigValue('newdocobs')) { ifrVisualizacao.find('#txaObservacoes').val(getConfigValue('newdocobs')) }
-            if (getConfigValue('newdocespec')) { ifrVisualizacao.find('#txtDescricao').val(getConfigValue('newdocespec')) }
-            if (checkConfigValue('newdocsigilo')) { 
-                var valueNewDocSigilo = getConfigValue('newdocsigilo');
-                    valueNewDocSigilo = (valueNewDocSigilo != '' && valueNewDocSigilo.indexOf('|') !== -1) ? valueNewDocSigilo.split('|') : false;
-                    if (valueNewDocSigilo) {
-                        ifrVisualizacao.find('input[name="rdoNivelAcesso"][value="'+valueNewDocSigilo[1]+'"]').trigger('click');
-                        waitLoadPro(ifrVisualizacao, '#selHipoteseLegal', 'option[value="'+valueNewDocSigilo[0]+'"]', function(){
-                            ifrVisualizacao.find('#selHipoteseLegal').val(valueNewDocSigilo[0]).trigger('chosen:updated');
-                        });
-                    }
-            }
-        } else if (form.attr('action').indexOf('controlador.php?acao=documento_receber&acao_origem=documento_receber&arvore=1') !== -1) {
-            // ifrVisualizacao.find('#optNato').trigger('click'); 
-            if (typeof checkConfigValue !== 'undefined' && checkConfigValue('newdocformat') && getConfigValue('newdocformat').indexOf('digitalizado') !== -1) { 
-                ifrVisualizacao.find('#optDigitalizado').trigger('click');
-                var tipoConferencia = parseInt(getConfigValue('newdocformat').split('_')[1]);
-                ifrVisualizacao.find('#selTipoConferencia').val(tipoConferencia);
-            } else { 
-                ifrVisualizacao.find('#optNato').trigger('click');
-            }
-            if (typeof checkConfigValue !== 'undefined' && checkConfigValue('newdocnivel')) { ifrVisualizacao.find('#optPublico').trigger('click') }
-            if (typeof checkConfigValue !== 'undefined' && checkConfigValue('newdoctoday')) { ifrVisualizacao.find('#txtDataElaboracao').val(now) }
-            if (typeof getConfigValue !== 'undefined' && getConfigValue('newdocname') && ifrVisualizacao.find('#txtNumero').is(':visible')) { ifrVisualizacao.find('#txtNumero').val(getConfigValue('newdocname')) }
-            if (typeof getConfigValue !== 'undefined' && getConfigValue('newdocobs')) { ifrVisualizacao.find('#txaObservacoes').val(getConfigValue('newdocobs')) }
-            if (typeof getConfigValue !== 'undefined' && getConfigValue('newdocespec')) { ifrVisualizacao.find('#txtDescricao').val(getConfigValue('newdocespec')) }
-            if (typeof checkConfigValue !== 'undefined' && checkConfigValue('newdocsigilo')) { 
-                var valueNewDocSigilo = getConfigValue('newdocsigilo');
-                    valueNewDocSigilo = (valueNewDocSigilo != '' && valueNewDocSigilo.indexOf('|') !== -1) ? valueNewDocSigilo.split('|') : false;
-                    if (valueNewDocSigilo) {
-                        ifrVisualizacao.find('input[name="rdoNivelAcesso"][value="'+valueNewDocSigilo[1]+'"]').trigger('click');
-                        waitLoadPro(ifrVisualizacao, '#selHipoteseLegal', 'option[value="'+valueNewDocSigilo[0]+'"]', function(){
-                            ifrVisualizacao.find('#selHipoteseLegal').val(valueNewDocSigilo[0]).trigger('chosen:updated');
-                        });
-                    }
-            }
-        }
-    }
-}
 // reagendarIconeBarraPro() -> barra-documento (plano 8)/ (extraido para modulo)
 // insertIconBatchActions() -> barra-documento (plano 8)/ (extraido para modulo)
 // appendIconBatchActions() -> barra-documento (plano 8)/ (extraido para modulo)
@@ -1741,7 +1440,6 @@ if (!sproCedeAoModulo()) { $(document).ready(function () { fnJqueryPro() }); }
 
 function loadScriptVisualizacaoPro() {
     if ( $($ifrVisualizacao).length ) {
-        if (!isCopiaIsoladaPro()) document.documentElement.setAttribute('data-spro-visualizacao', 'pagina');
         $($ifrVisualizacao).on("load", function() {
             // SEI 4.1+ (inclusive o 5): os formularios abrem no iframe interno, que navega sem
             // recarregar a barra; e o load dele que precisa ser observado.
@@ -1766,7 +1464,6 @@ function loadScriptIframeInternoPro(ifrInterno) {
 }
 function scriptVisualizacaoPro(ifrV) {
     if (typeof loadFontIcons === 'function') loadFontIcons('head', ifrV);
-    if (typeof checkPageVisualizacao === 'function') checkPageVisualizacao();
 }
 
 function loadScriptPro() {
