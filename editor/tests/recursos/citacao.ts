@@ -6,7 +6,7 @@ import type { Contexto } from "../../src/recursos/tipos";
 import { comMensagens } from "../dados/mensagens";
 import { clicar, dialogoAberto, usarDocumento } from "../dialogo";
 import { type CasoEditor, nosDoisEditores, totalInseridos, ultimoInserido } from "../falsos";
-import { checar, definirArmazem, disparar, igual, secao } from "../util";
+import { checar, definirArmazem, disparar, igual, marcarSigiloso, secao } from "../util";
 import { comUnidade } from "./dados-processo";
 
 type Fn = (...a: unknown[]) => unknown;
@@ -38,9 +38,7 @@ export async function verificarCitacao(): Promise<void> {
       checkOpcao: () => true,
       verifyOpcao: () => false,
     });
-    const estado = { sigiloso: false };
     w.dadosProcessoPro = { listDocumentos: DOCS };
-    w.checkProcessoSigiloso = () => estado.sigiloso;
     const g = citacao.globais(ctx()) as Record<string, Fn>;
     igual(`citacao ${v}: globais do contrato`, Object.keys(g).sort(), [
       "getCitacaoDocumento",
@@ -49,11 +47,11 @@ export async function verificarCitacao(): Promise<void> {
     ]);
 
     // sigiloso: avisa e nao abre
-    estado.sigiloso = true;
+    const desmarcar = marcarSigiloso(c.doc);
     g.getCitacaoDocumento(null);
     checar(`citacao ${v}: processo sigiloso avisa e nao abre`, !dialogoAberto(c.doc) && /sigilosos/.test(c.doc.body.textContent ?? ""));
     for (const a of c.doc.body.querySelectorAll(".spro-aviso")) a.remove();
-    estado.sigiloso = false;
+    desmarcar();
 
     // dialogo
     g.getCitacaoDocumento(null);
@@ -124,7 +122,6 @@ export async function verificarCitacao(): Promise<void> {
     const v = `[CK${c.versao}]`;
     const w = c.win as unknown as Record<string, unknown>;
     w.dadosProcessoPro = { listDocumentos: DOCS };
-    w.checkProcessoSigiloso = () => false;
     const g = citacao.globais({
       adaptador: criarAdaptador(c.win),
       doc: c.doc,
@@ -178,7 +175,6 @@ export async function verificarCitacao(): Promise<void> {
     usarDocumento(c.doc);
     const v = `[CK${c.versao}]`;
     const w = c.win as unknown as Record<string, unknown>;
-    w.checkProcessoSigiloso = () => false;
     const g = citacao.globais({
       adaptador: criarAdaptador(c.win),
       doc: c.doc,
@@ -224,7 +220,6 @@ export async function verificarCitacao(): Promise<void> {
     const w = c.win as unknown as Record<string, unknown>;
     const bus = comMensagens(c.win, "https://sei.exemplo");
     w.location = { href: "https://sei.exemplo/sei/controlador.php?acao=editor_montar", origin: "https://sei.exemplo", host: "sei.exemplo" };
-    w.checkProcessoSigiloso = () => false;
     comUnidade(c.doc, "GPF");
     const ctx: Contexto = {
       adaptador: criarAdaptador(c.win),

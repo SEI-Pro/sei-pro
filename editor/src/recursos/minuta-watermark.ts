@@ -1,3 +1,4 @@
+import { reabilitarSalvar } from "../adaptador/ck4";
 import { partesDoTitulo } from "../dados/titulo";
 import type { Contexto, Recurso } from "./tipos";
 
@@ -25,7 +26,6 @@ interface DocumentoDoProcesso {
 /** Globais da pagina que este recurso usa (todos opcionais): `sei-functions-pro.js`, dados do processo e outros recursos. */
 interface Monolito {
   dadosProcessoPro?: { listDocumentos?: DocumentoDoProcesso[] };
-  enableButtonSavePro?(): void;
 }
 
 /** O paragrafo da marca (identico ao legado, incluindo o `<style>` com as regras do CK4/CK5 e do modo escuro). */
@@ -79,7 +79,6 @@ export const recurso: Recurso = {
    */
   iniciar(c: Contexto) {
     const A = c.adaptador;
-    const w = c.win as unknown as { enableButtonSavePro?(): void };
     let timer: ReturnType<typeof setTimeout> | null = null;
     const conferir = (ed: object) => {
       if (
@@ -100,7 +99,7 @@ export const recurso: Recurso = {
           return inerte.body.innerHTML;
         });
       }
-      w.enableButtonSavePro?.();
+      reabilitarSalvar(c);
     };
     for (const ed of A.getAllInstances()) {
       A.on(ed, "change", () => {
@@ -167,7 +166,7 @@ export const recurso: Recurso = {
       const texto = (nome?.toLowerCase().includes("modelo") ?? false) || modo === "modelo" ? "MODELO" : "MINUTA";
       const marca = htmlDaMarca(texto, tipo);
       A.transformBodyHtml(editor, (html) => marca + (html || ""));
-      w.enableButtonSavePro?.();
+      reabilitarSalvar(c);
     }
 
     /** Pisca a nova ancora e a rola ate a vista (adiado para o CK5 reconciliar a view). */

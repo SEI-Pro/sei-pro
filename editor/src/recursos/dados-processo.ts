@@ -1,6 +1,7 @@
 import { h, icone } from "@comum/ui/dom";
 import { carregarTodasAsPastas, gravarPersonalizados, type OperacaoTag } from "../dados/escritas";
 import { siglaDaJanela } from "../dados/origem";
+import { processoSigiloso } from "../dados/sigiloso";
 import {
   type DadosProcesso,
   htmlLinksProtocolo,
@@ -95,7 +96,6 @@ interface DadosDoProcesso {
 /** O que o legado deixa em `window` e este recurso usa (todos opcionais: a ausencia nunca derruba o dialogo). */
 interface Monolito {
   dadosProcessoPro?: DadosDoProcesso;
-  checkProcessoSigiloso?(): boolean;
   DOMParser?: typeof DOMParser;
 }
 
@@ -152,7 +152,7 @@ export const recurso: Recurso = {
     }
 
     async function abrirDadosEditor(this_: Element | null, prazoMs: number): Promise<void> {
-      if (w.checkProcessoSigiloso?.()) {
+      if (processoSigiloso(c.doc, c.win)) {
         A.getInstance(this_);
         avisar("Não disponível para processos sigilosos");
         return;
@@ -172,7 +172,7 @@ export const recurso: Recurso = {
     function getDialogDadosEditor(this_?: Element | null): void {
       // chamada de boot do legado, sem elemento: nao ha o que abrir
       if (this_ === undefined) return;
-      if (w.checkProcessoSigiloso?.()) return;
+      if (processoSigiloso(c.doc, c.win)) return;
       const ed = A.getInstance(this_);
       if (!ed) return;
 

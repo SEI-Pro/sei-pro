@@ -11,7 +11,7 @@ import type { Contexto } from "../../src/recursos/tipos";
 import { arvoreDeContagem } from "../dados/escritas";
 import { clicar, dialogoAberto, usarDocumento } from "../dialogo";
 import { type CasoEditor, type FalsoCk4, type FalsoCk5, nosDoisEditores, ultimoInserido } from "../falsos";
-import { checar, igual, secao } from "../util";
+import { checar, igual, marcarSigiloso, secao } from "../util";
 
 type Fn = (...a: unknown[]) => unknown;
 
@@ -92,7 +92,7 @@ export async function verificarDadosProcesso(): Promise<void> {
     usarDocumento(c.doc);
     const v = `[CK${c.versao}]`;
     const w = c.win as unknown as Record<string, unknown>;
-    const registro = { atualizacoes: [] as unknown[][], sigiloso: false, falha: false, atual: "#gestor: Ana\nobs antiga" };
+    const registro = { atualizacoes: [] as unknown[][], falha: false, atual: "#gestor: Ana\nobs antiga" };
     definirAnalisador((html) => new DOMParserLinkedom().parseFromString(html, "text/html") as unknown as Document);
     comOrigem(c.win);
     w.dadosProcessoPro = {
@@ -106,7 +106,6 @@ export async function verificarDadosProcesso(): Promise<void> {
       listDocumentos: [],
     };
     comUnidade(c.doc, "GPF");
-    w.checkProcessoSigiloso = () => registro.sigiloso;
     let chamouLegado = 0;
     w.updateDadosProcesso = () => (chamouLegado += 1);
     // o corpo do documento com dois campos: um com valor e um sem
@@ -140,14 +139,14 @@ export async function verificarDadosProcesso(): Promise<void> {
     checar(`dados-processo ${v}: a chamada de boot, sem elemento, nao abre dialogo`, !dialogoAberto(c.doc));
 
     // processo sigiloso: avisa e nao abre
-    registro.sigiloso = true;
+    const desmarcar = marcarSigiloso(c.doc);
     await g.getDadosEditor(null);
     checar(
       `dados-processo ${v}: processo sigiloso avisa e nao abre`,
       !dialogoAberto(c.doc) && /sigilosos/.test(c.doc.body.textContent ?? ""),
     );
     c.doc.body.querySelector(".spro-aviso")?.remove();
-    registro.sigiloso = false;
+    desmarcar();
 
     // com os dados prontos o clique abre o dialogo
     await g.getDadosEditor(null);

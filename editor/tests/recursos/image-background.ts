@@ -18,7 +18,7 @@ import {
 import type { Contexto } from "../../src/recursos/tipos";
 import { clicar, dialogoAberto, tique, usarDocumento } from "../dialogo";
 import { type CasoEditor, criarCk4, criarCk5, type FalsoCk4, type FalsoCk5, nosDoisEditores, paginaFalsa } from "../falsos";
-import { checar, definirQualidadeImagens, disparar, escolher, igual, secao } from "../util";
+import { checar, definirQualidadeImagens, disparar, escolher, espiarSalvar, igual, secao } from "../util";
 
 type Fn = (...a: unknown[]) => unknown;
 type Janela = Record<string, unknown>;
@@ -322,10 +322,7 @@ export async function verificarImageBackground(): Promise<void> {
     const v = `[CK${c.versao}]`;
     const w = c.win as unknown as Janela;
     const leitor = instalarLeitor(w);
-    const chamadas = { salvar: 0, alertas: [] as unknown[][] };
-    w.enableButtonSavePro = () => {
-      chamadas.salvar += 1;
-    };
+    const salvar = espiarSalvar(c.win, c.doc);
     definirQualidadeImagens(w, 0);
     const ctx = criarCtx(c);
     const g = imageBackground.globais(ctx) as Record<string, Fn>;
@@ -485,7 +482,7 @@ export async function verificarImageBackground(): Promise<void> {
     clicar(d, "OK");
     igual(
       `image-background ${v}: OK sem imagem avisa, mantem o dialogo e nao mexe no documento`,
-      [aviso(c.doc), !!dialogoAberto(c.doc), htmlGravado(c) === antes, chamadas.salvar],
+      [aviso(c.doc), !!dialogoAberto(c.doc), htmlGravado(c) === antes, salvar.vezes()],
       ["Selecione uma imagem para usar como fundo da página.", true, true, 0],
     );
 
@@ -585,7 +582,7 @@ export async function verificarImageBackground(): Promise<void> {
         css.includes('content: "Rodape & CIA"'),
     );
     checar(`image-background ${v}: escala invalida gravada como 100%`, css.includes("font-size: 100% !important"));
-    igual(`image-background ${v}: o monolito foi avisado para habilitar Salvar`, chamadas.salvar, 1);
+    igual(`image-background ${v}: o Salvar foi reabilitado (so no CK4)`, salvar.vezes(), c.versao === 4 ? 1 : 0);
     if (c.versao === 4)
       igual(
         `image-background ${v}: escrita em um passo (snapshot antes e depois)`,
@@ -772,19 +769,13 @@ export async function verificarImageBackground(): Promise<void> {
         ? paginaFalsa()
         : criarCk5({ secoes: [{ raiz: "main", label: "Corpo do Texto", html: "", principal: true }], montarLogo: false });
     usarDocumento(pagVazia.doc);
-    const wv = pagVazia.win as unknown as Janela;
     const gv = imageBackground.globais(criarCtx(pagVazia)) as Record<string, Fn>;
     gv.pageImageBackground(null);
     igual(
-      `image-background ${v}: sem editor sem alertaBoxPro: aviso e nenhum dialogo`,
+      `image-background ${v}: sem editor: aviso e nenhum dialogo`,
       [aviso(pagVazia.doc), !!dialogoAberto(pagVazia.doc)],
       ["Editor não encontrado.", false],
     );
-    wv.alertaBoxPro = (...a: unknown[]) => chamadas.alertas.push(a);
-    gv.pageImageBackground(null);
-    igual(`image-background ${v}: sem editor chama o alertaBoxPro do monolito`, chamadas.alertas, [
-      ["Atenção", "exclamation-circle", "Editor não encontrado."],
-    ]);
     igual(
       `image-background ${v}: sem editor: abrir, normalizar e ler a ancora nao fazem nada`,
       [gv.openDialogPageImageBackground(), gv.normalizeImgBgAncora(), gv.getImagemBgOnEditor(null)],

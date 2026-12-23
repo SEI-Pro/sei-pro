@@ -1,4 +1,5 @@
-import { criarBackendCk4 } from "../src/adaptador/ck4";
+import { criarBackendCk4, reabilitarSalvar } from "../src/adaptador/ck4";
+import type { Contexto } from "../src/recursos/tipos";
 import { criarCk4, type FalsoCk4 } from "./falsos";
 import { checar, igual, secao } from "./util";
 
@@ -14,8 +15,69 @@ function novo(): { f: FalsoCk4; a: ReturnType<typeof criarBackendCk4> } {
   return { f, a: criarBackendCk4(f.win) };
 }
 
+/** O `enableButtonSavePro` do legado: o Salvar volta a ficar ligado e o dialogo do CKEditor fecha. */
+function verificarReabilitarSalvar(): void {
+  const { f, a } = novo();
+  const doc = f.doc;
+  // SEI 4.1: a barra mora num segundo elemento com o mesmo id da instancia
+  const caixa = (): HTMLElement => {
+    const d = doc.createElement("div");
+    d.id = "cke_txaEditor_1";
+    d.innerHTML = '<a class="cke_button cke_button__save cke_button_disabled" aria-disabled="true"></a>';
+    doc.body.append(d);
+    return d;
+  };
+  doc.querySelector("#cke_txaEditor_1")?.remove();
+  caixa();
+  caixa();
+  const botoes = () => Array.from(doc.querySelectorAll(".cke_button__save")).map((b) => [b.className, b.getAttribute("aria-disabled")]);
+  const desligados = [
+    ["cke_button cke_button__save cke_button_disabled", "true"],
+    ["cke_button cke_button__save cke_button_disabled", "true"],
+  ];
+  const estados: unknown[] = [];
+  const inst = (f.win as unknown as { CKEDITOR: { instances: Record<string, object>; dialog?: unknown } }).CKEDITOR;
+  Object.assign(inst.instances.txaEditor_1 as object, {
+    commands: {
+      save: {
+        set state(v: unknown) {
+          estados.push(v);
+        },
+      },
+    },
+  });
+  let fechados = 0;
+  inst.dialog = { getCurrent: () => ({ hide: () => (fechados += 1) }) };
+  const c = { adaptador: a, doc, win: f.win } as unknown as Contexto;
+  reabilitarSalvar(c);
+  igual("reabilitarSalvar: sem formulario do editor nao mexe", [botoes(), estados.length, fechados], [desligados, 0, 0]);
+  const form = doc.createElement("form");
+  form.id = "frmEditor";
+  const id = doc.createElement("input");
+  id.id = "idEditor";
+  id.value = "nao_existe"; // no SEI 4.1 nem sempre e o nome da instancia: cai na que tem o comando salvar
+  form.append(id);
+  doc.body.append(form);
+  reabilitarSalvar(c);
+  igual(
+    "reabilitarSalvar: as duas barras religam, o comando e o dialogo",
+    [botoes(), estados, fechados],
+    [
+      [
+        ["cke_button cke_button__save cke_button_off", null],
+        ["cke_button cke_button__save cke_button_off", null],
+      ],
+      [undefined],
+      1,
+    ],
+  );
+  reabilitarSalvar({ adaptador: { versao: 5 }, doc, win: f.win } as unknown as Contexto);
+  igual("reabilitarSalvar: no CK5 nao faz nada", [estados.length, fechados], [1, 1]);
+}
+
 export async function verificarAdaptadorCk4(): Promise<void> {
   secao("adaptador CK4");
+  verificarReabilitarSalvar();
 
   {
     const { f, a } = novo();

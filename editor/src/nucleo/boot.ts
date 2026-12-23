@@ -35,11 +35,19 @@ export const INICIALIZADORES_LEGADOS: readonly string[] = [
   "getDialogDitado",
   "getDialogBatchImgQuality",
   "initDialogImageEditorPro",
-  "reloadModalLink",
 ];
 
 /** O `initDropImages` do legado esperava 1 s antes de ligar o arrasto de imagem nos corpos. */
 const ATRASO_SOLTAR_MS = 1000;
+
+/** O `reloadModalLink`: o `modalLink` do SEI roda de novo (liga os links dos dialogos ja na pagina). */
+export function recarregarModalLink(doc: Document): void {
+  const src = doc.querySelector('head script[src*="modalLink"]')?.getAttribute("src");
+  if (!src) return;
+  const s = doc.createElement("script");
+  s.setAttribute("src", src);
+  doc.head.append(s);
+}
 
 /** Erros esperados no CK5 de quem ainda usa API do CK4 (o `tryRun` do legado os silenciava). */
 const API_CK4_AUSENTE = /reading 'add'|reading 'replace'|CKEDITOR\.on is not a function|CKEDITOR\.dom/;
@@ -58,6 +66,7 @@ function tentar(c: Contexto, nome: string, fn: () => void): void {
 /** Inicializadores, fonte de icones da pagina, reparo do Salvar (CK4): o fim do `initFunctions`. */
 function iniciarLegados(c: Contexto): void {
   for (const nome of INICIALIZADORES_LEGADOS) tentar(c, nome, () => chamarGlobal(c, nome));
+  tentar(c, "reloadModalLink", () => recarregarModalLink(c.doc));
   tentar(c, "insertFontIcon", () => chamarGlobal(c, "insertFontIcon", "head"));
   if (c.adaptador.versao === 4) {
     tentar(c, "insertFontIcon", () => inserirIconesNasSecoes(c));

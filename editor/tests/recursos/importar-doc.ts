@@ -3,7 +3,7 @@ import { googleParaSeiBasico, recurso as importarDoc, wordParaSei } from "../../
 import type { Contexto } from "../../src/recursos/tipos";
 import { clicar, usarDocumento } from "../dialogo";
 import { type CasoEditor, type FalsoCk4, nosDoisEditores, ultimoInserido } from "../falsos";
-import { checar, igual, instalarDom, secao, tique } from "../util";
+import { checar, espiarSalvar, igual, instalarDom, secao, tique } from "../util";
 
 type Fn = (...a: unknown[]) => unknown;
 
@@ -90,7 +90,7 @@ export async function verificarImportarDoc(): Promise<void> {
     usarDocumento(c.doc);
     const v = `[CK${c.versao}]`;
     const w = c.win as unknown as Record<string, unknown>;
-    const registro = { urls: [] as string[], substituicoes: 0, google: [] as unknown[][], salvou: 0 };
+    const registro = { urls: [] as string[], substituicoes: 0, google: [] as unknown[][] };
     let respostaGoogle: { ok: boolean; texto: string } = {
       ok: true,
       texto: "<html><body><script>x</script><p>da planilha</p></body></html>",
@@ -100,9 +100,7 @@ export async function verificarImportarDoc(): Promise<void> {
     w.dadosProcessoPro = { propProcesso: {}, listDocumentos: [] };
     // o `loadGoogleDocs` le o documento do iframe com `.find`: o recurso o embrulha no jQuery da pagina
     w.jQuery = (alvo: unknown) => ({ jq: alvo });
-    w.enableButtonSavePro = () => {
-      registro.salvou += 1;
-    };
+    const salvar = espiarSalvar(c.win, c.doc);
     w.loadGoogleDocs = (...a: unknown[]) => registro.google.push(a);
     const adaptador = criarAdaptador(c.win);
     const lerCorpo = adaptador.findInBody.bind(adaptador);
@@ -187,7 +185,10 @@ export async function verificarImportarDoc(): Promise<void> {
     await tique(700);
     checar(
       `importar-doc ${v}: Substituir troca o documento, fecha o dialogo e habilita Salvar`,
-      dados().includes("novo texto") && !dados().includes("<p>texto</p>") && dialogos(c.doc).length === 0 && registro.salvou >= 1,
+      dados().includes("novo texto") &&
+        !dados().includes("<p>texto</p>") &&
+        dialogos(c.doc).length === 0 &&
+        (c.versao !== 4 || salvar.vezes() >= 1),
       dados(),
     );
     igual(`importar-doc ${v}: com "substituir campos" marcado troca os campos (nucleo)`, registro.substituicoes, 1);

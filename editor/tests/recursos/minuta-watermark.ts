@@ -4,7 +4,7 @@ import { htmlParaNos } from "../../src/adaptador/html";
 import { htmlDaMarca, recurso as minuta, removerEstilosOrfaos } from "../../src/recursos/minuta-watermark";
 import type { Contexto } from "../../src/recursos/tipos";
 import { type CasoEditor, type FalsoCk4, type FalsoCk5, nosDoisEditores } from "../falsos";
-import { checar, igual, secao } from "../util";
+import { checar, espiarSalvar, igual, secao } from "../util";
 
 type Fn = (...a: unknown[]) => unknown;
 
@@ -95,10 +95,8 @@ export async function verificarMinutaWatermark(): Promise<void> {
 
   await nosDoisEditores("minuta-watermark: automatica por nome", (c) => {
     const g = minuta.globais(ctxDe(c)) as Record<string, Fn>;
-    let salvou = 0;
-    (c.win as unknown as Record<string, unknown>).enableButtonSavePro = () => {
-      salvou += 1;
-    };
+    const salvar = espiarSalvar(c.win, c.doc);
+    const porVez = c.versao === 4 ? 1 : 0;
 
     documentoAtual(c, "Minuta de Oficio");
     g.insertAutomaticMinutaWatermark();
@@ -116,10 +114,10 @@ export async function verificarMinutaWatermark(): Promise<void> {
       "marca no inicio do corpo e texto original preservado",
       corpoDe(c).firstElementChild?.querySelector(".minutaAncora") != null && corpoDe(c).textContent?.includes("texto") === true,
     );
-    igual("avisa o botao Salvar", salvou, 1);
+    igual("avisa o botao Salvar (so no CK4)", salvar.vezes(), porVez);
 
     g.insertAutomaticMinutaWatermark();
-    igual("idempotente: rodar de novo nao duplica ancora nem <style>", [ancoras(c).length, estilos(c), salvou], [1, 1, 1]);
+    igual("idempotente: rodar de novo nao duplica ancora nem <style>", [ancoras(c).length, estilos(c), salvar.vezes()], [1, 1, porVez]);
 
     documentoAtual(c, "Oficio");
     g.insertAutomaticMinutaWatermark();

@@ -355,7 +355,6 @@ function verificarBoot(): void {
     "getDialogDitado",
     "getDialogBatchImgQuality",
     "initDialogImageEditorPro",
-    "reloadModalLink",
   ]);
   const b = paraBoot();
   const ditos = avisos(() => iniciarNucleo(b.c));
@@ -450,6 +449,21 @@ function verificarBoot(): void {
     "initFolhaEditorPro",
   ]);
   igual("...uma vez so", nunca.ordem.filter((o) => o === "initContextMenuPro").length, 1);
+
+  secao("nucleo/boot: modalLink do SEI recarregado (o `reloadModalLink`)");
+  const ml = paraBoot();
+  const original = ml.f.doc.createElement("script");
+  original.setAttribute("src", "/infra_js/modalLink-1.0.11.js?11");
+  ml.f.doc.head.append(original);
+  avisos(() => iniciarNucleo(ml.c));
+  igual(
+    "o script do modalLink da head e pedido de novo (mesmo src)",
+    Array.from(ml.f.doc.querySelectorAll('head script[src*="modalLink"]')).map((s) => s.getAttribute("src")),
+    ["/infra_js/modalLink-1.0.11.js?11", "/infra_js/modalLink-1.0.11.js?11"],
+  );
+  const semLink = paraBoot();
+  avisos(() => iniciarNucleo(semLink.c));
+  igual("sem modalLink na head nada e inserido", semLink.f.doc.querySelectorAll('head script[src*="modalLink"]').length, 0);
 
   secao("nucleo/boot: CK5");
   const f5 = criarCk5({ secoes: [{ raiz: "main", label: "Corpo do Texto", html: "<p>x</p>", principal: true }] });

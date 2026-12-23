@@ -1,3 +1,4 @@
+import type { Contexto } from "../recursos/tipos";
 import { htmlParaNos } from "./html";
 import { anexarMenuCk4, anexarMenuDom, type Ck4ComMenu } from "./menu";
 import type { Adaptador, DefinicaoEstilo, Editor, ItemMenu } from "./tipos";
@@ -43,6 +44,39 @@ interface Ck4Global {
 type Janela = Window & typeof globalThis & { CKEDITOR?: Ck4Global; oEditor?: Ck4Instancia };
 
 const ck = (e: Editor): Ck4Instancia => e as Ck4Instancia;
+
+interface ComandoSalvar {
+  state?: unknown;
+}
+type InstanciaComSalvar = { name: string; commands?: { save?: ComandoSalvar } };
+
+/**
+ * O `enableButtonSavePro`: o botao Salvar da instancia volta a ficar ligado (o editor foi alterado por DOM, sem o CKEditor
+ * perceber) e o dialogo do CKEditor fecha. So no CK4 (no CK5 o proprio editor cuida do Salvar) e so no formulario do
+ * documento.
+ */
+export function reabilitarSalvar(c: Contexto): void {
+  if (c.adaptador.versao !== 4) return;
+  const g = (
+    c.win as unknown as {
+      CKEDITOR?: { instances?: Record<string, InstanciaComSalvar>; dialog?: { getCurrent(): { hide(): void } | null } };
+    }
+  ).CKEDITOR;
+  if (!g?.instances || !c.doc.querySelector(".infra-editor__editor-completo, #frmEditor")) return;
+  const id = c.doc.querySelector<HTMLInputElement>("#idEditor")?.value ?? "";
+  // no SEI 4.1 o #idEditor nem sempre e o nome da instancia: cai na primeira que tem o comando salvar
+  const comSalvar = g.instances[id]?.commands?.save ? g.instances[id] : Object.values(g.instances).find((i) => i?.commands?.save);
+  const nome = comSalvar?.name ?? id;
+  // no SEI 4.1 ha dois elementos com o mesmo id (a barra mora no segundo)
+  for (const botao of c.doc.querySelectorAll<HTMLElement>(`div[id="cke_${nome}"] .cke_button__save`)) {
+    botao.classList.remove("cke_button_disabled");
+    botao.classList.add("cke_button_off");
+    botao.removeAttribute("aria-disabled");
+    if (botao.style?.backgroundColor) botao.style.backgroundColor = "";
+  }
+  if (comSalvar?.commands?.save) comSalvar.commands.save.state = undefined;
+  g.dialog?.getCurrent?.()?.hide();
+}
 
 /** Backend do CKEditor 4 (SEI 3.1/4.x): uma instancia por secao, cada uma num iframe. */
 export function criarBackendCk4(win: Janela, recusa: { fn?: () => void } = {}): Adaptador {

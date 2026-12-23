@@ -1,4 +1,5 @@
 import type { Editor, ItemMenu } from "../adaptador/tipos";
+import { avisarEditor } from "../ui/avisar";
 import { menuImagemCK5Pro, menuImagemCk4 } from "./image-editor";
 import type { Contexto, Recurso } from "./tipos";
 
@@ -22,7 +23,6 @@ import type { Contexto, Recurso } from "./tipos";
 
 /** Globais da pagina (`sei-functions-pro.js` e outros recursos) que este recurso usa em tempo de clique/boot (todos opcionais). */
 interface Monolito {
-  alertaBoxPro?(titulo: string, icone: string, texto: string): void;
   openDialogSyleTable?(editor: Editor): void;
   getSyleSelectedTable?(this_?: Element | null): void;
   menuCopyStyle?(editor: Editor): void;
@@ -130,9 +130,7 @@ export const recurso: Recurso = {
     /** Alterna `contenteditable=false` do `<p>` da selecao ate (inclusive) o `<p>` onde ela termina. */
     function bloquearEdicao(editor: Editor, alvo: Element | null): void {
       if (A.versao === 5) {
-        if (typeof w.alertaBoxPro === "function") {
-          w.alertaBoxPro("Info", "info-circle", "Bloquear Edição ainda não está disponível no editor do SEI 5.");
-        }
+        avisarEditor(c.doc, "Bloquear Edi\u00e7\u00e3o ainda n\u00e3o est\u00e1 dispon\u00edvel no editor do SEI 5.");
         return;
       }
       const inicio = maisProximo(alvo, "p") ?? A.getSelectionParagraph(editor);

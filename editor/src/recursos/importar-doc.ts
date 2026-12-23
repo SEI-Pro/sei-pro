@@ -1,5 +1,6 @@
 import { criarAbrirModal, criarConfirmar } from "@comum/ui/dialogo";
 import { h } from "@comum/ui/dom";
+import { reabilitarSalvar } from "../adaptador/ck4";
 import { substituirCampos } from "../nucleo/campos-dinamicos";
 import { abrirDialogo, garantirEstiloBase } from "../ui/abrir";
 import { avisarEditor } from "../ui/avisar";
@@ -32,7 +33,6 @@ interface Monolito {
   /** Recebe o documento do iframe embrulhado no jQuery da pagina (le-o com `.find`), como o legado o passava. */
   loadGoogleDocs?(url: string, iframe: unknown, modo: ModoGoogle): void;
   jQuery?(alvo: Document): unknown;
-  enableButtonSavePro?(): void;
 }
 
 interface Opcoes {
@@ -166,7 +166,7 @@ export const recurso: Recurso = {
       // fora do model.change (o CK5 nao deixa mexer no DOM do editavel la dentro): espera a reconciliacao
       setTimeout(() => {
         wordToSEI(ed);
-        w.enableButtonSavePro?.();
+        reabilitarSalvar(c);
       }, 0);
     }
 

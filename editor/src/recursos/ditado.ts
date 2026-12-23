@@ -117,11 +117,6 @@ export function traduzirTranscricao(t: string): string {
 /** Comandos de quebra; se mais de um aparecer na frase, o ultimo da lista decide o corte (como no legado). */
 const QUEBRAS = ["nova linha", "ponto final", "novo parágrafo"] as const;
 
-/** Global da pagina que este recurso usa (opcional): o `alertaBoxPro` do `sei-functions-pro.js`. */
-interface Monolito {
-  alertaBoxPro?(titulo: string, icone: string, texto: string): void;
-}
-
 interface ResultadoFala {
   isFinal: boolean;
   [i: number]: { transcript: string };
@@ -354,15 +349,13 @@ export const recurso: Recurso = {
   id: "ditado",
   globais(c: Contexto) {
     const A = c.adaptador;
-    const w = c.win as unknown as Monolito;
     const ambiente: Ambiente = {
       win: c.win,
       doc: c.doc,
       base: c.base,
       avisarIndisponivel() {
         const texto = "Seu navegador não suporta reconhecimento de voz (webkitSpeechRecognition).";
-        if (typeof w.alertaBoxPro === "function") w.alertaBoxPro("Ditado indisponível", "exclamation-triangle", texto);
-        else avisarEditor(c.doc, texto);
+        avisarEditor(c.doc, texto);
       },
     };
 

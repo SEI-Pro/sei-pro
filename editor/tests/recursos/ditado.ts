@@ -341,20 +341,13 @@ export async function verificarDitado(): Promise<void> {
   await nosDoisEditores("ditado-sem-suporte", (c: CasoEditor) => {
     usarDocumento(c.doc);
     const v = `[CK${c.versao}]`;
-    const chamadas: unknown[][] = [];
-    (c.win as unknown as Record<string, unknown>).alertaBoxPro = (...a: unknown[]) => chamadas.push(a);
     const A = criarAdaptador(c.win);
     const g = ditado.globais(ctxDe(c)) as Record<string, Fn>;
     const ed = A.getInstance() as object & { ckWebSpeech?: CkWebSpeech };
     g.instanceDitadoPro(ed);
     checar(`ditado ${v}: sem a API, o objeto existe mas sem reconhecimento`, !!ed.ckWebSpeech && ed.ckWebSpeech._recognition === null);
     g.getBoxDitado(null);
-    igual(`ditado ${v}: avisa pelo alertaBoxPro do monolito`, chamadas, [
-      ["Ditado indisponível", "exclamation-triangle", "Seu navegador não suporta reconhecimento de voz (webkitSpeechRecognition)."],
-    ]);
-    delete (c.win as unknown as Record<string, unknown>).alertaBoxPro;
-    g.getBoxDitado(null);
-    checar(`ditado ${v}: sem alertaBoxPro o aviso aparece na tela`, /não suporta reconhecimento de voz/.test(c.doc.body.textContent ?? ""));
+    checar(`ditado ${v}: sem suporte o aviso aparece na tela`, /n\u00e3o suporta reconhecimento de voz/.test(c.doc.body.textContent ?? ""));
     // SpeechRecognition padrao (sem prefixo) tambem serve
     (c.win as unknown as Record<string, unknown>).SpeechRecognition = FalsoFala;
     const outro = new CkWebSpeech(IDIOMAS, undefined, { win: c.win, doc: c.doc, base: "", avisarIndisponivel() {} }, A, ed);

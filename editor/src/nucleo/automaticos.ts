@@ -1,4 +1,5 @@
 import type { Editor } from "../adaptador";
+import { reabilitarSalvar } from "../adaptador/ck4";
 import type { Contexto } from "../recursos/tipos";
 import { avisarEditor } from "../ui/avisar";
 import { escaparHtml } from "../util/html";
@@ -187,7 +188,7 @@ function tarjarESalvar(c: Contexto, editor: Editor, modo: "certidao" | "automati
   if (modo === "certidao") {
     if (!tarjarCertidao(c, editor, primeiroArg)) return;
   } else tentar("actionsMarkSigilo", () => chamarGlobal(c, "actionsMarkSigilo", primeiroArg, "apply", false, false, editor));
-  tentar("enableButtonSavePro", () => chamarGlobal(c, "enableButtonSavePro"));
+  tentar("reabilitarSalvar", () => reabilitarSalvar(c));
   tentar("submeter", () => submeter(c, editor));
 }
 
@@ -241,7 +242,7 @@ export function executarAutomaticos(c: Contexto, url: string, sessao: Sessao): "
     // a tarja entra ja; o salvar espera o editor assentar (o legado esperava 1,5 s)
     tentar("actionsMarkSigilo", () => chamarGlobal(c, "actionsMarkSigilo", undefined, "apply", false, false, editor));
     c.win.setTimeout(() => {
-      tentar("enableButtonSavePro", () => chamarGlobal(c, "enableButtonSavePro"));
+      tentar("reabilitarSalvar", () => reabilitarSalvar(c));
       tentar("submeter", () => submeter(c, editor));
     }, ESPERA_AUTOMATICO_MS);
   }

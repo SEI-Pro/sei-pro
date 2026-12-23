@@ -8,7 +8,7 @@ import {
 } from "../../src/recursos/auto-cleanup";
 import type { Contexto } from "../../src/recursos/tipos";
 import { type CasoEditor, criarCk4, criarCk5, type FalsoCk4, type FalsoCk5, nosDoisEditores, paginaFalsa } from "../falsos";
-import { checar, igual, secao } from "../util";
+import { checar, espiarSalvar, igual, secao } from "../util";
 
 type Fn = (...a: unknown[]) => unknown;
 // biome-ignore lint/suspicious/noExplicitAny: os falsos do CKEditor nao tem tipos para o model/filtros
@@ -466,10 +466,7 @@ export async function verificarAutoCleanup(): Promise<void> {
       if (n === "change:data") mud.push(fn);
     };
     const g = globaisDe({ versao: 5, doc: f5.doc, win: f5.win, ed: f5 });
-    let habilitou = 0;
-    (f5.win as Qualquer).enableButtonSavePro = () => {
-      habilitou++;
-    };
+    const salvar5 = espiarSalvar(f5.win, f5.doc);
     const sets: unknown[] = [];
     const set = i.data.set;
     i.data.set = (v: unknown) => {
@@ -527,7 +524,7 @@ export async function verificarAutoCleanup(): Promise<void> {
     sets.length = 0;
     salvar.dispatchEvent(new Ev("mousedown", { bubbles: true }));
     igual("reserva: registrar de novo nao duplica o hook do Salvar", sets.length, 1);
-    igual("reserva: limparEditorPro nao reabilita o Salvar sozinho", habilitou, 0);
+    igual("reserva: o Salvar do CK5 nao e tocado", salvar5.vezes(), 0);
   }
   {
     // CK4 sem htmlFilter: colagem in-place e change coalescido via transformBodyHtml
@@ -554,10 +551,8 @@ export async function verificarAutoCleanup(): Promise<void> {
     secao(`recurso auto-cleanup: limparEditorPro() sob demanda [CK${c.versao}]`);
     const g = globaisDe(c);
     const e = editorDe(c) as Qualquer;
-    let habilitou = 0;
-    (c.win as Qualquer).enableButtonSavePro = () => {
-      habilitou++;
-    };
+    const salvar = espiarSalvar(c.win, c.doc);
+    const porVez = c.versao === 4 ? 1 : 0;
     const html = `${SUJO}<p><span contenteditable="false">k</span></p>`;
     if (c.versao === 4) {
       (c.ed as FalsoCk4).instancia("txaEditor_1").corpo.innerHTML = html;
@@ -571,9 +566,9 @@ export async function verificarAutoCleanup(): Promise<void> {
       !/cke_|rgba?\(|data-sfc|spellcheck/.test(lido()) && /contenteditable="false"/.test(lido()),
       lido(),
     );
-    igual("reabilita o botao Salvar quando algo mudou", habilitou, 1);
+    igual("reabilita o botao Salvar quando algo mudou (so no CK4)", salvar.vezes(), porVez);
     igual("segunda chamada: nada a limpar (false, idempotente)", g.limparEditorPro(e), false);
-    igual("segunda chamada: nao reabilita o Salvar", habilitou, 1);
+    igual("segunda chamada: nao reabilita o Salvar", salvar.vezes(), porVez);
     const apos = lido();
     g.limparEditorPro(e);
     igual("terceira chamada: conteudo identico", lido(), apos);

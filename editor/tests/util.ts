@@ -22,3 +22,37 @@ export function definirArmazem(win: unknown, opcoes: Record<string, unknown> = {
   };
   (win as { localStorage: unknown }).localStorage = { getItem: (k: string) => itens[k] ?? null };
 }
+
+/**
+ * Conta quantas vezes o Salvar do CK4 foi reabilitado (`reabilitarSalvar` grava `commands.save.state`): poe o `#frmEditor`
+ * e o comando `save` em cada instancia. No CK5 (sem `CKEDITOR.instances`) conta sempre 0, como o legado.
+ */
+export function espiarSalvar(win: unknown, doc: Document, aoReabilitar?: () => void): { vezes(): number } {
+  let n = 0;
+  if (!doc.querySelector("#frmEditor")) {
+    const f = doc.createElement("form");
+    f.id = "frmEditor";
+    doc.body.append(f);
+  }
+  const instancias = (win as { CKEDITOR?: { instances?: Record<string, object> } }).CKEDITOR?.instances ?? {};
+  for (const inst of Object.values(instancias))
+    Object.assign(inst, {
+      commands: {
+        save: {
+          set state(_v: unknown) {
+            n += 1;
+            aoReabilitar?.();
+          },
+        },
+      },
+    });
+  return { vezes: () => n };
+}
+
+/** `<script>` de pagina que marca (ou nao) o processo como sigiloso; devolve como desfazer. */
+export function marcarSigiloso(doc: Document): () => void {
+  const s = doc.createElement("script");
+  s.textContent = "var u = 'controlador.php?acao=usuario_validar_acesso&acao_destino=procedimento_trabalhar';";
+  doc.body.append(s);
+  return () => s.remove();
+}

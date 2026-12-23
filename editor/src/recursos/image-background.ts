@@ -1,4 +1,5 @@
 import { h } from "@comum/ui/dom";
+import { reabilitarSalvar } from "../adaptador/ck4";
 import type { Editor } from "../adaptador/tipos";
 import { abrirDialogo } from "../ui/abrir";
 import { avisarEditor } from "../ui/avisar";
@@ -316,8 +317,6 @@ export function ehAncoraOrfa(p: Element | null): boolean {
 type Callback = (src: string, config: ConfigImgBg) => void;
 
 interface Monolito {
-  alertaBoxPro?(titulo: string, icone: string, texto: string): void;
-  enableButtonSavePro?(): void;
   SeiProGhs?: {
     semSujar?(fn: () => void, editor?: Editor): void;
     estaLiberado?(editor?: Editor): boolean;
@@ -687,7 +686,7 @@ export const recurso: Recurso = {
         return corpo.innerHTML;
       });
       A.saveSnapshot(ed);
-      w.enableButtonSavePro?.();
+      reabilitarSalvar(c);
       setTimeout(() => destacarAncora(ed), 0);
     }
 
@@ -817,8 +816,7 @@ export const recurso: Recurso = {
     function pageImageBackground(this_: Element | null): void {
       const ed = A.getInstance(this_);
       if (!ed) {
-        if (typeof w.alertaBoxPro === "function") w.alertaBoxPro("Atenção", "exclamation-circle", "Editor não encontrado.");
-        else avisar("Editor não encontrado.");
+        avisar("Editor n\u00e3o encontrado.");
         return;
       }
       editorAtual = ed;

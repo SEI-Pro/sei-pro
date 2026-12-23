@@ -1,4 +1,5 @@
 import { h } from "@comum/ui/dom";
+import { processoSigiloso } from "../dados/sigiloso";
 import { htmlLinksProtocolo } from "../nucleo/campos-dinamicos";
 import { citacaoDoc, citaPorTitulo } from "../opcoes";
 import { dadosDoProcesso, SEM_DADOS, SEM_ORIGEM } from "../pagina/dados";
@@ -23,7 +24,6 @@ interface DocumentoDoProcesso {
 /** Globais da pagina que este recurso usa (todos opcionais): `sei-functions-pro.js`, dados do processo e outros recursos. */
 interface Monolito {
   dadosProcessoPro?: { listDocumentos?: DocumentoDoProcesso[]; seiPro?: { origem: boolean } };
-  checkProcessoSigiloso?(): boolean;
   DOMParser?: typeof DOMParser;
 }
 
@@ -55,7 +55,7 @@ export const recurso: Recurso = {
     }
 
     async function abrirCitacaoDocumento(this_: Element | null, prazoMs: number): Promise<void> {
-      if (w.checkProcessoSigiloso?.()) {
+      if (processoSigiloso(c.doc, c.win)) {
         avisar("Não disponível para processos sigilosos");
         A.getInstance(this_);
         return;
@@ -69,7 +69,7 @@ export const recurso: Recurso = {
     }
 
     function getDialogCitacaoDocumento(this_: Element | null): void {
-      if (w.checkProcessoSigiloso?.()) return;
+      if (processoSigiloso(c.doc, c.win)) return;
       const ed = A.getInstance(this_);
       if (!ed) return;
 

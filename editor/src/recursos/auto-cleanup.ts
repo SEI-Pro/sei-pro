@@ -1,3 +1,4 @@
+import { reabilitarSalvar } from "../adaptador/ck4";
 import type { Editor } from "../adaptador/tipos";
 import type { Contexto, Recurso } from "./tipos";
 
@@ -177,10 +178,6 @@ interface EditorLimpeza {
 }
 const ed = (e: object): EditorLimpeza => e as EditorLimpeza;
 
-interface Monolito {
-  enableButtonSavePro?(): void;
-}
-
 interface EventoColagem {
   data?: { dataValue?: unknown };
 }
@@ -192,7 +189,6 @@ const SELETOR_SALVAR =
 /** Monta as funcoes ligadas a pagina (DOMParser, adaptador, helpers do `sei-functions-pro.js`). */
 function criarLimpeza(c: Contexto) {
   const A = c.adaptador;
-  const w = c.win as unknown as Monolito;
   const Parser = (): typeof DOMParser => c.doc.defaultView?.DOMParser ?? globalThis.DOMParser;
   const preservados = (): string[] => ATRIBUTOS_PRESERVADOS_CK4_PRO;
 
@@ -208,7 +204,7 @@ function criarLimpeza(c: Contexto) {
     const limpo = limparHtmlPro(original, preservados());
     if (limpo === original) return false;
     A.setData(e, limpo);
-    if (typeof w.enableButtonSavePro === "function") w.enableButtonSavePro();
+    reabilitarSalvar(c);
     return true;
   }
 

@@ -6,7 +6,7 @@ import { alvoAutomaticoCk4, executarAutomaticos, modeloCertidao, submeter } from
 import { iniciarNucleo } from "../../src/nucleo/boot";
 import type { Contexto } from "../../src/recursos/tipos";
 import { criarCk4, criarCk5, type FalsoCk4, type FalsoCk5 } from "../falsos";
-import { checar, igual, secao } from "../util";
+import { checar, espiarSalvar, igual, secao } from "../util";
 
 const aqui = dirname(fileURLToPath(import.meta.url));
 const LEGADO = JSON.parse(readFileSync(join(aqui, "../legado-certidao.json"), "utf8")) as {
@@ -67,10 +67,10 @@ const AUTOMATICO = { dadosDocAutomatico: "<p>comparado</p>", nomeDocAutomatico: 
 
 function espioes(win: Window, registro: Chamada[]): void {
   const w = win as unknown as Janela;
-  for (const n of ["actionsMarkSigilo", "enableButtonSavePro"])
-    w[n] = (...a: unknown[]) => {
-      registro.push([n, a]);
-    };
+  w.actionsMarkSigilo = (...a: unknown[]) => {
+    registro.push(["actionsMarkSigilo", a]);
+  };
+  espiarSalvar(win, win.document, () => registro.push(["salvar", []]));
 }
 const contar = (r: Chamada[], nome: string) => r.filter(([n]) => n === nome).length;
 const AVISO_TARJA = "Não foi possível aplicar a tarja de sigilo; a certidão não foi salva.";
@@ -220,7 +220,7 @@ function verificarFluxo(): void {
       reg.filter(([n]) => n === "actionsMarkSigilo").map(([, a]) => [a[0], a[1], a[2], a[3], (a[4] as { name?: string }).name]),
       [[undefined, "apply", false, false, "txaEditor_3"]],
     );
-    igual(`[${modo}] habilita o salvar uma vez`, contar(reg, "enableButtonSavePro"), 1);
+    igual(`[${modo}] habilita o salvar uma vez`, contar(reg, "salvar"), 1);
     igual(`[${modo}] chaves removidas`, sessao.dados.size, 0);
     igual(`[${modo}] estado legado aponta para o alvo`, (f.win as unknown as Janela).idEditor, "txaEditor_3");
     esvaziar(rel);
@@ -277,13 +277,13 @@ function verificarFluxo(): void {
     checar("... aparece como texto", (corpo.textContent ?? "").includes('<img src=x onerror="alert(1)">'));
   }
   {
-    // falha no enableButtonSavePro nao impede a submissao
+    // falha ao reabilitar o Salvar nao impede a submissao
     const f = ck4Corpo();
     const reg: Chamada[] = [];
     espioes(f.win, reg);
-    (f.win as unknown as Janela).enableButtonSavePro = () => {
+    espiarSalvar(f.win, f.doc, () => {
       throw new Error("falhou");
-    };
+    });
     const envios: string[] = [];
     formularioNaInstancia(f, "txaEditor_3", envios);
     relogio(f.win);
@@ -294,7 +294,7 @@ function verificarFluxo(): void {
     } finally {
       console.warn = original;
     }
-    igual("enableButtonSavePro lancando: ainda submete", envios, ["txaEditor_3"]);
+    igual("reabilitar o Salvar lancando: ainda submete", envios, ["txaEditor_3"]);
   }
   // certidao sem tarja nao e salva: actionsMarkSigilo ausente ou lancando -> aviso, editor aberto, sem envio
   for (const cenario of ["ausente", "lanca"] as const) {
@@ -320,11 +320,7 @@ function verificarFluxo(): void {
       console.warn = original;
     }
     const aviso = f.doc.querySelector(".spro-aviso")?.textContent ?? "";
-    igual(
-      `[certidao] tarja ${cenario}: nao submete nem habilita o salvar`,
-      [r, envios, contar(reg, "enableButtonSavePro")],
-      ["certidao", [], 0],
-    );
+    igual(`[certidao] tarja ${cenario}: nao submete nem habilita o salvar`, [r, envios, contar(reg, "salvar")], ["certidao", [], 0]);
     checar(`[certidao] tarja ${cenario}: avisa o usuario`, aviso.includes(AVISO_TARJA), aviso);
   }
   {
@@ -375,9 +371,9 @@ function verificarCk5(): void {
     igual(`[CK5 ${modo}] atraso`, rel.intervalos.includes(modo === "certidao" ? 0 : 1500), true);
     esvaziar(rel);
     igual(
-      `[CK5 ${modo}] depois do tique: tarja, salvar habilitado, um clique no Salvar`,
-      [contar(reg, "actionsMarkSigilo"), contar(reg, "enableButtonSavePro"), cliques.length],
-      [1, 1, 1],
+      `[CK5 ${modo}] depois do tique: tarja e um clique no Salvar (o CK5 cuida do botao)`,
+      [contar(reg, "actionsMarkSigilo"), contar(reg, "salvar"), cliques.length],
+      [1, 0, 1],
     );
     const marca = reg.find(([n]) => n === "actionsMarkSigilo");
     igual(
@@ -414,7 +410,7 @@ function verificarCk5(): void {
       console.warn = original;
     }
     const aviso = f.doc.querySelector(".spro-aviso")?.textContent ?? "";
-    igual(`[CK5 certidao] tarja ${cenario}: nenhum clique no Salvar`, [cliques.length, contar(reg, "enableButtonSavePro")], [0, 0]);
+    igual(`[CK5 certidao] tarja ${cenario}: nenhum clique no Salvar`, [cliques.length, contar(reg, "salvar")], [0, 0]);
     checar(`[CK5 certidao] tarja ${cenario}: avisa o usuario`, aviso.includes(AVISO_TARJA), aviso);
   }
   {
