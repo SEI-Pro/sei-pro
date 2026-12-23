@@ -1,6 +1,6 @@
 /**
  * Editor da anotação NO LUGAR (sem modal): o post-it do painel vira área de texto, com a mesma pele do cartão. Como no legado
- * (`sticknoteEdit` / `sticknoteSave_` / `sticknoteCancel` em `sei-pro-arvore.js`):
+ * (`sticknoteEdit` / `sticknoteSave_` / `sticknoteCancel` no antigo `sei-pro-arvore.js`):
  *  - sair do campo (clicar noutro lugar da página) GRAVA o que mudou, e o botão Salvar faz o mesmo na hora;
  *  - descartar volta ao cartão; o limite é o do SEI (500 caracteres, `definirAnotacao`), com contador;
  *  - prioridade, checklist (alterna `[ ]` nas linhas selecionadas) e data ficam numa barra própria, em linha à parte.

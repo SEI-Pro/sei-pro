@@ -50,14 +50,7 @@ export function verificarSemCadeia(): void {
   secao("plano 4: sem a cadeia do iframe oculto");
   const sp = dist("sei-pro.js");
   const sfp = dist("sei-functions-pro.js");
-  const arv = dist("sei-pro-arvore.js");
-  const todos = [
-    "sei-pro.js",
-    "sei-functions-pro.js",
-    "sei-pro-arvore.js",
-    "init.js",
-    "init_arvore.js",
-  ].map(dist);
+  const todos = ["sei-pro.js", "sei-functions-pro.js", "init.js"].map(dist);
 
   for (const n of ENTRADA) checar(`sei-pro.js nao declara ${n}`, !declara(sp, n));
   for (const n of CADEIA) checar(`sei-functions-pro.js nao declara ${n}`, !declara(sfp, n));
@@ -69,7 +62,6 @@ export function verificarSemCadeia(): void {
     /var\s+dadosProcessoPro\s*=\s*window\.dadosProcessoPro\s*\|\|\s*\{\s*\}/.test(sfp),
   );
   checar("getCheckerProcessoPro saiu (plano 9)", !declara(sfp, "getCheckerProcessoPro"));
-  checar("getLinksArvore nao le dadosProcessoPro.listLinks", !/dadosProcessoPro\.listLinks/.test(arv));
   for (const n of ["insertIconDynamicField", "appendIconDynamicField", "openCamposDinamicosForm", "updateDadosProcesso"]) {
     checar(`sei-functions-pro.js nao declara ${n} (campos dinamicos de formulario, 9.6)`, !declara(sfp, n));
     checar(`ninguem cita ${n}`, !todos.some((t) => cita(t, n)));
@@ -143,12 +135,11 @@ export function verificarSemIframeOculto(): void {
     const texto = readFileSync(join(DIST, arq), "utf8");
     checar(`${arq} nao cita frmCheckerProcessoPro nem getCheckerProcessoPro`, !/frmCheckerProcessoPro|getCheckerProcessoPro/.test(texto));
   }
-  const legados = ["sei-pro.js", "sei-functions-pro.js", "sei-pro-arvore.js", "init.js", "init_all.js", "init_arvore.js"].map(dist);
+  const legados = ["sei-pro.js", "sei-functions-pro.js", "init.js", "init_all.js"].map(dist);
   for (const n of APAGADAS_PLANO_9) {
     checar(`${n} nao esta declarada no legado`, !legados.some((t) => declara(t, n)));
     checar(`ninguem cita ${n} no legado`, !legados.some((t) => cita(t, n)));
   }
-  checar("a ponte da arvore dispara o evento das Acoes em lote direto", /spro-acoes-lote-abrir/.test(dist("sei-pro-arvore.js")));
 
   secao("plano 9: manifest sem arquivo inexistente nem biblioteca apagada");
   const manifesto = JSON.parse(readFileSync(join(DIST, "manifest.json"), "utf8")) as {

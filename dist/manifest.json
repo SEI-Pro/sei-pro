@@ -274,10 +274,6 @@
       "run_at": "document_idle"
     },
     {
-      "js": [
-        "js/lib/jquery-3.7.1.min.js",
-        "js/init_arvore.js"
-      ],
       "css": [
         "css/sei-pro.css"
       ],
@@ -1464,7 +1460,6 @@
         "js/sei-functions-pro.js",
         "js/sei-pro.js",
         "js/modules/editor/*.js",
-        "js/sei-pro-arvore.js",
         "icons/lab/icon-32.png",
         "css/sei-pro.css",
         "css/jquery-ui.css",

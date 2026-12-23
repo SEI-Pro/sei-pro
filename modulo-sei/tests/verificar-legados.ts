@@ -32,7 +32,6 @@ const DUMP = process.env.VERIFICAR_LEGADOS_DUMP === "1";
 const ARQUIVOS = [
   "init_all.js",
   "init.js",
-  "init_arvore.js",
 ] as const;
 
 function fonte(arq: string): string {
@@ -293,7 +292,6 @@ const CENARIOS: Record<(typeof ARQUIVOS)[number], Omit<Cenario, "modo">[]> = {
     { url: PROCESSO },
     { url: EDITOR, presentes: ["#frmEditor"] },
   ],
-  "init_arvore.js": [{}],
 };
 
 /**
@@ -341,15 +339,6 @@ const PEDIDOS_EXTENSAO: Record<string, string[][]> = {
       "1 js/lib/jquery-ui.min.js",
     ],
   ],
-  "init_arvore.js": [
-    [
-      "1 js/lib/jmespath.min.js",
-      "1 js/lib/purify.min.js",
-      "1 js/lib/moment.min.js",
-      "1 js/sei-functions-pro.js",
-      "1 js/sei-pro-arvore.js",
-    ],
-  ],
 };
 
 function pedidos(registro: string[]): string[] {
@@ -392,7 +381,7 @@ for (const arq of ARQUIVOS) {
 }
 
 // 1b) O estilo antigo acabou: a chave seiSlim (nunca gravada) nao e mais lida (seiSlim_editor continua).
-for (const arq of ["sei-functions-pro.js", "init.js", "init_all.js", "init_arvore.js"]) {
+for (const arq of ["sei-functions-pro.js", "init.js", "init_all.js"]) {
   assert.ok(!fonte(arq).includes("getItem('seiSlim')"), `${arq}: ainda le seiSlim`);
 }
 
@@ -453,7 +442,7 @@ for (const arq of ARQUIVOS) {
 // 5) sproGetScript isolada: retorno com .done/.then nos tres caminhos; callback de caminho ja carregado; aridade.
 {
   const ext = montar({ modo: "extensao" });
-  ext.rodar("init_arvore.js");
+  ext.rodar("init_all.js");
   ext.registro.length = 0;
   const r1 = ext.ctx.sproGetScript("js/a.js");
   const r2 = ext.ctx.sproGetScript("js/a.js", () => {});
@@ -466,7 +455,7 @@ for (const arq of ARQUIVOS) {
   assert.equal(typeof r2.then, "function");
 
   const mod = montar({ modo: "modulo", carregados: ["js/b.js"] });
-  mod.rodar("init_arvore.js");
+  mod.rodar("init_all.js");
   mod.registro.length = 0;
   let chamado = 0;
   const r3 = mod.ctx.sproGetScript("js/b.js", () => chamado++);
@@ -500,6 +489,23 @@ for (const arq of ARQUIVOS) {
     blocos.filter((x) => x.js?.includes("js/init_pwd.js")).map((b) => b.js),
     [["js/init_pwd.js"]],
     "manifest: o bloco do login so tem js/init_pwd.js",
+  );
+}
+
+// 6b) O legado da arvore foi apagado (processo/ o substitui): os dois arquivos nao existem, nada no manifest os cita
+// e o quadro da arvore fica so com o bloco de CSS (o css/sei-pro.css pinta o que o processo/ desenha).
+{
+  for (const arq of ["sei-pro-arvore.js", "init_arvore.js"]) {
+    assert.ok(!existsSync(join(DIST_JS, arq)), `${arq} deveria ter sido apagado`);
+  }
+  const texto = readFileSync(resolve(RAIZ, "..", "dist", "manifest.json"), "utf8");
+  assert.ok(!/sei-pro-arvore|init_arvore/.test(texto), "manifest: ainda cita o legado da arvore");
+  const blocos: { js?: string[]; css?: string[]; all_frames?: boolean; matches: string[] }[] = JSON.parse(texto).content_scripts;
+  assert.ok(
+    blocos.some(
+      (b) => b.all_frames && !b.js && b.css?.includes("css/sei-pro.css") && b.matches.some((m) => m.includes("acao=procedimento_visualizar")),
+    ),
+    "manifest: falta o bloco so de css do quadro da arvore",
   );
 }
 

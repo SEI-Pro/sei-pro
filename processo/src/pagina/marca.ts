@@ -1,8 +1,6 @@
 /**
- * Sinal para o legado: com este atributo no <html>, o `sei-pro-arvore.js` não desenha mais os painéis abaixo da
- * árvore (Atribuição, Marcador, Anotações, Acompanhamento, Descrição, Tipo, Nível, Interessados, Assuntos,
- * Observações, Bloco Interno). O content script roda no document_start, então o atributo existe antes de o
- * legado olhar. Só nos quadros da árvore (acao=procedimento_visualizar), nunca na janela de topo.
+ * As marcas que o `processo/` põe no <html> em `document_start` (diagnóstico e sinais entre peças) e as perguntas sobre
+ * qual quadro é este. A marca dos painéis só vai nos quadros da árvore (acao=procedimento_visualizar), nunca no topo.
  */
 import { ATRIBUTO_AVISO, ATRIBUTO_GANTT, ATRIBUTO_MENU, ATRIBUTO_PAINEIS, ATRIBUTO_TITULO } from "./../modelo/constantes";
 
@@ -14,11 +12,7 @@ export function marcarAtivo(doc: Document): void {
   doc.documentElement?.setAttribute(ATRIBUTO_PAINEIS, "1");
 }
 
-/**
- * Sinal para o legado: com este atributo, o `sei-pro-arvore.js` não monta mais o menu rápido da árvore (o menu do
- * processo e dos documentos, feito com jquery.toolbar) nem os ícones fixos ao lado dos documentos. Quem os desenha é
- * `menuDoc/`. Também síncrono, no document_start, só nos quadros da árvore.
- */
+/** O menu da árvore e os ícones fixos são de `menuDoc/`. Também síncrono, só nos quadros da árvore. */
 export function marcarMenu(doc: Document): void {
   doc.documentElement?.setAttribute(ATRIBUTO_MENU, "1");
 }
@@ -64,7 +58,7 @@ export function marcarTituloEAviso(doc: Document): void {
 /**
  * A classe `newSEI` no corpo do quadro da árvore, de que o CSS depende (o do pacote e o legado): o layout novo do SEI
  * (4.0+) é o que tem o menu lateral `ul#infraMenu` em `#divInfraSidebarMenu` na janela de topo (o mesmo critério do
- * `isNewSEI` do legado e de `menu-suspenso/src/layout.ts`). Era posta pelo `init_arvore.js`. Se o topo ainda está
+ * `isNewSEI` do legado e de `menu-suspenso/src/layout.ts`). Se o topo ainda está
  * carregando sem o menu, olha de novo quando ele terminar.
  */
 export function marcarLayoutNovo(doc: Document, topo: Document): void {

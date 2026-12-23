@@ -55,7 +55,7 @@ var dialogBoxPro = false;
 var alertBoxPro = false;
 var delayCrash = false;
 var isNewSEI = sproCedeAoModulo() ? false : getIsNewSEI(); // getIsNewSEI grava em optionsPro: na copia que cede nao grava nada
-// As globais abaixo (isSEI_5, ifrVisualizacao_, targetIframeVisualizacao_...) dependem da
+// As globais abaixo (isSEI_5, ifrVisualizacao_...) dependem da
 // versao do SEI guardada no sessionStorage, que so era gravada pelo initSeiPro do Controle de Processos.
 // Numa aba que abre o processo sem passar por ele (link colado, favorito, pesquisa em aba nova), a versao
 // ainda nao existia e as globais congelavam no valor do SEI 3: no SEI 4.1 a arvore ficava sem "Dividir em
@@ -67,7 +67,6 @@ const lnkInfraUnidade = $('#lnkInfraUnidade').attr('onclick');
 var siglaUnidadeAtual = isNewSEI ? $('#lnkInfraUnidade').text().trim() : $('#selInfraUnidades').find('option:selected').text().trim();
 var frmEditor = isSEI_5 ? $('.infra-editor__editor-completo') : $('#frmEditor');
 var ifrVisualizacao_ = isNewSEI && getSeiVersionPro() && compareVersionNumbers(getSeiVersionPro(),'4.1.0') >= 0 ? 'ifrConteudoVisualizacao' : 'ifrVisualizacao';
-var targetIframeVisualizacao_ = isSEI_5 ? 'ifrConteudoVisualizacao' : 'ifrVisualizacao';
 var $ifrVisualizacao = '#'+ifrVisualizacao_;
 // A partir do SEI 4.1 o documento e os formularios abrem num iframe ANINHADO:
 // #ifrConteudoVisualizacao (barra #divArvoreAcoes) > #ifrVisualizacao. Vale para o 4.1.x e
@@ -894,35 +893,6 @@ function isJson(str) {
     }
     return true;
 }
-function resizeArvoreMaxWidth() {
-    if ($('#ifrArvore').length > 0 && verifyConfigValue('resizearvore')) { // verifica se a arvore existe e se a opcao da extensao esta ativa
-        var indent = 60; // adiciona 40 pixel a largura da arvore para compensar as margens internas e externas
-        waitLoadPro($('#ifrArvore').contents(), 'form', "#divArvore", function(){
-            setResizeArvoreMaxWidth(indent);
-        });
-    }
-}
-function setResizeArvoreMaxWidth(indent, saveSize = false, jaEncolheu = false) {
-    var divArvore = $('#ifrArvore').contents().find('#divArvore')[0]; // arvore de processo dentro do iframe
-    if (!divArvore) return; // arvore ainda nao montada
-    var widthArvore = divArvore.scrollWidth; // captura a largura da arvore
-        widthArvore = (typeof widthArvore !== 'undefined') ? widthArvore : false;
-        if (widthArvore > $('#ifrArvore').width()) {
-            if (!saveSize) removeOptionsPro('iframeSizeSlimPro');
-            setSizeIframePro(widthArvore+indent, saveSize);
-        } else if (widthArvore && !jaEncolheu) {
-            // Encolhe ate o minimo UMA vez e remede: com o iframe menor que a
-            // arvore, a passada seguinte cai no ramo de cima e ajusta a largura
-            // exata. A trava jaEncolheu e o que impede o loop -- sem ela, arvore
-            // estreita (conteudo menor que 200px) ou pagina fora do modo slim
-            // (onde o CSS de setSizeIframePro nao se aplica e a largura medida
-            // nunca muda) repetia este ramo indefinidamente, estourando a pilha
-            // com RangeError e abortando o resto do boot do SEI Pro na pagina.
-            setSizeIframePro(200, saveSize);
-            setResizeArvoreMaxWidth(indent, saveSize, true);
-        }
-    console.log('setResizeArvoreMaxWidth');
-}
 function infraFormatarTamanhoBytes(numBytes){
     var ret = null;
     if (numBytes > 1099511627776){
@@ -1005,21 +975,6 @@ function waitLoadPro(Obj, ElemRaiz, Elem, func, TimeOut = 6000) {
       func();
     }
   }, 100);
-}
-function execArvorePro(func) {
-  var Obj = $("#ifrArvore").contents();
-  waitLoadPro(Obj, "#divArvore > div", `a[target="${targetIframeVisualizacao_}"]`, function () {
-    func();
-    Obj.find("#divArvore > div > div:hidden").each(function () {
-      var idPasta = Obj.find(this).attr("id").substr(3);
-    //   console.log(idPasta + " -> evento click adicionado.");
-      Obj.find("#ancjoin" + idPasta).on('click', function () {
-        waitLoadPro(Obj, "#div" + idPasta, `a[target="${targetIframeVisualizacao_}"]`, func);
-        // console.log(idPasta + " -> evento click adicionado2."); 
-        $(this).off("click");
-      });
-    });
-  });
 }
 function initTablePaginacaoHistorico() {
     // Cada copia anexaria as mesmas paginas na tabela (historico duplicado): so uma remove a paginacao.
@@ -1155,11 +1110,6 @@ function checkConfigValue(name) {
     } else {
         return true;
     }
-}
-function uniqPro(a) {
-    return a.sort().filter(function(item, pos, ary) {
-        return !pos || item != ary[pos - 1];
-    })
 }
 function getParamsUrlPro(url) {
     var params = {};
@@ -1752,24 +1702,6 @@ function setNewDocDefault() {
 // replaceColorsIcons() -> barra-documento (plano 8)/ (extraido para modulo)
 
 
-function setSizeIframePro(tLeft, saveSize = true) {
-    if (saveSize) setOptionsPro('iframeSizeSlimPro',tLeft);
-    if (isNewSEI) $('#divIframeArvore').css('width',tLeft);
-    else setSizeIframeClassicoPro(tLeft);
-}
-// Layout classico (SEI 3 e 4.0): o proprio SEI poe a largura em px nos dois iframes (redimensionar() do
-// procedimento_trabalhar.php). Troca as duas larguras mantendo a soma; a
-// visualizacao fica com pelo menos 300px. Um resize da janela devolve as larguras do SEI (como o arraste dele).
-function setSizeIframeClassicoPro(tLeft) {
-    var arv = document.getElementById('ifrArvore');
-    var vis = document.getElementById('ifrVisualizacao');
-    if (!arv || !vis) return;
-    var total = arv.offsetWidth + vis.offsetWidth;
-    var esquerda = Math.min(Math.round(tLeft), total - 300);
-    if (!total || esquerda <= 0) return;
-    arv.style.width = esquerda + 'px';
-    vis.style.width = (total - esquerda) + 'px';
-}
 
 // Socorro para o modal de senha do processo sigiloso ("Identificacao de Acesso") quando ele nao abre. Quem abre o
 // modal e o inicializar() da propria pagina, no onload; este arquivo roda antes, no document.ready. Chamar o
@@ -1837,64 +1769,11 @@ function scriptVisualizacaoPro(ifrV) {
     if (typeof checkPageVisualizacao === 'function') checkPageVisualizacao();
 }
 
-function loadScriptArvorePro() {
-    if ( $('#ifrArvore').length ) {
-        $('#ifrArvore').on("load", function() {
-            initLoadSeiProArvore();
-        });
-    }
-}
-function initLoadSeiProArvore(TimeOut = 1000) {
-    if (TimeOut <= 0) { return; }
-    if (typeof $('#ifrArvore')[0].contentWindow.initSeiProArvore !== 'undefined' ) {
-        execArvorePro($('#ifrArvore')[0].contentWindow.initSeiProArvore);
-    } else {
-        setTimeout(function(){
-            initLoadSeiProArvore(TimeOut - 100);
-            if(typeof verifyConfigValue !== 'undefined' && verifyConfigValue('debugpage'))console.log('Reload initLoadSeiProArvore');
-        }, 500);
-    }
-}
-function loadResizeIframeArvoreNewSEI() {
-    if ($("#divIframeArvore").length) {
-        setTimeout(() => {
-            $("#divIframeArvore").resizable({
-                handles: "e,  w",
-                minWidth: 200,
-                maxWidth: $(document).width() - 600,
-                start: function() {
-                    ifr = $('#ifrArvore');
-                    var d = $('<div></div>');
-                    $('#divConteudo').append(d[0]);
-                    d[0].id = 'temp_div';
-                    d.css({
-                        position: 'absolute'
-                    });
-                    d.css({
-                        top: ifr.position().top,
-                        left: 0
-                    });
-                    d.height(ifr.height());
-                    d.width('100%');
-                },
-                stop: function() {
-                    $('#temp_div').remove();
-                    setSizeIframePro($('#ifrArvore').width());
-                }
-            });
-            loadDBClickResizeIframeArvore();
-        }, 2000);
-    }
-}
-function loadDBClickResizeIframeArvore() {
-    $("#divIframeArvore").on('dblclick', function() { setResizeArvoreMaxWidth(60, true) }).attr('onmouseover', 'return infraTooltipMostrar(\'Duplo clique para redimensionar pela largura total da \u00E1rvore\')').attr('onmouseout', 'return infraTooltipOcultar();');
-}
 function loadScriptPro() {
 	if ( frmEditor.length || $('#divEditores').length ) {
 	} else {
         $(document).ready(function () {
             loadScriptVisualizacaoPro();
-            loadScriptArvorePro();
         });
     }
 }

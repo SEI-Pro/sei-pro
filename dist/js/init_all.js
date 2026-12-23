@@ -145,7 +145,7 @@ function loadScriptProAll() {
         if (typeof jmespath === 'undefined') sproGetScript("js/lib/jmespath.min.js");
         // Sem "typeof DOMPurify": aqui e o mundo ISOLADO, onde o manifest ja carregou o purify, e a guarda
         // dava sempre falso -- o purify nunca chegava ao mundo da PAGINA, onde o htmlPro
-        // roda (mesma armadilha documentada no init_arvore.js). O <script> ja no DOM evita pedir duas vezes.
+        // roda (mesma armadilha do jQuery). O <script> ja no DOM evita pedir duas vezes.
         if (!document.querySelector('script[src*="/js/lib/purify.min.js"]')) sproGetScript("js/lib/purify.min.js");
         if (typeof moment === 'undefined') sproGetScript("js/lib/moment.min.js");
     }

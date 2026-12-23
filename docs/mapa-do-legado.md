@@ -83,6 +83,7 @@ Tamanho = linhas do arquivo em `dist/js/`; "restantes" = funções que **não** 
 
 ### 2.4 Árvore do processo
 
+- **Apagado em 22/12/2026 (fim do legado, plano 3):** `sei-pro-arvore.js`, `init_arvore.js` e o grupo da árvore do `sei-functions-pro.js` (largura e redimensionar, `execArvorePro` e a carga da árvore, `uniqPro`); o que estava vivo foi para `processo/` (ver "Fim do legado da árvore" no `processo/README.md`). O texto abaixo é histórico.
 - Arquivo: `sei-pro-arvore.js` — **302 linhas e 15 funções depois do plano 9** (09/12/2026; eram 571 e 44 depois do plano 8). 1,1 mil linhas (1.142, depois da remoção do Atividades em 09/12/2026, que tirou ~425 linhas e 17 funções: o painel de atividades, o de prescrição e o bilhete da anotação legada), 44 funções (**~40 restantes**; antes da remoção eram 1.566 e 61; eram 3.127 linhas e 110 funções antes do plano 1, 1.798 e 71 depois dele e 1.596 e 61 depois do plano 2; o plano 2b, de 07/12/2026, tirou mais 30 linhas e nenhuma função: só os trechos que chamavam o que saiu).
 - Conteúdo: post-its (`sticknote*`), barra de ações do documento, valores padrão de novo documento (`newdoc*`: formato, nome, nível, sigilo, observação, hoje; hoje lidos por `envio-documentos/`), ajuste do tamanho da árvore, citações. O upload de documentos externos por arrastar (Dropzone, `uploaddocsexternos`) saiu no plano 5. Numerar documentos, cores de marcadores, divisão de linhas e destaque de não assinados saíram no plano 2.
 - O módulo `processo` já cobre capa, painéis, filtro, menu rápido, Gantt, título e aviso; o que sobra aqui é o resto.
@@ -152,6 +153,8 @@ Em 20/11/2026 saíram `sei-pro-favoritos.js` (1,8 mil linhas), `sei-pro-docs-lot
 **Fim do legado, plano 1 (mortos e segurança), 22/12/2026** (spec `docs/superpowers/specs/2026-12-22-fim-do-legado-design.md`): apagados o `init_db.js` (aceitava opção e base pela URL), a cópia das chaves OpenAI/Gemini para o `localStorage` do SEI, o `ckeditor.js` sem consumidor, o menu "Personalizar" antigo, os ramos do estilo antigo (`seiSlim`) e globais sem leitor. Linhas (antes → depois): `sei-functions-pro.js` 2.539 → 1.901; `init.js` 424 → 386; `sei-pro-arvore.js` 302 → 154; `init_db.js` 263 → 0; `init_all.js` 200 → 168; `init_arvore.js` 116 → 83. Continuam na sequência os planos 2 a 8 da spec.
 
 **Fim do legado, plano 2 (carregadores em TS), 22/12/2026:** `protecao-sessao.js`, `init_pwd.js` e `background.js` passaram a ser gerados pelo pacote `carregadores/`, nos mesmos caminhos e com o mesmo comportamento; o bloco do login no manifest deixou de carregar o jQuery e o jmespath.
+
+**Fim do legado, plano 3 (árvore), 22/12/2026:** `sei-pro-arvore.js` e `init_arvore.js` apagados; sigiloso, "(URGENTE)", fonte dos ícones, largura/redimensionar e a ponte das Ações em lote em `processo/`. O bloco do quadro da árvore no manifest é só de CSS, e o `sei-functions-pro.js` deixou de ser injetado nesse quadro.
 
 ## 4.1. Regra de empacotamento depois da limpeza (20/11/2026)
 

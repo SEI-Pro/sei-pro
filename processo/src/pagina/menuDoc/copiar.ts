@@ -1,5 +1,5 @@
 /**
- * Os textos que o menu copia, iguais aos do legado (`callActionsArvore` e `getCitacaoDoc` em sei-pro-arvore.js):
+ * Os textos que o menu copia, iguais aos do legado (`callActionsArvore` e `getCitacaoDoc` no antigo sei-pro-arvore.js):
  * o número SEI e o nome vêm do TEXTO do nó na árvore (como o usuário o vê), e a citação respeita a opção
  * `citacaodoc` das configurações.
  */
