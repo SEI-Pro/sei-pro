@@ -47,10 +47,8 @@ const ATRIBUTOS_URL_PRO = /^(href|src|srcset|action|formaction|background|poster
 
 const preservaAtributo = (preservar: string[] | undefined, nome: string): boolean => !!preservar && preservar.indexOf(nome) !== -1;
 
-type FnRgbToHex = (r: number, g: number, b: number) => string;
-
-/** Fallback trivial do `rgbToHex` do `sei-functions-pro.js` (usa o global quando existe, como o legado). */
-function hexLocal(r: number, g: number, b: number): string {
+/** `#rrggbb` de tres componentes. */
+function rgbToHex(r: number, g: number, b: number): string {
   const hex = (n: number): string => {
     const s = (n & 255).toString(16);
     return s.length === 1 ? `0${s}` : s;
@@ -63,7 +61,7 @@ function hexLocal(r: number, g: number, b: number): string {
  * O alfa nao some: 0 vira `transparent`; entre 0 e 1 vira a cor ja composta sobre o branco do documento
  * (`rgba(0,0,0,.05)` -> `#f2f2f2`); sem alfa ou alfa >= 1: `#rrggbb` direto.
  */
-export function rgbParaHex(texto: string, rgbToHex: FnRgbToHex = hexLocal): string {
+export function rgbParaHex(texto: string): string {
   if (!texto) return texto;
   return texto.replace(
     /rgba?\(\s*(\d+)(?:\s*,\s*|\s+)(\d+)(?:\s*,\s*|\s+)(\d+)\s*(?:[,/]\s*([\d.]+)(%?)\s*)?\)/gi,
@@ -99,7 +97,7 @@ function comentariosProtegidos(no: Node, achados: Node[]): void {
 }
 
 /** Limpa, in-place, um no raiz (Element ou Document) e todos os descendentes. A ordem das passadas e a do legado. */
-export function limparRaiz<T extends ParentNode & Node>(raiz: T, preservar?: string[], rgbToHex: FnRgbToHex = hexLocal): T {
+export function limparRaiz<T extends ParentNode & Node>(raiz: T, preservar?: string[]): T {
   // 1) comentarios residuais (marcadores {cke_protected} do CKEditor)
   const comentarios: Node[] = [];
   comentariosProtegidos(raiz, comentarios);
@@ -144,7 +142,7 @@ export function limparRaiz<T extends ParentNode & Node>(raiz: T, preservar?: str
     }
     // 2d) cores rgb()/rgba() -> hex no style inline
     const style = el.getAttribute("style");
-    if (style && /rgba?\(/i.test(style)) el.setAttribute("style", rgbParaHex(style, rgbToHex));
+    if (style && /rgba?\(/i.test(style)) el.setAttribute("style", rgbParaHex(style));
   }
   return raiz;
 }
@@ -153,15 +151,10 @@ export function limparRaiz<T extends ParentNode & Node>(raiz: T, preservar?: str
  * Recebe HTML e devolve HTML limpo (desembrulhando o `<body>`). O texto vai a um `DOMParser` (documento inerte); o embrulho
  * `<html><body>` mantem no corpo o que viria antes do primeiro elemento (comentarios, espacos).
  */
-export function limparHtml(
-  html: string,
-  preservar: string[] | undefined,
-  Parser: typeof DOMParser,
-  rgbToHex: FnRgbToHex = hexLocal,
-): string {
+export function limparHtml(html: string, preservar: string[] | undefined, Parser: typeof DOMParser): string {
   if (typeof html !== "string" || html === "" || !precisaLimpar(html, preservar)) return html;
   const inerte = new Parser().parseFromString(`<!doctype html><html><body>${html}</body></html>`, "text/html");
-  limparRaiz(inerte.body, preservar, rgbToHex);
+  limparRaiz(inerte.body, preservar);
   return inerte.body.innerHTML;
 }
 
@@ -185,7 +178,6 @@ interface EditorLimpeza {
 const ed = (e: object): EditorLimpeza => e as EditorLimpeza;
 
 interface Monolito {
-  rgbToHex?: FnRgbToHex;
   enableButtonSavePro?(): void;
 }
 
@@ -202,12 +194,11 @@ function criarLimpeza(c: Contexto) {
   const A = c.adaptador;
   const w = c.win as unknown as Monolito;
   const Parser = (): typeof DOMParser => c.doc.defaultView?.DOMParser ?? globalThis.DOMParser;
-  const rgbToHex: FnRgbToHex = (r, g, b) => (typeof w.rgbToHex === "function" ? w.rgbToHex(r, g, b) : hexLocal(r, g, b));
   const preservados = (): string[] => ATRIBUTOS_PRESERVADOS_CK4_PRO;
 
-  const limparHtmlPro = (html: string, preservar?: string[]): string => limparHtml(html, preservar, Parser(), rgbToHex);
-  const rgbParaHexPro = (texto: string): string => rgbParaHex(texto, rgbToHex);
-  const limparRaizPro = <T extends ParentNode & Node>(raiz: T, preservar?: string[]): T => limparRaiz(raiz, preservar, rgbToHex);
+  const limparHtmlPro = (html: string, preservar?: string[]): string => limparHtml(html, preservar, Parser());
+  const rgbParaHexPro = (texto: string): string => rgbParaHex(texto);
+  const limparRaizPro = <T extends ParentNode & Node>(raiz: T, preservar?: string[]): T => limparRaiz(raiz, preservar);
 
   /** Limpeza sob demanda de uma instancia (getData -> limpa -> setData). Devolve true se algo mudou. */
   function limparEditorPro(editor?: Editor | null): boolean {

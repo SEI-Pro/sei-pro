@@ -53,7 +53,6 @@ if (!sproCedeAoModulo()) { (function silenciarUnloadDoJqueryPro() {
 var dadosProcessoPro = window.dadosProcessoPro || {};
 var dialogBoxPro = false;
 var alertBoxPro = false;
-var delayCrash = false;
 var isNewSEI = sproCedeAoModulo() ? false : getIsNewSEI(); // getIsNewSEI grava em optionsPro: na copia que cede nao grava nada
 // As globais abaixo (isSEI_5, ifrVisualizacao_...) dependem da
 // versao do SEI guardada no sessionStorage, que so era gravada pelo initSeiPro do Controle de Processos.
@@ -63,8 +62,6 @@ var isNewSEI = sproCedeAoModulo() ? false : getIsNewSEI(); // getIsNewSEI grava 
 // (SEI 3, 4 e 5): quando ele esta na pagina, grava a versao antes de calcular as globais.
 if (!sproCedeAoModulo()) { if (!getSeiVersionPro() && $('img[title*="Sistema Eletr\u00F4nico de Informa\u00E7\u00F5es - Vers\u00E3o"]').length) setSeiVersionPro(); }
 var isSEI_5 = isNewSEI && getSeiVersionPro() && compareVersionNumbers(getSeiVersionPro(),'5') >= 0 ? true : false;
-const lnkInfraUnidade = $('#lnkInfraUnidade').attr('onclick');
-var siglaUnidadeAtual = isNewSEI ? $('#lnkInfraUnidade').text().trim() : $('#selInfraUnidades').find('option:selected').text().trim();
 var frmEditor = isSEI_5 ? $('.infra-editor__editor-completo') : $('#frmEditor');
 var ifrVisualizacao_ = isNewSEI && getSeiVersionPro() && compareVersionNumbers(getSeiVersionPro(),'4.1.0') >= 0 ? 'ifrConteudoVisualizacao' : 'ifrVisualizacao';
 var $ifrVisualizacao = '#'+ifrVisualizacao_;
@@ -553,13 +550,6 @@ function reescreverDocumentoPro(alvo, html, modo) {
     return $alvo;
 }
 
-// Texto qualquer (data, nome vindo do SEI) pronto para um atributo entre aspas duplas: sem isto um
-// apostrofo, aspas ou "<" no dado fechava o atributo ou a tag.
-function atributoPro(v) {
-    var s = (v === null || v === undefined) ? '' : String(v);
-    return s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/'/g, '&#39;');
-}
-
 // Atributo removido nao deixa rastro: foi assim que o selo de prazo da janela de prescricoes
 // perdeu o tooltip na 2.2.2 sem que teste, verificador ou validacao ao vivo notassem. O DOMPurify
 // guarda em DOMPurify.removed o que tirou na ULTIMA chamada; aqui isso vira aviso no console, uma
@@ -586,22 +576,6 @@ function relatarRemocoesPro() {
     }
 }
 
-
-// Parse SO PARA LER. $(html) parseia no documento VIVO: um <img src=x onerror=...> que venha na
-// resposta do servidor dispara ali mesmo, antes de qualquer insercao. O DOMParser devolve um
-// documento inerte, sem contexto de navegacao: nada carrega, nada executa. Devolve os mesmos nos
-// de topo que o $(html) devolvia -- o jQuery descarta as tags html/head/body e poe o conteudo das
-// duas no mesmo nivel --, entao .find(), .filter(), .hasClass() e .html() respondem igual.
-// Cuidado ao MOVER um desses nos para a pagina com .append(): o jQuery executa <script> que
-// encontrar ao inserir.
-function lerHtmlPro(html) {
-    var texto = (html === null || html === undefined) ? '' : String(html);
-    var ini = texto.indexOf('<'), fim = texto.lastIndexOf('>');
-    if (ini < 0 || fim < ini) return $([]);
-    var doc = new DOMParser().parseFromString(texto.slice(ini, fim + 1), 'text/html');
-    var nos = Array.prototype.slice.call(doc.head.childNodes).concat(Array.prototype.slice.call(doc.body.childNodes));
-    return $(nos);
-}
 
 
 
@@ -754,12 +728,6 @@ function infraFormatarTamanhoBytes(numBytes){
 function escapeComponent(str) {  
     return escape(str).replace(/\+/g, '%2B');
 }
-// Texto vindo do SEI (especificacao, interessados, assuntos, observacoes, nomes de tipo e de documento), lido com
-// .val()/.text(), para dentro de HTML montado por concatenacao: sem o escape, uma especificacao como
-// <img src=x onerror=...> virava elemento no documento do editor (no CK4, no DOM vivo do iframe, com a sessao do SEI).
-function textoParaHtmlPro(valor) {
-    return String((valor === null || typeof valor === 'undefined') ? '' : valor).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-}
 // rgbToHexString() -> barra-documento (plano 8)/ (extraido para modulo)
 // rgbToHex() -> barra-documento (plano 8)/ (extraido para modulo)
 function hexToRgb(hex) {
@@ -776,15 +744,6 @@ function addAlpha(color, opacity) {
     return color + _opacity.toString(16).toUpperCase();
 }
 
-function getHashTagsPro(inputText) {  
-    var regex = /(?:^|\s)(?:#)([a-zA-Z+-§\d]+)/gm;
-    var matches = [];
-    var match;
-    while ((match = regex.exec(inputText))) {
-        matches.push(match[1].trim().replace(/\.|\,|\:|\//g, ''));
-    }
-    return matches;
-}
 function getBrightnessColor(value) {
     var rgb = hexToRgb(value);
     return Math.round(((parseInt(rgb.r) * 299) + (parseInt(rgb.g) * 587) + (parseInt(rgb.b) * 114)) / 1000);
@@ -963,12 +922,6 @@ function updateOptionsPro(item) {
         setOptionsPro(item, oldOption);
         localStorageRemovePro(item);
     }
-}
-function removeAcentos(str) {
-    return (typeof str !== 'undefined' && str !== null && typeof str.normalize === 'function') ? str.normalize("NFD").replace(/[\u0300-\u036f]/g, "") : '';
-}
-function randomNumber(min, max) {
-  return Math.floor(Math.random() * (max - min + 1) + min);
 }
 
 

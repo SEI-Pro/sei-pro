@@ -6,7 +6,6 @@ import {
   criarEscritaInterativa as criarEscritaReal,
   detectarGatilho,
   type EscritaInterativa,
-  escaparHtml,
   recurso as escrita,
   type FonteDeUnidades,
   type ItemEscrita,
@@ -363,8 +362,6 @@ export async function verificarEscritaInterativa(): Promise<void> {
   igual("consultaValida: nao-texto nao", consultaValida(42), false);
   igual("normalizar: tira acento e baixa a caixa", normalizar("Ação É"), "acao e");
   igual("normalizar: nulo vira vazio", normalizar(null), "");
-  igual("escaparHtml: escapa & < > e aspas", escaparHtml(`<a href="x">&</a>`), "&lt;a href=&quot;x&quot;&gt;&amp;&lt;/a&gt;");
-  igual("escaparHtml: nulo vira vazio", escaparHtml(undefined), "");
 
   // ============================================================ provedor '#'
   secao("recurso escrita-interativa: provedor '#' (campos do processo)");
@@ -452,10 +449,8 @@ export async function verificarEscritaInterativa(): Promise<void> {
     const hostil = (await api.buscar("#", ""))[0] as ItemEscrita;
     igual("hostil: o rotulo e so texto", hostil.rotulo, "<img src=x onerror=alert(1)> (9)");
     checar("hostil: o HTML do item nao tem <img nem <script", !/<img|<script/i.test(hostil.html), hostil.html);
-    // textoParaHtmlPro do monolito, quando existe, e quem escapa
-    k.win.textoParaHtmlPro = (t: string) => `[${t}]`;
-    checar("usa textoParaHtmlPro do monolito quando existe", (await api.buscar("#", ""))[0]?.html.includes("[9]") === true);
-    k.win.textoParaHtmlPro = undefined;
+    k.win.dadosProcessoPro = { listDocumentos: [{ id_protocolo: "1", documento: "O'Brien", nr_sei: "9" }] };
+    checar("apostrofo do documento entra escapado", (await api.buscar("#", ""))[0]?.html.includes("O&#39;Brien") === true);
 
     // falhas de terceiros nao derrubam
     k.win.dadosProcessoPro = {

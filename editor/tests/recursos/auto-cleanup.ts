@@ -156,12 +156,7 @@ export async function verificarAutoCleanup(): Promise<void> {
     igual("rgbParaHexPro: vazio volta vazio", g.rgbParaHexPro(""), "");
     igual("rgbParaHexPro: nulo volta nulo", g.rgbParaHexPro(null), null);
     igual("modulo: rgbParaHex puro (sem pagina) usa o hexadecimal local", rgbParaHex("rgb(255, 0, 0)"), "#ff0000");
-
-    // o rgbToHex do monolito, quando existe, manda (como no legado)
-    (win as Qualquer).rgbToHex = (r: number, gg: number, b: number) => `#M${r}-${gg}-${b}`;
-    igual("rgbToHex do monolito e usado quando existe", g.rgbParaHexPro("rgb(1, 2, 3)"), "#M1-2-3");
-    delete (win as Qualquer).rgbToHex;
-    igual("sem rgbToHex no monolito, o local assume", g.rgbParaHexPro("rgb(1, 2, 3)"), "#010203");
+    igual("rgbParaHexPro: hexadecimal proprio", g.rgbParaHexPro("rgb(1, 2, 3)"), "#010203");
   }
 
   // ======== limpeza pura ========

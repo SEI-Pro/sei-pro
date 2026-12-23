@@ -629,22 +629,6 @@ async function cenarios(versao: Versao, nome: (t: string) => string): Promise<vo
     );
   }
 
-  // ---- dados do processo ainda vazios: vale a copia da sessao (id_procedimento da URL) ----
-  {
-    const c = montarCaso(versao, { paragrafos: [`Proc ${PROCESSO_A}.`] });
-    c.win.dadosProcessoPro = {};
-    c.win.sessionStorageRestorePro = (chave: string) =>
-      chave === "dadosSessionProcessoPro"
-        ? [
-            { propProcesso: { hdnIdProcedimento: 1, txtProtocoloExibir: "00000.000001/2000-01" } },
-            { propProcesso: { hdnIdProcedimento: "77", hdnProtocoloFormatado: PROCESSO_A }, listDocumentos: [{ nr_sei: "12345678" }] },
-          ]
-        : null;
-    c.g.converterNumerosSeiEmLotePro?.(null);
-    const d = dialogoAberto(c.doc) as HTMLElement;
-    igual(nome("sessao: o processo atual e o do id_procedimento da URL (vem desmarcado)"), [itens(d).length, marcados(d)], [1, []]);
-  }
-
   // ---- falhas: o servidor recusa um numero ----
   {
     const c = montarCaso(versao, { paragrafos: ["Veja 1234567 e 7777777 e 7777777."] });

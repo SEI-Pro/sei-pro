@@ -49,6 +49,13 @@ function comOrigem(win: Window): void {
   w.location = { href: `${RAIZ}controlador.php?acao=editor_montar`, origin: "https://treinamento.sei.sp.gov.br" };
   w.postMessage = () => {};
 }
+/** A sigla da unidade no cabecalho da janela do editor (o que o recurso le). */
+export function comUnidade(doc: Document, sigla: string): void {
+  const a = doc.createElement("a");
+  a.id = "lnkInfraUnidade";
+  a.textContent = sigla;
+  doc.body.append(a);
+}
 const pausa = (ms = 20): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
 const ctxDe = (c: { win: Window; doc: Document }, fetchFn?: typeof fetch): Contexto => ({
@@ -98,10 +105,8 @@ export async function verificarDadosProcesso(): Promise<void> {
       },
       listDocumentos: [],
     };
-    w.siglaUnidadeAtual = "GPF";
+    comUnidade(c.doc, "GPF");
     w.checkProcessoSigiloso = () => registro.sigiloso;
-    w.getHashTagsPro = (t: string) => (t.match(/#\w+/g) ?? []).map((x) => x.slice(1));
-    w.textoParaHtmlPro = escapar;
     let chamouLegado = 0;
     w.updateDadosProcesso = () => (chamouLegado += 1);
     // o corpo do documento com dois campos: um com valor e um sem
@@ -263,6 +268,18 @@ export async function verificarDadosProcesso(): Promise<void> {
       `dados-processo ${v}: campos limpos e sucesso avisado`,
       nome.value === "" && valor.value === "" && /salvo com sucesso/.test(aviso()),
     );
+
+    nome.value = "hostil";
+    valor.value = "<img src=x onerror=alert(1)>";
+    clicar(e, "Salvar campo");
+    await pausa();
+    igual(
+      `dados-processo ${v}: valor personalizado entra como texto, nunca como HTML`,
+      [...e.querySelectorAll("#listDados option")].find((o) => o.textContent?.includes("#hostil"))?.getAttribute("value"),
+      "&lt;img src=x onerror=alert(1)&gt;",
+    );
+    clicar(e, "Remover #hostil");
+    await pausa();
 
     clicar(e, "Editar #gestor");
     igual(`dados-processo ${v}: Editar devolve nome e valor aos campos`, [nome.value, valor.value], ["gestor", "Ana"]);

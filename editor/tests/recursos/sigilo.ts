@@ -221,17 +221,18 @@ export async function verificarSigilo(): Promise<void> {
     igual("CK5: editor do CK4, sem despachante ou nulo e ignorado", escutas.length, 1);
   }
 
+  const aleatorio = Math.random;
   await nosDoisEditores("sigilo", async (c: CasoEditor) => {
     usarDocumento(c.doc);
     const v = `[CK${c.versao}]`;
-    const w = c.win as unknown as Record<string, unknown>;
     const adaptador = criarAdaptador(c.win);
     const estado = { sel: true, recusas: 0 };
     adaptador.aoRecusarEscrita(() => {
       estado.recusas += 1;
     });
     adaptador.temSelecao = () => estado.sel;
-    w.randomNumber = () => 9;
+    // sem o `randomNumber` do legado: o sorteio de 8 a 15 blocos sai do Math.random (0,125 -> 9)
+    Math.random = () => 0.125;
     vistaSegueOsDados(c);
     const g = sigilo.globais(ctxDe(c.win, c.doc, adaptador)) as Record<string, Fn>;
     const BLOCOS = "█".repeat(9);
@@ -684,6 +685,7 @@ export async function verificarSigilo(): Promise<void> {
       e.closest("dialog")?.remove();
     }
   });
+  Math.random = aleatorio;
 
   // ======== CK5: marca no model (GHS) ========
   secao("recurso sigilo: marca no model do CK5");

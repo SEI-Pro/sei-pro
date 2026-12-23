@@ -36,7 +36,6 @@ export const INICIALIZADORES_LEGADOS: readonly string[] = [
   "getDialogBatchImgQuality",
   "initDialogImageEditorPro",
   "reloadModalLink",
-  "checkLoadJqueryUI",
 ];
 
 /** O `initDropImages` do legado esperava 1 s antes de ligar o arrasto de imagem nos corpos. */

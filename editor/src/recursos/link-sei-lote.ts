@@ -81,7 +81,6 @@ interface DadosDoProcesso {
 /** Globais da pagina que este recurso usa (todos opcionais): `sei-functions-pro.js`, dados do processo e outros recursos. */
 interface Monolito {
   dadosProcessoPro?: DadosDoProcesso;
-  sessionStorageRestorePro?(chave: string): DadosDoProcesso[] | null | undefined;
   INFRA_EDITOR_CONFIG?: { sei?: { urlBuscarProtocoloSei?: string } };
   CKEDITOR?: Ck4Global;
   alert?: (msg?: unknown) => void;
@@ -257,26 +256,7 @@ export const recurso: Recurso = {
 
     const busca = (): string => c.win.location?.search ?? "";
 
-    /**
-     * Dados do processo em que o documento esta. Na janela do editor o `dadosProcessoPro` pode ainda estar vazio (SEI 5, na
-     * primeira abertura logo depois de criar o documento). A copia da sessao (`dadosSessionProcessoPro`), achada pelo
-     * `id_procedimento` da URL, so serve de reserva: desde o plano 4 a carga automatica do iframe oculto nao a grava mais, e
-     * so ha entrada nela se um escritor por clique do legado a tiver semeado. Sem nenhuma das duas, vale o que ha.
-     */
-    function dadosDoProcesso(): DadosDoProcesso {
-      const local = w.dadosProcessoPro ?? {};
-      if (local.propProcesso) return local;
-      try {
-        const id = new URLSearchParams(busca()).get("id_procedimento");
-        const sessao = typeof w.sessionStorageRestorePro === "function" ? w.sessionStorageRestorePro("dadosSessionProcessoPro") : null;
-        if (id && Array.isArray(sessao)) {
-          for (const s of sessao) if (s?.propProcesso && String(s.propProcesso.hdnIdProcedimento) === id) return s;
-        }
-      } catch {
-        // sem sessao: vale o que ha
-      }
-      return local;
-    }
+    const dadosDoProcesso = (): DadosDoProcesso => w.dadosProcessoPro ?? {};
 
     function comprimentosNumeroSei(): number[] {
       const tamanhos: number[] = [];

@@ -2,6 +2,7 @@ import { htmlParaNos } from "../adaptador/html";
 import type { Editor } from "../adaptador/tipos";
 import { aquecerUnidadesEnvio, pesquisarUnidadesEnvio } from "../dados/escritas";
 import { type DadosProcesso, htmlLinksProtocolo, listaDadosEditor, qrDoProcesso } from "../nucleo/campos-dinamicos";
+import { escaparHtml } from "../util/html";
 import type { Contexto, Recurso } from "./tipos";
 
 /**
@@ -73,7 +74,6 @@ interface Monolito {
   dadosProcessoPro?: { propProcesso?: unknown; listDocumentos?: DocumentoDoProcesso[] };
   getCitacaoDoc?(): string;
   getConfigValue?(chave: string): string | undefined;
-  textoParaHtmlPro?(texto: string): string;
   DOMParser?: typeof DOMParser;
 }
 
@@ -122,14 +122,6 @@ export function normalizar(s: unknown): string {
     // sem normalize: segue com o texto como veio
   }
   return t.toLowerCase();
-}
-
-export function escaparHtml(s: unknown): string {
-  return String(s ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
 }
 
 // Antes do marcador: inicio, espaco (inclui nbsp) ou abertura de parenteses/colchetes/aspas.
@@ -259,7 +251,7 @@ function montar(c: Contexto, opcoes: OpcoesCriar): Instancia {
       const docs = w.dadosProcessoPro?.listDocumentos ?? [];
       const citacaoDoc = typeof w.getCitacaoDoc === "function" ? w.getCitacaoDoc() : "";
       const cita4 = typeof w.getConfigValue === "function" && w.getConfigValue("citacaodoc") === "citacaodoc_4";
-      const esc = (t: unknown): string => (typeof w.textoParaHtmlPro === "function" ? w.textoParaHtmlPro(String(t ?? "")) : escaparHtml(t));
+      const esc = (t: unknown): string => escaparHtml(String(t ?? ""));
       for (const v of docs) {
         if (!v?.documento) continue;
         const temNr = (v.nr_sei ?? "") !== "";
@@ -359,7 +351,7 @@ function montar(c: Contexto, opcoes: OpcoesCriar): Instancia {
               sigla,
               nome,
               rotulo: desc,
-              html: `<span class="ancoraSei interessadoSeiPro" data-id="${escaparHtml(u.id)}" style="text-indent:0px;">${escaparHtml(desc)}</span>`,
+              html: `<span class="ancoraSei interessadoSeiPro" data-id="${escaparHtml(String(u.id ?? ""))}" style="text-indent:0px;">${escaparHtml(desc)}</span>`,
             };
           });
         itens.sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0) || (a.sigla?.length ?? 0) - (b.sigla?.length ?? 0));

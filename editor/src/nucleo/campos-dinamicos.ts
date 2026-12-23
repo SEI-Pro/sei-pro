@@ -1,8 +1,10 @@
 import type { Editor } from "../adaptador";
+import { siglaDaJanela } from "../dados/origem";
 import type { Contexto } from "../recursos/tipos";
 import { dataLonga } from "../util/data-por-extenso";
 import { escaparHtml } from "../util/html";
 import { gerarQr } from "../util/qr";
+import { hashTags } from "../util/texto";
 
 /**
  * Campos dinamicos e dados do processo (porte de `textoCamposDinamicosPro`, `substituirCampoDinamicoPro`,
@@ -59,9 +61,9 @@ export interface OpcoesDocumentos {
 
 const PADRAO_DOCUMENTOS: OpcoesDocumentos = { citacao: "SEI nº ", cita4: false, idDocumentoAtual: null };
 
-/** O `textoParaHtmlPro`: texto (ou nada) -> HTML seguro, com o apostrofo tambem escapado. */
+/** Texto (ou nada) -> HTML seguro. */
 function esc(valor: unknown): string {
-  return escaparHtml(valor === null || valor === undefined ? "" : String(valor)).replace(/'/g, "&#39;");
+  return escaparHtml(valor === null || valor === undefined ? "" : String(valor));
 }
 
 const campo = (html: string): string => `<span class="ancoraSei dynamicField">${html}</span>`;
@@ -107,7 +109,7 @@ function htmlDoDocumento(v: DocumentoDoProcesso | undefined | null, o: OpcoesDoc
 }
 
 // por RegExp(string): com o literal o bundle sairia com o nbsp cru (byte nao-ASCII)
-const NBSP = new RegExp("\\u00a0", "g");
+const NBSP = /\u00a0/g;
 
 /** O `textoCamposDinamicosPro`: o texto em que as #hashtags sao procuradas, sem `<style>`/`<script>` nem a tarja de sigilo. */
 export function textoDosCampos(paragrafos: Element[]): string {
@@ -352,8 +354,6 @@ export function qrDoProcesso(d: DadosProcesso, win: Window): string {
 /** O que o legado deixa em `window` e a substituicao le. */
 interface Pagina {
   dadosProcessoPro?: DadosProcesso;
-  siglaUnidadeAtual?: string;
-  getHashTagsPro?(texto: string): string[];
   getCitacaoDoc?(): string;
   getConfigValue?(chave: string): string | undefined;
   DOMParser?: typeof DOMParser;
@@ -501,8 +501,8 @@ export function substituirCampos(
     return { substituidos: 0, naoSubstituidos: 0, recusado: true };
   }
   const texto = textoDosCampos(A.findInBody(editor, "p"));
-  const tags = unicos(typeof w.getHashTagsPro === "function" ? w.getHashTagsPro(texto) : []);
-  const unidade = String(w.siglaUnidadeAtual ?? "");
+  const tags = unicos(hashTags(texto));
+  const unidade = siglaDaJanela(c.doc);
   const docs = opcoesDocumentos(c);
   const qr = tags.includes("qrcode") ? qrDoProcesso(d, c.win) : "";
   const valores = new Map(Object.entries(camposDoProcesso(tags, d, unidade, hoje, { qr, docs })));

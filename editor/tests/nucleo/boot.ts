@@ -357,7 +357,6 @@ function verificarBoot(): void {
     "getDialogBatchImgQuality",
     "initDialogImageEditorPro",
     "reloadModalLink",
-    "checkLoadJqueryUI",
   ]);
   const b = paraBoot();
   const ditos = avisos(() => iniciarNucleo(b.c));

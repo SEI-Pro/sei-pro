@@ -58,7 +58,6 @@ export function lerDocumentosPublicos(doc: Document, origem: string, hrefProcess
 
 interface Monolito {
   dadosProcessoPro?: { listAndamento?: { processo?: string } };
-  delayCrash?: boolean;
   getCitacaoDoc?(): string;
 }
 
@@ -137,7 +136,6 @@ export const recurso: Recurso = {
       };
 
       const falha = () => {
-        w.delayCrash = false;
         ocupado(false, "Não foi possível usar a pesquisa pública agora. Tente de novo.");
       };
 
@@ -182,14 +180,12 @@ export const recurso: Recurso = {
           avisar("Digite o processo e o código da imagem.");
           return;
         }
-        w.delayCrash = true;
         blocoLista.setAttribute("hidden", "");
         inserir.setAttribute("disabled", "");
         ocupado(true, "Pesquisando…");
         const d = documentoDoIframe();
         if (!d) {
           ocupado(false, "A pesquisa pública não está carregada.");
-          w.delayCrash = false;
           return;
         }
         const campoCodigo = d.querySelector<HTMLInputElement>("#txtCaptcha") ?? d.querySelector<HTMLInputElement>("#txtInfraCaptcha");
@@ -199,7 +195,6 @@ export const recurso: Recurso = {
         d.querySelector<HTMLElement>("#sbmPesquisar")?.click();
         await espera(800);
         const href = await aguardar((dd) => dd.querySelector("#conteudo a.protocoloNormal")?.getAttribute("href") ?? null);
-        w.delayCrash = false;
         if (!href) {
           ocupado(false, "Processo não encontrado ou código incorreto. Confira e tente com outro código.");
           void getDadosIframeProcessoPublicoPro().catch(falha);
@@ -267,7 +262,6 @@ export const recurso: Recurso = {
         conteudo: raiz,
         aoFechar: () => {
           versao += 1;
-          w.delayCrash = false;
         },
       });
       void getDadosIframeProcessoPublicoPro().catch(falha);

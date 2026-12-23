@@ -7,6 +7,7 @@ import { comMensagens } from "../dados/mensagens";
 import { clicar, dialogoAberto, usarDocumento } from "../dialogo";
 import { type CasoEditor, nosDoisEditores, totalInseridos, ultimoInserido } from "../falsos";
 import { checar, disparar, igual, secao } from "../util";
+import { comUnidade } from "./dados-processo";
 
 type Fn = (...a: unknown[]) => unknown;
 
@@ -16,8 +17,6 @@ const DOCS = [
   { id_protocolo: "103", documento: "Nota Técnica", nr_sei: "" },
   { id_protocolo: "104", documento: "", nr_sei: "999" },
 ];
-
-const escapar = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 export async function verificarCitacao(): Promise<void> {
   secao("recurso citacao");
@@ -44,7 +43,6 @@ export async function verificarCitacao(): Promise<void> {
     w.checkProcessoSigiloso = () => estado.sigiloso;
     w.getCitacaoDoc = () => "SEI nº ";
     w.getConfigValue = () => estado.config;
-    w.textoParaHtmlPro = escapar;
     const g = citacao.globais(ctx()) as Record<string, Fn>;
     igual(`citacao ${v}: globais do contrato`, Object.keys(g).sort(), [
       "getCitacaoDocumento",
@@ -132,7 +130,6 @@ export async function verificarCitacao(): Promise<void> {
     w.getCitacaoDoc = () => "SEI nº ";
     let config = "citacaodoc_1";
     w.getConfigValue = () => config;
-    w.textoParaHtmlPro = escapar;
     const g = citacao.globais({
       adaptador: criarAdaptador(c.win),
       doc: c.doc,
@@ -180,7 +177,6 @@ export async function verificarCitacao(): Promise<void> {
     w.checkProcessoSigiloso = () => false;
     w.getCitacaoDoc = () => "SEI nº ";
     w.getConfigValue = () => "citacaodoc_1";
-    w.textoParaHtmlPro = escapar;
     const g = citacao.globais({
       adaptador: criarAdaptador(c.win),
       doc: c.doc,
@@ -229,9 +225,7 @@ export async function verificarCitacao(): Promise<void> {
     w.checkProcessoSigiloso = () => false;
     w.getCitacaoDoc = () => "SEI nº ";
     w.getConfigValue = () => "citacaodoc_1";
-    w.textoParaHtmlPro = escapar;
-    w.siglaUnidadeAtual = "GPF";
-    w.getHashTagsPro = () => [];
+    comUnidade(c.doc, "GPF");
     const ctx: Contexto = {
       adaptador: criarAdaptador(c.win),
       doc: c.doc,

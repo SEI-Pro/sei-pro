@@ -25,7 +25,6 @@ interface Monolito {
   checkProcessoSigiloso?(): boolean;
   getCitacaoDoc?(): string;
   getConfigValue?(chave: string): string | undefined;
-  textoParaHtmlPro?(texto: string): string;
   DOMParser?: typeof DOMParser;
 }
 
@@ -159,13 +158,12 @@ export const recurso: Recurso = {
       if (!ed) return false;
       const d = documentos().find((x) => x.id_protocolo === id_protocolo);
       if (!d?.documento) return false;
-      const esc = w.textoParaHtmlPro ?? escaparHtml;
       const nrSei = d.nr_sei !== "" ? d.nr_sei : d.documento;
       const prefixo = w.getCitacaoDoc?.() ?? "SEI nº ";
-      const ancora = `<span contenteditable="false" style="text-indent:0;"><a class="ancoraSei" id="lnkSei${esc(d.id_protocolo)}" style="text-indent:0;">${esc(nrSei)}</a></span>`;
+      const ancora = `<span contenteditable="false" style="text-indent:0;"><a class="ancoraSei" id="lnkSei${escaparHtml(d.id_protocolo)}" style="text-indent:0;">${escaparHtml(nrSei)}</a></span>`;
       let html =
         d.nr_sei !== "" || w.getConfigValue?.("citacaodoc") === "citacaodoc_4"
-          ? `${esc(d.documento.trim())}&nbsp;(${prefixo}${ancora})`
+          ? `${escaparHtml(d.documento.trim())}&nbsp;(${prefixo}${ancora})`
           : ancora;
       // CK5: o link vai no formato do plugin de links do SEI (no CK4 nada muda)
       html = htmlLinksProtocolo(html, A.versao === 5 ? 5 : 4, w.DOMParser);

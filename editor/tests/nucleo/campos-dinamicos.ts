@@ -17,7 +17,9 @@ import {
   textoDosCampos,
 } from "../../src/nucleo/campos-dinamicos";
 import type { Contexto } from "../../src/recursos/tipos";
+import { hashTags } from "../../src/util/texto";
 import { criarCk4, criarCk5, type FalsoCk5 } from "../falsos";
+import { comUnidade } from "../recursos/dados-processo";
 import { checar, igual, secao } from "../util";
 
 const aqui = dirname(fileURLToPath(import.meta.url));
@@ -43,14 +45,6 @@ const opcoesDocs = (citacaodoc?: string): OpcoesDocumentos => ({
   idDocumentoAtual: DOC_ATUAL,
 });
 
-/** O `getHashTagsPro` do `sei-functions-pro.js` (generico, D6: o nucleo o chama pelo `window`). */
-function getHashTagsPro(texto: string): string[] {
-  const regex = /(?:^|\s)(?:#)([a-zA-Z+-§\d]+)/gm;
-  const achados: string[] = [];
-  for (let m = regex.exec(texto); m; m = regex.exec(texto)) achados.push((m[1] ?? "").trim().replace(/\.|,|:|\//g, ""));
-  return achados;
-}
-
 const ctxDe = (doc: Document, win: Window): Contexto => ({
   adaptador: criarAdaptador(win),
   doc,
@@ -60,12 +54,11 @@ const ctxDe = (doc: Document, win: Window): Contexto => ({
   verifyOpcao: () => false,
 });
 
-/** Poe na janela falsa o que o legado deixa em `window` (dados do processo, unidade, hashtags) e o endereco do editor. */
+/** Poe na janela falsa o que o legado deixa em `window` (dados do processo) e a unidade no cabecalho, e o endereco do editor. */
 function prepararJanela(win: Window, d: DadosProcesso = dados()): void {
   const w = win as unknown as Record<string, unknown>;
   w.dadosProcessoPro = d;
-  w.siglaUnidadeAtual = "SEPRO";
-  w.getHashTagsPro = getHashTagsPro;
+  comUnidade(win.document, "SEPRO");
   w.location = { href: LEGADO.url };
 }
 
@@ -78,7 +71,7 @@ function verificarPuras(): void {
   secao("nucleo campos-dinamicos: funcoes puras iguais ao legado congelado");
   for (const [i, t] of LEGADO.texto.entries()) igual(`textoDosCampos ${i}`, textoDosCampos(paragrafos(t.html)), t.saida);
   const comEstilo = textoDosCampos(paragrafos(LEGADO.texto[1]?.html ?? ""));
-  igual("textoDosCampos: nem o #e4e4e4 do <style> do <p> nem o rodape #_contem_2_marcas_sigilo viram campo", getHashTagsPro(comEstilo), [
+  igual("textoDosCampos: nem o #e4e4e4 do <style> do <p> nem o rodape #_contem_2_marcas_sigilo viram campo", hashTags(comEstilo), [
     "campo",
   ]);
 

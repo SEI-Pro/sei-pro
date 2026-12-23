@@ -1,5 +1,6 @@
 import { h, icone } from "@comum/ui/dom";
 import { carregarTodasAsPastas, gravarPersonalizados, type OperacaoTag } from "../dados/escritas";
+import { siglaDaJanela } from "../dados/origem";
 import {
   type DadosProcesso,
   htmlLinksProtocolo,
@@ -12,6 +13,8 @@ import { dadosDoProcesso, proximaEntrega, registrarGravacao, SEM_DADOS, SEM_ORIG
 import { abrirDialogo } from "../ui/abrir";
 import { avisarEditor } from "../ui/avisar";
 import { campoComPrefixo, criarAbas, dica, formulario, grupo } from "../ui/formulario";
+import { escaparHtml } from "../util/html";
+import { hashTags, semAcentos } from "../util/texto";
 import type { Contexto, Recurso } from "./tipos";
 
 /**
@@ -92,12 +95,8 @@ interface DadosDoProcesso {
 /** O que o legado deixa em `window` e este recurso usa (todos opcionais: a ausencia nunca derruba o dialogo). */
 interface Monolito {
   dadosProcessoPro?: DadosDoProcesso;
-  siglaUnidadeAtual?: string;
   checkProcessoSigiloso?(): boolean;
-  getHashTagsPro?(texto: string): unknown[];
   DOMParser?: typeof DOMParser;
-  removeAcentos?(texto: string): string;
-  textoParaHtmlPro?(texto: string): string;
 }
 
 const ENTIDADES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
@@ -110,10 +109,6 @@ export function entidadesParaTexto(html: string): string {
     return (nome && ENTIDADES[nome.toLowerCase()]) || todo;
   });
 }
-
-// por RegExp(string): o esbuild expande o intervalo literal e o bundle sairia com byte nao-ASCII
-const MARCAS_DE_ACENTO = /[\u0300-\u036f]/g;
-const semAcentos = (t: string): string => t.normalize("NFD").replace(MARCAS_DE_ACENTO, "");
 
 /** Resultado da troca no `#tabReplaceTag_result`, com os textos do `replaceDadosEditor` do monolito (montado por DOM). */
 export function mostrarResultado(alvo: HTMLElement, r: { substituidos: number; naoSubstituidos: number }): void {
@@ -142,7 +137,7 @@ export const recurso: Recurso = {
     const A = c.adaptador;
     const w = c.win as unknown as Monolito;
     const avisar = (t: string) => avisarEditor(c.doc, t);
-    const sigla = () => String(w.siglaUnidadeAtual ?? "");
+    const sigla = () => siglaDaJanela(c.doc);
     const tagsDaUnidade = (): TagsDaUnidade | undefined => {
       const lista = w.dadosProcessoPro?.propProcesso?.txaTagsObservacoes ?? [];
       return lista.find((t) => t.unidade === sigla()) ?? lista.find((t) => t.unidade === "");
@@ -239,7 +234,7 @@ export const recurso: Recurso = {
 
       // ---------- aba 2: substituir hashtags ----------
       const texto = textoDosCampos(A.findInBody(ed, "p"));
-      const detectadas = w.getHashTagsPro?.(texto).length ?? 0;
+      const detectadas = hashTags(texto).length;
       const resultado = h("div", { id: "tabReplaceTag_result", class: "spro-nota" });
       resultado.append(
         h("label", {}, `${detectadas} ${detectadas === 1 ? "campo dinâmico detectado" : "campos dinâmicos detectados"} no documento.`),
@@ -341,7 +336,7 @@ export const recurso: Recurso = {
         for (const l of lista.querySelectorAll<HTMLElement>(".spro-linha-campo")) {
           const name = l.getAttribute("data-tag") ?? "";
           const value = l.getAttribute("data-valor") ?? "";
-          const html = w.textoParaHtmlPro ? w.textoParaHtmlPro(value) : value;
+          const html = escaparHtml(value);
           listaDados.append(h("option", { value: html }, `Personalizado (${sigla()}) #${name}: ${value}`));
         }
       }
@@ -386,12 +381,11 @@ export const recurso: Recurso = {
       async function newDynamicField(): Promise<void> {
         if (gravando) return;
         aviso.setAttribute("hidden", "");
-        const limpar = (t: string) => (w.removeAcentos ? w.removeAcentos(t) : semAcentos(t));
         const bruto = nome.value.trim();
         const campo =
           bruto === ""
             ? ""
-            : limpar(bruto.split(":")[0]?.replace("#", "") ?? "")
+            : semAcentos(bruto.split(":")[0]?.replace("#", "") ?? "")
                 .replace(/ /g, "")
                 .toLowerCase()
                 .trim();

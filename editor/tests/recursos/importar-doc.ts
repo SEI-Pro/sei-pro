@@ -98,18 +98,20 @@ export async function verificarImportarDoc(): Promise<void> {
     w.mammoth = { convertToHtml: async () => ({ value: '<p class="MsoNormal">do docx</p>' }) };
     // a troca das #hashtags e a do nucleo (`substituirCampos`): conta as vezes que ela le os campos do documento
     w.dadosProcessoPro = { propProcesso: {}, listDocumentos: [] };
-    w.getHashTagsPro = () => {
-      registro.substituicoes += 1;
-      return [];
-    };
     // o `loadGoogleDocs` le o documento do iframe com `.find`: o recurso o embrulha no jQuery da pagina
     w.jQuery = (alvo: unknown) => ({ jq: alvo });
     w.enableButtonSavePro = () => {
       registro.salvou += 1;
     };
     w.loadGoogleDocs = (...a: unknown[]) => registro.google.push(a);
+    const adaptador = criarAdaptador(c.win);
+    const lerCorpo = adaptador.findInBody.bind(adaptador);
+    adaptador.findInBody = ((editor: object, seletor: string) => {
+      if (seletor === "p") registro.substituicoes += 1;
+      return lerCorpo(editor, seletor);
+    }) as typeof adaptador.findInBody;
     const ctx: Contexto = {
-      adaptador: criarAdaptador(c.win),
+      adaptador,
       doc: c.doc,
       win: c.win,
       base: "",

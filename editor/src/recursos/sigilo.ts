@@ -27,10 +27,6 @@ const CLASSE_TARJA = "sigiloSEI_tarja";
 const URL_GUIA = "https://seipro.app/pages/SIGILODOC.html";
 
 /** Global da pagina que este recurso usa (opcional): o `randomNumber` do `sei-functions-pro.js`. */
-interface Monolito {
-  randomNumber?(min: number, max: number): number;
-}
-
 // ---------------------------------------------------------------------------
 // Superficie do CKEditor 5 / 4 usada aqui (sem tipos oficiais no SEI)
 // ---------------------------------------------------------------------------
@@ -295,7 +291,6 @@ export const recurso: Recurso = {
   id: "sigilo",
   globais(c: Contexto) {
     const A = c.adaptador;
-    const w = c.win as unknown as Monolito;
     const avisar = (t: string) => avisarEditor(c.doc, t);
 
     /** Roda `fn` sobre o corpo de um documento inerte (DOMParser) e devolve o HTML resultante. */
@@ -316,8 +311,7 @@ export const recurso: Recurso = {
       return atual;
     }
 
-    const sorteio = (min: number, max: number): number =>
-      typeof w.randomNumber === "function" ? w.randomNumber(min, max) : Math.floor(Math.random() * (max - min + 1) + min);
+    const sorteio = (min: number, max: number): number => Math.floor(Math.random() * (max - min + 1) + min);
 
     // ---------- marcar / tarjar a selecao ----------
 
