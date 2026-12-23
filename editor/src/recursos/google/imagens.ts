@@ -1,8 +1,8 @@
+import { urlExterna } from "../../util/recurso";
+
 const ERRO = "[!Erro ao converter a imagem!]";
 /** Recorte que o Google poe na imagem e no `<span>` que a envolve. */
 const RECORTE = ["overflow", "display", "transform", "margin-top", "margin-left"];
-/** So o que e de fora: um endereco relativo viraria pedido ao SEI com a sessao da pessoa. */
-const REMOTA = /^(https?:|data:image\/)/i;
 
 function comPrazo<T>(promessa: Promise<T>, ms: number): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -25,7 +25,17 @@ function aviso(doc: Document): HTMLElement {
 function semRecorte(img: Element): void {
   const fica = (img.getAttribute("style") ?? "")
     .split(";")
-    .filter((d) => d.trim() && !RECORTE.includes((d.split(":")[0] ?? "").trim().toLowerCase()));
+    // com os prefixados (`-webkit-transform`): o SEI recusa o documento inteiro ao salvar
+    .filter(
+      (d) =>
+        d.trim() &&
+        !RECORTE.includes(
+          (d.split(":")[0] ?? "")
+            .trim()
+            .toLowerCase()
+            .replace(/^-(webkit|moz|ms|o)-/, ""),
+        ),
+    );
   if (fica.length) img.setAttribute("style", fica.join(";"));
   else img.removeAttribute("style");
 }
@@ -35,12 +45,17 @@ function semRecorte(img: Element): void {
  * imagem; a que falha vira o aviso no lugar. A convertida fica mesmo com PNG fora do `arrImgPermitida` da pagina, como no
  * legado (quem recusa e o SEI, ao salvar).
  */
-export async function imagensParaDataUri(doc: Document, carregar: (src: string) => Promise<string>, prazo = 15000): Promise<void> {
+export async function imagensParaDataUri(
+  doc: Document,
+  carregar: (src: string) => Promise<string>,
+  prazo = 15000,
+  hostDoSei = "",
+): Promise<void> {
   await Promise.all(
     Array.from(doc.querySelectorAll("img"), async (img) => {
       const src = img.getAttribute("src") ?? "";
       try {
-        if (!REMOTA.test(src)) throw new Error("imagem recusada");
+        if (!urlExterna(src, hostDoSei)) throw new Error("imagem recusada");
         const dados = await comPrazo(carregar(src), prazo);
         if (!/^data:image\//i.test(dados)) throw new Error("nao e imagem");
         img.setAttribute("src", dados);

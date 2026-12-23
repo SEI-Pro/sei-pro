@@ -42,16 +42,43 @@ export function verificarSanitizar(): void {
     s('<a href="https://x.gov.br/" target="_blank">l</a>'),
     '<a href="https://x.gov.br/" target="_blank" rel="noreferrer">l</a>',
   );
+  const noSei = new JSDOM("", { url: "https://sei.exemplo.gov.br/sei/controlador.php?acao=editor_montar" }).window as unknown as Window;
+  const AVISO = '<span style="color:#FF0000;"><span style="background-color:#FFFF00;">[!Imagem não importada]</span></span>';
+  for (const src of [
+    "controlador.php?acao=x",
+    "/sei/a.png",
+    "//x.gov.br/a.png",
+    "http://x.gov.br/a.png",
+    "https:controlador.php?x",
+    "https:/sei/x",
+    "https://sei.exemplo.gov.br/sei/controlador.php?acao=sair",
+    "HTTPS://SEI.exemplo.gov.br:8443/x",
+    "https://sei.exemplo.gov.br./x",
+    "https://usuario@sei.exemplo.gov.br/x",
+    "data:text/html;base64,AAAA",
+    "javascript:alert(1)",
+  ])
+    igual(`img recusada vira aviso: ${src}`, sanitizarImportado(`<p><img src="${src}" alt="a">fim</p>`, noSei), `<p>${AVISO}fim</p>`);
+  igual("img sem src tambem", sanitizarImportado("<p><img></p>", noSei), `<p>${AVISO}</p>`);
   igual(
-    "img: so data: e https: ficam; srcset, poster e src relativo saem",
+    "https de fora e data:image ficam; srcset sai; video, audio e source nao entram",
+    sanitizarImportado(
+      '<img src="https://x.gov.br/a.png" srcset="a.png 1x, /b.png 2x"><img src="data:image/png;base64,AAAA"><video poster="/p.png"><source src="v.mp4"></video><audio src="a.mp3"></audio><table background="/sei/x"><tbody></tbody></table>',
+      noSei,
+    ),
+    '<img src="https://x.gov.br/a.png"><img src="data:image/png;base64,AAAA"><table><tbody></tbody></table>',
+  );
+  igual(
+    "style: sai o que busca recurso, o que tem escape e as propriedades com prefixo de navegador",
     s(
       [
-        '<img src="controlador.php?acao=x" alt="a"><img src="/sei/a.png"><img src="http://x.gov.br/a.png">',
-        '<img src="//x.gov.br/a.png"><img src="https://x.gov.br/a.png" srcset="a.png 1x, /b.png 2x">',
-        '<img src="data:image/png;base64,AAAA"><video poster="/p.png"><source src="v.mp4" srcset="v2.mp4"></video>',
+        "<p style=\"color:red; background:url(/sei/x); background-image:URL('https://x'); width:1px\">a</p>",
+        "<p style=\"background-image:image-set('a.png' 1x); b:-webkit-image-set('a' 1x); c:image('a'); d:u\\72l(x)\">b</p>",
+        '<p style="-webkit-transform: rotate(0.00rad) translateZ(0px); -moz-x:1; margin-left:2px">c</p>',
+        '<p style="background:url(&quot;a;b&quot;);color:blue">d</p>',
       ].join(""),
     ),
-    '<img alt="a"><img><img><img><img src="https://x.gov.br/a.png"><img src="data:image/png;base64,AAAA"><video><source></video>',
+    '<p style="color:red;width:1px;">a</p><p>b</p><p style="margin-left:2px;">c</p><p style="color:blue;">d</p>',
   );
   igual("sem DOM utilizavel falha fechado", sanitizarImportado("<p>x</p>", {} as Window), "");
 }

@@ -116,6 +116,11 @@ export function linksDiretos(corpo: ParentNode): void {
   }
 }
 
+/** Ha o que inserir: texto, imagem, tabela ou linha. So caixas vazias (a planilha de varias abas) nao contam. */
+function temConteudo(corpo: Element): boolean {
+  return !!(corpo.textContent ?? "").replace(/\u00a0/g, " ").trim() || !!corpo.querySelector("img, table, hr");
+}
+
 export const recurso: Recurso = {
   id: "importar-doc",
   globais(c: Contexto) {
@@ -196,7 +201,7 @@ export const recurso: Recurso = {
       const ed = editor ?? alvo();
       if (!ed || !podeEscrever(ed, opcoes.substituir)) return false;
       const html = sanitizar(result);
-      if (!html.trim()) {
+      if (!temConteudo(analisar(`<!doctype html><html><body>${html}</body></html>`).body)) {
         avisar(MSG_VAZIO);
         return false;
       }
@@ -293,7 +298,7 @@ export const recurso: Recurso = {
         const inerte = analisar(dados);
         converterGoogle(inerte);
         const carregar = c.imagemParaDataUri ?? ((src: string) => imagemParaDataUri(c.win as Window & typeof globalThis, src));
-        await imagensParaDataUri(inerte, carregar);
+        await imagensParaDataUri(inerte, carregar, undefined, c.win.location?.hostname);
         linksDiretos(inerte.body);
         if (cancelado?.()) return false;
         return loadFileImportEditor(inerte.body.innerHTML, { substituir }, ed, false);

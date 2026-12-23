@@ -5,7 +5,7 @@ import { checar, igual, secao } from "../util";
 const ERRO = "[!Erro ao converter a imagem!]";
 const docDe = (html: string): Document => parseHTML(`<!doctype html><html><body>${html}</body></html>`).document as unknown as Document;
 const ENVELOPE =
-  '<p><span style="overflow: hidden; display: inline-block"><img src="https://lh3.google.com/a.png" style="width: 10px; margin-left: -1px; margin-top: 0px; transform: rotate(0); overflow: hidden; display: inline"></span></p>';
+  '<p><span style="overflow: hidden; display: inline-block"><img src="https://lh3.google.com/a.png" style="width: 10px; margin-left: -1px; margin-top: 0px; transform: rotate(0.00rad) translateZ(0px); -webkit-transform: rotate(0.00rad) translateZ(0px); -moz-transform: none; overflow: hidden; display: inline"></span></p>';
 
 export async function verificarGoogleImagens(): Promise<void> {
   secao("google/imagens: imagens em base64");
@@ -35,6 +35,22 @@ export async function verificarGoogleImagens(): Promise<void> {
     igual("falha: uma tentativa por imagem e o aviso no lugar", [pedidos, doc.querySelectorAll("img").length], [2, 0]);
     igual("o aviso aparece uma vez por imagem", doc.body.textContent?.split(ERRO).length, 3);
     checar("vermelho sobre amarelo", /color:\s*#FF0000/i.test(doc.body.innerHTML) && /#FFFF00/i.test(doc.body.innerHTML));
+  }
+  {
+    const doc = docDe(
+      '<p><img src="https:controlador.php?x"><img src="https:/sei/x"><img src="https://sei.exemplo.gov.br/a.png"><img src="http://fora.com/a.png"></p>',
+    );
+    let pedidos = 0;
+    await imagensParaDataUri(
+      doc,
+      async () => {
+        pedidos += 1;
+        return "data:image/png;base64,AAA";
+      },
+      15000,
+      "sei.exemplo.gov.br",
+    );
+    igual("endereco que alcancaria o SEI nunca vira pedido", [pedidos, doc.querySelectorAll("img").length], [0, 0]);
   }
   {
     const doc = docDe('<p><img src="controlador.php?acao=x"><img src="/sei/a.png"><img></p>');

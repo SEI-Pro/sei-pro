@@ -238,17 +238,26 @@ export function criarBackendCk5(win: Janela, recusa: { fn?: () => void } = {}): 
       // desfazivel: sem `batchType.isUndoable` o CK5 (35+) limpa as pilhas do desfazer e refazer no `data.set`
       ed.data.set({ [raiz.rootName]: novo }, { batchType: { isUndoable: true } });
       if (!salva) return;
-      ed.model.change((w) => {
-        let ini: unknown;
-        let fim: unknown;
-        try {
-          ini = ed.model.createPositionFromPath(salva.raiz, salva.ps);
-          fim = ed.model.createPositionFromPath(salva.raiz, salva.pe);
-        } catch {
-          ini = fim = w.createPositionAt(salva.raiz, "end"); // caminho invalido depois da transformacao
-        }
-        w.setSelection(w.createRange(ini, fim), { backward: costas });
-      });
+      // o documento ja foi trocado: devolver o cursor nunca pode virar erro da troca
+      try {
+        ed.model.change((w) => {
+          // o caminho pode nao existir no conteudo novo; o CK5 so reclama ao ler o `parent`
+          const posicao = (caminho: number[]): unknown => {
+            try {
+              const p = ed.model.createPositionFromPath(salva.raiz, caminho) as { parent?: { maxOffset?: number }; offset?: number };
+              return (p.offset ?? 0) > (p.parent?.maxOffset ?? Number.POSITIVE_INFINITY) ? null : p;
+            } catch {
+              return null;
+            }
+          };
+          const ini = posicao(salva.ps);
+          const fim = posicao(salva.pe);
+          const final = () => w.createPositionAt(salva.raiz, "end");
+          w.setSelection(ini && fim ? w.createRange(ini, fim) : w.createRange(final(), final()), { backward: costas });
+        });
+      } catch (e) {
+        console.warn("[SEIPro] cursor nao restaurado depois da troca", e);
+      }
     },
     /** Erros do CK5 (comando inexistente) NAO sao engolidos: o legado os mascarava e escondia recurso quebrado. */
     execCommand(e, comando, valor) {

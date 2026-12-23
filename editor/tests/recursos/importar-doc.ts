@@ -98,7 +98,7 @@ function comRedePresa(win: Window, doc: Document) {
     abrir,
     botao,
     confirmacao,
-    soltar: (ok = true) => soltar({ ok, texto: "<html><body><p>importado</p></body></html>" }),
+    soltar: (ok = true, texto = "<html><body><p>importado</p></body></html>") => soltar({ ok, texto }),
   };
 }
 
@@ -184,6 +184,27 @@ async function verificarAlvoEProgresso(): Promise<void> {
     t.soltar();
     await tique(30);
     igual("importar-doc: dialogo fechado durante a importacao: nada entra", htmlDe(f), ["<p>cab</p>", "<p>titulo</p>", "<p>corpo</p>"]);
+  }
+  {
+    // planilha com varias abas: o Google carrega as celulas por script e sobra o esqueleto vazio
+    const f = criarCk4({ secoes: SECOES });
+    const t = comRedePresa(f.win, f.doc);
+    const d = await t.abrir();
+    clicar(t.confirmacao(), "Substituir");
+    await tique(10);
+    t.soltar(true, '<html><body><div id="sheets-viewport"><div id="1" style="display:none"> </div></div><p>&nbsp;</p></body></html>');
+    await tique(30);
+    igual("importar-doc: sem conteudo nao substitui", htmlDe(f), ["<p>cab</p>", "<p>titulo</p>", "<p>corpo</p>"]);
+    checar(
+      "importar-doc: sem conteudo avisa e mantem o dialogo",
+      /Não há conteúdo para importar/.test(f.doc.body.textContent ?? "") && !!d.closest("dialog[open]"),
+    );
+    const g = t.g.loadFileImportEditor as Fn;
+    igual(
+      "importar-doc: tabela vazia ou so imagem contam como conteudo",
+      [g("<table><tbody><tr><td></td></tr></tbody></table>"), g('<p><img src="data:image/png;base64,A"></p>')],
+      [true, true],
+    );
   }
   {
     const f = criarCk5({

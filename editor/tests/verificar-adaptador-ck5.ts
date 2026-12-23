@@ -139,6 +139,39 @@ export async function verificarAdaptadorCk5(): Promise<void> {
   }
 
   {
+    // o conteudo novo nao tem o bloco do cursor: o caminho guardado deixa de existir (CKEditorError no CK5 real)
+    const { f, a, ed } = novo();
+    f.selecionar({ raiz: "corpo", elemento: f.elemento("corpo").querySelectorAll("p")[1] ?? null });
+    const m = ed.model as unknown as Record<string, unknown>;
+    m.createPositionFromPath = () => ({
+      get parent(): never {
+        throw new Error("model-position-path-incorrect");
+      },
+    });
+    let erro = "";
+    try {
+      a.transformBodyHtml(ed, () => "<p>curto</p>");
+    } catch (e) {
+      erro = String(e);
+    }
+    const selecao = (ed as unknown as { selecoesDefinidas: Array<{ a?: unknown }> }).selecoesDefinidas.at(-1);
+    igual(
+      "transformBodyHtml: cursor num bloco que sumiu vai para o fim do corpo, sem erro",
+      [erro, ed.dadosPorRaiz.corpo, selecao?.a],
+      ["", "<p>curto</p>", { em: "corpo", onde: "end" }],
+    );
+    m.change = () => {
+      throw new Error("model-position-path-incorrect");
+    };
+    try {
+      a.transformBodyHtml(ed, () => "<p>outro</p>");
+    } catch (e) {
+      erro = String(e);
+    }
+    igual("transformBodyHtml: falha ao restaurar a selecao nao desfaz a troca", [erro, ed.dadosPorRaiz.corpo], ["", "<p>outro</p>"]);
+  }
+
+  {
     const { f, a, ed } = novo();
     const corpo = f.elemento("corpo");
     const c1 = () => [{ label: "A", action: () => {} }];
