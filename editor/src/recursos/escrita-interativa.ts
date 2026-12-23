@@ -241,7 +241,7 @@ function montar(c: Contexto, opcoes: OpcoesCriar): Instancia {
       const d = w.dadosProcessoPro;
       if (d?.propProcesso) {
         const dados = d as unknown as DadosProcesso;
-        for (const v of listaDadosEditor(dados, new Date(), qrDoProcesso(dados, c.win))) add(v[0], v[1], "dado");
+        for (const v of listaDadosEditor(dados, new Date(), qrDoProcesso(dados, c.win, c.gerarQr))) add(v[0], v[1], "dado");
       }
     } catch (e) {
       console.warn("[SEIPro] escrita interativa: dados do processo", (e as Error)?.message);

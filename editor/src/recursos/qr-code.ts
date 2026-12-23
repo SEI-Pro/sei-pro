@@ -21,7 +21,7 @@ import type { Contexto, Recurso } from "./tipos";
 
 /**
  * Codigo QR (porte de `qr-code.js`): o dialogo tem o texto, um painel de opcoes avancadas e a previa ao vivo; Inserir
- * poe a imagem (data URI) no documento com o texto no `alt`. A biblioteca do QR fica atras de `util/qr.ts`. O link
+ * poe a imagem (data URI) no documento com o texto no `alt`. O desenho do QR fica em `util/qr.ts`. O link
  * curto do TinyURL (dica para textos longos) entra pelo global `ajaxTinyUrl`; se a rede falhar o erro e avisado e o
  * texto fica como esta. "Opcoes avancadas" e "Resetar" sao links que clicam de verdade (nada de `data-spro-click`).
  */
@@ -148,7 +148,8 @@ export const recurso: Recurso = {
             { para: "QrPro-image", dica: "A imagem entra no QR conforme o modo escolhido." },
             h("input", { id: "QrPro-image", type: "file", accept: "image/*" }),
           ),
-          h("img", { id: "QrPro-img-buffer", style: "display:none", src: iconePadrao(), alt: "" }),
+          // crossorigin antes do src: sem ele o icone da extensao contamina o canvas e o `toDataURL` falha
+          h("img", { id: "QrPro-img-buffer", style: "display:none", crossorigin: "anonymous", src: iconePadrao(), alt: "" }),
         ),
       );
       const reiniciar = botaoTexto("Restaurar padrões", () => resetOptionsQR(), { id: "QrPro-reset" });
@@ -239,7 +240,6 @@ export const recurso: Recurso = {
     function opcoesAtuais(texto: string): OpcoesQr {
       const inteiro = (id: string) => Number.parseInt(valor(id), 10);
       return {
-        render: "image",
         ecLevel: valor("QrPro-eclevel"),
         minVersion: inteiro("QrPro-minversion"),
         fill: valor("QrPro-fill"),
@@ -270,7 +270,11 @@ export const recurso: Recurso = {
       if (modo === "1" || modo === "2") for (const el of c.doc.querySelectorAll<HTMLElement>(".QrMode-etiqueta")) el.style.display = "";
       else if (modo === "3" || modo === "4") for (const el of c.doc.querySelectorAll<HTMLElement>(".QrMode-imagem")) el.style.display = "";
       const texto = valor("qrCodeText");
-      if (texto !== "" && !gerarQr(c.win, resultado, opcoesAtuais(texto))) avisar("Não foi possível gerar o QR Code para este texto.");
+      if (texto !== "") {
+        const img = (c.gerarQr ?? gerarQr)(c.doc, opcoesAtuais(texto));
+        if (img) resultado.append(img);
+        else avisar("Não foi possível gerar o QR Code para este texto.");
+      }
       tipQrCodeUrl(texto);
     }
 

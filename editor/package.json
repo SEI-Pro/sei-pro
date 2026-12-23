@@ -23,5 +23,8 @@
     "puppeteer-core": "^24.43.1",
     "tsx": "^4.19.2",
     "typescript": "^5.9.3"
+  },
+  "dependencies": {
+    "qrcode-generator": "2.0.4"
   }
 }

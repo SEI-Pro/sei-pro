@@ -180,7 +180,7 @@ export const recurso: Recurso = {
       /** As opcoes da aba 1, a partir dos dados que estao em `window` agora. */
       const opcoesDeDados = (): HTMLElement[] => {
         const processo = w.dadosProcessoPro as DadosProcesso | undefined;
-        const dados = processo?.propProcesso ? listaDadosEditor(processo, new Date(), qrDoProcesso(processo, c.win)) : [];
+        const dados = processo?.propProcesso ? listaDadosEditor(processo, new Date(), qrDoProcesso(processo, c.win, c.gerarQr)) : [];
         return dados.map(([rotulo, valor]) =>
           h("option", { value: String(valor ?? "") }, entidadesParaTexto(String(rotulo ?? "")) || "Selecione um dado…"),
         );

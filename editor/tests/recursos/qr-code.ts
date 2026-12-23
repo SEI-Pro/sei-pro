@@ -1,13 +1,18 @@
+import { readFileSync } from "node:fs";
+import { parseHTML } from "linkedom";
 import { criarAdaptador } from "../../src/adaptador";
 import { recurso as qrCode } from "../../src/recursos/qr-code";
 import type { Contexto } from "../../src/recursos/tipos";
+import { gerarQr } from "../../src/util/qr";
+import { anotarCanvas, type CanvasAnotado, resumo } from "../canvas-falso";
+import { BASE_QR, CASOS_QR, comoImagem } from "../casos-qr";
 import { clicar, dialogoAberto, digitar, tique, usarDocumento } from "../dialogo";
 import { type CasoEditor, nosDoisEditores, ultimoInserido } from "../falsos";
 import { checar, igual, secao } from "../util";
 
 type Fn = (...a: unknown[]) => unknown;
 
-const ctxDe = (c: { win: Window; doc: Document }): Contexto => ({
+const ctxDe = (c: { win: Window; doc: Document }, desenhar?: Contexto["gerarQr"]): Contexto => ({
   adaptador: criarAdaptador(c.win),
   doc: c.doc,
   win: c.win,
@@ -15,31 +20,61 @@ const ctxDe = (c: { win: Window; doc: Document }): Contexto => ({
   nome: "SEI Pro Lab",
   checkOpcao: () => true,
   verifyOpcao: () => false,
+  gerarQr: desenhar,
 });
 
 const evento = (el: Element, tipo: string) =>
   el.dispatchEvent(new (el.ownerDocument.defaultView as unknown as { Event: typeof Event }).Event(tipo, { bubbles: true }));
 
-/** O plugin jQuery do QR, falso: registra as opcoes e poe o <img> com data URI no alvo. */
-function instalarQr(c: CasoEditor, chamadas: Array<Record<string, unknown>>, src = "data:image/png;base64,AAAA"): void {
-  (c.win as unknown as Record<string, unknown>).jQuery = (alvo: Element) => ({
-    qrcode: (o: Record<string, unknown>) => {
-      chamadas.push(o);
-      const img = c.doc.createElement("img");
-      img.setAttribute("src", src);
-      alvo.append(img);
-    },
-  });
+/** O desenho do QR, falso: registra as opcoes e devolve o <img> com data URI. */
+function qrFalso(
+  c: { doc: Document },
+  chamadas: Array<Record<string, unknown>>,
+  src = "data:image/png;base64,AAAA",
+): NonNullable<Contexto["gerarQr"]> {
+  return (_doc, o) => {
+    chamadas.push(o as unknown as Record<string, unknown>);
+    const img = c.doc.createElement("img");
+    img.setAttribute("src", src);
+    return img;
+  };
+}
+
+/** O desenho novo faz no canvas exatamente o que o plugin legado fazia (`gerar-legado-qr.ts`). */
+function verificarDesenho(): void {
+  secao("util/qr: mesmas chamadas de canvas do jquery-qrcode 0.18");
+  const legado = JSON.parse(readFileSync(new URL("../legado-qr.json", import.meta.url), "utf8")) as Record<string, unknown>;
+  for (const caso of CASOS_QR) {
+    const { document } = parseHTML("<!doctype html><html><body></body></html>");
+    const registros: CanvasAnotado[] = [];
+    const criar = document.createElement.bind(document);
+    document.createElement = ((nome: string) => {
+      const el = criar(nome);
+      if (nome === "canvas") {
+        const r: CanvasAnotado = { chamadas: [], medidas: [] };
+        registros.push(r);
+        anotarCanvas(el, r);
+      }
+      return el;
+    }) as typeof document.createElement;
+    const image = caso.imagem ? comoImagem(criar("img") as HTMLImageElement) : null;
+    const img = gerarQr(document as unknown as Document, { ...BASE_QR, ...caso.opcoes, image });
+    igual(`qr: ${caso.nome}`, img ? resumo(registros) : null, legado[caso.nome]);
+    if (img) igual(`qr: ${caso.nome}: devolve o <img> com o PNG`, img.getAttribute("src"), "data:image/png;base64,QR");
+  }
+  igual("qr: todos os casos estao no congelado", Object.keys(legado).length, CASOS_QR.length);
+  const { document } = parseHTML("<!doctype html><html><body></body></html>");
+  igual("qr: sem canvas devolve null", gerarQr(document as unknown as Document, { ...BASE_QR, image: null }), null);
 }
 
 export async function verificarQrCode(): Promise<void> {
+  verificarDesenho();
   secao("recurso qr-code");
   await nosDoisEditores("qr-code", async (c: CasoEditor) => {
     usarDocumento(c.doc);
     const v = `[CK${c.versao}]`;
     const chamadas: Array<Record<string, unknown>> = [];
-    instalarQr(c, chamadas);
-    const g = qrCode.globais(ctxDe(c)) as Record<string, Fn>;
+    const g = qrCode.globais(ctxDe(c, qrFalso(c, chamadas))) as Record<string, Fn>;
     igual(`qr-code ${v}: os 11 globais do contrato`, Object.keys(g).sort(), [
       "buildHtmlQrCodeLab",
       "convertTinyURL",
@@ -64,7 +99,6 @@ export async function verificarQrCode(): Promise<void> {
       "https://exemplo.gov.br/x",
     );
     igual(`qr-code ${v}: a previa chama a biblioteca com as opcoes padrao do legado`, chamadas.at(-1), {
-      render: "image",
       ecLevel: "L",
       minVersion: 6,
       fill: "#333333",
@@ -82,6 +116,11 @@ export async function verificarQrCode(): Promise<void> {
       fontcolor: "#ff9818",
       image: d.querySelector("#QrPro-img-buffer"),
     });
+    igual(
+      `qr-code ${v}: a imagem da etiqueta e pedida com crossorigin (senao contamina o canvas)`,
+      d.querySelector("#QrPro-img-buffer")?.getAttribute("crossorigin"),
+      "anonymous",
+    );
     checar(`qr-code ${v}: sem botao Cancelar`, ![...d.querySelectorAll("button")].some((b) => /cancelar/i.test(b.textContent ?? "")));
     igual(
       `qr-code ${v}: os rotulos mostram o valor atual`,
@@ -144,18 +183,16 @@ export async function verificarQrCode(): Promise<void> {
     checar(`qr-code ${v}: o dialogo fecha`, !dialogoAberto(c.doc));
   });
 
-  await nosDoisEditores("qr-code sem biblioteca e link curto", async (c: CasoEditor) => {
+  await nosDoisEditores("qr-code sem imagem e link curto", async (c: CasoEditor) => {
     usarDocumento(c.doc);
     const v = `[CK${c.versao}]`;
-    const g = qrCode.globais(ctxDe(c)) as Record<string, Fn>;
-    // biblioteca ausente: avisa e nao insere
+    const ctx = ctxDe(c, () => null);
+    const g = qrCode.globais(ctx) as Record<string, Fn>;
+    // o desenho falhou (texto grande demais, sem canvas): avisa e nao insere
     g.getQrCode(null);
     let d = dialogoAberto(c.doc) as HTMLElement;
     digitar(d.querySelector("#qrCodeText") as HTMLInputElement, "texto");
-    checar(
-      `qr-code ${v}: sem a biblioteca avisa que nao foi possivel gerar`,
-      /Não foi possível gerar o QR/.test(c.doc.body.textContent ?? ""),
-    );
+    checar(`qr-code ${v}: sem imagem avisa que nao foi possivel gerar`, /Não foi possível gerar o QR/.test(c.doc.body.textContent ?? ""));
     c.doc.body.querySelector(".spro-aviso")?.remove();
     clicar(d, "Inserir");
     checar(`qr-code ${v}: sem imagem gerada nao insere nada`, ultimoInserido(c) === null);
@@ -163,7 +200,7 @@ export async function verificarQrCode(): Promise<void> {
     c.doc.body.querySelector(".spro-aviso")?.remove();
 
     // uma imagem que nao e data URI nunca entra no documento
-    instalarQr(c, [], "javascript:alert(1)");
+    ctx.gerarQr = qrFalso(c, [], "javascript:alert(1)");
     g.getQrCode(null);
     d = dialogoAberto(c.doc) as HTMLElement;
     digitar(d.querySelector("#qrCodeText") as HTMLInputElement, "texto");
@@ -174,7 +211,7 @@ export async function verificarQrCode(): Promise<void> {
 
     // dica do link curto (URL > 50 caracteres) e conversao
     const chamadas: Array<Record<string, unknown>> = [];
-    instalarQr(c, chamadas);
+    ctx.gerarQr = qrFalso(c, chamadas);
     const longa = `https://exemplo.gov.br/${"a".repeat(60)}`;
     g.getQrCode(null);
     d = dialogoAberto(c.doc) as HTMLElement;

@@ -1,5 +1,6 @@
 import type { Adaptador } from "../adaptador";
 import type { comprimirImagem } from "../util/imagem";
+import type { gerarQr } from "../util/qr";
 
 /** O que cada recurso recebe: o editor (adaptador), a pagina e as opcoes do usuario. */
 export interface Contexto {
@@ -23,6 +24,8 @@ export interface Contexto {
   imagemParaDataUri?: (src: string) => Promise<string>;
   /** Recompressao de imagem (canvas), injetavel nos testes (o linkedom nao desenha); o padrao e `comprimirImagem`. */
   comprimirImagem?: typeof comprimirImagem;
+  /** Desenho do QR Code (canvas), injetavel nos testes; o padrao e `gerarQr`. */
+  gerarQr?: typeof gerarQr;
 }
 
 /** Formato das funcoes globais que a barra do nucleo chama pelo nome (`this_` = elemento clicado). */

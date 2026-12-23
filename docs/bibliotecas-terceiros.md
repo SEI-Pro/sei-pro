@@ -17,12 +17,12 @@ separar quem só ganhou um cabeçalho de quem teve o código alterado.
 
 | Situação | Quantos | O que fazer |
 |---|---|---|
-| Idêntico ao oficial | 28 | declarar origem e versão (o JSZip e o jszip-utils saíram em 07/12/2026; 10 deles trocados pelo oficial em 04/12/2026: 8 tinham cabeçalho acrescentado, o jQuery UI tinha 1 caractere trocado e o moment era o 2.24.0 com cabeçalho de 2.29.4; mais o jKanban, trocado pelo build oficial do commit, o Tags Input, que já era a `v2.1` do GitHub, e o jQuery 3.4.1 alterado, trocado pelo 3.7.1 oficial; e, num segundo passo, o Chosen do fork, o chosenImage separado, o Filerobot, o Leaflet Geocoder 3.3.1 e o Moment Duration Format 1.3.0) |
+| Idêntico ao oficial | 27 | declarar origem e versão (o JSZip e o jszip-utils saíram em 07/12/2026; 10 deles trocados pelo oficial em 04/12/2026: 8 tinham cabeçalho acrescentado, o jQuery UI tinha 1 caractere trocado e o moment era o 2.24.0 com cabeçalho de 2.29.4; mais o jKanban, trocado pelo build oficial do commit, o Tags Input, que já era a `v2.1` do GitHub, e o jQuery 3.4.1 alterado, trocado pelo 3.7.1 oficial; e, num segundo passo, o Chosen do fork, o chosenImage separado, o Filerobot, o Leaflet Geocoder 3.3.1 e o Moment Duration Format 1.3.0) |
 | Código alterado pelo SEI Pro | 1 | Frappe Gantt (fica no Chrome, sai do Firefox; ver abaixo; o SimpleTableCellEditor saiu em 09/12/2026, com o Atividades) |
 | Montagem própria (não existe como arquivo oficial) | 2 | entregar fonte e receita, ou separar nos originais |
 | Código do próprio SEI Pro | 2 | entra no pacote de código-fonte, não é de terceiros |
 
-São 33 arquivos JavaScript (o `chart.min.js`, o `jquery.tagsinput-revisited.js` e o `jquery-table-edit.min.js` saíram em 09/12/2026, com o Atividades; o `tableselection`, o `modalLink` e o `_chosen.jquery.min.js` saíram e o `chosenImage.jquery.js` entrou em 04/12/2026; o `jszip.min.js` e o `jszip-utils.min.js` saíram em 07/12/2026). O `html-to-docx.browser.js` e o `mammoth.browser.min.js` trazem um JSZip próprio dentro do pacote deles e não dependiam dos dois arquivos.
+São 32 arquivos JavaScript (o `jquery-qrcode` saiu em 23/12/2026; o `chart.min.js`, o `jquery.tagsinput-revisited.js` e o `jquery-table-edit.min.js` saíram em 09/12/2026, com o Atividades; o `tableselection`, o `modalLink` e o `_chosen.jquery.min.js` saíram e o `chosenImage.jquery.js` entrou em 04/12/2026; o `jszip.min.js` e o `jszip-utils.min.js` saíram em 07/12/2026). O `html-to-docx.browser.js` e o `mammoth.browser.min.js` trazem um JSZip próprio dentro do pacote deles e não dependiam dos dois arquivos.
 
 ## Tabela completa (`dist/js/lib/`)
 
@@ -33,7 +33,7 @@ SHA-256 abreviado (16 caracteres) do arquivo como está no pacote.
 | `favico-0.3.10.min.js` | favico.js 0.3.10 | MIT | idêntico | `691a2eafc9720268` | declarar |
 | `html-to-docx.browser.js` | @turbodocx/html-to-docx 1.22.0 (`dist/html-to-docx.browser.js`) | MIT | idêntico | `7cd610b42451ea0a` | declarar (não é montagem à mão, como se supunha) |
 | `html2canvas.min.js` | html2canvas 1.4.1 | MIT | idêntico | `e87e550794322e57` | declarar |
-| `jquery-qrcode-0.18.0.min.js` | jquery-qrcode 0.18.0 (lrsjng, GitHub `v0.18.0`) | MIT | idêntico | `7b83cf329a9f3c87` | declarar |
+| ~~`jquery-qrcode-0.18.0.min.js`~~ | jquery-qrcode 0.18.0 (lrsjng) | MIT | **removido em 23/12/2026**: o QR Code do editor passou para TS (`editor/src/util/qr.ts`), com o `qrcode-generator` 2.0.4 compilado no pacote | — | — |
 | `jschardet.min.js` | jschardet 3.0.0 | LGPL-2.1+ | idêntico (só fim de linha) | `5afe567c5f839817` | declarar; manter o aviso da LGPL |
 | ~~`jszip.min.js`~~ | JSZip 3.10.0 | MIT ou GPL-3.0+ | **removido em 07/12/2026**: o pré-visualizador de ZIP passou para TS (`visualizacao-zip/`, leitor próprio) | — | — |
 | `leaflet.js` | Leaflet 1.7.1 | BSD-2-Clause | idêntico | `c837347a297c1a35` | declarar |
@@ -119,7 +119,8 @@ Não foram conferidas byte a byte nesta rodada (o item da Mozilla era sobre `js/
 
 Os módulos em TypeScript (`dist/js/agente/`, `dist/js/ferramentas-pdf/`, `dist/js/editor/`, `dist/js/processo/` e os
 demais gerados por `build.mjs`) vão compilados e compactados, com bibliotecas do npm embutidas. Para eles a Mozilla pede
-o **código-fonte com as instruções de montagem**, enviado junto com o pacote, e não uma declaração por biblioteca. O
+o **código-fonte com as instruções de montagem**, enviado junto com o pacote, e não uma declaração por biblioteca. Entre
+elas, no editor: `qrcode-generator` 2.0.4 (MIT, Kazuhiko Arase). O
 repositório tem esse código; falta preparar o pacote de fontes e a receita.
 
 ## Como refazer a conferência

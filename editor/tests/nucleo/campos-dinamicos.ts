@@ -189,17 +189,15 @@ function verificarQr(): void {
   secao("nucleo campos-dinamicos: QR Code do processo");
   const { doc, win } = criarCk4({ secoes: [{ nome: "txaEditor_1", titulo: "Corpo do Texto", html: "<p>x</p>" }] });
   prepararJanela(win);
-  igual("sem o plugin do QR: vazio", qrDoProcesso(dados(), win), "");
+  igual("sem canvas na pagina: vazio", qrDoProcesso(dados(), win), "");
   const opcoes: Array<Record<string, unknown>> = [];
-  (win as unknown as Record<string, unknown>).jQuery = (alvo: HTMLElement) => ({
-    qrcode(o: Record<string, unknown>) {
-      opcoes.push(o);
-      const img = doc.createElement("img");
-      img.setAttribute("src", "data:image/png;base64,QR");
-      alvo.append(img);
-    },
-  });
-  igual("com o plugin: a imagem do QR", qrDoProcesso(dados(), win), '<img src="data:image/png;base64,QR">');
+  const desenhar: NonNullable<Parameters<typeof qrDoProcesso>[2]> = (_doc, o) => {
+    opcoes.push(o as unknown as Record<string, unknown>);
+    const img = doc.createElement("img");
+    img.setAttribute("src", "data:image/png;base64,QR");
+    return img;
+  };
+  igual("a imagem do QR", qrDoProcesso(dados(), win, desenhar), '<img src="data:image/png;base64,QR">');
   igual(
     "o QR leva ao processo (procedimento_trabalhar com o id_procedimento do editor)",
     opcoes[0]?.text,

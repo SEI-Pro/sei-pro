@@ -1,0 +1,1191 @@
+{
+ "modo 0 raio 0 folga 0": {
+  "total": 875,
+  "sha": "53434371474fe27f",
+  "inicio": [
+   [
+    "fillStyle",
+    "#ffffff"
+   ],
+   [
+    "fillRect",
+    0,
+    0,
+    150,
+    150
+   ],
+   [
+    "beginPath"
+   ],
+   [
+    "rect",
+    0,
+    0,
+    3.658537,
+    3.658537
+   ],
+   [
+    "rect",
+    3.658537,
+    0,
+    3.658537,
+    3.658537
+   ],
+   [
+    "rect",
+    7.317073,
+    0,
+    3.658537,
+    3.658537
+   ],
+   [
+    "rect",
+    10.97561,
+    0,
+    3.658537,
+    3.658537
+   ],
+   [
+    "rect",
+    14.634146,
+    0,
+    3.658537,
+    3.658537
+   ]
+  ],
+  "medidas": []
+ },
+ "modo 0 raio 0 folga 4": {
+  "total": 875,
+  "sha": "20aeac1a66334e56",
+  "inicio": [
+   [
+    "fillStyle",
+    "#ffffff"
+   ],
+   [
+    "fillRect",
+    0,
+    0,
+    150,
+    150
+   ],
+   [
+    "beginPath"
+   ],
+   [
+    "rect",
+    12.244898,
+    12.244898,
+    3.061224,
+    3.061224
+   ],
+   [
+    "rect",
+    15.306122,
+    12.244898,
+    3.061224,
+    3.061224
+   ],
+   [
+    "rect",
+    18.367347,
+    12.244898,
+    3.061224,
+    3.061224
+   ],
+   [
+    "rect",
+    21.428571,
+    12.244898,
+    3.061224,
+    3.061224
+   ],
+   [
+    "rect",
+    24.489796,
+    12.244898,
+    3.061224,
+    3.061224
+   ]
+  ],
+  "medidas": []
+ },
+ "modo 0 raio 0.5 folga 0": {
+  "total": 6759,
+  "sha": "1111825d60229fda",
+  "inicio": [
+   [
+    "fillStyle",
+    "#ffffff"
+   ],
+   [
+    "fillRect",
+    0,
+    0,
+    150,
+    150
+   ],
+   [
+    "beginPath"
+   ],
+   [
+    "moveTo",
+    1.829268,
+    0
+   ],
+   [
+    "lineTo",
+    3.658537,
+    0
+   ],
+   [
+    "lineTo",
+    3.658537,
+    3.658537
+   ],
+   [
+    "lineTo",
+    0,
+    3.658537
+   ],
+   [
+    "lineTo",
+    0,
+    1.829268
+   ]
+  ],
+  "medidas": []
+ },
+ "modo 0 raio 0.5 folga 4": {
+  "total": 6759,
+  "sha": "3fb87a014c2c884b",
+  "inicio": [
+   [
+    "fillStyle",
+    "#ffffff"
+   ],
+   [
+    "fillRect",
+    0,
+    0,
+    150,
+    150
+   ],
+   [
+    "beginPath"
+   ],
+   [
+    "moveTo",
+    13.77551,
+    12.244898
+   ],
+   [
+    "lineTo",
+    15.306122,
+    12.244898
+   ],
+   [
+    "lineTo",
+    15.306122,
+    15.306122
+   ],
+   [
+    "lineTo",
+    12.244898,
+    15.306122
+   ],
+   [
+    "lineTo",
+    12.244898,
+    13.77551
+   ]
+  ],
+  "medidas": []
+ },
+ "modo 1 raio 0 folga 0": {
+  "total": 646,
+  "sha": "e36ee1f7fbe6c6c3",
+  "inicio": [
+   [
+    "fillStyle",
+    "#ffffff"
+   ],
+   [
+    "fillRect",
+    0,
+    0,
+    150,
+    150
+   ],
+   [
+    "fillStyle",
+    "#ff9818"
+   ],
+   [
+    "font",
+    "bold 30px Arial"
+   ],
+   [
+    "fillText",
+    "SEI Pro Lab",
+    25.5,
+    82.5
+   ],
+   [
+    "beginPath"
+   ],
+   [
+    "rect",
+    0,
+    0,
+    3.658537,
+    3.658537
+   ],
+   [
+    "rect",
+    3.658537,
+    0,
+    3.658537,
+    3.658537
+   ]
+  ],
+  "medidas": [
+   [
+    "bold 30px Arial",
+    "SEI Pro Lab"
+   ]
+  ]
+ },
+ "modo 1 raio 0 folga 4": {
+  "total": 646,
+  "sha": "43c5b175b8e77b7d",
+  "inicio": [
+   [
+    "fillStyle",
+    "#ffffff"
+   ],
+   [
+    "fillRect",
+    0,
+    0,
+    150,
+    150
+   ],
+   [
+    "fillStyle",
+    "#ff9818"
+   ],
+   [
+    "font",
+    "bold 30px Arial"
+   ],
+   [
+    "fillText",
+    "SEI Pro Lab",
+    25.5,
+    82.5
+   ],
+   [
+    "beginPath"
+   ],
+   [
+    "rect",
+    12.244898,
+    12.244898,
+    3.061224,
+    3.061224
+   ],
+   [
+    "rect",
+    15.306122,
+    12.244898,
+    3.061224,
+    3.061224
+   ]
+  ],
+  "medidas": [
+   [
+    "bold 30px Arial",
+    "SEI Pro Lab"
+   ]
+  ]
+ },
+ "modo 1 raio 0.5 folga 0": {
+  "total": 4889,
+  "sha": "c9975e9280a99ff1",
+  "inicio": [
+   [
+    "fillStyle",
+    "#ffffff"
+   ],
+   [
+    "fillRect",
+    0,
+    0,
+    150,
+    150
+   ],
+   [
+    "fillStyle",
+    "#ff9818"
+   ],
+   [
+    "font",
+    "bold 30px Arial"
+   ],
+   [
+    "fillText",
+    "SEI Pro Lab",
+    25.5,
+    82.5
+   ],
+   [
+    "beginPath"
+   ],
+   [
+    "moveTo",
+    1.829268,
+    0
+   ],
+   [
+    "lineTo",
+    3.658537,
+    0
+   ]
+  ],
+  "medidas": [
+   [
+    "bold 30px Arial",
+    "SEI Pro Lab"
+   ]
+  ]
+ },
+ "modo 1 raio 0.5 folga 4": {
+  "total": 4889,
+  "sha": "d68e1d102be4c176",
+  "inicio": [
+   [
+    "fillStyle",
+    "#ffffff"
+   ],
+   [
+    "fillRect",
+    0,
+    0,
+    150,
+    150
+   ],
+   [
+    "fillStyle",
+    "#ff9818"
+   ],
+   [
+    "font",
+    "bold 30px Arial"
+   ],
+   [
+    "fillText",
+    "SEI Pro Lab",
+    25.5,
+    82.5
+   ],
+   [
+    "beginPath"
+   ],
+   [
+    "moveTo",
+    13.77551,
+    12.244898
+   ],
+   [
+    "lineTo",
+    15.306122,
+    12.244898
+   ]
+  ],
+  "medidas": [
+   [
+    "bold 30px Arial",
+    "SEI Pro Lab"
+   ]
+  ]
+ },
+ "modo 2 raio 0 folga 0": {
+  "total": 707,
+  "sha": "91fbb63de0d8b651",
+  "inicio": [
+   [
+    "fillStyle",
+    "#ffffff"
+   ],
+   [
+    "fillRect",
+    0,
+    0,
+    150,
+    150
+   ],
+   [
+    "fillStyle",
+    "#ff9818"
+   ],
+   [
+    "font",
+    "bold 30px Arial"
+   ],
+   [
+    "fillText",
+    "SEI Pro Lab",
+    25.5,
+    82.5
+   ],
+   [
+    "beginPath"
+   ],
+   [
+    "rect",
+    0,
+    0,
+    3.658537,
+    3.658537
+   ],
+   [
+    "rect",
+    3.658537,
+    0,
+    3.658537,
+    3.658537
+   ]
+  ],
+  "medidas": [
+   [
+    "bold 30px Arial",
+    "SEI Pro Lab"
+   ]
+  ]
+ },
+ "modo 2 raio 0 folga 4": {
+  "total": 675,
+  "sha": "5423406e8a01a9a2",
+  "inicio": [
+   [
+    "fillStyle",
+    "#ffffff"
+   ],
+   [
+    "fillRect",
+    0,
+    0,
+    150,
+    150
+   ],
+   [
+    "fillStyle",
+    "#ff9818"
+   ],
+   [
+    "font",
+    "bold 30px Arial"
+   ],
+   [
+    "fillText",
+    "SEI Pro Lab",
+    25.5,
+    82.5
+   ],
+   [
+    "beginPath"
+   ],
+   [
+    "rect",
+    12.244898,
+    12.244898,
+    3.061224,
+    3.061224
+   ],
+   [
+    "rect",
+    15.306122,
+    12.244898,
+    3.061224,
+    3.061224
+   ]
+  ],
+  "medidas": [
+   [
+    "bold 30px Arial",
+    "SEI Pro Lab"
+   ]
+  ]
+ },
+ "modo 2 raio 0.5 folga 0": {
+  "total": 5376,
+  "sha": "eb2c0c0948e04e08",
+  "inicio": [
+   [
+    "fillStyle",
+    "#ffffff"
+   ],
+   [
+    "fillRect",
+    0,
+    0,
+    150,
+    150
+   ],
+   [
+    "fillStyle",
+    "#ff9818"
+   ],
+   [
+    "font",
+    "bold 30px Arial"
+   ],
+   [
+    "fillText",
+    "SEI Pro Lab",
+    25.5,
+    82.5
+   ],
+   [
+    "beginPath"
+   ],
+   [
+    "moveTo",
+    1.829268,
+    0
+   ],
+   [
+    "lineTo",
+    3.658537,
+    0
+   ]
+  ],
+  "medidas": [
+   [
+    "bold 30px Arial",
+    "SEI Pro Lab"
+   ]
+  ]
+ },
+ "modo 2 raio 0.5 folga 4": {
+  "total": 5121,
+  "sha": "1f22bb38cea68c44",
+  "inicio": [
+   [
+    "fillStyle",
+    "#ffffff"
+   ],
+   [
+    "fillRect",
+    0,
+    0,
+    150,
+    150
+   ],
+   [
+    "fillStyle",
+    "#ff9818"
+   ],
+   [
+    "font",
+    "bold 30px Arial"
+   ],
+   [
+    "fillText",
+    "SEI Pro Lab",
+    25.5,
+    82.5
+   ],
+   [
+    "beginPath"
+   ],
+   [
+    "moveTo",
+    13.77551,
+    12.244898
+   ],
+   [
+    "lineTo",
+    15.306122,
+    12.244898
+   ]
+  ],
+  "medidas": [
+   [
+    "bold 30px Arial",
+    "SEI Pro Lab"
+   ]
+  ]
+ },
+ "modo 3 raio 0 folga 0": {
+  "total": 644,
+  "sha": "569765bd80b65e9e",
+  "inicio": [
+   [
+    "fillStyle",
+    "#ffffff"
+   ],
+   [
+    "fillRect",
+    0,
+    0,
+    150,
+    150
+   ],
+   [
+    "drawImage",
+    "IMG",
+    45,
+    60,
+    60,
+    30
+   ],
+   [
+    "beginPath"
+   ],
+   [
+    "rect",
+    0,
+    0,
+    3.658537,
+    3.658537
+   ],
+   [
+    "rect",
+    3.658537,
+    0,
+    3.658537,
+    3.658537
+   ],
+   [
+    "rect",
+    7.317073,
+    0,
+    3.658537,
+    3.658537
+   ],
+   [
+    "rect",
+    10.97561,
+    0,
+    3.658537,
+    3.658537
+   ]
+  ],
+  "medidas": []
+ },
+ "modo 3 raio 0 folga 4": {
+  "total": 644,
+  "sha": "bbace1e61f3a9f80",
+  "inicio": [
+   [
+    "fillStyle",
+    "#ffffff"
+   ],
+   [
+    "fillRect",
+    0,
+    0,
+    150,
+    150
+   ],
+   [
+    "drawImage",
+    "IMG",
+    45,
+    60,
+    60,
+    30
+   ],
+   [
+    "beginPath"
+   ],
+   [
+    "rect",
+    12.244898,
+    12.244898,
+    3.061224,
+    3.061224
+   ],
+   [
+    "rect",
+    15.306122,
+    12.244898,
+    3.061224,
+    3.061224
+   ],
+   [
+    "rect",
+    18.367347,
+    12.244898,
+    3.061224,
+    3.061224
+   ],
+   [
+    "rect",
+    21.428571,
+    12.244898,
+    3.061224,
+    3.061224
+   ]
+  ],
+  "medidas": []
+ },
+ "modo 3 raio 0.5 folga 0": {
+  "total": 4887,
+  "sha": "60299f9e098fd440",
+  "inicio": [
+   [
+    "fillStyle",
+    "#ffffff"
+   ],
+   [
+    "fillRect",
+    0,
+    0,
+    150,
+    150
+   ],
+   [
+    "drawImage",
+    "IMG",
+    45,
+    60,
+    60,
+    30
+   ],
+   [
+    "beginPath"
+   ],
+   [
+    "moveTo",
+    1.829268,
+    0
+   ],
+   [
+    "lineTo",
+    3.658537,
+    0
+   ],
+   [
+    "lineTo",
+    3.658537,
+    3.658537
+   ],
+   [
+    "lineTo",
+    0,
+    3.658537
+   ]
+  ],
+  "medidas": []
+ },
+ "modo 3 raio 0.5 folga 4": {
+  "total": 4887,
+  "sha": "7e6b3ef4a464cd02",
+  "inicio": [
+   [
+    "fillStyle",
+    "#ffffff"
+   ],
+   [
+    "fillRect",
+    0,
+    0,
+    150,
+    150
+   ],
+   [
+    "drawImage",
+    "IMG",
+    45,
+    60,
+    60,
+    30
+   ],
+   [
+    "beginPath"
+   ],
+   [
+    "moveTo",
+    13.77551,
+    12.244898
+   ],
+   [
+    "lineTo",
+    15.306122,
+    12.244898
+   ],
+   [
+    "lineTo",
+    15.306122,
+    15.306122
+   ],
+   [
+    "lineTo",
+    12.244898,
+    15.306122
+   ]
+  ],
+  "medidas": []
+ },
+ "modo 4 raio 0 folga 0": {
+  "total": 762,
+  "sha": "c625ef98d9af6075",
+  "inicio": [
+   [
+    "fillStyle",
+    "#ffffff"
+   ],
+   [
+    "fillRect",
+    0,
+    0,
+    150,
+    150
+   ],
+   [
+    "drawImage",
+    "IMG",
+    45,
+    60,
+    60,
+    30
+   ],
+   [
+    "beginPath"
+   ],
+   [
+    "rect",
+    0,
+    0,
+    3.658537,
+    3.658537
+   ],
+   [
+    "rect",
+    3.658537,
+    0,
+    3.658537,
+    3.658537
+   ],
+   [
+    "rect",
+    7.317073,
+    0,
+    3.658537,
+    3.658537
+   ],
+   [
+    "rect",
+    10.97561,
+    0,
+    3.658537,
+    3.658537
+   ]
+  ],
+  "medidas": []
+ },
+ "modo 4 raio 0 folga 4": {
+  "total": 749,
+  "sha": "7af975062835cf52",
+  "inicio": [
+   [
+    "fillStyle",
+    "#ffffff"
+   ],
+   [
+    "fillRect",
+    0,
+    0,
+    150,
+    150
+   ],
+   [
+    "drawImage",
+    "IMG",
+    45,
+    60,
+    60,
+    30
+   ],
+   [
+    "beginPath"
+   ],
+   [
+    "rect",
+    12.244898,
+    12.244898,
+    3.061224,
+    3.061224
+   ],
+   [
+    "rect",
+    15.306122,
+    12.244898,
+    3.061224,
+    3.061224
+   ],
+   [
+    "rect",
+    18.367347,
+    12.244898,
+    3.061224,
+    3.061224
+   ],
+   [
+    "rect",
+    21.428571,
+    12.244898,
+    3.061224,
+    3.061224
+   ]
+  ],
+  "medidas": []
+ },
+ "modo 4 raio 0.5 folga 0": {
+  "total": 5806,
+  "sha": "67513fa68c6a1bdc",
+  "inicio": [
+   [
+    "fillStyle",
+    "#ffffff"
+   ],
+   [
+    "fillRect",
+    0,
+    0,
+    150,
+    150
+   ],
+   [
+    "drawImage",
+    "IMG",
+    45,
+    60,
+    60,
+    30
+   ],
+   [
+    "beginPath"
+   ],
+   [
+    "moveTo",
+    1.829268,
+    0
+   ],
+   [
+    "lineTo",
+    3.658537,
+    0
+   ],
+   [
+    "lineTo",
+    3.658537,
+    3.658537
+   ],
+   [
+    "lineTo",
+    0,
+    3.658537
+   ]
+  ],
+  "medidas": []
+ },
+ "modo 4 raio 0.5 folga 4": {
+  "total": 5702,
+  "sha": "0c0dc3663d4f8e62",
+  "inicio": [
+   [
+    "fillStyle",
+    "#ffffff"
+   ],
+   [
+    "fillRect",
+    0,
+    0,
+    150,
+    150
+   ],
+   [
+    "drawImage",
+    "IMG",
+    45,
+    60,
+    60,
+    30
+   ],
+   [
+    "beginPath"
+   ],
+   [
+    "moveTo",
+    13.77551,
+    12.244898
+   ],
+   [
+    "lineTo",
+    15.306122,
+    12.244898
+   ],
+   [
+    "lineTo",
+    15.306122,
+    15.306122
+   ],
+   [
+    "lineTo",
+    12.244898,
+    15.306122
+   ]
+  ],
+  "medidas": []
+ },
+ "fundo transparente, nivel H, versao 1": {
+  "total": 9508,
+  "sha": "62c640acc58edec6",
+  "inicio": [
+   [
+    "beginPath"
+   ],
+   [
+    "moveTo",
+    8.823529,
+    5.882353
+   ],
+   [
+    "lineTo",
+    11.764706,
+    5.882353
+   ],
+   [
+    "lineTo",
+    11.764706,
+    11.764706
+   ],
+   [
+    "lineTo",
+    5.882353,
+    11.764706
+   ],
+   [
+    "lineTo",
+    5.882353,
+    8.823529
+   ],
+   [
+    "arcTo",
+    5.882353,
+    5.882353,
+    11.764706,
+    5.882353,
+    2.941176
+   ],
+   [
+    "moveTo",
+    11.764706,
+    5.882353
+   ]
+  ],
+  "medidas": []
+ },
+ "raio 0.2, posicao fora do centro": {
+  "total": 4778,
+  "sha": "e0e3364ceb8771f1",
+  "inicio": [
+   [
+    "fillStyle",
+    "#ffffff"
+   ],
+   [
+    "fillRect",
+    0,
+    0,
+    150,
+    150
+   ],
+   [
+    "fillStyle",
+    "#ff9818"
+   ],
+   [
+    "font",
+    "bold 60px Arial"
+   ],
+   [
+    "fillText",
+    "SEI Pro Lab",
+    0,
+    135
+   ],
+   [
+    "beginPath"
+   ],
+   [
+    "moveTo",
+    4.186047,
+    3.488372
+   ],
+   [
+    "lineTo",
+    6.976744,
+    3.488372
+   ]
+  ],
+  "medidas": [
+   [
+    "bold 60px Arial",
+    "SEI Pro Lab"
+   ]
+  ]
+ },
+ "modo de imagem sem imagem": {
+  "total": 6759,
+  "sha": "a3c3b100cc669b2d",
+  "inicio": [
+   [
+    "fillStyle",
+    "#ffffff"
+   ],
+   [
+    "fillRect",
+    0,
+    0,
+    150,
+    150
+   ],
+   [
+    "beginPath"
+   ],
+   [
+    "moveTo",
+    5.232558,
+    3.488372
+   ],
+   [
+    "lineTo",
+    6.976744,
+    3.488372
+   ],
+   [
+    "lineTo",
+    6.976744,
+    6.976744
+   ],
+   [
+    "lineTo",
+    3.488372,
+    6.976744
+   ],
+   [
+    "lineTo",
+    3.488372,
+    5.232558
+   ]
+  ],
+  "medidas": []
+ },
+ "texto grande demais": null
+}

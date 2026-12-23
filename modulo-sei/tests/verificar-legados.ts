@@ -335,7 +335,6 @@ const PEDIDOS_EXTENSAO: Record<string, string[][]> = {
       "2 js/lib/jquery-3.7.1.min.js",
       "2 js/lib/jquery-ui.min.js",
       "1 js/lib/moment.min.js",
-      "1 js/lib/jquery-qrcode-0.18.0.min.js",
       "1 js/lib/jquery-ui.min.js",
     ],
   ],

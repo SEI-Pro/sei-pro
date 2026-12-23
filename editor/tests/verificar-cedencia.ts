@@ -45,8 +45,8 @@ export function verificarCedencia(): void {
   );
   checar("nao depende mais do atributo do bundle", !loadScript.includes(ATRIBUTO_CEDENCIA));
   checar(
-    "moment, qrcode e loadFilesUI continuam no ramo do editor, e o sei-legis.js nao",
-    ["moment.min.js", "jquery-qrcode", "loadFilesUI()"].every((t) => loadScript.includes(t)) && !loadScript.includes("sei-legis.js"),
+    "moment e loadFilesUI continuam no ramo do editor, e o sei-legis.js nao",
+    ["moment.min.js", "loadFilesUI()"].every((t) => loadScript.includes(t)) && !loadScript.includes("sei-legis.js"),
   );
   checar(
     "os dois arquivos sairam do dist/js",

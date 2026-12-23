@@ -313,7 +313,6 @@ export function somaDeTag(tag: string, d: DadosProcesso, hoje: Date, o: OpcoesDo
 }
 
 const OPCOES_QR = {
-  render: "image",
   ecLevel: "L",
   minVersion: 6,
   fill: "#333333",
@@ -340,13 +339,12 @@ function paramDoEditor(win: Window, nome: string): string | null {
   }
 }
 
-/** O `getQRProcesso`: `<img>` do QR Code do link do processo (SEI interno); "" sem o plugin do QR na pagina. */
-export function qrDoProcesso(d: DadosProcesso, win: Window): string {
+/** O `getQRProcesso`: `<img>` do QR Code do link do processo (SEI interno); "" se nao der para desenhar. */
+export function qrDoProcesso(d: DadosProcesso, win: Window, desenhar: typeof gerarQr = gerarQr): string {
   const href = String(win.location?.href ?? "");
   const id = paramDoEditor(win, "id_procedimento") ?? d.propProcesso?.hdnIdProcedimento ?? "";
-  const alvo = win.document.createElement("div");
-  const el = gerarQr(win, alvo, { ...OPCOES_QR, text: `${href.split("?")[0]}?acao=procedimento_trabalhar&id_procedimento=${id}` });
-  const src = el?.tagName === "IMG" ? el.getAttribute("src") : null;
+  const text = `${href.split("?")[0]}?acao=procedimento_trabalhar&id_procedimento=${id}`;
+  const src = desenhar(win.document, { ...OPCOES_QR, text })?.getAttribute("src");
   return src ? `<img src="${esc(src)}">` : "";
 }
 
@@ -490,7 +488,7 @@ export function substituirCampos(
   const tags = unicos(hashTags(texto));
   const unidade = siglaDaJanela(c.doc);
   const docs = opcoesDocumentos(c);
-  const qr = tags.includes("qrcode") ? qrDoProcesso(d, c.win) : "";
+  const qr = tags.includes("qrcode") ? qrDoProcesso(d, c.win, c.gerarQr) : "";
   const valores = new Map(Object.entries(camposDoProcesso(tags, d, unidade, hoje, { qr, docs })));
   const personalizados = new Set<string>();
   const grupos = d.propProcesso.txaTagsObservacoes ?? [];
