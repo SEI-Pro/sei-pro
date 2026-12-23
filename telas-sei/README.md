@@ -12,7 +12,7 @@ Content script TS isolado (`dist/js/init_telas_sei.js`, `document_idle`, `all_fr
 | `shift.ts` | seleção em faixa com Shift nas caixas | `ordernartabela` |
 | `pesquisa.ts` | Pesquisa: Baixar Lista, Copiar, Baixar Documentos (só por clique, com confirmação, 2 s entre documentos) e visualização rápida pelo link da linha | sempre |
 | `rolagem.ts` | rolagem infinita; parada com `disablequery` | `rolageminfinita`, `disablequery` |
-| `paginacao.ts` | botão "Carregar todas as páginas", só por clique | `removepaginacao` |
+| `paginacao.ts` | botão "Carregar todas as páginas" nas listas e no histórico do processo, só por clique | `removepaginacao` |
 | `caixas.ts` | caixas de seleção com busca (sem chosen) e troca de unidade; a lista de unidades é lida no primeiro uso | `substituiselecao`, `trocaunidade` |
 | `novoProcesso.ts` | valores padrão ao iniciar processo (SEI 3, 4 e 5); botão "Incluir minha unidade" por clique; só aplica "Público" se o SEI não trouxe Restrito ou Sigiloso | `newdocdefault`, `newdocnivel`, `newdocobs`, `newdocespec`, `newdocsigilo`, `newproc_selfunidade` |
 | `novoDocumento.ts` | valores padrão do documento novo (interno e externo); não sobrescreve campo preenchido; "Público" só com `newdocnivel` gravada e sem Restrito/Sigiloso marcado; tira o limite do número do modelo | `newdocdefault`, `newdocnivel`, `newdocname`, `newdocobs`, `newdocespec`, `newdocsigilo`, `newdocformat`, `newdoctoday` |

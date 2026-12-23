@@ -21,7 +21,7 @@ export async function verificarPaginas(): Promise<void> {
   secao("paginacao (modelo)");
   checar("proxima pagina so com o link +", temProximaPagina(`onclick="infraAcaoPaginar('+',0,'',null)"`) && !temProximaPagina("infraAcaoPaginar('=',2)"));
   checar("legenda sem a faixa", legendaSemFaixa("Processos (300 registros - 1 a 100):") === "Processos (300 registros):" && legendaSemFaixa("L (10 registros):") === "L (10 registros):");
-  checar("15 listas do legado", FORMULARIOS_DE_LISTA.length === 15);
+  checar("15 listas do legado e o historico", FORMULARIOS_DE_LISTA.length === 16);
   checar("janela auxiliar", emJanelaAuxiliar({ name: "popup", parent: { name: "popup" } } as unknown as Window) && !emJanelaAuxiliar({ name: "", parent: { name: "" } } as unknown as Window));
 
   secao("carregar todas as paginas");
@@ -93,6 +93,28 @@ export async function verificarPaginas(): Promise<void> {
   void envios;
   checar("com a opcao desligada nao ha botao", (() => { const d = parse(lista(0, false)); recursoPaginacao({ doc: d, win, config: { removerPaginacao: false } as never, deps: {} as never, usarBase: () => {} }); return !d.querySelector(".spro-carregar-todas"); })());
   checar("sem paginacao nao ha botao", (() => { const d = parse(lista(0, true)); recursoPaginacao({ doc: d, win, config: { removerPaginacao: true } as never, deps: {} as never, usarBase: () => {} }); return !d.querySelector(".spro-carregar-todas"); })());
+
+  secao("historico do processo");
+  // No SEI 4.1+ o historico abre no quadro interno: o pai tem nome e nao e popup.
+  const quadro = { name: "ifrVisualizacao", parent: { name: "ifrConteudoVisualizacao" }, location: { href: "http://x/sei/controlador.php", host: "x" } } as unknown as Window;
+  const ligada = (d: Document) => recursoPaginacao({ doc: d, win: quadro, config: { removerPaginacao: true } as never, deps: {} as never, usarBase: () => {} });
+  const h0 = documento("sei41/historico_completo_p0.html");
+  ligada(h0);
+  checar("botao no historico dentro do quadro de visualizacao", !!h0.querySelector(".spro-carregar-todas"));
+  const hUnico = documento("sei41/historico.html");
+  ligada(hUnico);
+  checar("historico de uma pagina nao ganha botao", !hUnico.querySelector(".spro-carregar-todas"));
+  const seletor = FORMULARIOS_DE_LISTA.find((f) => h0.querySelector(f))!;
+  const primeiras = linhasDeDados(h0.querySelector("#tblHistorico")!).map((tr) => tr.textContent);
+  const segundas = linhasDeDados(documento("sei41/historico_completo_p1.html").querySelector("#tblHistorico")!).map((tr) => tr.textContent);
+  const esperado = [...primeiras, ...segundas].join();
+  const enviarHist = async (v: Record<string, string>) => documento(`sei41/historico_completo_p${v.hdnInfraPaginaAtual}.html`);
+  const rh = await carregarTodas(h0, seletor, enviarHist);
+  const lidas = (d: Document) => linhasDeDados(d.querySelector("#tblHistorico")!).map((tr) => tr.textContent).join();
+  checar("junta as duas paginas, em ordem", rh.paginas === 2 && rh.linhas === primeiras.length + segundas.length && lidas(h0) === esperado, rh);
+  const hMeio = documento("sei41/historico_completo_p1.html");
+  await carregarTodas(hMeio, seletor, enviarHist);
+  checar("aberto na pagina 2: sem repetir nem trocar a ordem", lidas(hMeio) === esperado);
 
   secao("rolagem infinita da Pesquisa");
   const pdoc = documento("sei41/pesquisa_resultado.html");

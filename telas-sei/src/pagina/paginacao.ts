@@ -8,7 +8,7 @@ import { paginaDe } from "@nucleo/sessao/pagina";
 import { criarHttp } from "@nucleo/sessao/http";
 import { Formulario } from "@nucleo/formulario/formulario";
 import { emJanelaAuxiliar } from "../modelo/janela";
-import { FORMULARIOS_DE_LISTA, legendaSemFaixa, linhasDeDados, semScripts, temProximaPagina } from "../modelo/paginas";
+import { FORMULARIO_DE_HISTORICO, FORMULARIOS_DE_LISTA, legendaSemFaixa, linhasDeDados, semScripts, temProximaPagina } from "../modelo/paginas";
 import type { Contexto } from "./iniciar";
 
 export const MAX_PAGINAS = 500;
@@ -159,6 +159,7 @@ export function recursoPaginacao(c: Contexto): void {
   if (!c.config.removerPaginacao) return;
   const seletor = FORMULARIOS_DE_LISTA.find((s) => c.doc.querySelector(s));
   if (!seletor) return;
-  if (emJanelaAuxiliar(c.win)) return;
+  // O historico abre no quadro interno da visualizacao (SEI 4.1+), cujo pai tem nome e passaria por popup.
+  if (seletor !== FORMULARIO_DE_HISTORICO && emJanelaAuxiliar(c.win)) return;
   botaoCarregar(c, seletor);
 }
