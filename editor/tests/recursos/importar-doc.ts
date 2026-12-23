@@ -303,6 +303,11 @@ export async function verificarImportarDoc(): Promise<void> {
       inserido(),
     );
     checar(`importar-doc ${v}: Google concluido fecha o dialogo`, dialogos(c.doc).length === 0);
+    checar(
+      `importar-doc ${v}: o paragrafo do Google entra com a classe do SEI`,
+      inserido().includes("Texto_Alinhado_Esquerda"),
+      inserido(),
+    );
 
     // "Substituir todo o documento" (marcado por padrao): confirma; "Voltar" deixa tudo como estava
     const abrirDocs = async () => {

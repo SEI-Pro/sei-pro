@@ -6,6 +6,7 @@ import { abrirDialogo, garantirEstiloBase } from "../ui/abrir";
 import { avisarEditor } from "../ui/avisar";
 import { caixa, criarAbas, formulario, grupo } from "../ui/formulario";
 import { sanitizarImportado } from "../util/sanitizar";
+import { converterGoogle } from "./google/converter";
 import type { Contexto, Recurso } from "./tipos";
 
 /**
@@ -246,6 +247,7 @@ export const recurso: Recurso = {
           return false;
         }
         const inerte = analisar(dados);
+        converterGoogle(inerte);
         linksDiretos(inerte.body);
         return loadFileImportEditor(inerte.body.innerHTML, { substituir }, ed, false);
       } catch {
