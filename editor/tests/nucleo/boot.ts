@@ -98,11 +98,8 @@ function espioes(win: Window, nomes: readonly string[], registro: Chamada[] = []
 }
 const contar = (r: Chamada[], nome: string) => r.filter(([n]) => n === nome).length;
 const nomes = (r: Chamada[]) => r.map(([n]) => n);
-/** O `$()` da pagina: o `insertFontIcon` do legado espera o documento embrulhado. */
-const jqueryFalso = (win: Window) => {
-  (win as unknown as Janela).jQuery = (x: unknown) => ({ jq: x });
-};
-const embrulhou = (arg: unknown, doc: Document) => (arg as { jq?: unknown } | undefined)?.jq === doc;
+/** O documento ganhou a fonte de icones? */
+const temFonte = (doc: Document): boolean => !!doc.querySelector('head style[data-style="seipro-fonticon"]');
 
 /** Silencia `console.warn` durante `fn` e devolve o que foi avisado (argumentos unidos por espaco). */
 function avisos(fn: () => void): string[] {
@@ -124,8 +121,7 @@ function verificarInstancias(): void {
   const f = ck4Secoes();
   const w = f.win as unknown as Janela;
   const c = ctxDe(f.doc, f.win);
-  jqueryFalso(f.win);
-  const reg = espioes(f.win, ["registrarLimpezaAutomaticaPro", "registrarSaidaSigiloCK4Pro", "instanceDitadoPro", "insertFontIcon"]);
+  const reg = espioes(f.win, ["registrarLimpezaAutomaticaPro", "registrarSaidaSigiloCK4Pro", "instanceDitadoPro"]);
   const corpo = f.instancia("txaEditor_1");
   const cab = f.instancia("txaEditor_2");
   montarBarra(c, AMBIENTE);
@@ -155,8 +151,7 @@ function verificarInstancias(): void {
   checar("foco: a barra da instancia fica ativa", !icone.classList.contains("cke_button_disabled"));
   const ditado = reg.find(([n]) => n === "instanceDitadoPro");
   checar("foco: instanceDitadoPro(editor)", ditado?.[1][0] === corpo);
-  const fonte = reg.find(([n]) => n === "insertFontIcon");
-  checar("foco: insertFontIcon('head', documento do iframe)", fonte?.[1][0] === "head" && embrulhou(fonte?.[1][1], corpo.document.$));
+  checar("foco: fonte de icones no documento do iframe", temFonte(corpo.document.$));
 
   prepararInstanciaCk4(c, cab);
   cab.fire("focus");
@@ -198,18 +193,14 @@ function verificarInstancias(): void {
   disparar(caixaNova, "click");
   igual("documento novo: a caixa alterna uma vez", caixaNova.textContent, "☑ novo");
   checar("documento novo: o css do SEI Pro volta", !!novo.querySelector('head style[data-style="seipro"]'));
-  const fonteNova = reg.filter(([n]) => n === "insertFontIcon");
-  checar("documento novo: insertFontIcon('head', documento novo)", fonteNova.length >= 1 && embrulhou(fonteNova[0]?.[1][1], novo));
+  checar("documento novo: fonte de icones no documento novo", temFonte(novo));
   const tips = espioes(f.win, ["showLinkTips", "hideLinkTips", "hideReviewTips", "hideQuickTable"]);
   disparar(novo.querySelector("a") as Element, "mousedown");
   igual("documento novo: os eventos do corpo voltam (uma vez)", contar(tips, "showLinkTips"), 1);
   const novoCab = cab.trocarDocumento("<p>cab novo</p>");
   reg.length = 0;
   cab.fire("contentDom");
-  checar(
-    "Cabecalho novo: sem insertFontIcon (corpo nao editavel)",
-    !reg.some(([n, a]) => n === "insertFontIcon" && embrulhou(a[1], novoCab)),
-  );
+  checar("Cabecalho novo: sem fonte de icones (corpo nao editavel)", !temFonte(novoCab));
   checar("Cabecalho novo: o css volta", !!novoCab.querySelector('head style[data-style="seipro"]'));
 
   // sem registrarSaidaSigiloCK4Pro (recurso ausente): prepara assim mesmo
@@ -318,19 +309,12 @@ function paraBoot(o: { url?: string; legado?: boolean; salvarOff?: boolean; terc
   if (o.legado !== false) w.restrictConfigValue = () => false;
   w.location = { href: o.url ?? URL_COM_PROCESSO, origin: "https://sei.exemplo" };
   const r = relogio(f.win);
-  jqueryFalso(f.win);
   const ordem: string[] = [];
-  /** Documentos que receberam a fonte de icones (`insertFontIcon("head", $(doc))`). */
-  const fontes: unknown[] = [];
   for (const n of INICIALIZADORES_LEGADOS)
     w[n] = () => {
       ordem.push(n);
       if (n === "getDialogPageImageBackground") throw new Error("quebrou");
     };
-  w.insertFontIcon = (...a: unknown[]) => {
-    if (a.length === 1) ordem.push(`insertFontIcon:${String(a[0])}`);
-    else fontes.push((a[1] as { jq?: unknown } | undefined)?.jq);
-  };
   w.getDadosIframeProcessoPro = (...a: unknown[]) => ordem.push(`getDadosIframeProcessoPro:${a.join(",")}`);
   w.habilitaSalvar = () => {};
   w.readOnlyColor = "#eeeeee";
@@ -340,7 +324,7 @@ function paraBoot(o: { url?: string; legado?: boolean; salvarOff?: boolean; terc
     salvar.className = "cke_button cke_button__save cke_button_off";
     f.doc.querySelector("#cke_txaEditor_1 span.cke_toolbox")?.append(salvar);
   }
-  return { f, w, r, ordem, fontes, c: ctxDe(f.doc, f.win) };
+  return { f, w, r, ordem, c: ctxDe(f.doc, f.win) };
 }
 
 function verificarBoot(): void {
@@ -358,11 +342,7 @@ function verificarBoot(): void {
   ]);
   const b = paraBoot();
   const ditos = avisos(() => iniciarNucleo(b.c));
-  igual("ordem: inicializadores, insertFontIcon('head'), reparo do Salvar (sem a cadeia do iframe oculto)", b.ordem, [
-    ...INICIALIZADORES_LEGADOS,
-    "insertFontIcon:head",
-    "redimensionar",
-  ]);
+  igual("ordem: inicializadores, reparo do Salvar (sem a cadeia do iframe oculto)", b.ordem, [...INICIALIZADORES_LEGADOS, "redimensionar"]);
   igual("um inicializador que lanca avisa como o tryRun e nao para os seguintes", ditos, [
     "[SEIPro] getDialogPageImageBackground falhou: quebrou",
   ]);
@@ -376,9 +356,10 @@ function verificarBoot(): void {
   igual("CK4: eventos do corpo so no iframe editavel", [contar(tips, "showLinkTips"), contar(tips, "hideQuickTable")], [1, 1]);
   checar("CK4: a barra montada no boot", !!b.f.doc.querySelector("#cke_txaEditor_1 .cke_buttonPro"));
   // o `addButton` do legado punha a fonte de icones nos iframes editaveis ao montar (sem esperar o foco)
+  checar("CK4: fonte de icones na pagina", temFonte(b.f.doc));
   checar(
     "CK4: fonte de icones no iframe editavel no boot, nao no somente leitura",
-    b.fontes.includes(corpo.document.$) && !b.fontes.includes(cab.document.$),
+    temFonte(corpo.document.$) && !temFonte(cab.document.$),
   );
 
   secao("nucleo/boot: reparo do botao Salvar (repairSaveButtonBug)");

@@ -90,8 +90,6 @@ export async function verificarFontSizeStyleEditor(): Promise<void> {
     setItem: (k: string, v: string) => guardado.set(k, String(v)),
     removeItem: (k: string) => guardado.delete(k),
   };
-  const icones: string[] = [];
-  w.insertFontIcon = (alvo: string) => icones.push(alvo);
   const head = doc.head;
   head.innerHTML = '<link data-style="seipro-fonticon"><style data-style="seipro-fonticon"></style>';
   const g = styleEditor.globais(ctxDe({ win, doc })) as Record<string, (...a: unknown[]) => void>;
@@ -104,10 +102,11 @@ export async function verificarFontSizeStyleEditor(): Promise<void> {
     [guardado.get("seiSlim_editor"), botao.className, doc.body.className],
     ["true", "getNewStyleButton cke_button_on", "seiSlim seiSlim_parent seiSlim_view"],
   );
+  const fontes = () => head.querySelector('style[data-style="seipro-fonticon"]')?.textContent ?? "";
   igual(
-    "liga: recarrega o CSS da fonte de icones (remove o antigo e pede um novo)",
-    [head.querySelectorAll('[data-style="seipro-fonticon"]').length, icones],
-    [0, ["head"]],
+    "liga: recarrega o CSS da fonte de icones (remove o antigo e poe um novo, com as faces do Estilo Avancado)",
+    [head.querySelectorAll('[data-style="seipro-fonticon"]').length, /font-weight: 300/.test(fontes())],
+    [2, true],
   );
   g.getBoxStyleEditor(null);
   igual(
@@ -127,7 +126,7 @@ export async function verificarFontSizeStyleEditor(): Promise<void> {
   avisar("true");
   igual(
     "storage de outra aba liga: classes slim, botao on e fonte de icones recarregada",
-    [doc.body.className, botao.className, icones.length],
+    [doc.body.className, botao.className, head.querySelectorAll('[data-style="seipro-fonticon"]').length],
     ["seiSlim seiSlim_parent seiSlim_view", "getNewStyleButton cke_button_on", 2],
   );
   avisar(null);

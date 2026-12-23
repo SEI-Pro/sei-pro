@@ -1,3 +1,4 @@
+import { inserirFonteIcones } from "../nucleo/fonte-icones";
 import type { Contexto, Recurso } from "./tipos";
 
 /**
@@ -18,7 +19,7 @@ function marcarBotoes(c: Contexto, ligado: boolean): void {
 function aplicarNaTela(c: Contexto, ligado: boolean): void {
   if (ligado) {
     for (const el of c.doc.head.querySelectorAll('link[data-style="seipro-fonticon"], style[data-style="seipro-fonticon"]')) el.remove();
-    (c.win as unknown as { insertFontIcon?(alvo: string): void }).insertFontIcon?.("head"); // helper do legado (sei-functions-pro.js)
+    inserirFonteIcones(c, c.doc);
     c.doc.body.classList.add(...CLASSES_SLIM);
     // O CSS escuro da barra e do documento depende de body.dark-mode, que o Estilo Avancado novo nao poe.
     if (c.win.localStorage?.getItem("darkModePro") || c.doc.documentElement.getAttribute("data-spro-tema") === "escuro")

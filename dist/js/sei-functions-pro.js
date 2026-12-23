@@ -315,41 +315,6 @@ function htmlPro(alvo, html, modo) {
     return $alvo;
 }
 
-// Bloco <style> por DOM API. O DOMPurify remove <style> do fragmento, e a config
-// permissiva que o deixaria passar enfraqueceria o argumento perante a AMO; como sao
-// poucos pontos, eles constroem o elemento em vez de injetar marcacao.
-// Resolve o Document a partir de um Document, de um elemento ou de um objeto jQuery de
-// qualquer dos dois. Existe por um caso real: loadFontIcons recebe
-// $('#ifrVisualizacao').contents(), que e o proprio Document do iframe -- e
-// document.ownerDocument e null, entao resolver so por ownerDocument mandaria o CSS para o
-// documento do topo, em silencio.
-function documentoDePro(alvo) {
-    if (!alvo) return document;
-    if (alvo.jquery) alvo = alvo[0];
-    if (!alvo) return document;
-    if (alvo.nodeType === 9) return alvo;
-    return alvo.ownerDocument || document;
-}
-
-function estiloPro(alvo, chave, css, opcoes) {
-    var doc = documentoDePro(alvo);
-    opcoes = opcoes || {};
-    var posicao = opcoes.posicao;
-    if (!/^[\w-]+$/.test(String(chave))) { avisarPro('estiloPro: chave invalida', chave); return null; }
-    var anterior = doc.querySelector('style[data-style="' + chave + '"]');
-    if (anterior && anterior.parentNode) anterior.parentNode.removeChild(anterior);
-    var el = doc.createElement('style');
-    el.setAttribute('type', 'text/css');
-    el.setAttribute('data-style', chave);
-    // Marca de qual copia do loadFontIcons criou o bloco (ha cinco, uma por init*).
-    if (opcoes.indice !== undefined && opcoes.indice !== null) el.setAttribute('data-index', String(opcoes.indice));
-    el.textContent = String(css);
-    var casa = doc.head || doc.documentElement;
-    if (posicao === 'prepend' && casa.firstChild) casa.insertBefore(el, casa.firstChild);
-    else casa.appendChild(el);
-    return el;
-}
-
 
 
 // Eventos que podem carregar acao em data-spro-<evento>.
@@ -594,13 +559,6 @@ function getIsNewSEI() {
 
 
 
-function initUrlExtension(url) {
-    if (typeof getUrlExtension === 'function') {
-        return getUrlExtension(url);
-    } else if (typeof URL_SPRO !== 'undefined') {
-        return URL_SPRO+url;
-    }
-}
 function checkProcessoSigiloso(content = $('html')) {
     var id_protocolo = getParamsUrlPro(window.location.href).id_procedimento;
     // O botao "Processos com Credencial de Acesso nesta Unidade" (listarCredenciais, no Controle de Processos do SEI 3 e 4)
@@ -611,77 +569,6 @@ function checkProcessoSigiloso(content = $('html')) {
     var checkSession = (typeof id_protocolo !== 'undefined' && sessionStorageRestorePro('processo_sigiloso_'+id_protocolo) !== null) ? true : false;
     var _return = (checkSession || check) ? true : false;
     return _return;
-}
-function insertFontIcon(elementTo, target = $('html')) {
-    var iconBoxSlim = (localStorage.getItem('seiSlim_editor')) ? true : false;
-    var pathExtension = URL_SPRO;
-    if ( target, target.find('link[data-style="seipro-fonticon"]').length == 0 && target.find('style[data-style="seipro-fonticon"]').length == 0) {
-        $("<link/>", {
-            rel: "stylesheet",
-            type: "text/css",
-            datastyle: "seipro-fonticon",
-            href: initUrlExtension("css/fontawesome.pro.min.css") 
-        }).appendTo(target.find(elementTo));
-        
-        var cssFont = '    @font-face {\n'+
-                            '       font-family: "Font Awesome 5 Pro";\n'+
-                            '       font-style: normal;\n'+
-                            '       font-weight: 900;\n'+
-                            '       font-display: block;\n'+
-                            '       src: url('+pathExtension+'webfonts/pro/fa-solid-900.eot) !important;\n'+
-                            '       src: url('+pathExtension+'webfonts/pro/fa-solid-900.eot?#iefix) format("embedded-opentype"),url('+pathExtension+'webfonts/pro/fa-solid-900.woff2) format("woff2"),url('+pathExtension+'webfonts/pro/fa-solid-900.woff) format("woff"),url('+pathExtension+'webfonts/pro/fa-solid-900.ttf) format("truetype"),url('+pathExtension+'webfonts/pro/fa-solid-900.svg#fontawesome) format("svg") !important;\n'+
-                            '   }\n'+
-                            '   @font-face {\n'+
-                            '       font-family: \"Font Awesome 5 Pro";\n'+
-                            '       font-style: normal;\n'+
-                            '       font-weight: 400;\n'+
-                            '       font-display: block;\n'+
-                            '       src: url('+pathExtension+'webfonts/pro/fa-regular-400.eot) !important;\n'+
-                            '       src: url('+pathExtension+'webfonts/pro/fa-regular-400.eot?#iefix) format("embedded-opentype"),url('+pathExtension+'webfonts/pro/fa-regular-400.woff2) format("woff2"),url('+pathExtension+'webfonts/pro/fa-regular-400.woff) format("woff"),url('+pathExtension+'webfonts/pro/fa-regular-400.ttf) format("truetype"),url('+pathExtension+'webfonts/pro/fa-regular-400.svg#fontawesome) format("svg") !important;\n'+
-                            '   }\n'+
-                            (iconBoxSlim ?
-                            '   @font-face { \n'+
-                            '       font-family: "Font Awesome 5 Pro";\n'+
-                            '       font-style: normal;\n'+
-                            '       font-weight: 300;\n'+
-                            '       font-display: block;\n'+
-                            '       src: url('+pathExtension+'webfonts/pro/fa-light-300.eot) !important;\n'+
-                            '       src: url('+pathExtension+'webfonts/pro/fa-light-300.eot?#iefix) format("embedded-opentype"), url('+pathExtension+'webfonts/pro/fa-light-300.woff2) format("woff2"), url('+pathExtension+'webfonts/pro/fa-light-300.woff) format("woff"), url('+pathExtension+'webfonts/pro/fa-light-300.ttf) format("truetype"), url('+pathExtension+'webfonts/pro/fa-light-300.svg#fontawesome) format("svg") !important; }\n'+
-                            '   }\n'+
-                            '   @font-face {\n'+
-                            '       font-family: \"Font Awesome 5 Duotone\";\n'+
-                            '       font-style: normal;\n'+
-                            '       font-weight: 900;\n'+
-                            '       font-display: block;\n'+
-                            '       src: url('+pathExtension+'webfonts/pro/fa-duotone-900.eot) !important;\n'+
-                            '       src: url('+pathExtension+'webfonts/pro/fa-duotone-900.eot?#iefix) format(\"embedded-opentype\"), url('+pathExtension+'webfonts/pro/fa-duotone-900.woff2) format("woff2"), url('+pathExtension+'webfonts/pro/fa-duotone-900.woff) format("woff"), url('+pathExtension+'webfonts/pro/fa-duotone-900.ttf) format("truetype"), url('+pathExtension+'webfonts/pro/fa-duotone-900.svg#fontawesome) format("svg") !important; }\n'+
-                            '   }\n'
-                            : '');
-        estiloPro(target.find('head'), 'seipro-fonticon', cssFont, { indice: 1 });
-    }
-    if (localStorage.getItem('seiSlim_editor')) {
-        $('body').addClass('seiSlim seiSlim_parent seiSlim_view');
-        // Tema escuro: o CSS escuro da barra e do documento depende de body.dark-mode (que o Estilo Avancado novo nao poe).
-        if (localStorage.getItem('darkModePro') || document.documentElement.getAttribute('data-spro-tema') === 'escuro') { $('body').addClass('dark-mode'); }
-        if (target && target[0] === document.documentElement) { setAccentToolbarEditorPro(target); }
-    }
-}
-// Cor de destaque da barra do editor (Estilo Avancado): segue a paleta escolhida em "Cor personalizada".
-function setAccentToolbarEditorPro(target) {
-    try {
-        var base = (typeof getOptionsPro === 'function' && getOptionsPro('colorSlimPro')) ? getOptionsPro('colorSlimPro') : '#1f2a44';
-        if (!/^#[0-9a-f]{6}$/i.test(base)) { base = '#1f2a44'; }
-        var texto = (getBrightnessColor(base) > 125) ? '#2a3042' : '#ffffff';
-        var css = ':root, html, body {\n'
-                + '  --spro-accent: ' + base + ';\n'
-                + '  --spro-accent-text: ' + texto + ';\n'
-                + '  --spro-accent-soft: ' + addAlpha(base, 0.14) + ';\n'
-                + '  --spro-accent-shadow: ' + addAlpha(base, 0.35) + ';\n'
-                + '}';
-        estiloPro((target && target.length) ? target.find('head') : $('head'), 'seipro-accent-editor', css);
-    } catch (e) {
-        if (typeof avisarPro === 'function') { avisarPro('setAccentToolbarEditorPro', e); }
-    }
 }
 function reloadModalLink() {
     var urlModalink = $('head').find('script[src*="modalLink"]');
@@ -726,26 +613,7 @@ function infraFormatarTamanhoBytes(numBytes){
 function escapeComponent(str) {  
     return escape(str).replace(/\+/g, '%2B');
 }
-// rgbToHexString() -> barra-documento (plano 8)/ (extraido para modulo)
-// rgbToHex() -> barra-documento (plano 8)/ (extraido para modulo)
-function hexToRgb(hex) {
-  var result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
-  return result ? {
-    r: parseInt(result[1], 16),
-    g: parseInt(result[2], 16),
-    b: parseInt(result[3], 16)
-  } : null;
-}
-function addAlpha(color, opacity) {
-    // coerce values so ti is between 0 and 1.
-    var _opacity = Math.round(Math.min(Math.max(opacity || 1, 0), 1) * 255);
-    return color + _opacity.toString(16).toUpperCase();
-}
 
-function getBrightnessColor(value) {
-    var rgb = hexToRgb(value);
-    return Math.round(((parseInt(rgb.r) * 299) + (parseInt(rgb.g) * 587) + (parseInt(rgb.b) * 114)) / 1000);
-}
 function resetDialogBoxPro(elementBox) {
     if (elementBox == 'alertBoxPro' && alertBoxPro) { 
         alertBoxPro.dialog('destroy');

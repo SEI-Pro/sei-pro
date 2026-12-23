@@ -26,3 +26,13 @@ export function brilhoDaCor(hex: string): number {
   if (!rgb) return 0;
   return Math.round((rgb.r * 299 + rgb.g * 587 + rgb.b * 114) / 1000);
 }
+
+/** `#rrggbb` + canal alfa (0 a 1) em hexadecimal maiusculo (o `addAlpha`). */
+export function comAlfa(cor: string, opacidade: number): string {
+  return (
+    cor +
+    Math.round(Math.min(Math.max(opacidade || 1, 0), 1) * 255)
+      .toString(16)
+      .toUpperCase()
+  );
+}

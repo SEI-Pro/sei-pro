@@ -12,6 +12,7 @@ import {
 import { chamarGlobal, instalarCompat } from "./compat";
 import { aplicarCssCk4, aplicarCssCk5 } from "./css-conteudo";
 import { ligarDialogosNativosCk4 } from "./dialogos-ck4";
+import { inserirFonteIcones } from "./fonte-icones";
 import { ligarColagemCk4, ligarColagemCk5 } from "./imagens/colar";
 import { ligarSoltarCk4 } from "./imagens/soltar";
 import { estilosDoEditor, guardarEstilos, ligarDicasDoPainel } from "./teclas";
@@ -67,7 +68,7 @@ function tentar(c: Contexto, nome: string, fn: () => void): void {
 function iniciarLegados(c: Contexto): void {
   for (const nome of INICIALIZADORES_LEGADOS) tentar(c, nome, () => chamarGlobal(c, nome));
   tentar(c, "reloadModalLink", () => recarregarModalLink(c.doc));
-  tentar(c, "insertFontIcon", () => chamarGlobal(c, "insertFontIcon", "head"));
+  tentar(c, "insertFontIcon", () => inserirFonteIcones(c, c.doc));
   if (c.adaptador.versao === 4) {
     tentar(c, "insertFontIcon", () => inserirIconesNasSecoes(c));
     tentar(c, "repairSaveButtonBug", () => repararBotaoSalvar(c));

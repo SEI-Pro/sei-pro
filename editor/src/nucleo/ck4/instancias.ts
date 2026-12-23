@@ -6,6 +6,7 @@ import { ativarBarraDa, atualizarEstados } from "../barra/montar";
 import { chamarGlobal } from "../compat";
 import { religarCssNoContentDom } from "../css-conteudo";
 import { marcarInstanciaAtual } from "../estado";
+import { inserirFonteIcones } from "../fonte-icones";
 import { ligarRedimensionar } from "../imagens/redimensionar";
 import { ligarSoltarCk4 } from "../imagens/soltar";
 import { estilosGuardados, ligarAtalhosCk4, ligarTeclasEscritaCk4 } from "../teclas";
@@ -28,22 +29,11 @@ function documentoDe(c: Contexto, editor: Editor): Document | null {
   return doc && doc !== c.doc ? doc : null;
 }
 
-/**
- * Fonte de icones no `head` do documento do iframe. O `insertFontIcon` (sei-functions-pro.js) recebe o documento
- * embrulhado pelo jQuery da pagina (usa `target.find`), como o legado passava `iframe.contents()`.
- */
-function inserirIcones(c: Contexto, doc: Document): void {
-  const w = c.win as unknown as Record<string, unknown>;
-  const jq = w.jQuery ?? w.$;
-  if (typeof w.insertFontIcon !== "function" || typeof jq !== "function") return;
-  chamarGlobal(c, "insertFontIcon", "head", (jq as (x: unknown) => unknown)(doc));
-}
-
 /** Fonte de icones nos iframes das secoes editaveis (o `addButton` legado a punha ao montar a barra, sem esperar o foco). */
 export function inserirIconesNasSecoes(c: Contexto): void {
   for (const editor of c.adaptador.getAllInstances()) {
     const doc = c.adaptador.somenteLeitura(editor) ? null : documentoDe(c, editor);
-    if (doc) inserirIcones(c, doc);
+    if (doc) inserirFonteIcones(c, doc);
   }
 }
 
@@ -81,7 +71,7 @@ export function prepararInstanciaCk4(c: Contexto, editor: Editor): void {
     if (!novo) return;
     ligarCaixas(novo, editor);
     if (c.adaptador.somenteLeitura(editor)) return;
-    inserirIcones(c, novo);
+    inserirFonteIcones(c, novo);
     ligarCorpoCk4(c, novo, editor);
     ligarSoltarCk4(c, novo, editor); // o documento recriado perde o arrasto de imagem do boot
   });
@@ -103,7 +93,7 @@ export function aoFocarCk4(c: Contexto, editor: Editor): void {
     ligarTeclasEscritaCk4(c, editor);
   }
   const doc = documentoDe(c, editor);
-  if (doc) inserirIcones(c, doc);
+  if (doc) inserirFonteIcones(c, doc);
   chamarGlobal(c, "instanceDitadoPro", editor);
   atualizarEstados(c, editor);
 }
