@@ -302,11 +302,10 @@ function verificarCorpo(): void {
   igual("sem os globais dos recursos: sem erro", erro, "");
 }
 
-/** Pagina CK4 pronta para o boot: sei-functions-pro carregado, relogio falso e os inicializadores espionados. */
-function paraBoot(o: { url?: string; legado?: boolean; salvarOff?: boolean; terceira?: boolean } = {}) {
+/** Pagina CK4 pronta para o boot: relogio falso e os inicializadores espionados. */
+function paraBoot(o: { url?: string; salvarOff?: boolean; terceira?: boolean } = {}) {
   const f = ck4Secoes(o.terceira);
   const w = f.win as unknown as Janela;
-  if (o.legado !== false) w.restrictConfigValue = () => false;
   w.location = { href: o.url ?? URL_COM_PROCESSO, origin: "https://sei.exemplo" };
   const r = relogio(f.win);
   const ordem: string[] = [];
@@ -410,26 +409,12 @@ function verificarBoot(): void {
   igual("inicializadores uma vez so", rep.ordem.filter((o) => o === "initContextMenuPro").length, 1);
   igual("um listener de focus por instancia", rep.f.instancia("txaEditor_1").numEscutas("focus"), 1);
 
-  secao("nucleo/boot: espera o sei-functions-pro.js (como o initFunctions do legado)");
-  const tarde = paraBoot({ legado: false });
-  avisos(() => iniciarNucleo(tarde.c));
-  igual("sei-functions-pro ausente: inicializadores ainda nao", tarde.ordem, []);
-  igual("...mas a instancia ja esta preparada", tarde.f.instancia("txaEditor_1").numEscutas("focus"), 1);
-  tarde.w.restrictConfigValue = () => false;
-  avisos(() => esvaziar(tarde.r));
-  igual("sei-functions-pro chegou: inicializadores na ordem", tarde.ordem.slice(0, INICIALIZADORES_LEGADOS.length), [
+  secao("nucleo/boot: sem o sei-functions-pro.js (nada espera por ele)");
+  const sem = paraBoot();
+  avisos(() => iniciarNucleo(sem.c));
+  igual("os inicializadores rodam no proprio boot, na ordem", sem.ordem.slice(0, INICIALIZADORES_LEGADOS.length), [
     ...INICIALIZADORES_LEGADOS,
   ]);
-  const nunca = paraBoot({ legado: false });
-  avisos(() => {
-    iniciarNucleo(nunca.c);
-    esvaziar(nunca.r);
-  });
-  igual("sei-functions-pro nunca chega: os inicializadores rodam ao fim da espera", nunca.ordem.slice(0, 2), [
-    "initContextMenuPro",
-    "initFolhaEditorPro",
-  ]);
-  igual("...uma vez so", nunca.ordem.filter((o) => o === "initContextMenuPro").length, 1);
 
   secao("nucleo/boot: modalLink do SEI recarregado (o `reloadModalLink`)");
   const ml = paraBoot();
@@ -449,7 +434,6 @@ function verificarBoot(): void {
   secao("nucleo/boot: CK5");
   const f5 = criarCk5({ secoes: [{ raiz: "main", label: "Corpo do Texto", html: "<p>x</p>", principal: true }] });
   const w5 = f5.win as unknown as Janela;
-  w5.restrictConfigValue = () => false;
   w5.location = { href: URL_COM_PROCESSO, origin: "https://sei.exemplo" };
   const r5 = relogio(f5.win);
   let teclas5 = 0;

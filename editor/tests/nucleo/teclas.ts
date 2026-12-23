@@ -313,7 +313,6 @@ function verificarFoco(): void {
   const pagina2 = parseHTML(html).document as unknown as Document;
   const q = pagina();
   const w = q.w;
-  w.restrictConfigValue = () => false;
   w.location = { href: "https://sei.exemplo/sei/controlador.php?acao=editor_montar&id_procedimento=1", origin: "https://sei.exemplo" };
   definirCombinacao(w, "combinacaoteclas_3");
   const gravadas: string[] = [];

@@ -153,12 +153,6 @@ function acaoPro(url: string): string | null {
   return null;
 }
 
-/** Acoes de dados-em-HTML com escuta no `data-spro-*` (balao do link, revisao): o despachante precisa existir NAQUELE documento. */
-function garantirDespachante(c: Contexto, doc: Document, html: string): void {
-  if (!/data-spro-/.test(html)) return;
-  if (!chamarGlobal(c, "installActionsPro", doc)) chamarGlobal(c, "cobrarDespachantePro", doc);
-}
-
 /** Aviso da certidao que nao recebeu a tarja (texto novo, sem equivalente no legado). */
 export const MSG_TARJA_FALHOU = "Não foi possível aplicar a tarja de sigilo; a certidão não foi salva.";
 
@@ -232,10 +226,9 @@ export function executarAutomaticos(c: Contexto, url: string, sessao: Sessao): "
   for (const e of c.adaptador.getAllInstances()) prepararInstanciaCk4(c, e);
   const alvo = alvoAutomaticoCk4(c);
   if (!alvo) return null;
-  const { editor, doc } = alvo;
+  const { editor } = alvo;
   marcarInstanciaAtual(c, editor);
   c.adaptador.withEdit(editor, () => c.adaptador.transformBodyHtml(editor, () => html));
-  garantirDespachante(c, doc, html);
   limpar();
   if (modo === "certidao") tarjarESalvar(c, editor, modo);
   else {

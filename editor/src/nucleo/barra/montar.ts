@@ -2,6 +2,7 @@ import { h } from "@comum/ui/dom";
 import type { Editor } from "../../adaptador";
 import { limiteDoHost } from "../../opcoes";
 import type { Contexto } from "../../recursos/tipos";
+import { ligarDicas } from "../../ui/dica";
 import { temaEscuroNoPainel } from "../css-conteudo";
 import {
   type AmbienteBarra,
@@ -85,7 +86,7 @@ function urlIconeCk4(c: Contexto, icone: string): string {
   return icone;
 }
 
-/** A dica vai em `data-spro-tip` (o despachante do `sei-functions-pro.js` a mostra); sem aspas, como o legado. */
+/** A dica vai em `data-seipro-dica` (`ui/dica.ts` a mostra); sem aspas, como o legado. */
 const textoDaDica = (titulo: string) => titulo.replace(/["']/g, "");
 
 function botaoCk4(c: Contexto, b: BotaoPro, a: { desativado: boolean; seiSlim: boolean }): HTMLAnchorElement {
@@ -98,7 +99,7 @@ function botaoCk4(c: Contexto, b: BotaoPro, a: { desativado: boolean; seiSlim: b
       class: `${b.classe} cke_iconPro cke_button cke_buttonPro ${b.inicial ?? "cke_button_off"}${a.desativado ? ` ${DESATIVADO}` : ""}`,
       href: "#",
       hidefocus: "true",
-      "data-spro-tip": textoDaDica(b.titulo),
+      "data-seipro-dica": textoDaDica(b.titulo),
     },
     h("span", { class: b.cke ? `cke_button_icon cke_button__${b.cke}_icon` : "cke_button_icon", style: fundo }, " "),
     h("span", { class: "cke_button_label", "aria-hidden": "false" }, b.titulo),
@@ -181,10 +182,10 @@ function montarCk4(c: Contexto, a: AmbienteBarra): void {
       if (imagem) imagem.after(...nos("depoisDaImagem"));
       else caixa.append(grupoCk4(nos("depoisDaImagem"), desativado));
       if (!a.estiloAvancadoEditor) caixa.append(grupoCk4(nos("novoBloco"), desativado));
-      // dicas dos botoes nativos: `title` vira `data-spro-tip` (o legado punha `onmouseover` inline)
+      // dicas dos botoes nativos: `title` vira `data-seipro-dica` (o legado punha `onmouseover` inline)
       for (const nativoComDica of Array.from(raiz.querySelectorAll("a.cke_button[title]"))) {
         const dica = textoDaDica(nativoComDica.getAttribute("title") ?? "");
-        if (dica) nativoComDica.setAttribute("data-spro-tip", dica);
+        if (dica) nativoComDica.setAttribute("data-seipro-dica", dica);
         nativoComDica.removeAttribute("title");
       }
     }
@@ -268,59 +269,33 @@ export function montarBarra(c: Contexto, a: AmbienteBarra): void {
   if (c.doc.querySelector(".cke_buttonPro")) return;
   injetarCss(c, a.versao);
   ligarCliques(c);
+  ligarDicas(c.doc);
   if (a.versao === 5) montarCk5(c, a);
   else montarCk4(c, a);
 }
 
 /**
  * Roda `fn` quando `pronto()`: agora ou, se ainda nao, em ate `tentativas` novas tentativas a cada `intervalo` ms.
- * Esgotadas as tentativas, roda `aoDesistir` (se houver); sem ele desiste em silencio, como o legado.
+ * Esgotadas as tentativas, desiste em silencio, como o legado.
  */
-export function quandoPronto(
-  c: Contexto,
-  pronto: () => boolean,
-  fn: () => void,
-  tentativas: number,
-  intervalo = INTERVALO_MS,
-  aoDesistir?: () => void,
-): void {
+export function quandoPronto(c: Contexto, pronto: () => boolean, fn: () => void, tentativas: number, intervalo = INTERVALO_MS): void {
   if (pronto()) {
     fn();
     return;
   }
-  if (tentativas <= 0) {
-    aoDesistir?.();
-    return;
-  }
-  c.win.setTimeout(() => quandoPronto(c, pronto, fn, tentativas - 1, intervalo, aoDesistir), intervalo);
+  if (tentativas <= 0) return;
+  c.win.setTimeout(() => quandoPronto(c, pronto, fn, tentativas - 1, intervalo), intervalo);
 }
 
-/**
- * `sei-functions-pro.js` ja rodou: dele vem `restrictConfigValue` (a regra da IA, `ferramentasIALigadas`) e `isNewSEI`
- * (o botao do Estilo Avancado), que o `ambienteBarra` le uma vez so. O legado esperava pelo `htmlPro`, do mesmo arquivo;
- * aqui se espera pelo que o ambiente usa. O script e sincrono: com a funcao definida, o `isNewSEI` tambem ja esta.
- */
-export const legadoCarregado = (c: Contexto): boolean =>
-  typeof (c.win as unknown as { restrictConfigValue?: unknown }).restrictConfigValue === "function";
-
-/**
- * Monta a barra quando a barra do editor existe E o `sei-functions-pro.js` ja carregou (o `addButton` legado). Se as
- * tentativas acabam com a barra presente e o legado ausente, monta assim mesmo, com o ambiente como esta (sem IA e
- * sem Estilo Avancado), em vez de deixar o editor sem barra nenhuma.
- */
+/** Monta a barra quando a barra do editor existe (o `addButton` legado). */
 export function montarBarraQuandoPronta(c: Contexto, tentativas: number, intervalo = INTERVALO_MS): void {
   const seletor = c.adaptador.versao === 5 ? ".ck.ck-toolbar__items" : "span.cke_toolbox";
-  const temBarra = () => !!c.doc.querySelector(seletor);
-  const montar = () => montarBarra(c, ambienteBarra(c));
   quandoPronto(
     c,
-    () => temBarra() && legadoCarregado(c),
-    montar,
+    () => !!c.doc.querySelector(seletor),
+    () => montarBarra(c, ambienteBarra(c)),
     tentativas,
     intervalo,
-    () => {
-      if (temBarra()) montar();
-    },
   );
 }
 

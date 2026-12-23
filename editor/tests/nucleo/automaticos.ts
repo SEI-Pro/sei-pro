@@ -443,10 +443,12 @@ function verificarBoot(): void {
   (f.win as unknown as { sessionStorage: unknown }).sessionStorage = sessao;
   const c = ctxDe(f.doc, f.win);
   iniciarNucleo(c);
-  igual("antes do sei-functions-pro carregar, nada e submetido", [envios.length, ordem.length], [0, 0]);
-  w.restrictConfigValue = () => false; // o sei-functions-pro.js carregou
   esvaziar(rel);
-  igual("depois: o legado rodou e a certidao foi submetida uma vez", [ordem, envios], [["legado"], ["txaEditor_3"]]);
+  igual(
+    "sem o sei-functions-pro: os inicializadores rodaram e a certidao foi submetida uma vez",
+    [ordem, envios],
+    [["legado"], ["txaEditor_3"]],
+  );
   igual("... e as chaves foram removidas", sessao.dados.size, 0);
 }
 

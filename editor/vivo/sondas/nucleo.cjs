@@ -366,7 +366,7 @@ function fatosDaBarra(classesConhecidas) {
   return {
     versao: S.versao,
     temFrmEditor: !!document.querySelector('.infra-editor__editor-completo, #frmEditor'),
-    ferramentasIA: typeof window.restrictConfigValue === 'function' ? !!window.restrictConfigValue('ferramentasia') : false,
+    ferramentasIA: typeof window.checkConfigValue === 'function' ? !!window.checkConfigValue('ferramentasia') : false,
     configBasePro: lerLs('configBasePro'),
     seiNovo: !!window.isNewSEI,
     estiloAvancadoEditor: !!lerLs('seiSlim_editor'),
@@ -574,7 +574,7 @@ async function botoesDaBarra(p, { descobrir = false, so = null } = {}) {
 
 /**
  * Boot depois de recarregar: o atributo tem `nucleo`, o monolito e o adapter legado nao carregaram, a barra entra
- * logo (segundos, nao os ~45 s da espera esgotada) e ja com o botao de IA (precisa do `restrictConfigValue`) e, no SEI
+ * logo (segundos, nao os ~45 s da espera esgotada) e ja com o botao de IA e, no SEI
  * 4+, o do Estilo Avancado; cada botao uma vez por barra; o CSS do conteudo uma vez por documento.
  */
 async function boot(p, { limiteMs = 15000 } = {}) {
@@ -590,8 +590,7 @@ async function boot(p, { limiteMs = 15000 } = {}) {
           ? {
               ia: !!document.querySelector('.getPlataformAIButtom'),
               estilo: !!document.querySelector('.getNewStyleButton'),
-              restrict: typeof window.restrictConfigValue === 'function',
-              iaLigada: typeof window.restrictConfigValue === 'function' && !!window.restrictConfigValue('ferramentasia'),
+              iaLigada: typeof window.checkConfigValue === 'function' && !!window.checkConfigValue('ferramentasia'),
               seiNovo: !!window.isNewSEI,
             }
           : null,
@@ -606,7 +605,6 @@ async function boot(p, { limiteMs = 15000 } = {}) {
   r.push(['boot: barra montada', tBarra !== null, tBarra === null ? 'sem .cke_buttonPro em 60 s' : `${tBarra} ms`]);
   r.push([`boot: barra em menos de ${limiteMs / 1000} s`, tBarra !== null && tBarra < limiteMs, `${tBarra} ms`]);
   if (noMomento) {
-    r.push(['boot: restrictConfigValue ja existia quando a barra entrou', noMomento.restrict]);
     r.push(['boot: botao de IA na barra (IA ligada nas opcoes)', noMomento.ia === noMomento.iaLigada && noMomento.ia, JSON.stringify(noMomento)]);
     r.push(['boot: botao do Estilo Avancado se e so se SEI 4+', noMomento.estilo === noMomento.seiNovo, JSON.stringify(noMomento)]);
   }

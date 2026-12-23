@@ -66,7 +66,6 @@ function paginaCk4(opcoes: { editavel?: boolean } = {}) {
       this.onload?.();
     }
   };
-  w.restrictConfigValue = () => false;
   return { f, w, r, ed: f.instancia("txaEditor_1"), cab: f.instancia("txaEditor_2") };
 }
 
@@ -821,7 +820,6 @@ function verificarBoot(): void {
   {
     const f = criarCk5({ secoes: [{ raiz: "main", label: "Corpo do Texto", html: "<p>x</p>", principal: true }] });
     const w = f.win as unknown as Janela;
-    w.restrictConfigValue = () => false;
     relogio(f.win);
     for (const n of INICIALIZADORES_LEGADOS) w[n] = () => {};
     iniciarNucleo(ctxDe(f.doc, f.win));

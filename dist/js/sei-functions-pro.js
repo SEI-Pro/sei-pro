@@ -650,15 +650,6 @@ function verifyConfigValue(name) {
         return false;
     }
 }
-function restrictConfigValue(name) {
-    if (NAMESPACE_SPRO == 'ANTAQ Pro' || NAMESPACE_SPRO == 'ANTT Pro') {
-        // As unidades liberadas vinham da configuracao do servidor do Atividades (checkUnidadeFuncBeta), que saiu em
-        // 09/12/2026: no ANTAQ Pro e no ANTT Pro o recurso restrito fica desligado, como ja ficava sem esse servidor.
-        return false;
-    } else {
-        return checkConfigValue(name);
-    }
-}
 function checkConfigValue(name) {
     var configBasePro = ( typeof localStorage.getItem('configBasePro') !== 'undefined' && localStorage.getItem('configBasePro') != '' ) ? JSON.parse(localStorage.getItem('configBasePro')) : [];
     var dataValuesConfig = (typeof jmespath !== 'undefined') ? jmespath.search(configBasePro, "[*].configGeral | [0]") : false;

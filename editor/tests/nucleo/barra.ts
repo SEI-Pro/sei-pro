@@ -161,6 +161,9 @@ const clicar = (f: { win: Window }, el: Element | null): Event => {
   el?.dispatchEvent(ev);
   return ev;
 };
+const passarMouse = (f: { win: Window }, el: Element | null): void => {
+  el?.dispatchEvent(new (f.win as unknown as { Event: typeof Event }).Event("mouseover", { bubbles: true }));
+};
 const ordemDoGrupo = (g: GrupoBarra) => CATALOGO.filter((b) => b.grupo === g).map((b) => b.classe);
 
 function verificarParidade(): void {
@@ -417,21 +420,28 @@ function verificarCk4(): void {
   igual("estilo avancado: nasce desligado", corpo.querySelector(".getNewStyleButton")?.classList.contains("cke_button_off"), true);
   const pros = Array.from(f.doc.querySelectorAll(".cke_buttonPro"));
   checar(
-    "dicas CK4: data-spro-tip com o titulo sem aspas",
-    pros.every((b) => b.getAttribute("data-spro-tip") === (b.querySelector(".cke_button_label")?.textContent ?? "").replace(/["']/g, "")),
+    "dicas CK4: data-seipro-dica com o titulo sem aspas",
+    pros.every(
+      (b) => b.getAttribute("data-seipro-dica") === (b.querySelector(".cke_button_label")?.textContent ?? "").replace(/["']/g, ""),
+    ),
   );
   igual(
     "dica sem aspas (Marca D'agua)",
-    corpo.querySelector(".getMinutaWatermarkButton")?.getAttribute("data-spro-tip"),
+    corpo.querySelector(".getMinutaWatermarkButton")?.getAttribute("data-seipro-dica"),
     "Adicionar Marca Dágua de MINUTA/MODELO",
   );
+  const dicas: string[] = [];
+  Object.defineProperty(f.doc, "defaultView", { configurable: true, value: f.win });
+  f.win.infraTooltipMostrar = (t: string) => dicas.push(t);
+  passarMouse(f, corpo.querySelector(".getMinutaWatermarkButton"));
+  igual("passar o mouse no botao mostra a dica do SEI", dicas, ["Adicionar Marca Dágua de MINUTA/MODELO"]);
   checar(
     "dicas CK4: nenhum title nem on*",
     pros.every((b) => !b.hasAttribute("title") && !b.getAttributeNames().some((n) => n.startsWith("on"))),
   );
   igual(
-    "dicas dos nativos: title vira data-spro-tip",
-    [nativo("cut")?.getAttribute("data-spro-tip"), nativo("cut")?.hasAttribute("title")],
+    "dicas dos nativos: title vira data-seipro-dica",
+    [nativo("cut")?.getAttribute("data-seipro-dica"), nativo("cut")?.hasAttribute("title")],
     ["Recortar", false],
   );
   igual(
@@ -695,7 +705,7 @@ function verificarTarja(): void {
   const tarja = f.doc.querySelector(".getTarjaSigiloButton");
   igual(
     "tarja: icone e dica",
-    [tarja?.querySelector("span")?.getAttribute("style"), tarja?.getAttribute("data-spro-tip")],
+    [tarja?.querySelector("span")?.getAttribute("style"), tarja?.getAttribute("data-seipro-dica")],
     [`background: url('${BASE}icons/menu/tarjasigilo.png')`, "Adicionar tarja de sigilo no texto"],
   );
   const chamadas: unknown[] = [];
@@ -730,16 +740,16 @@ function relogio(win: Window): { passo(): boolean; pendentes(): number; interval
 }
 
 function verificarBoot(): void {
-  secao("nucleo/barra: boot");
+  secao("nucleo/barra: boot sem o sei-functions-pro.js");
   const { f } = ck5ComBarra();
-  f.win.restrictConfigValue = () => true;
-  const c5 = ctxDe(f.doc, f.win);
-  iniciarNucleo(c5);
-  checar("CK5: barra e sei-functions-pro presentes: a barra entra no boot", !!f.doc.querySelector(".ck-toolbar__items .getSumarioButtom"));
+  definirArmazem(f.win, {}, { isNewSEI: true });
+  iniciarNucleo(ctxDe(f.doc, f.win));
+  checar("CK5: a barra entra no boot, sem esperar o legado", !!f.doc.querySelector(".ck-toolbar__items .getSumarioButtom"));
+  checar("...com o agente de IA", !!f.doc.querySelector(".getPlataformAIButtom"));
+  checar("...e o Estilo Avancado", !!f.doc.querySelector(".getNewStyleButton"));
 
   // CK4: a barra so chega depois; o boot tenta de novo a cada 500 ms
   const g = criarCk4({ secoes: [{ nome: "txaEditor_1", titulo: "Corpo do Texto", html: "<p>x</p>" }] });
-  g.win.restrictConfigValue = () => true;
   const caixa = g.doc.querySelector("span.cke_toolbox") as Element;
   caixa.remove();
   const rg = relogio(g.win);
@@ -756,29 +766,6 @@ function verificarBoot(): void {
     [500, 500],
   );
 
-  // o sei-functions-pro.js chega depois da barra: a IA e o Estilo Avancado (que dependem dele) entram
-  secao("nucleo/barra: boot espera o sei-functions-pro.js");
-  const { f: e } = ck5ComBarra();
-  const re = relogio(e.win);
-  const ce = ctxDe(e.doc, e.win);
-  montarBarraQuandoPronta(ce, 5, 1);
-  re.passo();
-  re.passo();
-  checar("barra presente, legado ausente: ainda nada", !e.doc.querySelector(".cke_buttonPro"));
-  e.win.restrictConfigValue = (n: string) => n === "ferramentasia";
-  definirArmazem(e.win, {}, { isNewSEI: true });
-  re.passo();
-  checar("legado chegou na 3a tentativa: botao do agente de IA presente", !!e.doc.querySelector(".getPlataformAIButtom"));
-  checar("legado chegou: botao do Estilo Avancado presente", !!e.doc.querySelector(".getNewStyleButton"));
-  igual("legado chegou: nenhuma tentativa a mais", re.pendentes(), 0);
-
-  const { f: d } = ck5ComBarra();
-  const rd = relogio(d.win);
-  montarBarraQuandoPronta(ctxDe(d.doc, d.win), 2, 1);
-  while (rd.passo());
-  checar("tentativas esgotadas sem o legado, com a barra: monta assim mesmo", !!d.doc.querySelector(".getSumarioButtom"));
-  checar("...com o ambiente das opcoes proprias (agente de IA ligado por padrao)", !!d.doc.querySelector(".getPlataformAIButtom"));
-
   const semBarra = criarCk4({ secoes: [{ nome: "txaEditor_1", titulo: "Corpo do Texto", html: "<p>x</p>" }] });
   semBarra.doc.querySelector("span.cke_toolbox")?.remove();
   const rs = relogio(semBarra.win);
@@ -791,17 +778,15 @@ function verificarBoot(): void {
   const rh = relogio(h.win);
   const ch = ctxDe(h.doc, h.win);
   let chamou = 0;
-  let desistiu = 0;
   quandoPronto(
     ch,
     () => false,
     () => chamou++,
     2,
     1,
-    () => desistiu++,
   );
   while (rh.passo());
-  igual("quandoPronto nunca pronto: sem chamar, desiste uma vez", [chamou, desistiu], [0, 1]);
+  igual("quandoPronto nunca pronto: sem chamar e sem tentar para sempre", [chamou, rh.pendentes()], [0, 0]);
   let pronto = false;
   quandoPronto(
     ch,

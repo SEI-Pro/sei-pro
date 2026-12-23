@@ -17,8 +17,7 @@ import type { Contexto, Recurso } from "./tipos";
  * todas as marcas do documento e aceita/rejeita uma a uma ou todas de uma vez.
  *
  * Diferencas em relacao ao legado: o balao e um elemento da pagina do editor (o legado o inseria DENTRO do documento,
- * sujando o texto e brigando com a reconciliacao do CK5); o cartao criado aqui liga os botoes por ouvintes diretos (o
- * marcado de `getHtmlReviewDisplayPro` continua trazendo `data-spro-click`, que o despachante global resolve); tudo
+ * sujando o texto e brigando com a reconciliacao do CK5); o cartao criado aqui liga os botoes por ouvintes diretos; tudo
  * entra por DOM, nunca por texto HTML (usuario, data e comentario sao texto).
  */
 
@@ -259,10 +258,9 @@ function criar(c: Contexto) {
   // ---------- cartao da revisao ----------
 
   /**
-   * Monta o cartao. Com `lig` os botoes tem ouvintes diretos; sem ele (`getHtmlReviewDisplayPro`) levam o
-   * `data-spro-click` que o despachante global resolve (com o prefixo `parent.` do legado).
+   * Monta o cartao; os botoes tem ouvintes diretos (`lig`).
    */
-  function criarCartao(d: DadosCartao, readonly: boolean, lig: Ligacoes | null): HTMLElement {
+  function criarCartao(d: DadosCartao, readonly: boolean, lig: Ligacoes): HTMLElement {
     const comentario = d.comment ?? "";
     const id = String(d.id_review);
     const tipo = String(d.type);
@@ -277,7 +275,6 @@ function criar(c: Contexto) {
           role: "button",
           tabindex: "0",
           style: `float:right;font-size:80%;margin-left:10px;cursor:pointer;color:${cor_};`,
-          ...(lig ? {} : { "data-spro-click": "parent.removeReviewPro" }),
           "data-readonly": String(readonly),
           "data-id-review": id,
           "data-mode": modo,
@@ -287,16 +284,14 @@ function criar(c: Contexto) {
         icone(icon, 14, doc),
         ` ${rotulo}`,
       );
-      if (lig) {
-        el.addEventListener("click", () => lig.decidir(modo, id, tipo, readonly));
-        el.addEventListener("keydown", (ev) => {
-          const tecla = (ev as KeyboardEvent).key;
-          if (tecla === "Enter" || tecla === " ") {
-            ev.preventDefault();
-            lig.decidir(modo, id, tipo, readonly);
-          }
-        });
-      }
+      el.addEventListener("click", () => lig.decidir(modo, id, tipo, readonly));
+      el.addEventListener("keydown", (ev) => {
+        const tecla = (ev as KeyboardEvent).key;
+        if (tecla === "Enter" || tecla === " ") {
+          ev.preventDefault();
+          lig.decidir(modo, id, tipo, readonly);
+        }
+      });
       return el;
     };
 
@@ -306,15 +301,13 @@ function criar(c: Contexto) {
         "span",
         {
           style: "color:#777;font-size:90%;display:block;font-style:italic;margin:10px 0 5px 0;padding:5px;border-radius:5px;",
-          ...(editavel
-            ? { "data-info": comentario === "" ? "new" : "update", ...(lig ? {} : { "data-spro-click": "parent.addCommentReviewPro" }) }
-            : {}),
+          ...(editavel ? { "data-info": comentario === "" ? "new" : "update" } : {}),
         },
         icone("nota", 14, doc),
         " ",
         h("span", { class: "commentReview info", style: "padding:3px;" }, textoComentario),
       );
-      if (editavel && lig) el.addEventListener("click", () => lig.comentar(el));
+      if (editavel) el.addEventListener("click", () => lig.comentar(el));
       return el;
     };
 
@@ -337,10 +330,8 @@ function criar(c: Contexto) {
               "div",
               {
                 class: "textReview",
-                "data-spro-tip": "Clique para rolar até o texto",
-                ...(lig
-                  ? { onclick: () => lig.rolar(id) }
-                  : { "data-spro-click": "scroolToReview", "data-spro-args": JSON.stringify([id]) }),
+                "data-seipro-dica": "Clique para rolar até o texto",
+                onclick: () => lig.rolar(id),
               },
               ...trecho,
             )
@@ -547,7 +538,7 @@ function criar(c: Contexto) {
     if (ed) setRemoveReviewPro(null, ed, a);
   }
 
-  /** Chamado pelo despachante global: `this_` e o proprio botao do cartao (`data-spro-click="parent.removeReviewPro"`). */
+  /** `this_` e o proprio botao do cartao (global mantido do legado). */
   function removeReviewPro(this_: Element | null): void {
     const ed = A.getInstance(this_);
     if (!ed) return;
@@ -951,7 +942,6 @@ function criar(c: Contexto) {
     showReviewTips,
     hideReviewTips,
     scroolToReview,
-    getHtmlReviewDisplayPro: (data: DadosCartao, readonly?: boolean) => criarCartao(data, readonly ?? false, null).outerHTML,
     addCommentReviewPro,
     removeReviewPro,
     setRemoveReviewPro,

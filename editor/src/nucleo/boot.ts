@@ -1,7 +1,7 @@
 import type { Editor } from "../adaptador";
 import type { Contexto } from "../recursos/tipos";
 import { executarAutomaticos } from "./automaticos";
-import { INTERVALO_MS, legadoCarregado, montarBarraQuandoPronta, quandoPronto } from "./barra/montar";
+import { montarBarraQuandoPronta } from "./barra/montar";
 import {
   inserirIconesNasSecoes,
   ligarCorpoCk4,
@@ -21,7 +21,7 @@ import { estilosDoEditor, guardarEstilos, ligarDicasDoPainel } from "./teclas";
 const TENTATIVAS_DA_BARRA = 90;
 
 /**
- * O `initFunctions` do monolito, na ordem, pelo nome em `window` (recursos TS e `sei-functions-pro.js`). Ficam de fora
+ * O `initFunctions` do monolito, na ordem, pelo nome em `window` (recursos TS). Ficam de fora
  * os que outras tarefas portam (colar, redimensionar e arrastar imagem ja estao no `iniciarNucleo`; certidao e
  * documento automatico rodam no fim de `iniciarLegados`; os dialogos nativos de link do CK4, o antigo
  * `updateDialogDefinitionPro`, sao ligados no `iniciarNucleo`).
@@ -67,13 +67,13 @@ function tentar(c: Contexto, nome: string, fn: () => void): void {
 /** Inicializadores, fonte de icones da pagina, reparo do Salvar (CK4): o fim do `initFunctions`. */
 function iniciarLegados(c: Contexto): void {
   for (const nome of INICIALIZADORES_LEGADOS) tentar(c, nome, () => chamarGlobal(c, nome));
-  tentar(c, "reloadModalLink", () => recarregarModalLink(c.doc));
+  tentar(c, "recarregarModalLink", () => recarregarModalLink(c.doc));
   tentar(c, "insertFontIcon", () => inserirFonteIcones(c, c.doc));
   if (c.adaptador.versao === 4) {
     tentar(c, "insertFontIcon", () => inserirIconesNasSecoes(c));
     tentar(c, "repairSaveButtonBug", () => repararBotaoSalvar(c));
   }
-  // o antigo `setDocCertidao`/`setDocAutomatico`: depois dos inicializadores, ja com o `sei-functions-pro.js`
+  // o antigo `setDocCertidao`/`setDocAutomatico`: depois dos inicializadores
   tentar(c, "setDocCertidao", () => void executarAutomaticos(c, String(c.win.location?.href ?? ""), c.win.sessionStorage));
 }
 
@@ -110,12 +110,11 @@ function iniciarEstilos(c: Contexto): void {
   ligarDicasDoPainel(c, estilos);
 }
 
-const legadosAgendados = new WeakSet<object>();
+const iniciados = new WeakSet<object>();
 
 /**
- * Ponto de entrada do nucleo: a ordem do antigo `addButton` + `initFunctions`. A barra espera (ate ~45 s) pela barra do
- * editor e pelo `sei-functions-pro.js`; o preparo das instancias nao espera por ela. Os inicializadores esperam so pelo
- * `sei-functions-pro.js` (varios vem dele), como o legado, e rodam assim mesmo se ele nao chegar. Idempotente.
+ * Ponto de entrada do nucleo: a ordem do antigo `addButton` + `initFunctions`. So a barra espera (ate ~45 s) pela barra
+ * do editor; o resto roda ja, sem depender do `sei-functions-pro.js`. Idempotente.
  */
 export function iniciarNucleo(c: Contexto): void {
   instalarCompat(c);
@@ -138,9 +137,8 @@ export function iniciarNucleo(c: Contexto): void {
     if (doc && doc !== c.doc) tentar(c, "ligarCorpoCk4", () => ligarCorpoCk4(c, doc, editor));
   }
   iniciarImagens(c, instancias);
-  if (legadosAgendados.has(c.doc)) return;
-  legadosAgendados.add(c.doc);
+  if (iniciados.has(c.doc)) return;
+  iniciados.add(c.doc);
   if (ck4 && c.checkOpcao("editarimagens")) c.win.setTimeout(() => ligarSoltarNasSecoes(c), ATRASO_SOLTAR_MS);
-  const iniciar = () => iniciarLegados(c);
-  quandoPronto(c, () => legadoCarregado(c), iniciar, TENTATIVAS_DA_BARRA, INTERVALO_MS, iniciar);
+  iniciarLegados(c);
 }

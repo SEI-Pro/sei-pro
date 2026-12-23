@@ -162,7 +162,6 @@ export async function verificarReview(): Promise<void> {
       "getBoxCtrReview",
       "getBoxReview",
       "getDialogReview",
-      "getHtmlReviewDisplayPro",
       "getStyleReview",
       "hideReviewTips",
       "initStyleReview",
@@ -414,44 +413,19 @@ export async function verificarReview(): Promise<void> {
     evento(acaoDo(baloes(c)[0] as Element, "accept"), "keydown", { key: "Enter" });
     checar(`review ${v}: Enter no botao do balao aceita`, !htmlAtual(c).includes('data-id-review="A1"'));
 
-    // balao ao clicar (o despachante global): getHtmlReviewDisplayPro + removeReviewPro
+    // removeReviewPro(botao do cartao): o global decide pelo data-* do proprio botao
     montar(c);
-    const html = g.getHtmlReviewDisplayPro({ date: "d", id_review: "A1", type: "add", user: "ana", comment: "" }) as string;
-    const raiz = c.doc.createElement("div");
-    raiz.append(...htmlParaNos(c.doc, html));
-    const aceitar = raiz.querySelector('[data-mode="accept"]') as HTMLElement;
-    igual(
-      `review ${v}: o HTML do cartao leva as acoes do despachante (parent.removeReviewPro/addCommentReviewPro)`,
-      [aceitar.getAttribute("data-spro-click"), raiz.querySelector("[data-info]")?.getAttribute("data-spro-click")],
-      ["parent.removeReviewPro", "parent.addCommentReviewPro"],
-    );
-    g.removeReviewPro(aceitar);
+    g.showReviewTips(marca(c, "A1"));
+    g.removeReviewPro(acaoDo(baloes(c)[0] as Element, "accept"));
     checar(
       `review ${v}: removeReviewPro(elemento) aceita pelo data-* do botao`,
       !htmlAtual(c).includes('data-id-review="A1"') && htmlAtual(c).includes("antes novo e"),
       htmlAtual(c),
     );
     montar(c);
-    const rej = raiz.querySelector('[data-mode="reject"]') as HTMLElement;
-    g.removeReviewPro(rej);
+    g.showReviewTips(marca(c, "A1"));
+    g.removeReviewPro(acaoDo(baloes(c)[0] as Element, "reject"));
     checar(`review ${v}: removeReviewPro(elemento) rejeita`, !htmlAtual(c).includes("novo"), htmlAtual(c));
-
-    // o cartao com texto no cabecalho e o texto rolavel
-    const cab = g.getHtmlReviewDisplayPro(
-      { date: "d", id_review: "9", type: "delete", user: "u", comment: "", text: "riscado", html: "<b>trecho</b><img src=x onerror=1>" },
-      true,
-    ) as string;
-    const rc = c.doc.createElement("div");
-    rc.append(...htmlParaNos(c.doc, cab));
-    checar(
-      `review ${v}: cartao readonly traz o texto da marca, o trecho rolavel e "Nenhum comentario"`,
-      rc.querySelector("s")?.textContent === "riscado" &&
-        rc.querySelector(".textReview")?.getAttribute("data-spro-click") === "scroolToReview" &&
-        rc.querySelector(".textReview")?.getAttribute("data-spro-args") === '["9"]' &&
-        (rc.querySelector(".commentReview")?.textContent ?? "") === "Nenhum comentário" &&
-        !rc.querySelector("[data-info]"),
-      cab,
-    );
 
     // comentario
     montar(c);
@@ -933,6 +907,11 @@ export async function verificarReview(): Promise<void> {
       ["Rejeitar todas", "Aceitar todas"],
     );
     checar(`review ${v}: o cartao do gerenciador nao tem data-spro-click (ouvintes diretos)`, !d.querySelector("[data-spro-click]"));
+    igual(
+      `review ${v}: o trecho do cartao leva a dica`,
+      d.querySelector(".textReview")?.getAttribute("data-seipro-dica"),
+      "Clique para rolar até o texto",
+    );
 
     // clicar no trecho rola ate a marca
     const rolagens: unknown[] = [];

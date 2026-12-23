@@ -167,7 +167,6 @@ export function verificarNucleoCssConteudo(): void {
     // o boot monta a barra, e o `h()` dela cria no `document` global (na pagina e o do editor)
     (globalThis as { document?: Document }).document = c.doc;
     // o sei-functions-pro.js ja carregado (sem ele o boot espera pela barra por ~45 s)
-    (c.win as unknown as Record<string, unknown>).restrictConfigValue = () => true;
     iniciarNucleo(c);
     const contentDom = ed.numEscutas("contentDom");
     iniciarNucleo(c);
@@ -175,7 +174,6 @@ export function verificarNucleoCssConteudo(): void {
     igual("CK4: o boot repetido nao liga contentDom a mais", ed.numEscutas("contentDom"), contentDom);
     const ck5b = criarCk5({ secoes: [{ raiz: "main", label: "Corpo do Texto", html: "<p>x</p>", principal: true }] });
     (globalThis as { document?: Document }).document = ck5b.doc;
-    ck5b.win.restrictConfigValue = () => true;
     iniciarNucleo(ctxDe(ck5b.doc, ck5b.win));
     iniciarNucleo(ctxDe(ck5b.doc, ck5b.win));
     igual("CK5: o boot injeta o css uma vez na pagina", estilos(ck5b.doc).length, 1);
