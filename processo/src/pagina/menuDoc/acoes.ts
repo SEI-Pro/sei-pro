@@ -60,8 +60,10 @@ export interface Servicos {
   confirmar(texto: string, rotuloOk: string): Promise<boolean>;
   /** Lê uma das variáveis `var linkX = '...'` da tela do nó (um GET, só quando o usuário escolhe o item). */
   linkDaTela(urlDaTela: string, variavel: string): Promise<string | null>;
-  /** Pede ao legado (mundo da página) uma das telas que ele ainda desenha: envio de externo, ações em lote. */
-  legado(pedido: "enviar-externo" | "acoes-em-lote", idDocumento?: string): void;
+  /** Pede ao pacote `envio-documentos/` o seletor de arquivos. */
+  enviarExterno(): void;
+  /** Abre a janela das Ações em lote (pacote `acoes-lote/`). */
+  acoesEmLote(): void;
   /** Abre o modal "Copiar documento para outro processo" (núcleo, sem o legado). */
   copiarPara(numero: string, titulo: string): Promise<void>;
   alternarUrgencia(): Promise<void>;
@@ -324,10 +326,10 @@ export function itensDoProcesso(opc: OpcoesMenu): ItemMenu[] {
           itens.push({ ...base, executar: () => s.copiar({ texto: copiaLink }, "Link do processo copiado.") });
           break;
         case "p-upload":
-          if (opc.uploadLigado) itens.push({ ...base, executar: () => s.legado("enviar-externo") });
+          if (opc.uploadLigado) itens.push({ ...base, executar: () => s.enviarExterno() });
           break;
         case "p-lote":
-          if (opc.loteLigado) itens.push({ ...base, executar: () => s.legado("acoes-em-lote") });
+          if (opc.loteLigado) itens.push({ ...base, executar: () => s.acoesEmLote() });
           break;
         case "p-urgencia":
           itens.push({ ...base, executar: () => s.alternarUrgencia() });

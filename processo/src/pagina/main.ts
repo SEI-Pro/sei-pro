@@ -21,9 +21,12 @@ import { type ContextoProcesso, criarContexto, escopoDoUsuario, lerUsuarioEUnida
 import { colorirMarcadores } from "./decoracao/coresMarcadores";
 import { ligarDicaAssinatura } from "./decoracao/dicaAssinatura";
 import { quebrarEmDuasLinhas } from "./decoracao/duasLinhas";
+import { carregarFonteIcones } from "./decoracao/fonteIcones";
 import { type Decorador, ligarDecoracao } from "./decoracao/ligar";
 import { decoradorDeNaoAssinados, destacarNaoAssinados } from "./decoracao/naoAssinados";
 import { decoradorDeNumeracao } from "./decoracao/numeracao";
+import { marcarSigiloso } from "./decoracao/sigiloso";
+import { destacarUrgentes } from "./decoracao/urgente";
 import { ligarEdicaoDaCapa } from "./edicaoDaCapa";
 import { ligarExtrasDoEnviar } from "./enviar/extras";
 import { aplicarUnidadesArroba, idProcedimentoDoEnviar, ligarCapturaArroba } from "./enviar/unidadesArroba";
@@ -91,6 +94,8 @@ function iniciarQuadro(): void {
     const iniciar = () => {
       // A classe do layout novo vale sempre (o CSS do pacote e o legado dependem dela), com ou sem opção ligada.
       marcarLayoutNovo(document, documentoTopo());
+      // Os ícones do SEI Pro na árvore são da Font Awesome Pro: a folha e as fontes entram no quadro.
+      carregarFonteIcones(document, (c) => chrome.runtime.getURL(c));
       void principal().catch((e) => console.warn("[SEI Pro] painéis do processo:", e));
     };
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar, { once: true });
@@ -301,20 +306,19 @@ async function principal(): Promise<void> {
   const { dataValues } = (await chrome.storage.sync.get("dataValues")) as { dataValues?: unknown };
   // As decorações da árvore valem por si (sem painéis, menu nem filtro), cada uma com a sua opção: as do `verifyConfigValue`
   // do legado vêm desligadas de fábrica, as cores dos marcadores e a dica de assinatura (`checkConfigValue`), ligadas.
-  const decoradores: Decorador[] = [];
+  // A marca de sigiloso e o destaque de "(URGENTE)" não têm opção.
+  const decoradores: Decorador[] = [(doc) => marcarSigiloso(doc, location.href, sessionStorage), destacarUrgentes];
   if (opcaoLegadaLigada(dataValues, "coresmarcadores")) decoradores.push(colorirMarcadores);
   if (opcaoLegadaMarcada(dataValues, "numerar_documentos")) decoradores.push(decoradorDeNumeracao(localStorage, location.host));
   if (opcaoLegadaMarcada(dataValues, "duaslinhas")) decoradores.push(quebrarEmDuasLinhas);
   const comNaoAssinados = opcaoLegadaMarcada(dataValues, "destacarnaoassinados");
   if (comNaoAssinados) decoradores.push(decoradorDeNaoAssinados(siglaDaUnidade));
-  if (decoradores.length) {
-    void aguardarArvore(document).then((arv) => {
-      if (!arv) return;
-      ligarDecoracao(document, decoradores);
-      // O tema não muda a árvore (o observador da decoração não o vê): o destaque refaz o `data-tema` por conta própria.
-      if (comNaoAssinados) aoMudarTema(document, () => destacarNaoAssinados(document, siglaDaUnidade()));
-    });
-  }
+  void aguardarArvore(document).then((arv) => {
+    if (!arv) return;
+    ligarDecoracao(document, decoradores);
+    // O tema não muda a árvore (o observador da decoração não o vê): o destaque refaz o `data-tema` por conta própria.
+    if (comNaoAssinados) aoMudarTema(document, () => destacarNaoAssinados(document, siglaDaUnidade()));
+  });
   const comInfoArvore = opcaoLegadaLigada(dataValues, "infoarvore");
   // Os elementos nativos abaixo da árvore (Consultar Andamento, Relacionados) e o aviso de consultas bloqueadas não dependem
   // de pastas nem do contexto: uma vez, com a árvore pronta, nas condições do legado (infoarvore e a chave "Painel" da

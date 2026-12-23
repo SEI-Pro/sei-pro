@@ -1,5 +1,6 @@
 import { resumo } from "./util";
 import { verificarAnotacao } from "./verificar-anotacao";
+import { verificarArvoreLegado } from "./verificar-arvore-legado";
 import { verificarBlocoInterno } from "./verificar-bloco-interno";
 import { verificarCapa } from "./verificar-capa";
 import { verificarComboModais } from "./verificar-combo-modais";
@@ -43,6 +44,7 @@ await verificarTituloEAviso();
 await verificarBlocoInterno();
 await verificarDecoracao();
 await verificarNativos();
+await verificarArvoreLegado();
 await verificarUrlAmigavel();
 await verificarHipoteses();
 await verificarUnidadesArroba();

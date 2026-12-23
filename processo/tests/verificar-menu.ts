@@ -84,7 +84,8 @@ function servicosFalsos(): Registro {
       reg(`tela:${v}`);
       return `controlador.php?acao=x&v=${v}`;
     },
-    legado: (p, id) => reg(`legado:${p}:${id ?? ""}`),
+    enviarExterno: () => reg("enviar-externo"),
+    acoesEmLote: () => reg("acoes-em-lote"),
     copiarPara: async (n, t) => reg(`copiar-para:${n}|${t}`),
     alternarUrgencia: async () => reg("urgencia"),
     clicarBotaoNativo: (f) => {
@@ -426,8 +427,8 @@ export async function verificarMenu(): Promise<void> {
     checar("duplicar documento MINUTA: fechou a pergunta, nao duplica", (await exec(am, "duplicar")).join() === "pergunta-minuta");
     const cp = await exec(ai, "copiar-para");
     checar(
-      "copiar para abre o modal em TS (numero e titulo do documento) e nao usa mais a ponte do legado",
-      cp.length === 1 && cp[0] === `copiar-para:${interno.numero}|${interno.titulo}` && !cp.some((x) => x.startsWith("legado:")),
+      "copiar para abre o modal em TS (numero e titulo do documento) e so ele",
+      cp.length === 1 && cp[0] === `copiar-para:${interno.numero}|${interno.titulo}`,
       cp,
     );
   }
@@ -484,8 +485,8 @@ export async function verificarMenu(): Promise<void> {
     checar(
       "urgencia, envio de externo e lote vao pelos servicos",
       (await x("p-urgencia"))[0] === "urgencia" &&
-        (await x("p-upload"))[0] === "legado:enviar-externo:" &&
-        (await x("p-lote"))[0] === "legado:acoes-em-lote:",
+        (await x("p-upload"))[0] === "enviar-externo" &&
+        (await x("p-lote"))[0] === "acoes-em-lote",
     );
     const ci = await x("p-ciencia");
     checar("ciencia do processo: link da tela do processo", ci[0] === "tela:linkCienciaProcesso" && ci[1]?.startsWith("viewer:"), ci);

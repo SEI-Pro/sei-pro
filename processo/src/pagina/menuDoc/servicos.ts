@@ -16,8 +16,8 @@ import type { Servicos } from "./acoes";
 import type { Copia } from "./copiar";
 import { abrirCopiarPara } from "./copiarPara";
 
-export const EVENTO_LEGADO = "seipro-processo-menu";
-export const ATRIBUTO_PEDIDO = "data-spro-pm-pedido";
+/** O pacote `acoes-lote/` ouve este evento no documento do topo. */
+export const EVENTO_ACOES_LOTE = "spro-acoes-lote-abrir";
 /** O pacote `envio-documentos/` ouve este evento (mundo isolado, mesmo documento) e abre o seletor de arquivos. */
 export const EVENTO_ENVIO = "seipro-envio-abrir";
 /** Marca que o pacote `envio-documentos/` põe no <html> do quadro quando está ativo. */
@@ -197,19 +197,13 @@ export function criarServicos(d: DepsServicos): Servicos {
       return m ? (m[1] ?? "").replace(/&amp;/g, "&") : null;
     },
 
-    legado(pedido, idDocumento) {
-      if (pedido === "enviar-externo") {
-        pedirEnvioExterno(doc, avisar);
-        return;
-      }
-      doc.documentElement.setAttribute(ATRIBUTO_PEDIDO, `${pedido}|${idDocumento ?? ""}`);
-      const Ev = (doc.defaultView as (Window & { Event: typeof Event }) | null)?.Event ?? Event;
-      doc.dispatchEvent(new Ev(EVENTO_LEGADO));
-      // O legado (mundo da página) lê e apaga o pedido na hora. Se sobrou, ele ainda não carregou.
-      if (doc.documentElement.hasAttribute(ATRIBUTO_PEDIDO)) {
-        doc.documentElement.removeAttribute(ATRIBUTO_PEDIDO);
-        avisar("Esta função ainda está carregando. Tente de novo em instantes.", 5000);
-      }
+    enviarExterno() {
+      pedirEnvioExterno(doc, avisar);
+    },
+
+    acoesEmLote() {
+      const Ev = (ctx.topo.defaultView as (Window & { Event: typeof Event }) | null)?.Event ?? Event;
+      ctx.topo.dispatchEvent(new Ev(EVENTO_ACOES_LOTE));
     },
 
     async alternarUrgencia() {
