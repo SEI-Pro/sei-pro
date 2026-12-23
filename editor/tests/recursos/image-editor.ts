@@ -76,15 +76,30 @@ function porImagem(c: CasoEditor, src = ANTIGA): { img: HTMLImageElement; widget
   return { img, widget: corpo.querySelector("figure") };
 }
 
-/** Instala a biblioteca falsa no `window` da pagina (o `checkLoadFileRobot` do monolito chama o callback na hora). */
-function instalarBiblioteca(c: CasoEditor, carregada = true): { chamadas: number } {
-  const estado = { chamadas: 0 };
-  janela(c).checkLoadFileRobot = (cb: () => void) => {
+/**
+ * Faz o `<head>` "carregar" o `<script>` do Filerobot (o linkedom nao baixa nada): o arquivo cria o global e dispara o
+ * `onload` na hora; `carregada: false` e o `onerror`. Devolve os scripts pedidos.
+ */
+function instalarBiblioteca(c: CasoEditor, carregada = true): { chamadas: number; scripts: HTMLScriptElement[] } {
+  const estado = { chamadas: 0, scripts: [] as HTMLScriptElement[] };
+  janela(c).FilerobotImageEditor = undefined;
+  interceptarScripts(c, (s) => {
     estado.chamadas += 1;
-    if (carregada) janela(c).FilerobotImageEditor = FalsoFilerobot;
-    cb();
-  };
+    estado.scripts.push(s);
+    if (!carregada) return s.onerror?.(new (c.win as unknown as { Event: typeof Event }).Event("error"));
+    janela(c).FilerobotImageEditor = FalsoFilerobot;
+    s.onload?.(new (c.win as unknown as { Event: typeof Event }).Event("load"));
+  });
   return estado;
+}
+
+function interceptarScripts(c: { doc: Document }, aoPedir: (s: HTMLScriptElement) => void): void {
+  const head = c.doc.head as unknown as { append: (...n: unknown[]) => void; appendOriginal?: (...n: unknown[]) => void };
+  head.appendOriginal ??= head.append.bind(c.doc.head);
+  head.append = (...nos) => {
+    head.appendOriginal?.(...nos);
+    for (const n of nos) if ((n as Element).tagName === "SCRIPT") aoPedir(n as HTMLScriptElement);
+  };
 }
 
 /** No CK5 o model da imagem sabe que tem `src` (como o `imageBlock` real). */
@@ -142,9 +157,9 @@ export async function verificarImageEditor(): Promise<void> {
     FalsoFilerobot.zerar();
 
     // abertura com a imagem selecionada
-    const antesDaCarga = lib.chamadas;
     const { img, widget } = porImagem(c);
     g.openImageEditorPro(null);
+    await tique(1);
     const d = dialogoAberto(c.doc) as HTMLElement;
     checar(`image-editor ${v}: abre o dialogo "Editar Imagem"`, !!d && /Editar Imagem/.test(d.querySelector("h2")?.textContent ?? ""));
     const cont = d.querySelector("#ImageEditorPro") as HTMLElement;
@@ -156,7 +171,12 @@ export async function verificarImageEditor(): Promise<void> {
       `image-editor ${v}: sem botao Cancelar, com Aplicar`,
       ![...d.querySelectorAll("button")].some((b) => /cancelar/i.test(b.textContent ?? "")) && !!d.querySelector("#ImageEditorProAplicar"),
     );
-    igual(`image-editor ${v}: a biblioteca foi carregada sob demanda uma vez`, lib.chamadas - antesDaCarga, 1);
+    igual(`image-editor ${v}: a biblioteca foi carregada sob demanda uma vez`, lib.chamadas, 1);
+    igual(
+      `image-editor ${v}: um <script charset="utf-8"> do recurso da extensao`,
+      [lib.scripts.at(-1)?.getAttribute("charset"), lib.scripts.at(-1)?.getAttribute("src")],
+      ["utf-8", "chrome-extension://abc/js/lib/filerobot-image-editor.min.js"],
+    );
     const fr = ultimo();
     igual(
       `image-editor ${v}: o Filerobot nasce no #ImageEditorPro com a imagem original`,
@@ -243,40 +263,51 @@ export async function verificarImageEditor(): Promise<void> {
       !dialogoAberto(c.doc) && x.encerrado === 1 && janela(c).imgEditor === null,
     );
 
-    // biblioteca que chega depois de o dialogo fechar nao monta nada
+    // biblioteca que chega depois de o dialogo fechar nao monta nada; dois pedidos antes dela usam um script so
     janela(c).FilerobotImageEditor = undefined;
-    let tarde: (() => void) | null = null;
-    janela(c).checkLoadFileRobot = (cb: () => void) => {
-      tarde = cb;
-    };
+    const pendentes: HTMLScriptElement[] = [];
+    interceptarScripts(c, (s) => pendentes.push(s));
     porImagem(c);
     FalsoFilerobot.zerar();
     g.openImageEditorPro(null);
     clicar(dialogoAberto(c.doc) as HTMLElement, "Fechar");
+    g.openImageEditorPro(null);
+    clicar(dialogoAberto(c.doc) as HTMLElement, "Fechar");
+    igual(`image-editor ${v}: promessa unica enquanto carrega`, pendentes.length, 1);
     janela(c).FilerobotImageEditor = FalsoFilerobot;
-    (tarde as (() => void) | null)?.();
+    pendentes[0]?.onload?.(new (c.win as unknown as { Event: typeof Event }).Event("load"));
+    await tique(1);
     igual(`image-editor ${v}: carga tardia apos fechar nao cria o editor`, FalsoFilerobot.criados.length, 0);
 
-    // falha ao carregar a biblioteca: avisa e nao deixa dialogo vazio
-    instalarBiblioteca(c, false);
-    janela(c).FilerobotImageEditor = undefined;
+    // falha ao carregar (onerror, ou onload sem o global): avisa e nao deixa dialogo vazio; a proxima tenta de novo
+    const falha = instalarBiblioteca(c, false);
     porImagem(c);
     limparAvisos(c.doc);
     g.openImageEditorPro(null);
+    await tique(1);
     checar(
       `image-editor ${v}: falha ao carregar a biblioteca avisa e fecha o dialogo`,
       !dialogoAberto(c.doc) && avisos(c.doc) === "Não foi possível carregar o editor de imagem.",
       avisos(c.doc),
     );
     limparAvisos(c.doc);
+    interceptarScripts(c, (s) => s.onload?.(new (c.win as unknown as { Event: typeof Event }).Event("load")));
+    g.openImageEditorPro(null);
+    await tique(1);
+    checar(
+      `image-editor ${v}: onload sem o global tambem avisa`,
+      !dialogoAberto(c.doc) && avisos(c.doc) === "Não foi possível carregar o editor de imagem.",
+    );
+    igual(`image-editor ${v}: a falha nao fica guardada`, falha.chamadas, 1);
+    limparAvisos(c.doc);
 
-    // sem `checkLoadFileRobot` e com a biblioteca ja presente: monta direto
-    janela(c).checkLoadFileRobot = undefined;
+    // biblioteca ja presente: monta direto, sem pedir script
+    const nada = instalarBiblioteca(c);
     janela(c).FilerobotImageEditor = FalsoFilerobot;
     FalsoFilerobot.zerar();
     porImagem(c);
     g.openImageEditorPro(null);
-    igual(`image-editor ${v}: biblioteca ja carregada monta sem checkLoadFileRobot`, FalsoFilerobot.criados.length, 1);
+    igual(`image-editor ${v}: biblioteca ja carregada monta na hora`, [FalsoFilerobot.criados.length, nada.chamadas], [1, 0]);
     clicar(dialogoAberto(c.doc) as HTMLElement, "Fechar");
 
     // o editor pode vir como 1o argumento (o monolito chama openImageEditorPro(editor))
@@ -285,6 +316,7 @@ export async function verificarImageEditor(): Promise<void> {
     FalsoFilerobot.zerar();
     const ed = c.versao === 4 ? (c.ed as FalsoCk4).instancia("txaEditor_1") : (c.ed as FalsoCk5).instancia();
     g.openImageEditorPro(ed);
+    await tique(1);
     checar(`image-editor ${v}: aceita o editor como 1o argumento`, !!dialogoAberto(c.doc) && FalsoFilerobot.criados.length === 1);
     clicar(dialogoAberto(c.doc) as HTMLElement, "Fechar");
 
@@ -293,6 +325,7 @@ export async function verificarImageEditor(): Promise<void> {
     outra.setAttribute("src", "data:image/png;base64,OUTRA");
     FalsoFilerobot.zerar();
     g.openImageEditorPro(null, outra);
+    await tique(1);
     igual(`image-editor ${v}: usa a imagem informada`, ultimo().config.source, "data:image/png;base64,OUTRA");
     clicar(dialogoAberto(c.doc) as HTMLElement, "Fechar");
 
@@ -316,6 +349,7 @@ export async function verificarImageEditor(): Promise<void> {
     const { img } = porImagem(c);
     inst.dadosPorRaiz.main = `<p><img src="${ANTIGA}"><img src="${ANTIGA}"></p>`;
     g.openImageEditorPro(null);
+    await tique(1);
     ultimo().config.onSave({ imageBase64: NOVA });
     igual(
       "image-editor [CK5]: reserva reescreve so a 1a ocorrencia do src no HTML",
@@ -328,6 +362,7 @@ export async function verificarImageEditor(): Promise<void> {
     porImagem(c);
     inst.dadosPorRaiz.main = "<p>sem imagem</p>";
     g.openImageEditorPro(null);
+    await tique(1);
     ultimo().config.onSave({ imageBase64: NOVA });
     checar(
       "image-editor [CK5]: sem como gravar, mostra o resultado e avisa que pode nao persistir",
@@ -346,6 +381,7 @@ export async function verificarImageEditor(): Promise<void> {
       original(vv);
     };
     g.openImageEditorPro(null);
+    await tique(1);
     ultimo().config.onSave({ imageBase64: NOVA });
     igual("image-editor [CK5]: a reescrita do HTML nao ocorre dentro de um model.change", profundidade, 0);
     inst.data.set = original;
@@ -375,6 +411,7 @@ export async function verificarImageEditor(): Promise<void> {
       if (f.versao === 4) f4.selecionar("txaEditor_1", { elemento: real });
       else f5.selecionar({ elemento: real });
       g.openImageEditorPro(null);
+      await tique(1);
       checar(
         `image-editor [CK${f.versao}]: secao somente leitura recusa e nao abre`,
         recusas === 1 && !dialogoAberto(c.doc) && FalsoFilerobot.criados.length === 0,
@@ -397,6 +434,7 @@ export async function verificarImageEditor(): Promise<void> {
     const real = f.instancia("txaEditor_1").corpo.querySelector("img") as HTMLImageElement;
     f.selecionar("txaEditor_1", { elemento: real });
     g.openImageEditorPro(null);
+    await tique(1);
     f.instancia("txaEditor_1").readOnly = true;
     ultimo().config.onSave({ imageBase64: NOVA });
     igual(
@@ -414,6 +452,7 @@ export async function verificarImageEditor(): Promise<void> {
     instalarBiblioteca(c);
     const g = imageEditor.globais(ctxDe(c)) as Record<string, Fn>;
     g.openImageEditorPro(null);
+    await tique(1);
     checar("image-editor [CK5]: sem editor pronto nao abre nem avisa", !dialogoAberto(c.doc) && avisos(c.doc) === "");
   }
 

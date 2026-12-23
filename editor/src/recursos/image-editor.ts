@@ -5,10 +5,41 @@ import { avisarEditor } from "../ui/avisar";
 import { modeloDe } from "../util/ck5";
 import type { Contexto, Recurso } from "./tipos";
 
+/** Carga em andamento por documento (depois de carregada, quem responde e o global). */
+const cargas = new WeakMap<Document, Promise<boolean>>();
+
+/**
+ * Carrega o Filerobot na pagina, uma vez. `charset="utf-8"` e obrigatorio: a pagina do SEI e ISO-8859-1 e sem ele as setas
+ * do recorte viram mojibake. false se o arquivo nao carregou ou nao criou o global; a falha nao fica guardada.
+ */
+export function garantirFilerobot(c: Contexto): Promise<boolean> {
+  const janela = c.win as unknown as { FilerobotImageEditor?: unknown };
+  if (janela.FilerobotImageEditor) return Promise.resolve(true);
+  let carga = cargas.get(c.doc);
+  if (!carga) {
+    carga = new Promise<boolean>((ok) => {
+      const s = c.doc.createElement("script");
+      s.setAttribute("charset", "utf-8");
+      s.src = `${c.base}js/lib/filerobot-image-editor.min.js`;
+      const terminar = () => {
+        const carregou = !!janela.FilerobotImageEditor;
+        if (!carregou) s.remove();
+        ok(carregou);
+      };
+      s.onload = terminar;
+      s.onerror = terminar;
+      c.doc.head.append(s);
+    });
+    cargas.set(c.doc, carga);
+    void carga.then(() => cargas.delete(c.doc));
+  }
+  return carga;
+}
+
 /**
  * Editar imagem (porte de `image-editor.js`): abre o Filerobot Image Editor sobre a imagem selecionada no corpo do documento e,
  * ao salvar, troca o `src` da imagem pela imagem editada (data URL). A biblioteca e carregada sob demanda por
- * `checkLoadFileRobot` (global do `sei-functions-pro.js`, consumido por `c.win`). No CK4 basta mudar o DOM do iframe; no CK5
+ * `garantirFilerobot`. No CK4 basta mudar o DOM do iframe; no CK5
  * o `src` e gravado no model (mudar o DOM seria desfeito na reconciliacao), com a reescrita do HTML do corpo como reserva.
  * No SEI 5 a entrada e a barra da imagem (botao "Editar imagem") e o botao direito sobre ela; no CK4, os itens "Formatar Imagem" e
  * "Editar Imagem" do botao direito (`menuImagemCk4`).
@@ -30,7 +61,6 @@ interface FilerobotClasse {
 
 /** Globais da pagina que este recurso usa (`sei-functions-pro.js` e outros recursos; disponiveis no clique, nao na carga). */
 interface Monolito {
-  checkLoadFileRobot?: (callback: () => void) => void;
   FilerobotImageEditor?: FilerobotClasse;
   openDialogUploadImgBase64?: (editor: unknown, img?: Element | null) => void;
   imgEditor?: FilerobotInstancia | null;
@@ -288,8 +318,8 @@ function criar(c: Contexto) {
       }, 500);
     };
 
-    if (typeof M.checkLoadFileRobot === "function") M.checkLoadFileRobot(aoCarregar);
-    else aoCarregar();
+    if (M.FilerobotImageEditor) aoCarregar();
+    else void garantirFilerobot(c).then(aoCarregar);
   }
 
   /** CK5: um `<img>` do DOM -> selecionado no model (o botao direito nao muda a selecao do CK5). */

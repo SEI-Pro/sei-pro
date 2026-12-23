@@ -577,17 +577,6 @@ function reloadModalLink() {
         $.getScript(urlModalink);
     }
 }
-function checkLoadFileRobot(callback = false) {
-    if (typeof window.FilerobotImageEditor === 'undefined') {
-        // scriptCharset UTF-8: o arquivo oficial do Filerobot traz caracteres fora do ASCII (as setas do recorte) e a pagina
-        // do SEI e ISO-8859-1; sem isso o navegador lia o script na codificacao da pagina e as setas viravam mojibake.
-        $.ajax({ url: URL_SPRO+"js/lib/filerobot-image-editor.min.js", dataType: 'script', scriptCharset: 'UTF-8', cache: true }).done(function(){
-            if (typeof callback === 'function') callback();
-        });
-    } else {
-        if (typeof callback === 'function') callback();
-    }
-}
 function isJson(str) {
     try {
         JSON.parse(str);
