@@ -465,6 +465,14 @@ export const SECOES_GERAL: Secao[] = [
         oculta: true,
       },
       {
+        nome: "marcaminutaautomatica",
+        rotulo: "Inserir marca d’água automaticamente em documentos com “minuta” no nome",
+        tipo: "chave",
+        icone: "fas fa-stamp",
+        manual: "MARCAMINUTA",
+        padrao: true,
+      },
+      {
         nome: "teclasatalho",
         rotulo: "Adicionar teclas de atalhos no editor de documentos",
         tipo: "chave",
