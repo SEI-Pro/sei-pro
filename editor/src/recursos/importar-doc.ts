@@ -5,8 +5,10 @@ import { substituirCampos } from "../nucleo/campos-dinamicos";
 import { abrirDialogo, garantirEstiloBase } from "../ui/abrir";
 import { avisarEditor } from "../ui/avisar";
 import { caixa, criarAbas, formulario, grupo } from "../ui/formulario";
+import { imagemParaDataUri } from "../util/imagem";
 import { sanitizarImportado } from "../util/sanitizar";
 import { converterGoogle } from "./google/converter";
+import { imagensParaDataUri } from "./google/imagens";
 import type { Contexto, Recurso } from "./tipos";
 
 /**
@@ -248,6 +250,8 @@ export const recurso: Recurso = {
         }
         const inerte = analisar(dados);
         converterGoogle(inerte);
+        const carregar = c.imagemParaDataUri ?? ((src: string) => imagemParaDataUri(c.win as Window & typeof globalThis, src));
+        await imagensParaDataUri(inerte, carregar, (c.win as { arrImgPermitida?: string[] }).arrImgPermitida);
         linksDiretos(inerte.body);
         return loadFileImportEditor(inerte.body.innerHTML, { substituir }, ed, false);
       } catch {

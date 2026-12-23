@@ -146,6 +146,7 @@ export async function verificarImportarDoc(): Promise<void> {
       checkOpcao: () => true,
       verifyOpcao: () => false,
       sanitizar: (html) => sanitizarImportado(html, purificador),
+      imagemParaDataUri: async () => "data:image/png;base64,GOOGLE",
       fetch: (async (url: string) => {
         registro.urls.push(url);
         return { ok: respostaGoogle.ok, text: async () => respostaGoogle.texto };
@@ -319,7 +320,10 @@ export async function verificarImportarDoc(): Promise<void> {
       await tique(20);
       return dx;
     };
-    respostaGoogle = { ok: true, texto: "<html><body><p>doc do google</p></body></html>" };
+    respostaGoogle = {
+      ok: true,
+      texto: '<html><body><p>doc do google</p><p><span><img src="https://lh3.google.com/a.png"></span></p></body></html>',
+    };
     let antes = dados();
     const pedidosAntes = registro.urls.length;
     await abrirDocs();
@@ -350,6 +354,11 @@ export async function verificarImportarDoc(): Promise<void> {
     checar(
       `importar-doc ${v}: Substituir troca o documento pelo do Google e fecha`,
       dados().includes("doc do google") && !dados().includes("do docx") && dialogos(c.doc).length === 0,
+      dados(),
+    );
+    checar(
+      `importar-doc ${v}: a imagem do Google entra em base64`,
+      dados().includes("data:image/png;base64,GOOGLE") && !dados().includes("lh3.google.com"),
       dados(),
     );
     // falha de rede com "substituir" confirmado: o documento fica intacto

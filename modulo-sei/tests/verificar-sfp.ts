@@ -73,32 +73,6 @@ const LEITURAS = new Set([
   "getLoginSEIPro",
   "localStorageRestorePro",
 ]);
-/**
- * `new function () { ... }` (ex.: CSSJSON): o corpo roda ao carregar. So passa se toda chamada fora de funcoes aninhadas
- * estiver guardada por `sproCedeAoModulo() || chamada()` (CSSJSON.init escreve em String.prototype).
- */
-function construtorSemEfeito(e: ts.NewExpression): boolean {
-  if (!ts.isFunctionExpression(e.expression) || (e.arguments?.length ?? 0) > 0) return false;
-  let ok = true;
-  const visita = (n: ts.Node, guardada: boolean): void => {
-    if (!ok) return;
-    if (ts.isFunctionExpression(n) || ts.isArrowFunction(n) || ts.isFunctionDeclaration(n)) return;
-    if (ts.isBinaryExpression(n) && n.operatorToken.kind === ts.SyntaxKind.BarBarToken) {
-      const esq = n.left;
-      if (ts.isCallExpression(esq) && nomeDoCallee(esq.expression) === "sproCedeAoModulo") {
-        visita(esq, false);
-        visita(n.right, true);
-        return;
-      }
-    }
-    if (ts.isCallExpression(n) && !guardada && nomeDoCallee(n.expression) !== "sproCedeAoModulo") ok = false;
-    if (ts.isNewExpression(n) && !guardada) ok = false;
-    ts.forEachChild(n, (f) => visita(f, guardada));
-  };
-  visita(e.expression.body, false);
-  return ok;
-}
-
 /** inicializadores de IIFE que so montam um objeto local (conferidos) */
 const MONTAGENS = new Set(["SEIPRO_PURIFY_FRAGMENTO"]);
 
@@ -117,7 +91,6 @@ function semEfeito(e: ts.Node | undefined): boolean {
     const alvo = ts.isPropertyAccessExpression(e.expression) ? e.expression.expression : undefined;
     return semEfeito(alvo) && e.arguments.every((a) => semEfeito(a));
   }
-  if (ts.isNewExpression(e)) return construtorSemEfeito(e);
   if (ts.isConditionalExpression(e) && ts.isCallExpression(e.condition) && nomeDoCallee(e.condition.expression) === "sproCedeAoModulo") {
     // `sproCedeAoModulo() ? valorInerte : chamadaQueGrava()`: a chamada so roda quando a copia nao cede
     return semEfeito(e.whenTrue);
