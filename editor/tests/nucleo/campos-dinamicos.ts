@@ -75,17 +75,35 @@ function verificarPuras(): void {
     "campo",
   ]);
 
+  const trocar = (html: string, regex: RegExp, texto: string): string => {
+    const { document } = parseHTML(`<!doctype html><html><body>${html}</body></html>`);
+    substituirPrimeira(document.body as unknown as Element, regex, () => [document.createTextNode(texto) as unknown as Node]);
+    return document.body.innerHTML;
+  };
+  const analisado = (html: string): string => parseHTML(`<!doctype html><html><body>${html}</body></html>`).document.body.innerHTML;
   for (const [i, s] of LEGADO.substituir.entries())
-    igual(
-      `substituirPrimeira ${i}`,
-      substituirPrimeira(s.html, new RegExp(s.regex, s.flags), () => "[X]"),
-      s.saida,
-    );
+    igual(`substituirPrimeira ${i}`, trocar(s.html, new RegExp(s.regex, s.flags), "[X]"), analisado(s.saida));
   igual(
     "substituirPrimeira: so a 1a ocorrencia fora de <style>",
-    substituirPrimeira("<style>p{color:#hoje}</style>#hoje #hoje", /#hoje/i, () => "H"),
+    trocar("<style>p{color:#hoje}</style>#hoje #hoje", /#hoje/i, "H"),
     "<style>p{color:#hoje}</style>H #hoje",
   );
+  igual(
+    "substituirPrimeira: #campo dentro de atributo nao e tocado",
+    trocar('<img alt="#hoje" title="#hoje"><a href="#hoje">#hoje</a>', /#hoje/i, "H"),
+    '<img alt="#hoje" title="#hoje"><a href="#hoje">H</a>',
+  );
+  igual(
+    "substituirPrimeira: campo partido em <span> segue como esta (igual ao legado)",
+    trocar("#ho<span>je</span>", /#hoje/i, "H"),
+    "#ho<span>je</span>",
+  );
+  {
+    const { document } = parseHTML("<!doctype html><html><body></body></html>");
+    for (const t of ["antes #ho", "je depois"]) document.body.appendChild(document.createTextNode(t));
+    substituirPrimeira(document.body as unknown as Element, /#hoje/i, () => [document.createTextNode("H") as unknown as Node]);
+    igual("substituirPrimeira: campo em dois nos de texto vizinhos (digitacao) e trocado", document.body.innerHTML, "antes H depois");
+  }
 
   for (const [i, l] of LEGADO.links.entries()) {
     const { document } = parseHTML(`<!doctype html><html><body>${l.html}</body></html>`);
@@ -241,6 +259,21 @@ async function verificarSubstituicao(): Promise<void> {
     );
     igual("[CK4] um passo de desfazer (2 snapshots)", corpo.snapshots, 2);
 
+    const antesDoAtributo = [...corpo.corpo.childNodes];
+    corpo.corpo.replaceChildren(
+      ...paragrafos('<p><img src="data:image/png;base64,A" alt="#ano" title="#ano"> Ano #ano</p>').map((p) =>
+        corpo.corpo.ownerDocument.importNode(p, true),
+      ),
+    );
+    const rAtributo = substituirCampos(c, corpo, HOJE);
+    const imagem = corpo.corpo.querySelector("img");
+    igual(
+      "[CK4] #campo dentro de atributo fica literal e nao vira marcacao",
+      [imagem?.getAttribute("alt"), imagem?.getAttribute("title"), corpo.corpo.querySelectorAll("img").length, rAtributo],
+      ["#ano", "#ano", 1, { substituidos: 1, naoSubstituidos: 0 }],
+    );
+    corpo.corpo.replaceChildren(...antesDoAtributo);
+
     const r2 = substituirCampos(c, corpo, HOJE);
     igual(
       "[CK4] de novo: so o nao substituido, sem aninhar a marca",
@@ -329,6 +362,18 @@ async function verificarSubstituicao(): Promise<void> {
     );
     checar("[CK5] a data por extenso entra no lugar de #hoje", gravado.body.textContent?.includes("6 de dezembro de 2026") === true);
     igual("[CK5] um passo de desfazer (uma gravacao do corpo)", gravacoes, 1);
+
+    const gravacoesAntes = gravacoes;
+    inst.dadosPorRaiz.main = '<p><img src="data:image/png;base64,A" alt="#ano"> Ano #ano</p>';
+    f.elemento("main").replaceChildren(...paragrafos(inst.dadosPorRaiz.main).map((p) => f.doc.importNode(p, true)));
+    substituirCampos(c, inst, HOJE);
+    const { document: comImagem } = parseHTML(`<!doctype html><html><body>${inst.dadosPorRaiz.main}</body></html>`);
+    igual(
+      "[CK5] #campo dentro de atributo fica literal",
+      [comImagem.querySelector("img")?.getAttribute("alt"), comImagem.body.textContent?.includes("#ano") === false],
+      ["#ano", true],
+    );
+    gravacoes = gravacoesAntes;
 
     // texto do SEI com tags aparece escapado
     inst.dadosPorRaiz.main = "<p>#especificacao</p>";

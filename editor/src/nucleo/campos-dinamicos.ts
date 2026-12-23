@@ -124,24 +124,32 @@ export function textoDosCampos(paragrafos: Element[]): string {
     .join(" ");
 }
 
-/** O `substituirCampoDinamicoPro`: troca a 1a ocorrencia de `regex` (nao global) no HTML, fora de `<style>`/`<script>`. */
-export function substituirPrimeira(html: string, regex: RegExp, substituto: () => string): string {
-  const blocos = /<(style|script)\b[\s\S]*?<\/\1\s*>/gi;
-  let saida = "";
-  let inicio = 0;
-  let feito = false;
-  const trecho = (t: string) =>
-    feito
-      ? t
-      : t.replace(regex, () => {
-          feito = true;
-          return substituto();
-        });
-  for (let m = blocos.exec(html); m; m = blocos.exec(html)) {
-    saida += trecho(html.slice(inicio, m.index)) + m[0];
-    inicio = blocos.lastIndex;
-  }
-  return saida + trecho(html.slice(inicio));
+/**
+ * O `substituirCampoDinamicoPro`: troca a 1a ocorrencia de `regex` (nao global) nos NOS DE TEXTO de `raiz`, fora de
+ * `<style>`/`<script>`. Atributos e marcacao nunca sao tocados: o HTML ja sanitizado nao e remontado como string.
+ */
+export function substituirPrimeira(raiz: Element, regex: RegExp, nos: () => Node[]): boolean {
+  if (!regex.test(raiz.textContent ?? "")) return false;
+  raiz.normalize(); // campo digitado pode estar em nos de texto vizinhos
+  const procurar = (no: Node): Text | null => {
+    if (no.nodeType === 3) return regex.test((no as Text).data) ? (no as Text) : null;
+    if (no.nodeType !== 1 || /^(style|script)$/i.test(no.nodeName)) return null;
+    for (const filho of Array.from(no.childNodes)) {
+      const achado = procurar(filho);
+      if (achado) return achado;
+    }
+    return null;
+  };
+  const texto = procurar(raiz);
+  const achado = texto && regex.exec(texto.data);
+  if (!texto || !achado) return false;
+  const antes = texto.data.slice(0, achado.index);
+  const depois = texto.data.slice(achado.index + achado[0].length);
+  const pai = texto.parentNode as Node;
+  for (const no of [...(antes ? [(texto.ownerDocument as Document).createTextNode(antes)] : []), ...nos()]) pai.insertBefore(no, texto);
+  if (depois) texto.data = depois;
+  else pai.removeChild(texto);
+  return true;
 }
 
 /**
@@ -404,12 +412,7 @@ function trocarNoCorpo(corpo: Element, t: Troca): { substituidos: number; naoSub
     }
     for (const p of [...corpo.querySelectorAll("p")]) {
       if (p.classList.contains("sigiloSEI_sigilo_mark")) continue;
-      const atual = p.innerHTML;
-      const novo = substituirPrimeira(atual, regex, () => {
-        if (trocou) substituidos += 1;
-        return final;
-      });
-      if (novo !== atual) p.replaceChildren(...t.nos(p, novo));
+      if (substituirPrimeira(p, regex, () => t.nos(p, final)) && trocou) substituidos += 1;
     }
   }
   return { substituidos, naoSubstituidos: corpo.querySelectorAll(".hashField").length };
