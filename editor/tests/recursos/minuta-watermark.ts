@@ -93,6 +93,34 @@ export async function verificarMinutaWatermark(): Promise<void> {
       htmlDaMarca("MODELO", "manual").includes('content: "MODELO"'),
   );
 
+  await nosDoisEditores("minuta-watermark: desativar a insercao preserva o botao", (c) => {
+    const ctx = ctxDe(c);
+    ctx.checkOpcao = (nome) => nome !== "marcaminutaautomatica";
+    const g = minuta.globais(ctx) as Record<string, Fn>;
+    documentoAtual(c, "Minuta de Norma");
+    const antes = corpoDe(c).innerHTML;
+    g.insertAutomaticMinutaWatermark();
+    igual("nao altera o corpo da minuta", corpoDe(c).innerHTML, antes);
+    const botao = c.doc.createElement("a");
+    g.getMinutaWatermark(botao);
+    igual("insercao manual disponivel", ancoras(c)[0]?.getAttribute("data-type"), "manual");
+    g.getMinutaWatermark(botao);
+    checar("alternancia para MODELO", ancoras(c)[0]?.textContent?.includes("MODELO") === true);
+  });
+
+  await nosDoisEditores("minuta-watermark: opcao desligada e marca herdada", (c) => {
+    const ctx = ctxDe(c);
+    ctx.checkOpcao = (nome) => nome !== "marcaminutaautomatica";
+    const g = minuta.globais(ctx) as Record<string, Fn>;
+    documentoAtual(c, "Minuta de Norma");
+    g.insertMinutaWatermark(null, "auto");
+    g.insertAutomaticMinutaWatermark();
+    igual("preserva a marca existente na minuta", ancoras(c).length, 1);
+    documentoAtual(c, "Oficio");
+    g.insertAutomaticMinutaWatermark();
+    igual("remove a marca automatica herdada no oficio", [ancoras(c).length, estilos(c)], [0, 0]);
+  });
+
   await nosDoisEditores("minuta-watermark: automatica por nome", (c) => {
     const g = minuta.globais(ctxDe(c)) as Record<string, Fn>;
     let salvou = 0;

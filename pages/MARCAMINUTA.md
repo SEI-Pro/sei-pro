@@ -22,7 +22,11 @@ No início do texto aparece uma legenda (por exemplo, *MINUTA DE DOCUMENTO*), qu
 
 ### Marca automática
 
-* Ao criar um documento cujo **nome contém "minuta"**, a marca d'água é colocada **automaticamente**;
+Por padrão, o SEI Pro insere a marca quando o nome do documento contém “minuta”.
+
+Para usar apenas o botão manual, abra **Configurações do SEI Pro → Editor de Texto**, desative **Inserir marca d’água automaticamente em documentos com “minuta” no nome** e salve as configurações.
+
+* A opção não apaga marcas já gravadas nas minutas. O botão continua disponível para inserir a marca e alternar entre **MINUTA** e **MODELO**.
 * Ao criar um documento **a partir de um modelo com marca**, se o nome do novo documento não contém "minuta", a marca automática é **retirada**.
 
 ### Como tirar a marca
