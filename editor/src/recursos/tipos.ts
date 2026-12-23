@@ -26,6 +26,8 @@ export interface Contexto {
   comprimirImagem?: typeof comprimirImagem;
   /** Desenho do QR Code (canvas), injetavel nos testes; o padrao e `gerarQr`. */
   gerarQr?: typeof gerarQr;
+  /** Limpeza do HTML importado (DOMPurify), injetavel nos testes (o linkedom nao o sustenta). */
+  sanitizar?: (html: string) => string;
 }
 
 /** Formato das funcoes globais que a barra do nucleo chama pelo nome (`this_` = elemento clicado). */

@@ -120,7 +120,7 @@ Não foram conferidas byte a byte nesta rodada (o item da Mozilla era sobre `js/
 Os módulos em TypeScript (`dist/js/agente/`, `dist/js/ferramentas-pdf/`, `dist/js/editor/`, `dist/js/processo/` e os
 demais gerados por `build.mjs`) vão compilados e compactados, com bibliotecas do npm embutidas. Para eles a Mozilla pede
 o **código-fonte com as instruções de montagem**, enviado junto com o pacote, e não uma declaração por biblioteca. Entre
-elas, no editor: `qrcode-generator` 2.0.4 (MIT, Kazuhiko Arase). O
+elas, no editor: `qrcode-generator` 2.0.4 (MIT, Kazuhiko Arase) e DOMPurify 3.5.2 (MPL-2.0 ou Apache-2.0, Cure53). O
 repositório tem esse código; falta preparar o pacote de fontes e a receita.
 
 ## Como refazer a conferência

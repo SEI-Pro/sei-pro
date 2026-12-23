@@ -14,7 +14,6 @@ const LEGADOS = ["sei-functions-pro.js", "sei-pro.js"].map((n) => fileURLToPath(
 
 /** Excecoes: nome -> por que o editor pode cita-lo. */
 const EXCECOES: Record<string, string> = {
-  loadGoogleDocs: "importar do Google Docs ainda e do legado; chamado so no clique, se existir",
   dadosProcessoPro: "global escrito pelo proprio editor; o legado so adota o que ja existe",
   isNewSEI: "chave do optionsPro no localStorage, nao o global",
 };

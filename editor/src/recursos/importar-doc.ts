@@ -5,18 +5,18 @@ import { substituirCampos } from "../nucleo/campos-dinamicos";
 import { abrirDialogo, garantirEstiloBase } from "../ui/abrir";
 import { avisarEditor } from "../ui/avisar";
 import { caixa, criarAbas, formulario, grupo } from "../ui/formulario";
+import { sanitizarImportado } from "../util/sanitizar";
 import type { Contexto, Recurso } from "./tipos";
 
 /**
  * Inserir conteudo externo (porte de `importar-doc.js`): documento HTML ou Word (.docx) de um arquivo local, Google Docs
- * (link publico) e Google Planilhas (link "Publicar na Web"). O .docx vira HTML pelo mammoth (carregado sob demanda); o
- * HTML passa pela limpeza Word -> SEI e entra no editor, no lugar de todo o documento ou antes do paragrafo do cursor.
- *
- * No CK4 o Google Docs/Planilhas segue pela esteira do `sei-functions-pro.js` (`loadGoogleDocs`: DocsToSEI, CSS em classes do
- * SEI, imagens em base64), que recebe o documento do iframe da secao; no CK5 nao ha iframe e entra so a limpeza basica
- * (links, scripts, estilos). A troca das #hashtags depois de importar e a do nucleo (`substituirCampos`).
+ * (link publico) e Google Planilhas (link "Publicar na Web"). O .docx vira HTML pelo mammoth (carregado sob demanda).
+ * Nada externo entra no editor sem passar por `sanitizarImportado`, o ultimo passo antes de inserir, no lugar de todo o
+ * documento ou antes do paragrafo do cursor (igual no CK4 e no CK5, com um passo de desfazer). A troca das #hashtags
+ * depois de importar e a do nucleo (`substituirCampos`).
  */
 
+const MSG_VAZIO = "Não há conteúdo para importar.";
 const MSG_GOOGLE = "Nenhum documento encontrado! Confira se o documento está acessível por qualquer pessoa na internet e tente novamente.";
 const URL_DOCS = "https://docs.google.com/feeds/download/documents/export/Export?id=";
 const URL_PLANILHA = "https://docs.google.com/spreadsheets/d/e/";
@@ -27,12 +27,9 @@ interface Mammoth {
   convertToHtml(entrada: { arrayBuffer: ArrayBuffer }): Promise<{ value: string; messages?: unknown[] }>;
 }
 
-/** Globais da pagina que este recurso usa (todos opcionais): `sei-functions-pro.js`, dados do processo e outros recursos. */
+/** Globais da pagina que este recurso usa (todos opcionais). */
 interface Monolito {
   mammoth?: Mammoth;
-  /** Recebe o documento do iframe embrulhado no jQuery da pagina (le-o com `.find`), como o legado o passava. */
-  loadGoogleDocs?(url: string, iframe: unknown, modo: ModoGoogle): void;
-  jQuery?(alvo: Document): unknown;
 }
 
 interface Opcoes {
@@ -96,11 +93,8 @@ export function wordParaSei(html: string, analisar: (h: string) => Document): st
   return corpo.innerHTML;
 }
 
-/** Limpeza basica do HTML publicado pelo Google (CK5, sem a esteira do CK4): sem script/estilo e com os links diretos. */
-export function googleParaSeiBasico(html: string, analisar: (h: string) => Document): string {
-  const doc = analisar(html);
-  const corpo = doc.body ?? doc.documentElement;
-  for (const el of corpo.querySelectorAll("link, script, style, meta, title")) el.parentNode?.removeChild(el);
+/** Os links do Google Docs passam por `google.com/url?q=`: voltam ao destino, abrindo em outra aba. */
+export function linksDiretos(corpo: ParentNode): void {
   for (const a of corpo.querySelectorAll("a[href]")) {
     let href = a.getAttribute("href") ?? "";
     if (href.includes("https://www.google.com/url?q=")) {
@@ -115,7 +109,6 @@ export function googleParaSeiBasico(html: string, analisar: (h: string) => Docum
     a.setAttribute("target", "_blank");
     a.setAttribute("rel", "noreferrer");
   }
-  return corpo.innerHTML;
 }
 
 export const recurso: Recurso = {
@@ -127,6 +120,7 @@ export const recurso: Recurso = {
     const analisar = (html: string): Document =>
       new (c.win as unknown as { DOMParser: typeof DOMParser }).DOMParser().parseFromString(html, "text/html");
     const buscar = (url: string): Promise<Response> => (c.fetch ?? c.win.fetch.bind(c.win))(url);
+    const sanitizar = c.sanitizar ?? ((html: string) => sanitizarImportado(html, c.win));
 
     /** Carrega o mammoth (.docx -> HTML) na pagina, uma vez. */
     let carregandoMammoth: Promise<void> | null = null;
@@ -151,23 +145,40 @@ export const recurso: Recurso = {
       );
     }
 
-    /** Poe o HTML no editor (todo o documento ou antes do paragrafo do cursor) e depois limpa o que veio do Word. */
-    function loadFileImportEditor(result: string, opcoes: Pick<Opcoes, "substituir">, editor?: object): void {
+    /** Secao somente leitura: avisa pelo adaptador e devolve false (o dialogo continua aberto). */
+    function podeEscrever(ed: object): boolean {
+      if (!A.somenteLeitura(ed)) return true;
+      A.recusarEscrita();
+      return false;
+    }
+
+    /** Sanitiza e poe o HTML no editor (todo o documento ou antes do paragrafo do cursor). Devolve se inseriu. */
+    function loadFileImportEditor(result: string, opcoes: Pick<Opcoes, "substituir">, editor?: object, limparWord = true): boolean {
       const ed = editor ?? A.getInstance();
-      if (!ed) return;
-      A.withEdit(ed, () => {
-        if (opcoes.substituir) A.setData(ed, result);
-        else {
+      if (!ed || !podeEscrever(ed)) return false;
+      const html = sanitizar(result);
+      if (!html.trim()) {
+        avisar(MSG_VAZIO);
+        return false;
+      }
+      if (opcoes.substituir) {
+        // pelo corpo, e nao pelo `setData`: no CK5 ele apaga o desfazer e no CK4 e assincrono, fora do passo de desfazer
+        const trocar = () => A.transformBodyHtml(ed, () => html);
+        if (A.versao === 4) A.withEdit(ed, trocar);
+        else trocar();
+      } else {
+        A.withEdit(ed, () => {
           const p = A.getSelectionParagraph(ed);
-          if (p) A.insertHtmlBefore(ed, p, result);
-          else A.insertHtml(ed, result);
-        }
-      });
+          if (p) A.insertHtmlBefore(ed, p, html);
+          else A.insertHtml(ed, html);
+        });
+      }
       // fora do model.change (o CK5 nao deixa mexer no DOM do editavel la dentro): espera a reconciliacao
       setTimeout(() => {
-        wordToSEI(ed);
+        if (limparWord) wordToSEI(ed);
         reabilitarSalvar(c);
       }, 0);
+      return true;
     }
 
     function wordToSEI(editorOuIframe?: unknown): void {
@@ -199,16 +210,15 @@ export const recurso: Recurso = {
         avisar("Formato não suportado. Use um arquivo .docx ou .html");
         return false;
       }
+      const ed = editor ?? A.getInstance();
+      if (!ed || !podeEscrever(ed)) return false;
       if (opcoes.substituir && !(await confirmarSubstituicao())) return false;
       try {
         const html = ext === "docx" ? await converterDocxParaHtml(arquivo) : await lerArquivoHtml(arquivo, opcoes.windows1252);
         if (html === null) return false;
-        loadFileImportEditor(html, opcoes, editor);
-        if (opcoes.trocarCampos)
-          setTimeout(() => {
-            const ed = editor ?? A.getInstance();
-            if (ed) substituirCampos(c, ed);
-          }, 500);
+        // a limpeza do Word antes do sanitizador: ele desembrulha o `o:p`, que aqui some com o conteudo
+        if (!loadFileImportEditor(wordParaSei(html, analisar), opcoes, ed)) return false;
+        if (opcoes.trocarCampos) setTimeout(() => substituirCampos(c, ed), 500);
         return true;
       } catch {
         avisar("Não foi possível ler o arquivo. Confira se ele não está corrompido.");
@@ -216,18 +226,17 @@ export const recurso: Recurso = {
       }
     }
 
-    /** Google Docs/Planilhas pelo endereco publico. CK4: esteira do `loadGoogleDocs` (`sei-functions-pro.js`). CK5: busca o HTML e insere com a limpeza basica. */
+    /**
+     * Google Docs/Planilhas pelo endereco publico. O HTML e tratado num documento inerte e sanitizado antes de inserir; a
+     * limpeza age so no que foi importado.
+     */
     async function importGoogleByUrl(url: string, modo: ModoGoogle, substituir: boolean, editor?: object): Promise<boolean> {
       const ed = editor ?? A.getInstance();
-      const docDoCorpo = A.versao === 4 && ed ? A.getBodyContainer(ed)?.ownerDocument : null;
-      if (docDoCorpo && typeof w.loadGoogleDocs === "function") {
-        w.loadGoogleDocs(url, typeof w.jQuery === "function" ? w.jQuery(docDoCorpo) : docDoCorpo, modo);
-        return true;
-      }
       if (!ed) {
         avisar("Editor não encontrado.");
         return false;
       }
+      if (!podeEscrever(ed)) return false;
       if (substituir && !(await confirmarSubstituicao())) return false;
       try {
         const resposta = await buscar(url);
@@ -236,8 +245,9 @@ export const recurso: Recurso = {
           avisar(MSG_GOOGLE);
           return false;
         }
-        loadFileImportEditor(googleParaSeiBasico(dados, analisar), { substituir }, ed);
-        return true;
+        const inerte = analisar(dados);
+        linksDiretos(inerte.body);
+        return loadFileImportEditor(inerte.body.innerHTML, { substituir }, ed, false);
       } catch {
         avisar(MSG_GOOGLE);
         return false;

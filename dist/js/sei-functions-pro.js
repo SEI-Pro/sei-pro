@@ -731,7 +731,6 @@ function loadGoogleDocs(url, iframeDoc, mode) {
         type: 'GET',
         success: function(data){ 
             if ( data ) { 
-                console.log(data);
                 var r = confirm("Deseja substituir o conte\u00FAdo atual pelo arquivo importado?");
                 if (r == true) { 
                     oEditor.focus();

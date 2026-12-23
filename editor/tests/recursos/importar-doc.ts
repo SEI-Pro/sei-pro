@@ -1,8 +1,10 @@
+import { JSDOM } from "jsdom";
 import { criarAdaptador } from "../../src/adaptador";
-import { googleParaSeiBasico, recurso as importarDoc, wordParaSei } from "../../src/recursos/importar-doc";
+import { recurso as importarDoc, linksDiretos, wordParaSei } from "../../src/recursos/importar-doc";
 import type { Contexto } from "../../src/recursos/tipos";
+import { sanitizarImportado } from "../../src/util/sanitizar";
 import { clicar, usarDocumento } from "../dialogo";
-import { type CasoEditor, type FalsoCk4, nosDoisEditores, ultimoInserido } from "../falsos";
+import { type CasoEditor, criarCk4, type FalsoCk4, type FalsoCk5, nosDoisEditores, ultimoInserido } from "../falsos";
 import { checar, espiarSalvar, igual, instalarDom, secao, tique } from "../util";
 
 type Fn = (...a: unknown[]) => unknown;
@@ -33,8 +35,36 @@ const marcar = (d: HTMLElement, id: string, ligado: boolean) => {
   else el.removeAttribute("checked");
 };
 
+async function verificarSomenteLeitura(): Promise<void> {
+  const f = criarCk4({ secoes: [{ nome: "txaEditor_1", titulo: "Corpo", html: "<p>fixo</p>", somenteLeitura: true }] });
+  usarDocumento(f.doc);
+  let pedidos = 0;
+  let recusas = 0;
+  const adaptador = criarAdaptador(f.win);
+  adaptador.aoRecusarEscrita(() => {
+    recusas += 1;
+  });
+  const g = importarDoc.globais({
+    adaptador,
+    doc: f.doc,
+    win: f.win,
+    base: "",
+    checkOpcao: () => true,
+    verifyOpcao: () => false,
+    sanitizar: (html) => html,
+    fetch: (async () => {
+      pedidos += 1;
+      return { ok: true, text: async () => "<p>x</p>" };
+    }) as unknown as typeof fetch,
+  }) as Record<string, Fn>;
+  const feito = await g.getGoogleDocs("https://docs.google.com/document/d/A/edit");
+  const html = g.loadFileImportEditor("<p>novo</p>");
+  igual("importar-doc: secao somente leitura recusa sem pedir nada a rede", [feito, html, pedidos, recusas], [false, false, 0, 2]);
+}
+
 export async function verificarImportarDoc(): Promise<void> {
   secao("recurso importar-doc");
+  await verificarSomenteLeitura();
 
   // ---- limpeza Word -> SEI (sobre string) ----
   const doc = instalarDom();
@@ -74,34 +104,34 @@ export async function verificarImportarDoc(): Promise<void> {
     word,
   );
 
-  const google = googleParaSeiBasico(
-    '<html><head><title>t</title><style>x</style></head><body><script>x</script><a href="https://www.google.com/url?q=https%3A%2F%2Fexemplo.gov.br%2Fx&sa=D">link</a><a href="https://ok.gov.br/">ok</a><p>texto</p></body></html>',
-    analisarDe(doc),
-  );
-  checar("googleParaSeiBasico: sem script/estilo/titulo", !/<script|<style|<title/.test(google), google);
+  const google = analisarDe(doc)(
+    '<html><body><a href="https://www.google.com/url?q=https%3A%2F%2Fexemplo.gov.br%2Fx&sa=D">link</a><a href="https://ok.gov.br/">ok</a><a name="x">a</a></body></html>',
+  ).body;
+  linksDiretos(google);
   checar(
-    "googleParaSeiBasico: o redirecionamento do Google vira o link direto, com target e rel",
-    google.includes('href="https://exemplo.gov.br/x"') && google.includes('target="_blank"') && google.includes('rel="noreferrer"'),
-    google,
+    "linksDiretos: o redirecionamento do Google vira o link direto, com target e rel; ancora sem href fica",
+    google.innerHTML.includes('href="https://exemplo.gov.br/x"') &&
+      google.innerHTML.includes('target="_blank"') &&
+      google.innerHTML.includes('rel="noreferrer"') &&
+      google.innerHTML.includes('href="https://ok.gov.br/"') &&
+      google.innerHTML.includes('<a name="x">a</a>'),
+    google.innerHTML,
   );
-  checar("googleParaSeiBasico: link normal fica", google.includes('href="https://ok.gov.br/"'), google);
 
   await nosDoisEditores("importar-doc", async (c: CasoEditor) => {
     usarDocumento(c.doc);
     const v = `[CK${c.versao}]`;
     const w = c.win as unknown as Record<string, unknown>;
-    const registro = { urls: [] as string[], substituicoes: 0, google: [] as unknown[][] };
+    const registro = { urls: [] as string[], substituicoes: 0 };
     let respostaGoogle: { ok: boolean; texto: string } = {
       ok: true,
-      texto: "<html><body><script>x</script><p>da planilha</p></body></html>",
+      texto: '<html><body><script>x</script><p onclick="alert(1)">da planilha</p><iframe></iframe></body></html>',
     };
     w.mammoth = { convertToHtml: async () => ({ value: '<p class="MsoNormal">do docx</p>' }) };
     // a troca das #hashtags e a do nucleo (`substituirCampos`): conta as vezes que ela le os campos do documento
     w.dadosProcessoPro = { propProcesso: {}, listDocumentos: [] };
-    // o `loadGoogleDocs` le o documento do iframe com `.find`: o recurso o embrulha no jQuery da pagina
-    w.jQuery = (alvo: unknown) => ({ jq: alvo });
     const salvar = espiarSalvar(c.win, c.doc);
-    w.loadGoogleDocs = (...a: unknown[]) => registro.google.push(a);
+    const purificador = new JSDOM("").window as unknown as Window;
     const adaptador = criarAdaptador(c.win);
     const lerCorpo = adaptador.findInBody.bind(adaptador);
     adaptador.findInBody = ((editor: object, seletor: string) => {
@@ -115,6 +145,7 @@ export async function verificarImportarDoc(): Promise<void> {
       base: "",
       checkOpcao: () => true,
       verifyOpcao: () => false,
+      sanitizar: (html) => sanitizarImportado(html, purificador),
       fetch: (async (url: string) => {
         registro.urls.push(url);
         return { ok: respostaGoogle.ok, text: async () => respostaGoogle.texto };
@@ -257,7 +288,7 @@ export async function verificarImportarDoc(): Promise<void> {
     await tique(10);
     checar(
       `importar-doc ${v}: endereco do Google Docs invalido avisa`,
-      /Endereço do documento inválido/.test(aviso()) && registro.urls.length === 0 && registro.google.length === 0,
+      /Endereço do documento inválido/.test(aviso()) && registro.urls.length === 0,
     );
     limparAvisos();
     urlDocs.value = "https://docs.google.com/document/d/ABC123/edit";
@@ -265,27 +296,71 @@ export async function verificarImportarDoc(): Promise<void> {
     clicar(dg, "Inserir");
     await tique(50);
     const urlEsperada = "https://docs.google.com/feeds/download/documents/export/Export?id=ABC123&exportFormat=html";
-    if (c.versao === 4) {
-      igual(
-        `importar-doc ${v}: CK4 usa a esteira do sei-functions-pro (loadGoogleDocs)`,
-        [registro.google.at(-1)?.[0], registro.google.at(-1)?.[2]],
-        [urlEsperada, "docs"],
-      );
-      checar(
-        `importar-doc ${v}: ... com o documento do iframe da secao (embrulhado no jQuery da pagina)`,
-        (registro.google.at(-1)?.[1] as { jq?: unknown } | undefined)?.jq ===
-          (c.ed as FalsoCk4).instancia("txaEditor_1").corpo.ownerDocument,
-      );
-    } else {
-      igual(`importar-doc ${v}: CK5 busca o HTML exportado`, registro.urls.at(-1), urlEsperada);
-      checar(
-        `importar-doc ${v}: e insere so a limpeza basica (sem script)`,
-        inserido().includes("da planilha") && !inserido().includes("<script"),
-        inserido(),
-      );
-    }
+    igual(`importar-doc ${v}: busca o HTML exportado, nos dois editores`, registro.urls.at(-1), urlEsperada);
+    checar(
+      `importar-doc ${v}: insere antes do cursor ja sanitizado`,
+      inserido().includes("da planilha") && !/<script|onclick|<iframe/.test(inserido()),
+      inserido(),
+    );
+    checar(`importar-doc ${v}: Google concluido fecha o dialogo`, dialogos(c.doc).length === 0);
+
+    // "Substituir todo o documento" (marcado por padrao): confirma; "Voltar" deixa tudo como estava
+    const abrirDocs = async () => {
+      g.importDocPro(null);
+      const dx = dialogos(c.doc)[0] as HTMLElement;
+      (dx.querySelector("#impTab_docs") as HTMLElement).click();
+      (dx.querySelector("#urlGDocs") as HTMLInputElement).value = "https://docs.google.com/document/d/ABC123/edit";
+      clicar(dx, "Inserir");
+      await tique(20);
+      return dx;
+    };
+    respostaGoogle = { ok: true, texto: "<html><body><p>doc do google</p></body></html>" };
+    let antes = dados();
+    const pedidosAntes = registro.urls.length;
+    await abrirDocs();
+    clicar(dialogos(c.doc).at(-1) as HTMLElement, "Voltar");
+    await tique(20);
+    checar(
+      `importar-doc ${v}: Voltar no Google Docs nao pede nada nem altera o documento`,
+      dados() === antes && registro.urls.length === pedidosAntes && dialogos(c.doc).length === 1,
+    );
+    clicar(dialogos(c.doc)[0] as HTMLElement, "Fechar");
+    await abrirDocs();
+    // o desfazer: no CK4 um passo (snapshot antes e depois); no CK5 o `data.set` desfazivel
+    const passos = () => (c.versao === 4 ? (c.ed as FalsoCk4).instancia("txaEditor_1").snapshots : 0);
+    const passosAntes = passos();
+    const gravacoes: unknown[] = [];
     if (c.versao === 5) {
-      checar(`importar-doc ${v}: Google concluido fecha o dialogo`, dialogos(c.doc).length === 0);
+      const inst = (c.ed as FalsoCk5).instancia();
+      const original = inst.data.set;
+      inst.data.set = ((valor: string | Record<string, string>, opcoes?: unknown) => {
+        gravacoes.push(opcoes);
+        original(valor);
+      }) as typeof inst.data.set;
+    }
+    clicar(dialogos(c.doc).at(-1) as HTMLElement, "Substituir");
+    await tique(50);
+    if (c.versao === 4) igual(`importar-doc ${v}: substituir vira um passo de desfazer`, passos() - passosAntes, 2);
+    else igual(`importar-doc ${v}: substituir e desfazivel`, gravacoes[0], { batchType: { isUndoable: true } });
+    checar(
+      `importar-doc ${v}: Substituir troca o documento pelo do Google e fecha`,
+      dados().includes("doc do google") && !dados().includes("do docx") && dialogos(c.doc).length === 0,
+      dados(),
+    );
+    // falha de rede com "substituir" confirmado: o documento fica intacto
+    respostaGoogle = { ok: false, texto: "" };
+    antes = dados();
+    await abrirDocs();
+    clicar(dialogos(c.doc).at(-1) as HTMLElement, "Substituir");
+    await tique(50);
+    checar(
+      `importar-doc ${v}: falha de rede nao altera o documento e mantem o dialogo`,
+      dados() === antes && dialogos(c.doc).length === 1 && /Nenhum documento encontrado/.test(aviso()),
+    );
+    clicar(dialogos(c.doc)[0] as HTMLElement, "Fechar");
+    limparAvisos();
+    respostaGoogle = { ok: true, texto: "<html><body><p>da planilha</p></body></html>" };
+    if (c.versao === 5) {
       // planilha publicada
       g.importDocPro(null);
       const dp = dialogos(c.doc)[0] as HTMLElement;
