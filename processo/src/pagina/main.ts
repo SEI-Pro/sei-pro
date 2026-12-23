@@ -35,6 +35,7 @@ import { ligarFiltro } from "./filtro/barra";
 import { ligarMarcasDoDocumento, ligarMarcasDoProcesso } from "./formularios/marcas";
 import { mostrarProtocoloEAutuacao } from "./formularios/protocolo";
 import { ganchoDeHipoteses } from "./hipoteses";
+import { acompanharLargura } from "./largura";
 import { criarLeituras } from "./leituras";
 import {
   ehQuadroDaArvore,
@@ -113,6 +114,16 @@ function iniciarQuadro(): void {
     else window.addEventListener("load", iniciarUrl, { once: true });
   }
 
+  // A largura da árvore (salva, `resizearvore`, alças e duplo clique) mora na janela que tem o `#ifrArvore`: as alças
+  // ficam nela e sobrevivem às recargas da árvore. Começa com o DOM pronto, para não perder a primeira carga do quadro.
+  const larguraGlobal = window as unknown as { __seiProProcessoLargura?: boolean };
+  if (!larguraGlobal.__seiProProcessoLargura) {
+    larguraGlobal.__seiProProcessoLargura = true;
+    const iniciarLargura = () => void ligarLarguraDaArvore().catch((e) => console.warn("[SEI Pro] largura da árvore:", e));
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciarLargura, { once: true });
+    else iniciarLargura();
+  }
+
   // A lista de blocos internos que o usuário abre ensina os nomes ao painel, sem requisição.
   if (new URLSearchParams(window.location.search).get("acao") === "bloco_interno_listar") {
     const capturar = () => void capturarNomes().catch((e) => console.warn("[SEI Pro] nomes dos blocos internos:", e));
@@ -178,6 +189,14 @@ function iniciarQuadro(): void {
 void aguardarDecisaoModulo(document, window).then((ceder) => {
   if (!ceder) iniciarQuadro();
 });
+
+/** Nos quadros que têm o `#ifrArvore` (a janela do processo). */
+async function ligarLarguraDaArvore(): Promise<void> {
+  const quadro = document.getElementById("ifrArvore") as HTMLIFrameElement | null;
+  if (!quadro) return;
+  const { dataValues } = (await chrome.storage.sync.get("dataValues")) as { dataValues?: unknown };
+  acompanharLargura(document, quadro, { auto: opcaoLegadaMarcada(dataValues, "resizearvore"), armazem: localStorage });
+}
 
 /**
  * Na janela de topo, com `urlamigavel` ligada: liga a URL amigável ao quadro da árvore e religa a cada recarga dele (o SEI

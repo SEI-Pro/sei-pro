@@ -65,6 +65,20 @@ export function gravarOpcao(a: Armazenamento, item: string, valor: unknown): voi
   }
 }
 
+/** Apaga uma opção como o legado (`removeOptionsPro`): do `optionsPro` e a chave solta antiga. */
+export function removerOpcao(a: Armazenamento, item: string): void {
+  const o = opcoes(a);
+  if (item in o) {
+    delete o[item];
+    a.setItem(CHAVE_OPCOES, JSON.stringify(o));
+  }
+  try {
+    a.removeItem?.(item);
+  } catch {
+    // sem remoção: nada a fazer
+  }
+}
+
 /** O painel de informações da árvore está ligado? (O legado só desliga com "disabled".) */
 export function painelLigado(a: Armazenamento): boolean {
   return valorDaOpcao(a, "optionsFlashMenu_panelinfo") !== "disabled";
