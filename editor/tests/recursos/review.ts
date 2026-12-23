@@ -950,6 +950,21 @@ export async function verificarReview(): Promise<void> {
     );
     checar(`review ${v}: Aceitar todas limpa o documento`, !htmlAtual(c).includes("reviewSeiPro"), htmlAtual(c));
 
+    // atributos de acao plantados no documento nao vao para a copia mostrada no cartao (e o documento fica como esta)
+    const plantados = 'data-spro-click="x" data-spro-args="[]" data-seipro-dica="y" onmouseover="z"';
+    montar(
+      c,
+      `<p ${plantados}>a <span class="reviewSeiPro" data-id-review="Z1" data-review="add" data-user-review="ana" data-date-review="d" ${plantados}><u ${plantados}>novo</u></span></p>`,
+    );
+    g.getBoxCtrReview(null);
+    const copia = [...(dialogoAberto(c.doc) as HTMLElement).querySelectorAll(".textReview *")];
+    igual(
+      `review ${v}: a copia do trecho no cartao so leva class e style`,
+      [copia.length > 0, copia.flatMap((e) => [...e.attributes].map((a) => a.name)).filter((n) => n !== "class" && n !== "style")],
+      [true, []],
+    );
+    checar(`review ${v}: o documento nao e tocado pela limpeza da copia`, htmlAtual(c).includes("data-spro-click"));
+
     // reabrir: um so dialogo, e sem revisoes a mensagem
     montar(c, "<p>sem marcas</p>");
     g.getBoxCtrReview(null);
