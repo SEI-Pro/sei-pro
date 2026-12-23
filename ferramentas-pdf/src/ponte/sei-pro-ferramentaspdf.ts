@@ -1,7 +1,7 @@
 /**
  * Lado do SEI, MUNDO DA PÁGINA.
  *
- * Aqui estão a sessão, o DOM da árvore e as funções do SEI Pro — e é por isso
+ * Aqui estão a sessão, o DOM da árvore e o que o SEI Pro guarda — e é por isso
  * que o trabalho de verdade acontece neste arquivo, e não no content script.
  * Ele não fala com a página da ferramenta diretamente: quem tem a porta é o
  * mundo isolado (`js/init_ferramentaspdf.js`), e os dois trocam mensagens pelo
@@ -18,9 +18,10 @@ import {
   acharLinkDeIncluirDocumento,
   enviarDocumentoExterno,
   nomeParaUpload,
-  type Codificadores,
 } from "@/ponte/enviarDocumento";
+import { configuracaoDoSeiPro, escaparComponente, versaoDoSei } from "@/ponte/ambienteSei";
 import { extrairParametros } from "@/ponte/parametrosUpload";
+import { formatarTamanhoBytes } from "@nucleo/dominio/documentoExterno";
 import { localizarProcesso, type ProcessoAberto } from "@/ponte/processoAberto";
 import {
   CANAL,
@@ -46,26 +47,10 @@ interface DocumentoDaArvore {
 }
 
 declare const window: Window & {
-  URL_SPRO?: string;
   loadFerramentasPdfPro?: boolean;
   /** Do SEI Pro: extrai os documentos e os links diretos do HTML da árvore. */
   setDataDocs?: (htmlArvore: string, idProcedimento: string) => DocumentoDaArvore[];
-  getSeiVersionPro?: () => string;
-  getListDocumentosArvore?: (ifr: unknown) => void;
-  pullDadosProcessoSession?: () => { listDocumentos?: DocumentoArvore[] } | false;
-  /** Do SEI Pro e do próprio SEI: usados no envio de documento externo. */
-  getConfigValue?: (chave: string) => unknown;
-  checkConfigValue?: (chave: string) => boolean;
-  escapeComponent?: (s: string) => string;
-  infraFormatarTamanhoBytes?: (bytes: number) => string;
 };
-
-interface DocumentoArvore {
-  id_protocolo: string;
-  nr_sei?: string;
-  documento: string;
-  nativo: boolean;
-}
 
 const MARCA_INTERNA = "seipro-fpdf-interno";
 
@@ -211,7 +196,7 @@ function lerContexto() {
     idProcedimento: processoAberto()?.idProcedimento,
     unidade: document.querySelector("#selInfraUnidade option:checked")?.textContent?.trim(),
     host: window.location.host,
-    versaoSei: window.getSeiVersionPro?.(),
+    versaoSei: versaoDoSei(sessionStorage),
   };
 }
 
@@ -531,7 +516,7 @@ async function lerComProgresso(
  *
  * Os quatro passos vivem em `enviarDocumento.ts`, contra um ambiente injetado,
  * para que a sequência inteira possa ser exercitada sem SEI. Aqui fica só o que
- * é genuinamente do navegador: a rede, o charset e as funções do SEI Pro.
+ * é genuinamente do navegador: a rede, o charset e o que o SEI Pro guarda na página.
  */
 async function enviarAoProcesso(
   dados: { nome: string; base64: string; tipoDocumentoId?: string },
@@ -558,12 +543,9 @@ async function enviarAoProcesso(
         postarArquivo(noControlador(url, processo), anexo, progresso),
       lerTexto,
       htmlDaArvore: () => lerHtmlDaArvore(processo, false),
-      formatarTamanho: (b) => window.infraFormatarTamanhoBytes?.(b) ?? String(b),
-      codificadores: codificadoresDoSeiPro(),
-      config: {
-        getConfigValue: window.getConfigValue,
-        checkConfigValue: window.checkConfigValue,
-      },
+      formatarTamanho: formatarTamanhoBytes,
+      codificadores: { escapar: escaparComponente },
+      config: configuracaoDoSeiPro(localStorage),
     },
     aoProgredir,
   );
@@ -572,20 +554,6 @@ async function enviarAoProcesso(
   cacheDocumentos = null;
 
   return resultado;
-}
-
-/**
- * As funções de codificação do SEI Pro, com equivalente próprio de reserva.
- *
- * A reserva não é zelo: este arquivo carrega no mundo da página junto com o
- * resto da extensão, mas a ordem não é garantida em toda versão do SEI, e um
- * `escapeComponent` ausente produziria a palavra "undefined" dentro do nome do
- * documento protocolado.
- */
-function codificadoresDoSeiPro(): Codificadores {
-  return {
-    escapar: (s) => window.escapeComponent?.(s) ?? escape(s).replace(/\+/g, "%2B"),
-  };
 }
 
 /** POST multipart do arquivo, por XHR: `fetch` não informa progresso de envio. */

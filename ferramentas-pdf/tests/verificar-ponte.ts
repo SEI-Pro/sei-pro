@@ -15,6 +15,7 @@ import { readFileSync } from "node:fs";
 import { deBase64, paraBase64 } from "@/ponte/protocolo";
 import { mensagemDaPonte } from "@/ui/mensagens";
 import { localizarProcesso } from "@/ponte/processoAberto";
+import { configuracaoDoSeiPro, escaparComponente, versaoDoSei } from "@/ponte/ambienteSei";
 
 let passou = 0;
 let falhou = 0;
@@ -357,6 +358,34 @@ checar(
   "o número não é repetido quando o nome já o traz",
   /!doc\.nome\.includes\(doc\.numero\)/.test(dialogo),
 );
+
+console.log("\n== opcoes, versao e utilitarios sem o SEI Pro legado ==");
+{
+  const guardado = (valor: string | null) => ({ getItem: () => valor });
+  const perfil = JSON.stringify([
+    { configBase: [] },
+    {
+      configGeral: [
+        { name: "newdocname", value: "Anexo" },
+        { name: "newdocformat", value: "digitalizado_3" },
+        { name: "newdocnivel", value: false },
+      ],
+    },
+  ]);
+  const c = configuracaoDoSeiPro(guardado(perfil));
+  checar("opcao de texto", c.getConfigValue?.("newdocname") === "Anexo");
+  checar("opcao ausente nao devolve texto", typeof c.getConfigValue?.("newdocsigilo") !== "string");
+  checar("desligada so com false", c.checkConfigValue?.("newdocnivel") === false);
+  checar("preenchida conta como ligada", c.checkConfigValue?.("newdocformat") === true);
+  for (const [nome, bruto] of [["sem a chave", null], ["vazio", ""], ["JSON torto", "{"]] as const) {
+    const v = configuracaoDoSeiPro(guardado(bruto));
+    checar(`${nome}: tudo ligado e sem valor`, v.checkConfigValue?.("newdocnivel") === true && v.getConfigValue?.("newdocname") === undefined);
+  }
+  checar("versao gravada pelo SEI Pro", versaoDoSei(guardado("4.1.5")) === "4.1.5");
+  checar("sem versao gravada", versaoDoSei(guardado(null)) === undefined);
+  checar("escapar em ISO-8859-1, como o escapeComponent", escaparComponente("Ofício +1") === "Of%EDcio%20%2B1", escaparComponente("Ofício +1"));
+  checar("o ambiente da ponte nao consulta mais globais do legado", !/window\.(getConfigValue|checkConfigValue|escapeComponent|infraFormatarTamanhoBytes|getSeiVersionPro)/.test(glueTexto));
+}
 
 console.log(`\n${passou} conferem, ${falhou} falham\n`);
 process.exit(falhou === 0 ? 0 : 1);

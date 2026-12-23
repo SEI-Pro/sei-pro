@@ -13,7 +13,9 @@
     "resolveJsonModule": true,
     "baseUrl": ".",
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@comum/*": ["../sei-comum/src/*"],
+      "@nucleo/*": ["../sei-nucleo/src/*"]
     }
   },
   "include": ["src/**/*.ts", "tests/**/*.ts", "build.mjs"],

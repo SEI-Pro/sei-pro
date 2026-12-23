@@ -17,7 +17,6 @@ const EXCECOES: Record<string, string> = {
   loadGoogleDocs: "importar do Google Docs ainda e do legado; chamado so no clique, se existir",
   dadosProcessoPro: "global escrito pelo proprio editor; o legado so adota o que ja existe",
   isNewSEI: "chave do optionsPro no localStorage, nao o global",
-  infraFormatarTamanhoBytes: "funcao do SEI: o nucleo poe um stub quando ela falta (SEI 5)",
 };
 
 function declarados(): Set<string> {

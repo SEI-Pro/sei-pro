@@ -585,24 +585,6 @@ function isJson(str) {
     }
     return true;
 }
-function infraFormatarTamanhoBytes(numBytes){
-    var ret = null;
-    if (numBytes > 1099511627776){
-        ret = Math.round(numBytes/1099511627776 * 100) / 100 + ' Tb';
-    } else if (numBytes > 1073741824) {
-        ret = Math.round(numBytes/1073741824 * 100) / 100 + ' Gb';
-    } else if (numBytes > 1048576) {
-        ret = Math.round(numBytes/1048576 * 100) / 100 + ' Mb';
-    } else /* if (numBytes > 1024) */ {
-        ret = Math.round(numBytes/1024* 100) / 100 +' Kb';
-    }
-    return ret;
-}
-// encodeURIComponent para ISO-8859-1
-function escapeComponent(str) {  
-    return escape(str).replace(/\+/g, '%2B');
-}
-
 function resetDialogBoxPro(elementBox) {
     if (elementBox == 'alertBoxPro' && alertBoxPro) { 
         alertBoxPro.dialog('destroy');
@@ -619,14 +601,6 @@ function resetDialogBoxPro(elementBox) {
 // so dispara o evento dele. Sem o content script na pagina, avisa em vez de sumir.
 // initDialogCompareDocs() -> barra-documento (plano 8)/ (extraido para modulo)
 // getLinhaNumerada() -> barra-documento (plano 8)/ (extraido para modulo)
-function getConfigValue(name) {
-    var configBasePro = ( typeof localStorage.getItem('configBasePro') !== 'undefined' && localStorage.getItem('configBasePro') != '' ) ? JSON.parse(localStorage.getItem('configBasePro')) : [];
-    var dataValuesConfig = (typeof jmespath !== 'undefined') ? jmespath.search(configBasePro, "[*].configGeral | [0]") : false;
-        dataValuesConfig = (typeof jmespath !== 'undefined') ? jmespath.search(dataValuesConfig, "[?name=='"+name+"'].value | [0]") : false;
-        dataValuesConfig = (dataValuesConfig !== null) ? dataValuesConfig : false;
-
-    return (dataValuesConfig !== null) ? dataValuesConfig : false;
-}
 function verifyConfigValue(name) {
     var configBasePro = ( typeof localStorage.getItem('configBasePro') !== 'undefined' && localStorage.getItem('configBasePro') != '' ) ? JSON.parse(localStorage.getItem('configBasePro')) : [];
     var dataValuesConfig = (typeof jmespath !== 'undefined') ? jmespath.search(configBasePro, "[*].configGeral | [0]") : false;

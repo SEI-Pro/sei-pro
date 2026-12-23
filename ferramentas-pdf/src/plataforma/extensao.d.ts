@@ -8,6 +8,15 @@
  */
 
 declare namespace chrome {
+  /** So o tipo que `@comum/opcoes/legadas` cita; a ponte nao usa `chrome.storage`. */
+  namespace storage {
+    interface StorageArea {
+      get(chave: string): Promise<Record<string, unknown>>;
+      set(itens: Record<string, unknown>): Promise<void>;
+    }
+    const sync: StorageArea;
+  }
+
   namespace runtime {
     interface Port {
       name: string;
