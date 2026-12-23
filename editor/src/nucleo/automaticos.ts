@@ -3,7 +3,7 @@ import { reabilitarSalvar } from "../adaptador/ck4";
 import type { Contexto } from "../recursos/tipos";
 import { avisarEditor } from "../ui/avisar";
 import { escaparHtml } from "../util/html";
-import { adicionarBotaoTarja } from "./barra/montar";
+import { adicionarBotaoTarja, INTERVALO_MS } from "./barra/montar";
 import { prepararInstanciaCk4 } from "./ck4/instancias";
 import { chamarGlobal } from "./compat";
 import { marcarInstanciaAtual } from "./estado";
@@ -240,4 +240,28 @@ export function executarAutomaticos(c: Contexto, url: string, sessao: Sessao): "
     }, ESPERA_AUTOMATICO_MS);
   }
   return modo;
+}
+
+/** Novas tentativas (a cada `INTERVALO_MS`) enquanto as secoes CK4 carregam: ~20 s, o prazo do `waitReady` do boot. */
+const TENTATIVAS_DO_ALVO = 40;
+
+/**
+ * `executarAutomaticos` quando a secao alvo puder receber o conteudo. O boot comeca com a PRIMEIRA instancia pronta: no
+ * CK4 com varias secoes (SEI 4.1) a do Corpo pode nao ter documento ainda, e a escrita se perderia em silencio. Espera
+ * todas (o titulo delas decide o alvo); no fim do prazo basta o alvo, e sem ele nada e gravado e as chaves ficam.
+ */
+export function executarAutomaticosQuandoPronto(c: Contexto, url: string, sessao: Sessao, tentativas = TENTATIVAS_DO_ALVO): void {
+  const pronta = (editor: Editor) => (editor as { status?: string }).status === "ready" && !!c.adaptador.getBodyContainer(editor);
+  if (c.adaptador.versao === 4 && acaoPro(url) && !c.adaptador.getAllInstances().every(pronta)) {
+    if (tentativas > 0) {
+      c.win.setTimeout(() => executarAutomaticosQuandoPronto(c, url, sessao, tentativas - 1), INTERVALO_MS);
+      return;
+    }
+    const alvo = alvoAutomaticoCk4(c);
+    if (!alvo || !pronta(alvo.editor)) {
+      console.warn("[SEIPro] documento automatico nao aplicado: a secao do corpo nao ficou pronta");
+      return;
+    }
+  }
+  tentar("executarAutomaticos", () => void executarAutomaticos(c, url, sessao));
 }

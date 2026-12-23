@@ -16,8 +16,6 @@ import type { Contexto, Recurso } from "./tipos";
  *   (certidao de sigilo e Documento Modelo) com `this_` nulo.
  * - A tarja guarda o texto original em `data-text` (para "Remover marcas" reverter com o editor aberto); o filtro de saida
  *   (`registrarSaidaSigiloCK4Pro`/`CK5Pro`) tira esse atributo do HTML gravado.
- *
- * O `randomNumber` do `sei-functions-pro.js` e opcional em `window`: a ausencia nunca derruba a acao.
  */
 
 /** Bloco cheio que forma a tarja. */
@@ -26,7 +24,6 @@ const CLASSE_MARCA = "sigiloSEI";
 const CLASSE_TARJA = "sigiloSEI_tarja";
 const URL_GUIA = "https://seipro.app/pages/SIGILODOC.html";
 
-/** Global da pagina que este recurso usa (opcional): o `randomNumber` do `sei-functions-pro.js`. */
 // ---------------------------------------------------------------------------
 // Superficie do CKEditor 5 / 4 usada aqui (sem tipos oficiais no SEI)
 // ---------------------------------------------------------------------------

@@ -452,6 +452,47 @@ function verificarBoot(): void {
   igual("... e as chaves foram removidas", sessao.dados.size, 0);
 }
 
+/** SEI 4.1: o boot roda com a primeira instancia pronta; o conteudo so entra quando a secao alvo tambem estiver. */
+function verificarEsperaDaSecao(): void {
+  secao("automaticos: espera a secao alvo ficar pronta (CK4 com varias secoes)");
+  const cena = (naoPronta: string) => {
+    const f = ck4Corpo();
+    const w = f.win as unknown as Janela;
+    espioes(f.win, []);
+    const envios: string[] = [];
+    formularioNaInstancia(f, "txaEditor_3", envios);
+    const rel = relogio(f.win);
+    (f.win as unknown as { location: unknown }).location = { href: URL_CERTIDAO };
+    const sessao = sessaoCom(CERTIDAO);
+    (w as unknown as { sessionStorage: unknown }).sessionStorage = sessao;
+    f.instancia(naoPronta).status = "unloaded";
+    iniciarNucleo(ctxDe(f.doc, f.win));
+    return { f, rel, sessao, envios };
+  };
+
+  const tarde = cena("txaEditor_3");
+  for (let i = 0; i < 5; i++) tarde.rel.passo();
+  igual("alvo ainda carregando: nada enviado e as chaves ficam", [tarde.envios, tarde.sessao.dados.size], [[], 2]);
+  tarde.f.instancia("txaEditor_3").status = "ready";
+  esvaziar(tarde.rel);
+  igual("alvo pronto: aplica e envia uma vez", [tarde.envios, tarde.sessao.dados.size], [["txaEditor_3"], 0]);
+  checar("... no corpo certo", tarde.f.instancia("txaEditor_3").corpo.textContent?.includes("Início do(a)") ?? false);
+
+  const nunca = cena("txaEditor_3");
+  const original = console.warn;
+  console.warn = () => {};
+  try {
+    esvaziar(nunca.rel);
+  } finally {
+    console.warn = original;
+  }
+  igual("alvo nunca pronto: desiste sem gravar nem apagar as chaves", [nunca.envios, nunca.sessao.dados.size], [[], 2]);
+
+  const outra = cena("txaEditor_2");
+  esvaziar(outra.rel);
+  igual("so outra secao travada: aplica no fim do prazo", outra.envios, ["txaEditor_3"]);
+}
+
 export async function verificarNucleoAutomaticos(): Promise<void> {
   verificarModelo();
   verificarAlvo();
@@ -459,4 +500,5 @@ export async function verificarNucleoAutomaticos(): Promise<void> {
   verificarFluxo();
   verificarCk5();
   verificarBoot();
+  verificarEsperaDaSecao();
 }

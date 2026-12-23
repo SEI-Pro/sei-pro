@@ -96,7 +96,18 @@ export async function verificarGhsUnlock(): Promise<void> {
   ]) {
     checar(`URL segura nao e bloqueada: ${JSON.stringify(seguro)}`, !URL_EXECUTAVEL.test(seguro));
   }
-  checar("a regra de atributos proibidos usa essa mesma expressao", REGRAS_ATRIBUTOS_PROIBIDOS[1]?.attributes[0]?.value === URL_EXECUTAVEL);
+  const chaveProibida = (nome: string) =>
+    REGRAS_ATRIBUTOS_PROIBIDOS.some((r) => r.attributes.some((a) => a.value === true && (a.key as RegExp).test(nome)));
+  for (const nome of ["data-seipro-dica", "data-spro-click", "data-spro-tip", "DATA-SPRO-ARGS"]) {
+    checar(`atributo de acao da extensao nao entra no documento: ${nome}`, chaveProibida(nome));
+  }
+  for (const nome of ["data-id-review", "data-text", "data-info", "data-seipro-dicas-x", "title"]) {
+    checar(`atributo gravado segue liberado: ${nome}`, !chaveProibida(nome));
+  }
+  checar(
+    "a regra de atributos proibidos usa essa mesma expressao",
+    REGRAS_ATRIBUTOS_PROIBIDOS.some((r) => r.attributes[0]?.value === URL_EXECUTAVEL),
+  );
 
   {
     const f = criarCk5({ secoes: [{ raiz: "corpo", label: "Corpo do Texto", html: "<p id='p1'>um</p>", principal: true }] });
@@ -114,7 +125,11 @@ export async function verificarGhsUnlock(): Promise<void> {
       nomes(chamadas).filter((n) => n === "allowAttributes").length,
       3,
     );
-    igual("liberar poe as 2 regras proibidas (on* e URL executavel)", nomes(chamadas).filter((n) => n === "disallowAttributes").length, 2);
+    igual(
+      "liberar poe as 3 regras proibidas (on*, URL executavel, acoes em data-*)",
+      nomes(chamadas).filter((n) => n === "disallowAttributes").length,
+      3,
+    );
     checar("estaLiberado e true depois", ghs.estaLiberado() === true);
     checar("registra o conversor de downcast uma vez", nomes(chamadas).filter((n) => n === "conversor").length === 1);
 

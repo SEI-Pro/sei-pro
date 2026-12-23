@@ -1,6 +1,6 @@
 import type { Editor } from "../adaptador";
 import type { Contexto } from "../recursos/tipos";
-import { executarAutomaticos } from "./automaticos";
+import { executarAutomaticosQuandoPronto } from "./automaticos";
 import { montarBarraQuandoPronta } from "./barra/montar";
 import {
   inserirIconesNasSecoes,
@@ -74,7 +74,7 @@ function iniciarLegados(c: Contexto): void {
     tentar(c, "repairSaveButtonBug", () => repararBotaoSalvar(c));
   }
   // o antigo `setDocCertidao`/`setDocAutomatico`: depois dos inicializadores
-  tentar(c, "setDocCertidao", () => void executarAutomaticos(c, String(c.win.location?.href ?? ""), c.win.sessionStorage));
+  tentar(c, "setDocCertidao", () => executarAutomaticosQuandoPronto(c, String(c.win.location?.href ?? ""), c.win.sessionStorage));
 }
 
 /** Documento (iframe) do corpo da secao CK4; null se a instancia ainda nao o tem. */

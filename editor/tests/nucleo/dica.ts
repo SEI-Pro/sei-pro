@@ -26,6 +26,36 @@ export function verificarNucleoDica(): void {
   passar("b", "mouseout");
   igual("fora de [data-seipro-dica]: nada", chamadas, []);
 
+  // o tooltip do SEI interpreta HTML: a dica e sempre texto
+  const b = d.querySelector("b") as Element;
+  b.setAttribute("data-seipro-dica", '<img src=x onerror="alert(1)">');
+  passar("b", "mouseover");
+  igual("valor com marcacao vai escapado", chamadas, ["mostrar:&lt;img src=x onerror=&quot;alert(1)&quot;&gt;"]);
+  chamadas.length = 0;
+
+  // conteudo do documento (CK5 divide o `document` com a pagina): atributo plantado nao vira dica
+  for (const [nome, abre] of [
+    ["contenteditable", '<div contenteditable="true">'],
+    ["contenteditable vazio", '<div contenteditable="">'],
+    ["editavel do CK5 somente leitura", '<div class="ck-editor__editable" contenteditable="false">'],
+    ["contenteditable=false dentro do editavel", '<div contenteditable="true"><div contenteditable="false">'],
+  ] as const) {
+    const caixa = d.createElement("div");
+    caixa.innerHTML = `${abre}<em data-seipro-dica="plantada">x</em>`;
+    d.body.append(caixa);
+    passar("em", "mouseover");
+    igual(`dentro de ${nome}: ignorado`, chamadas, []);
+    chamadas.length = 0;
+    caixa.remove();
+  }
+  // o cartao de revisao da extensao usa `contenteditable=false` fora do editavel
+  const cartao = d.createElement("div");
+  cartao.innerHTML = '<span contenteditable="false"><u data-seipro-dica="Clique">x</u></span>';
+  d.body.append(cartao);
+  passar("u", "mouseover");
+  igual("contenteditable=false fora do editavel (cartao de revisao): mostra", chamadas, ["mostrar:Clique"]);
+  chamadas.length = 0;
+
   w.infraTooltipMostrar = () => {
     throw new Error("quebrou");
   };

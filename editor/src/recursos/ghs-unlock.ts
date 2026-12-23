@@ -45,6 +45,8 @@ export const URL_EXECUTAVEL = new RegExp(
 
 export const REGRAS_ATRIBUTOS_PROIBIDOS = [
   { name: /[\s\S]+/, attributes: [{ key: /^on/i, value: true }] },
+  // acoes e dicas em atributo (`ui/dica.ts`, despachante do legado): quem as poe e a extensao, na interface, nunca no documento
+  { name: /[\s\S]+/, attributes: [{ key: /^data-(spro-|seipro-dica$)/i, value: true }] },
   {
     name: /[\s\S]+/,
     attributes: [{ key: /^(href|src|srcset|action|formaction|background|poster|lowsrc|dynsrc|data|xlink:href)$/i, value: URL_EXECUTAVEL }],
