@@ -20,6 +20,7 @@ import {
   nomeParaUpload,
 } from "@/ponte/enviarDocumento";
 import { configuracaoDoSeiPro, escaparComponente, versaoDoSei } from "@/ponte/ambienteSei";
+import { documentosDaArvore, type DocumentoDaArvore } from "@/ponte/documentosArvore";
 import { extrairParametros } from "@/ponte/parametrosUpload";
 import { formatarTamanhoBytes } from "@nucleo/dominio/documentoExterno";
 import { localizarProcesso, type ProcessoAberto } from "@/ponte/processoAberto";
@@ -34,22 +35,8 @@ import {
   type Resposta,
 } from "@/ponte/protocolo";
 
-/** Um documento da árvore, como o `setDataDocs` do SEI Pro o descreve. */
-interface DocumentoDaArvore {
-  id_documento: string;
-  nome: string;
-  numero?: string;
-  /** Falso para documento nato do SEI (HTML); verdadeiro para anexo. */
-  externo: boolean;
-  cancelado?: boolean;
-  /** Link direto do arquivo. É o que permite baixá-lo. */
-  src?: string;
-}
-
 declare const window: Window & {
   loadFerramentasPdfPro?: boolean;
-  /** Do SEI Pro: extrai os documentos e os links diretos do HTML da árvore. */
-  setDataDocs?: (htmlArvore: string, idProcedimento: string) => DocumentoDaArvore[];
 };
 
 const MARCA_INTERNA = "seipro-fpdf-interno";
@@ -252,16 +239,16 @@ async function lerParametrosUpload(): Promise<{
 /**
  * Documentos da árvore, com o link direto de cada um.
  *
- * Usa o `setDataDocs` do próprio SEI Pro, e não uma leitura própria da árvore.
- * Ele já resolve três coisas que custaram caro para descobrir:
+ * A leitura é a do `sei-nucleo` (`documentosDaArvore`), que resolve três coisas
+ * que custaram caro para descobrir:
  *
  * 1. Distingue documento externo de nato do SEI pelo ícone, o que vale nas
  *    várias versões.
  * 2. Traz o `src` -- o link direto do arquivo. Ele NÃO pode ser montado à mão:
  *    no SEI novo a ação é `exibir_arquivo` e carrega parâmetros que não são
  *    deriváveis do id do documento.
- * 3. Expande as pastas antes de ler, então processo com volumes fechados não
- *    devolve uma lista pela metade.
+ * 3. A árvore é lida com as pastas expandidas, então processo com volumes
+ *    fechados não devolve uma lista pela metade.
  */
 async function listarDocumentos(): Promise<
   { id: string; nome: string; numero?: string; nativo: boolean; baixavel: boolean }[]
@@ -289,11 +276,7 @@ async function lerDocumentosDaArvore(): Promise<DocumentoDaArvore[]> {
 
   if (cacheDocumentos?.idProcedimento === idProcedimento) return cacheDocumentos.docs;
 
-  const extrair = window.setDataDocs;
-  if (typeof extrair !== "function") throw new ErroSei("SEI_INDISPONIVEL", "setDataDocs ausente");
-
-  const html = await lerHtmlDaArvore(processo);
-  const docs = extrair(html, idProcedimento);
+  const docs = documentosDaArvore(await lerHtmlDaArvore(processo));
   cacheDocumentos = { idProcedimento, docs };
   return docs;
 }

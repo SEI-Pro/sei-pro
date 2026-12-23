@@ -43,6 +43,10 @@ export interface DocumentoArvore {
   numero: string;
   /** Como aparece na árvore, sem o número entre parênteses. */
   titulo: string;
+  /** O rótulo como a árvore o mostra, com o número. */
+  rotulo?: string;
+  /** Caminho do ícone do nó (diz o formato também onde ele não é SVG). */
+  icone?: string;
   pasta: string | null;
   /** Anexo (PDF, imagem, vídeo...) em vez de documento editado no SEI. */
   externo: boolean;
@@ -167,6 +171,8 @@ function documentosDe(nos: No[], sinais: AcaoArvore[]): DocumentoArvore[] {
         id,
         numero: texto(n.args[15]) || (/\((\d{5,})\)\s*$/.exec(rotulo)?.[1] ?? ""),
         titulo: rotulo.replace(SEM_NUMERO, ""),
+        rotulo,
+        icone,
         pasta: n.args[2] && String(n.args[2]).startsWith("PASTA") ? String(n.args[2]) : null,
         externo: /documento_download_anexo/.test(src) || !/documento_interno|documento_cancelado|formulario|email/.test(icone),
         formato,
