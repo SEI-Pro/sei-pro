@@ -13,29 +13,47 @@ import type { Contexto, Recurso } from "./tipos";
 // biome-ignore lint/suspicious/noExplicitAny: o CKEditor 5 do SEI nao tem tipos; so os membros usados abaixo importam
 type Qualquer = any;
 
-/** Lista fechada de proposito: script/iframe/object/form ficam de fora para nao ampliar a superficie do que entra no documento. */
-export const REGRA_TAGS =
-  /^(p|span|a|div|section|font|strong|b|em|i|u|s|strike|sub|sup|br|hr|img|style|table|thead|tbody|tfoot|tr|td|th|caption|colgroup|col|ul|ol|li|dl|dt|dd|blockquote|pre|code|h1|h2|h3|h4|h5|h6)$/;
+/**
+ * Tags cujos atributos, classes e estilos passam todos (menos os proibidos abaixo). Lista fechada de proposito:
+ * script/iframe/object/form ficam de fora para nao ampliar a superficie do que entra no documento.
+ */
+export const REGRA_TAGS = /^(p|span|div|hr|style|table|thead|tbody|tfoot|tr|td|th|caption|ul|ol|li)$/;
+
+/** Formatacao de texto que o CK5 ja trata: so a classe passa. Um estilo aqui dentro venceria a cor e o tamanho escolhidos na barra. */
+const REGRA_FORMATACAO = /^(strong|i|u|s|sub|sup)$/;
 
 /**
  * Elementos que passam a existir no schema: `DataFilter.allowElement(nome: string | RegExp)` recebe o NOME, nao um objeto de
- * regra (com o objeto que ia antes nada casava, e so valia o que a configuracao do proprio SEI ja liberava: p, table, div,
- * label, style). O `span` e o que falta: a marca de sigilo (`span.sigiloSEI`) e a tarja nao tem outro par no model e viravam
- * texto puro no CK5 do SEI 5.0 e 6.0. Os demais nomes de `REGRA_TAGS` continuam so com as regras de atributos abaixo, que valem
- * para os elementos que o SEI ja conhece.
+ * regra. O que a configuracao do SEI ja libera (p, div, label, style e a tabela; no SEI 6 tambem hr e listas) nao precisa entrar.
+ *
+ * Por que cada um entra: `span` e a marca de sigilo e a tarja; `a` guarda a classe e a ancora (`name`, `id`) das notas de
+ * rodape, das referencias internas e da legislacao; as listas mantem a letra e o numero inicial no SEI 5; `caption` e a
+ * formatacao de texto mantem a classe.
+ *
+ * Ficam de fora, medido nos SEIs 5.0 (CK 40.1) e 6.0 (CK 48.2):
+ * - h1-h6 e pre: hoje a colagem vira paragrafo com o estilo padrao do SEI; liberados, deixam de ser `paragraph` e o comando
+ *   Estilo nao os alcanca mais. blockquote, section, dl, dt e dd: idem na colagem, e a barra nao tem como desfazer o bloco.
+ * - font e code: o texto colado manteria letra e tamanho de fora; o `<font>` fica por dentro e vence o tamanho da barra.
+ * - b e em: o CK5 grava strong e i, e a marca sairia dobrada (`<b class="x"><strong>`).
+ * - img: o plugin de imagem ja cuida dela; o GHS somaria `uploadprocessed` e o `data-src` das paginas, que o SEI 6 recusa.
+ * - strike, br, hr, col e colgroup: liberar nao muda nada (o CK5 converte ou cuida deles).
  */
-export const REGRA_ELEMENTOS = /^span$/;
+export const REGRA_ELEMENTOS = /^(span|a|strong|i|u|s|sub|sup|ul|ol|li|caption)$/;
 
 /**
  * O `allowAttributes` do DataFilter usa o padrao como um Matcher UNICO e, no Matcher do CK5, `classes: true`
  * exige que o elemento TENHA classe (idem attributes e styles). Com a regra combinada so o elemento que
  * tivesse os tres ao mesmo tempo era liberado (a marca de sigilo `<span class="sigiloSEI">` virava `<span>`).
- * Por isso as tres regras entram separadas.
+ * Por isso as regras entram separadas.
  */
-const REGRAS_ATRIBUTOS = [
+export const REGRAS_ATRIBUTOS = [
   { name: REGRA_TAGS, attributes: true },
   { name: REGRA_TAGS, classes: true },
   { name: REGRA_TAGS, styles: true },
+  { name: REGRA_FORMATACAO, classes: true },
+  { name: /^a$/, classes: true },
+  // href, target e rel sao do plugin de link. Sem `title`: ficaria no <a>, por fora da tarja de sigilo do texto
+  { name: /^a$/, attributes: [{ key: /^(id|name|data-(norma|normafull|index))$/, value: true }] },
 ];
 
 /**
@@ -54,6 +72,12 @@ export const URL_EXECUTAVEL = new RegExp(
 
 export const REGRAS_ATRIBUTOS_PROIBIDOS = [
   { name: /[\s\S]+/, attributes: [{ key: /^on/i, value: true }] },
+  // o antiXSS do SEI le estes nomes mesmo depois de um hifen (`data-form=`, `data-onclick=`) e recusa o documento INTEIRO ao salvar
+  { name: /[\s\S]+/, attributes: [{ key: /[^a-z](on[a-z]+|form|formaction|fscommand|seeksegmenttime)$/i, value: true }] },
+  // marca interna que o SEI 5 poe nos paragrafos colados; sem a extensao ela nao chega ao documento
+  { name: /[\s\S]+/, attributes: [{ key: /^islegacy$/i, value: true }] },
+  // o Enter copia os atributos do item: a numeracao sairia 3, 3, 4 e o id repetido
+  { name: /^li$/, attributes: [{ key: /^(id|value)$/, value: true }] },
   // acoes e dicas em atributo (`ui/dica.ts`, despachante do legado): quem as poe e a extensao, na interface, nunca no documento
   { name: /[\s\S]+/, attributes: [{ key: /^data-(spro-|seipro-dica$)/i, value: true }] },
   {
@@ -258,6 +282,14 @@ function tagDoModel(editor: Qualquer, item: Qualquer): string | null {
   }
 }
 
+/**
+ * O link de protocolo do SEI (`a.ancora_sei`) e um objeto do model, o `SEILink`, que aceita todo atributo de texto. Com o
+ * `<a>` liberado, o GHS do SEI 5 punha nele o `htmlA` e o SEI gravaria um link dentro do outro.
+ */
+function protegerLinkDoSei(editor: Qualquer): void {
+  editor.model.schema.addAttributeCheck((ctx: Qualquer, nome: string) => (nome === "htmlA" && ctx.endsWith("SEILink") ? false : undefined));
+}
+
 /** A API do `window.SeiProGhs`. Sem estado proprio: o estado ("liberado") fica na instancia do editor. */
 function criarGhs(c: Contexto) {
   const instancia = (editor?: Qualquer) => editor ?? c.adaptador.getInstance();
@@ -272,6 +304,7 @@ function criarGhs(c: Contexto) {
       return false;
     }
     try {
+      protegerLinkDoSei(ed);
       df.allowElement(REGRA_ELEMENTOS);
       for (const regra of REGRAS_ATRIBUTOS) df.allowAttributes(regra);
       if (typeof df.disallowAttributes === "function") for (const regra of REGRAS_ATRIBUTOS_PROIBIDOS) df.disallowAttributes(regra);

@@ -1,6 +1,8 @@
 import { criarAdaptador } from "../../src/adaptador";
 import {
+  REGRA_ELEMENTOS,
   REGRA_TAGS,
+  REGRAS_ATRIBUTOS,
   REGRAS_ATRIBUTOS_PROIBIDOS,
   raizDoCursor,
   recurso,
@@ -47,6 +49,7 @@ function comGhs(f: FalsoCk5) {
     chamadas.push(["data.set", v]);
     dataSet(v);
   };
+  (ed.model as { schema: unknown }).schema = { addAttributeCheck: registra("addAttributeCheck") };
   (ed.model as { document: { history: unknown } }).document.history = { getOperations: () => [] };
   return { chamadas, ed };
 }
@@ -57,16 +60,70 @@ function ctx(f: { win: Window; doc: Document }): Contexto {
 
 const nomes = (ch: Chamada[]) => ch.map((c) => c[0]);
 
+type Regra = { name: RegExp; attributes?: true | Array<{ key: RegExp; value: unknown }>; classes?: true; styles?: true };
+/** O atributo passa pelas regras como no DataFilter: os proibidos sao consumidos antes, depois valem os liberados. */
+function atributoPassa(tag: string, nome: string, valor = "x"): boolean {
+  const casa = (r: Regra) =>
+    r.name.test(tag) &&
+    (r.attributes === true ||
+      (r.attributes ?? []).some((a) => a.key.test(nome) && (a.value === true || (a.value instanceof RegExp && a.value.test(valor)))));
+  return !(REGRAS_ATRIBUTOS_PROIBIDOS as Regra[]).some(casa) && (REGRAS_ATRIBUTOS as Regra[]).some(casa);
+}
+const passaTipo = (tag: string, tipo: "classes" | "styles") =>
+  (REGRAS_ATRIBUTOS as Regra[]).some((r) => r.name.test(tag) && r[tipo] === true);
+
 export async function verificarGhsUnlock(): Promise<void> {
   secao("recurso ghs-unlock");
   checar(
-    "TAGS liberadas incluem p, span, table e img",
-    ["p", "span", "table", "img"].every((t) => REGRA_TAGS.test(t)),
+    "TAGS com todos os atributos incluem p, span, table, ol, li e caption",
+    ["p", "span", "table", "ol", "li", "caption"].every((t) => REGRA_TAGS.test(t)),
   );
   checar(
     "TAGS liberadas NAO incluem script, iframe, object nem form",
     ["script", "iframe", "object", "form"].every((t) => !REGRA_TAGS.test(t)),
   );
+
+  // elementos: os que passam a existir no schema e os que ficam de fora de proposito
+  for (const t of ["span", "a", "strong", "i", "u", "s", "sub", "sup", "ul", "ol", "li", "caption"])
+    checar(`elemento liberado no schema: ${t}`, REGRA_ELEMENTOS.test(t));
+  for (const t of "h1 h2 h3 h4 h5 h6 pre code font blockquote section dl dt dd img b em strike br hr col colgroup script iframe form xspan ab".split(
+    " ",
+  ))
+    checar(`elemento fora do schema: ${t}`, !REGRA_ELEMENTOS.test(t));
+
+  // atributos por tag
+  for (const [tag, nome] of [
+    ["a", "id"],
+    ["a", "name"],
+    ["a", "data-norma"],
+    ["a", "data-normafull"],
+    ["a", "data-index"],
+    ["ol", "start"],
+    ["ol", "type"],
+    ["span", "data-ntrodape"],
+    ["p", "id"],
+  ] as const)
+    checar(`atributo liberado: ${tag}[${nome}]`, atributoPassa(tag, nome));
+  for (const [tag, nome, porque] of [
+    ["a", "ping", "avisa um terceiro a cada clique"],
+    ["a", "title", "sobrevive fora da tarja de sigilo"],
+    ["a", "jsaction", "lixo da pagina de origem"],
+    ["a", "contenteditable", "prende o cursor"],
+    ["a", "href", "quem cuida e o plugin de link do CK5"],
+    ["strong", "id", "so a classe interessa"],
+    ["li", "value", "o Enter duplica o numero no item novo"],
+    ["li", "id", "o Enter duplica o id no item novo"],
+    ["p", "islegacy", "marca interna do SEI 5 na colagem"],
+    ["p", "data-form", "o SEI recusa o documento inteiro"],
+    ["span", "data-onclick", "o SEI recusa o documento inteiro"],
+    ["span", "x-formaction", "o SEI recusa o documento inteiro"],
+  ] as const)
+    checar(`atributo barrado: ${tag}[${nome}] (${porque})`, !atributoPassa(tag, nome));
+  checar("atributo parecido com o recusado segue liberado", atributoPassa("span", "data-formato") && atributoPassa("span", "data-icon"));
+  for (const t of ["a", "strong", "i", "u", "s", "sub", "sup"]) {
+    checar(`${t}: classe liberada`, passaTipo(t, "classes"));
+    checar(`${t}: estilo NAO liberado (venceria a cor e o tamanho escolhidos na barra)`, !passaTipo(t, "styles"));
+  }
 
   for (const perigoso of [
     "javascript:alert(1)",
@@ -124,19 +181,32 @@ export async function verificarGhsUnlock(): Promise<void> {
     const elemento = chamadas.find((ch) => ch[0] === "allowElement")?.[1];
     checar("allowElement recebe o NOME do elemento (RegExp), nao um objeto de regra", elemento instanceof RegExp, elemento);
     checar(
-      "... que libera o span (a marca de sigilo e um span sem par no model) e so ele",
-      elemento instanceof RegExp && elemento.test("span") && !elemento.test("div") && !elemento.test("script") && !elemento.test("xspan"),
+      "... que libera o span (a marca de sigilo e um span sem par no model) e o link",
+      elemento instanceof RegExp && elemento.test("span") && elemento.test("a") && !elemento.test("div") && !elemento.test("script"),
       String(elemento),
     );
     igual(
-      "liberar poe as 3 regras de atributos separadas (attributes, classes, styles)",
-      nomes(chamadas).filter((n) => n === "allowAttributes").length,
-      3,
+      "cada regra de atributos entra sozinha: attributes, classes e styles juntos exigiriam os tres no elemento",
+      chamadas.filter((ch) => ch[0] === "allowAttributes").map((ch) => Object.keys(ch[1] as object).length),
+      REGRAS_ATRIBUTOS.map(() => 2),
     );
     igual(
-      "liberar poe as 3 regras proibidas (on*, URL executavel, acoes em data-*)",
-      nomes(chamadas).filter((n) => n === "disallowAttributes").length,
-      3,
+      "liberar poe todas as regras proibidas",
+      chamadas.filter((ch) => ch[0] === "disallowAttributes").map((ch) => ch[1]),
+      REGRAS_ATRIBUTOS_PROIBIDOS,
+    );
+    // o link de protocolo do SEI (SEILink) aceita todo atributo de texto: com o <a> liberado, o SEI 5 gravava <a><a class="ancora_sei"></a></a>
+    igual(
+      "a protecao do SEILink entra uma vez, antes de liberar os elementos",
+      nomes(chamadas).filter((n) => n === "addAttributeCheck" || n === "allowElement"),
+      ["addAttributeCheck", "allowElement"],
+    );
+    const regra = chamadas.find((ch) => ch[0] === "addAttributeCheck")?.[1] as (ctx: unknown, nome: string) => unknown;
+    const em = (nome: string) => ({ endsWith: (n: string) => n === nome });
+    igual(
+      "o SEILink recusa so o htmlA; o texto comum e os demais atributos nao mudam",
+      [regra?.(em("SEILink"), "htmlA"), regra?.(em("SEILink"), "htmlSpan"), regra?.(em("$text"), "htmlA")],
+      [false, undefined, undefined],
     );
     checar("estaLiberado e true depois", ghs.estaLiberado() === true);
     checar("registra o conversor de downcast uma vez", nomes(chamadas).filter((n) => n === "conversor").length === 1);

@@ -15,7 +15,7 @@ import type { Contexto, Recurso } from "./tipos";
  * `Item_Nivel*`); "Inserir" poe no cursor `[prefixo 1.1], [prefixo 2] e [prefixo 3]` como links para ancoras
  * `RefPro_<16>` e "Atualizar referencias" renumera os rotulos ja inseridos. A ancora so e criada para os paragrafos
  * REFERENCIADOS (o legado gravava uma em todo paragrafo numerado ao abrir o dialogo). CK4: `<a name class="refpro">`;
- * CK5: o `id` do paragrafo. Os links sao reconhecidos por `a[href^="#RefPro_"]` (no CK5 a classe do link cai).
+ * CK5: o `id` do paragrafo. Os links sao reconhecidos por `a[href^="#RefPro_"]`, sem depender da classe do link.
  */
 const PREFIXO_ANCORA = "RefPro_";
 const CLASSE_ANCORA = "refpro";
