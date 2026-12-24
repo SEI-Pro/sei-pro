@@ -21,7 +21,7 @@ import type { Contexto, Recurso } from "./tipos";
  * item "Ditado" nao e daqui (e do recurso `ditado`).
  */
 
-/** Globais da pagina (`sei-functions-pro.js` e outros recursos) que este recurso usa em tempo de clique/boot (todos opcionais). */
+/** Globais da pagina (de outros recursos) que este recurso usa em tempo de clique/boot (todos opcionais). */
 interface Monolito {
   openDialogSyleTable?(editor: Editor): void;
   getSyleSelectedTable?(this_?: Element | null): void;

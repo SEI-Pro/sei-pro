@@ -1,7 +1,6 @@
 /**
- * Sinal para o legado: com este atributo no <html>, o `initDialogCompareDocs` (sei-functions-pro.js) só dispara o
- * evento de abrir e retorna, sem montar a janela antiga. O content script roda no document_start, então o atributo
- * existe antes de qualquer clique no botão.
+ * Marca no <html> de que o pacote está ativo, posta no document_start (existe antes de qualquer clique no botão). A
+ * barra do documento a lê para despachar a abertura a este pacote.
  */
 import { ATRIBUTO_ATIVO } from "@cd/modelo/constantes";
 

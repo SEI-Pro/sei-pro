@@ -4,8 +4,8 @@
  * Na extensao os arquivos nao moram na raiz de um site: moram no pacote, sob
  * `chrome-extension://<id>/` (ou `moz-extension://<id>/` no Firefox). A API que
  * traduz um caminho do pacote em URL absoluta e `runtime.getURL`, e ela existe
- * tanto em `chrome` quanto em `browser` -- o proprio SEI Pro ja faz essa
- * bifurcacao em `dist/js/init.js` (`getUrlExtension`).
+ * tanto em `chrome` quanto em `browser` -- o proprio SEI Pro ja fazia essa
+ * bifurcacao no antigo `init.js` (`getUrlExtension`).
  *
  * O recuo por `import.meta.url` NAO e decoracao: sem ele, qualquer execucao
  * fora do navegador (os verificadores em Node, um servidor de desenvolvimento)

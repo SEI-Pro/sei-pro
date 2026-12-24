@@ -1,7 +1,6 @@
 /**
- * Sinal para o legado: com este atributo no <html>, o `init.js` não carrega o
- * código antigo do histórico. O content script roda no document_start, então o
- * atributo existe antes do `$(document).ready` do legado.
+ * Marca no <html> de que o pacote está ativo, posta no document_start. Quem a lê: o menu (`telas-sei`), a barra do
+ * Controle de Processos e a barra do documento, para só oferecer o histórico quando o módulo está presente.
  */
 import { ATRIBUTO_ATIVO } from "../modelo/constantes";
 

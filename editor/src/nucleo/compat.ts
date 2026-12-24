@@ -2,7 +2,7 @@ import type { Editor, ItemMenu } from "../adaptador";
 import type { Contexto } from "../recursos/tipos";
 import { abrirHtml, type DefLegado } from "../ui/legado";
 
-/** Funcoes do SEI 3/4 que o `sei-functions-pro.js` chama e que nao existem no SEI 5. */
+/** Funcoes do SEI 3/4 que nao existem no SEI 5 (o `sei-functions-pro.js`, apagado, as chamava). */
 const STUBS_INFRA = [
   "infraTooltipMostrar",
   "infraTooltipOcultar",
@@ -15,7 +15,7 @@ const STUBS_INFRA = [
   "infraMenuSistemaEsquema",
 ] as const;
 
-/** Modulo legado que continua sendo carregado pelo bundle (antes, pelo `loadModules` do adapter). */
+/** Modulo a parte (gerado de `tabela-colunas/`) que o bundle injeta. */
 const MODULO_TABELA_COLUNAS = "tabela-colunas";
 
 export interface FachadaAdapter {
@@ -67,7 +67,7 @@ export function instalarCompat(c: Contexto): void {
 }
 
 /**
- * Chama o global `nome` da pagina, se existir (globais dos recursos TS e do `sei-functions-pro.js`), com `window` como
+ * Chama o global `nome` da pagina, se existir (globais dos recursos TS), com `window` como
  * `this`. Sem ele, nada: o legado os chamava pelo nome e quebrava quando faltavam.
  */
 export function chamarGlobal(c: Contexto, nome: string, ...args: unknown[]): unknown {

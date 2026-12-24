@@ -13,8 +13,8 @@ export const CONFIG_MODAL: ConfigModal = {
 };
 
 /**
- * Liga o modal só com a opção `comparardocumentos` do legado ligada. Desligada, o botão normalmente nem existe, mas o
- * legado lê a opção por outro caminho: se as duas leituras divergirem e o botão aparecer, o clique não pode sumir em
+ * Liga o modal só com a opção `comparardocumentos` do SEI Pro ligada. Desligada, o botão normalmente nem existe, mas quem
+ * monta o botão lê a opção por outro caminho: se as duas leituras divergirem e o botão aparecer, o clique não pode sumir em
  * silêncio, então `semOpcao` liga o aviso de "não foi possível abrir".
  */
 export async function armarSeLigado(opcaoLigada: () => Promise<boolean>, armar: () => void, semOpcao?: () => void): Promise<boolean> {

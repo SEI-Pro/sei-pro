@@ -1,9 +1,9 @@
 # editor
 
 Editor de documentos do SEI Pro em TypeScript. Substituiu o legado do editor recurso por recurso e, por fim, o
-monolito (`dist/js/sei-pro-editor.js`) e o adapter legado (`dist/js/sei-pro-editor-adapter.js`), ambos apagados. Do
-legado ficam so `dist/js/modules/editor/tabela-colunas.js` (gerado de `tabela-colunas/`) e os ajudantes genericos do
-`sei-functions-pro.js` que o nucleo chama por `window`. Desenho: `docs/superpowers/specs/2026-11-20-editor-ts-design.md`.
+monolito (`dist/js/sei-pro-editor.js`) e o adapter legado (`dist/js/sei-pro-editor-adapter.js`), ambos apagados. Nao
+sobrou legado no editor: fora deste pacote, so `dist/js/modules/editor/tabela-colunas.js` (gerado de `tabela-colunas/`),
+que o nucleo injeta. Desenho: `docs/superpowers/specs/2026-11-20-editor-ts-design.md`.
 
 ## Como roda
 
@@ -14,8 +14,8 @@ legado ficam so `dist/js/modules/editor/tabela-colunas.js` (gerado de `tabela-co
   do legado) e inicia os recursos quando o editor esta pronto.
 - O atributo sempre termina em `nucleo` (`src/nucleo/`, `ID_NUCLEO` em `src/contrato.ts`): o nucleo TS monta a barra do
   SEI Pro e faz o que o monolito fazia (boot, instancias CK4, imagens, teclas, campos dinamicos, certidao e documento
-  automatico, dialogos de link do CK4). A fachada minima `window.SeiProEditorAdapter` (`nucleo/compat.ts`) atende quem
-  ficou (`modules/editor/tabela-colunas.js`, que o proprio nucleo injeta). Sem o bundle (falha de carga) o editor fica
+  automatico, dialogos de link do CK4). A fachada minima `window.SeiProEditorAdapter` (`nucleo/compat.ts`) atende o
+  `modules/editor/tabela-colunas.js`, que o proprio nucleo injeta. Sem o bundle (falha de carga) o editor fica
   sem as ferramentas do SEI Pro: nao ha mais legado para cair.
 
 ## Estrutura
@@ -82,8 +82,6 @@ partir do processo.
 4. Validar ao vivo no CK4 (SP; SEI 3: `sei3-local`) e no CK5 (ANTAQ ou `sei5-local`), ver `vivo/README.md`; o nucleo
    tem a suite `node vivo/suite.cjs nucleo <sp|antaq|local>`. **Depois de `installExtension` o primeiro carregamento usa o content
    script antigo: confira `data-seipro-editor-ts` e recarregue pelo menos 2 vezes.**
-5. Se o recurso substituir codigo do `sei-functions-pro.js`, apagar la so com prova de referencias vivas (`acorn`),
-   `node tools/check-dom-injection.mjs` e `node tools/escape-nonascii.mjs --check`.
 
 ## Armadilhas conhecidas
 

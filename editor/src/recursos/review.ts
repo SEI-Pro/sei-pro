@@ -23,7 +23,6 @@ import type { Contexto, Recurso } from "./tipos";
 
 export type TipoRevisao = "add" | "delete";
 
-/** Global da pagina que este recurso usa (`sei-functions-pro.js`; opcional: a ausencia nunca derruba a revisao). */
 // ---------- API crua do CK4 usada so no rastreio tecla a tecla (o adaptador nao a expoe) ----------
 interface Ck4No {
   type: number;

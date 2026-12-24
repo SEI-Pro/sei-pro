@@ -11,7 +11,7 @@ import type { Contexto, Recurso } from "./tipos";
  * - `getMinutaWatermark`: botao da barra. Sem marca insere MINUTA; MINUTA troca para MODELO; MODELO troca para MINUTA.
  * - `insertMinutaWatermark(_iframe, type, mode)`: insere o paragrafo no inicio do corpo (`type` manual|auto; `mode`
  *   minuta|modelo). Como no legado, nao ha trava de duplicidade: quem chama decide.
- * - `insertAutomaticMinutaWatermark`: chamada pelo `sei-functions-pro.js` quando chegam os dados do processo (`pagina/dados.ts`, na primeira entrega). Se o nome do documento contem "minuta" e nao ha marca,
+ * - `insertAutomaticMinutaWatermark`: chamada por `pagina/dados.ts` quando chegam os dados do processo (na primeira entrega). Se o nome do documento contem "minuta" e nao ha marca,
  *   insere com type=auto; senao remove as marcas automaticas.
  */
 
@@ -23,7 +23,7 @@ interface DocumentoDoProcesso {
   documento: string;
 }
 
-/** Globais da pagina que este recurso usa (todos opcionais): `sei-functions-pro.js`, dados do processo e outros recursos. */
+/** Globais da pagina que este recurso usa (todos opcionais): dados do processo e outros recursos. */
 interface Monolito {
   dadosProcessoPro?: { listDocumentos?: DocumentoDoProcesso[] };
 }

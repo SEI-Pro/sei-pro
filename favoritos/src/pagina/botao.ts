@@ -2,7 +2,7 @@
  * Botão "Favoritos" na barra do Controle de Processos e no topo da árvore.
  *
  * Na barra, o ícone é um SVG com COR PRÓPRIA, como os do agente e das
- * Ferramentas de PDF no legado (sei-pro.js): os botões vizinhos usam um <i>
+ * Ferramentas de PDF: os botões vizinhos usam um <i>
  * com `color: #fff` inline, que some na barra branca do SEI 4.1+/5.
  *
  * O painel lateral só abre a partir do service worker (sidePanel.open exige o

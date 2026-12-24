@@ -15,7 +15,7 @@ const ABAS = ["favoritos", "historico", "projetos", "demandas"];
 const CLASSE_ABERTA = "seipro-gaveta-aberta";
 /**
  * Acima do conteudo do SEI 5 (barra #divInfraBarraSistemaPadrao 1000, div.infraBotaoMenu 1001, alertas 1020) e abaixo
- * do que abre por cima da pagina: modais do Bootstrap (1040+), dialogos jQuery UI do SEI Pro (.ui-dialog.ui-front
+ * do que abre por cima da pagina: modais do Bootstrap (1040+), dialogos jQuery UI da pagina (.ui-dialog.ui-front
  * 99999, centralizados na janela inteira, que a gaveta cobria em parte) e o modalLink do SEI (~1e9).
  * O fundo .ui-widget-overlay (100) fica por baixo da gaveta, como o painel lateral fica fora da pagina na extensao.
  */

@@ -59,7 +59,7 @@ interface FilerobotClasse {
   TOOLS: Record<string, string>;
 }
 
-/** Globais da pagina que este recurso usa (`sei-functions-pro.js` e outros recursos; disponiveis no clique, nao na carga). */
+/** Globais da pagina que este recurso usa (de outros recursos; disponiveis no clique, nao na carga). */
 interface Monolito {
   FilerobotImageEditor?: FilerobotClasse;
   openDialogUploadImgBase64?: (editor: unknown, img?: Element | null) => void;

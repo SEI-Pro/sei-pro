@@ -2,21 +2,18 @@
 
 ## ![SEI Pro Ativar debug](../img/icon-debugpage.png) Ativar debug (diagnóstico de problemas)
 
-Se alguma função do SEI Pro não aparece ou não funciona como deveria, esta opção faz a extensão **registrar mensagens de diagnóstico no console do navegador**. Essas mensagens mostram, passo a passo, o que o SEI Pro está tentando carregar — e ajudam muito quem vai investigar o problema.
+> **Atenção:** nas versões atuais a opção **Ativar debug** (aba **Complementos** das [Configurações do SEI Pro](../pages/DESATIVARFUNCOES.md)) **não produz mensagens**: ela pertencia ao código antigo da extensão, que foi substituído. Marcá-la ou não marcá-la não muda nada.
 
-É uma opção para **quando algo dá errado**. No dia a dia, mantenha-a desligada.
+Se alguma função do SEI Pro não aparece ou não funciona como deveria, o console do navegador ainda ajuda quem vai investigar, porque os erros aparecem nele.
 
-> ![Tela Complementos](../img/tela-desativaconsultas.png)
+### Como juntar as informações
 
-### Como usar
-
-1. Abra as [Configurações do SEI Pro](../pages/DESATIVARFUNCOES.md), aba **Complementos**, e marque **Ativar debug**. Clique em **Salvar**;
-2. Volte ao SEI e **recarregue a página** onde o problema acontece;
-3. Abra o console do navegador:
+1. Recarregue a página do SEI onde o problema acontece;
+2. Abra o console do navegador:
    * **Chrome e Edge:** tecla `F12` (ou `Ctrl + Shift + J`; no Mac, `Cmd + Option + J`) e clique na aba **Console**;
    * **Firefox:** `Ctrl + Shift + K` (no Mac, `Cmd + Option + K`);
-4. Repita o que estava fazendo quando o problema apareceu;
-5. Clique com o botão direito dentro do console, escolha **Salvar como...** (ou selecione as mensagens e copie) e anexe ao relato.
+3. Repita o que estava fazendo quando o problema apareceu;
+4. Clique com o botão direito dentro do console, escolha **Salvar como...** (ou selecione as mensagens e copie) e anexe ao relato.
 
 ### Onde relatar
 
@@ -29,9 +26,7 @@ Abra uma [issue no GitHub do SEI Pro](https://github.com/pedrohsoaresadv/sei-pro
 
 ### Bom saber
 
-* As mensagens começam com **Reload** seguido do nome de uma função quando o SEI Pro está **esperando** algo carregar. Muitas repetições da mesma mensagem indicam onde a inicialização travou.
 * **Antes de enviar, confira o conteúdo:** o console pode conter números de processo e nomes. Apague o que for sigiloso.
-* Com o debug ligado, o console fica bem mais "barulhento", e o navegador pode ficar um pouco mais lento.
 
 ## Próximo item
 

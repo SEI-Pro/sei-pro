@@ -38,7 +38,7 @@ processo/
     modelo/            SEM DOM: loja do processo (fatias com estado, cache, fila), textos, tipos, constantes, lista editável
                        (assuntos/interessados), pesquisador (busca incremental) e busca de processos do interessado
     repositorio.ts     cache em chrome.storage.local
-    pagina/            quadro da árvore: main, árvore, contexto, leituras, operações, opções, marca (cessão do legado), titulo
+    pagina/            quadro da árvore: main, árvore, contexto, leituras, operações, opções, marca (atributos no <html>), titulo
       paineis/ modais/ painéis e edições (lupa.ts: assuntos e interessados; interessado.ts: processos do interessado;
                          paineis/anotacaoEditor.ts: editor da anotação no próprio painel, sem modal)
       menuDoc/ menu vertical e ícones fixos do documento
@@ -68,8 +68,8 @@ Todas na página de opções (`opcoes-pagina/src/schema-dados.ts`, mantido à m�
 | `filtroarvore` | ligada, só no Lab | lupa na fileira de ícones do topo da árvore que abre a barra de filtro (fechada por padrão). Decisão desta etapa: ligada porque só esconde linhas quando o usuário pede, não faz consulta nenhuma, é invisível ao SEI e vale só no pacote do Lab (testadores); quem não quiser desliga na página de opções |
 | `processoparado` | 15 (dias; 0 desliga), só no Lab | destaque do card "Na unidade atual" na capa |
 | `disablequery` | desligada | quando marcada, nenhuma consulta além do que a tela traz (painéis ficam com o que a árvore tem) |
-| `naoassinados` | ligada (padrão do legado) | agora lida pelo módulo: o aviso de documentos não assinados no Enviar Processo (`pagina/aviso/`); desligada, nem o módulo nem o legado mostram o aviso |
-| `reaberturaprogramada`, `citacaodoc`, `uploaddocsexternos`, `acoesemlote` | do legado | lidas, não definidas aqui |
+| `naoassinados` | ligada (padrão do legado) | agora lida pelo módulo: o aviso de documentos não assinados no Enviar Processo (`pagina/aviso/`); desligada, o módulo não mostra o aviso |
+| `reaberturaprogramada`, `citacaodoc`, `uploaddocsexternos`, `acoesemlote` | das Opções do SEI Pro | lidas, não definidas aqui |
 
 O título da aba não tem opção própria (o legado também não tinha): vale sempre, menos com `disablequery` ligada (sem consulta
 nenhuma, o título do SEI fica como está) e em processo sigiloso. Os filtros "Tramitados na unidade" e "De mesmo tipo" da pesquisa
@@ -93,76 +93,29 @@ A personalização do menu e dos painéis é a do legado (mesmas chaves do `loca
 
 O filtro da árvore NÃO persiste nada (o estado vive na tela; recarregar a árvore volta ao filtro limpo e à barra fechada).
 
-## Cessão do legado (atributos `data-seipro-processo-*`)
+## Atributos `data-seipro-processo-*`
 
-Cada peça do legado cede por um atributo no `<html>`, posto em `document_start` (síncrono, antes de o legado olhar), para cada
-etapa poder ceder sem desligar as outras:
+O legado que estes atributos faziam ceder foi apagado (ver `docs/mapa-do-legado.md`). O `processo/` ainda os põe no `<html>`
+em `document_start`:
 
-| Atributo | Posto em | O que o legado deixa de fazer (`dist/js/…`) |
+| Atributo | Posto em | Quem lê hoje |
 | --- | --- | --- |
-| `data-seipro-processo-paineis` | quadro da árvore | nada hoje: o legado da árvore foi apagado (22/12/2026, ver "Fim do legado da árvore"); o atributo segue posto |
-| `data-seipro-processo-menu` | quadro da árvore | nada hoje (idem) |
-| `data-seipro-processo-gantt` | quadro da árvore | `sei-functions-pro.js`: `initGanttHistoryProc` dispara `spro-processo-gantt-abrir` e sai (sem frappe-gantt nem jmespath) |
-| `data-seipro-processo-titulo` | janela de topo (`acao=procedimento_trabalhar`, `document_start`) | `sei-functions-pro.js`: `updateTitlePage`, modo `processo`, não grava mais o `<title>` (o modo `editor` segue do legado; o `updateUrlPage` da URL amigável foi apagado no plano 2 e a URL amigável é de `pagina/urlAmigavel.ts`) |
-| `data-seipro-processo-aviso` | janela de topo (idem) | nada hoje: `initCheckNaoAssinados`, `boxCheckNaoAssinados` e o `getActionsOnSendProcess` que os chamava foram apagados de `dist/js` no plano 2b (07/12/2026); o atributo segue posto pelo módulo |
+| `data-seipro-processo-paineis` | quadro da árvore | `estatico/processo.css` |
+| `data-seipro-processo-menu` | quadro da árvore | ninguém |
+| `data-seipro-processo-gantt` | quadro da árvore | ninguém (o Gantt abre pelo evento `spro-processo-gantt-abrir`, disparado pela capa) |
+| `data-seipro-processo-titulo` | janela de topo (`acao=procedimento_trabalhar`) | o próprio pacote (`topoEhDoProcesso`, com a URL amigável) |
+| `data-seipro-processo-aviso` | janela de topo (idem) | ninguém |
 
-O filtro da árvore não cede nada (não havia equivalente no legado) e só põe `data-spro-f-oculto` nas linhas que esconde.
-Outros sinais entre peças (diagnóstico e ponte): `data-spro-capa-estado`, `data-spro-capa-coleta`, `data-spro-capa-contagem` ("Contar tudo"), `data-spro-slot="atividades"`, `data-spro-tema`.
+O filtro da árvore só põe `data-spro-f-oculto` nas linhas que esconde. Outros sinais entre peças (diagnóstico e ponte):
+`data-spro-capa-estado`, `data-spro-capa-coleta`, `data-spro-capa-contagem` ("Contar tudo"), `data-spro-slot="atividades"`,
+`data-spro-tema`.
 
 ## O que sobra no legado
 
-> **Atualização de 09/12/2026 (plano 9, apagar o elemento):** `getCheckerProcessoPro` e o `#frmCheckerProcessoPro` foram apagados, junto com as
-> funções que só ele alimentava (168 no total) e os arquivos legados sem uso. As Ações em lote legadas saíram: o menu da árvore agora só dispara o
-> evento `spro-acoes-lote-abrir`, que o pacote `acoes-lote/` escuta. As menções ao elemento nas atualizações e nos históricos abaixo descrevem o que
-> existia antes. Lista do que ficou e por quê: `docs/mapa-do-legado.md` 2.4.
-
-> **Atualização de 09/12/2026 (plano 4, corte da carga, H1):** a cadeia automática do iframe oculto saiu. `initDadosProcesso` e as 17 funções que
-> só ela chamava (`getDadosIframeProcessoPro`, `checkDadosIframeProcessoPro`, `getDadosProcessoPro`, `getLinksProcessoPro`, `getLinksArvorePro`,
-> `getDadosPesquisaPro`, `getListaAtribuicaoProcesso`, `marcarProcessoSigilosoPro`, `ajaxDadosProcessoPro`, `ajaxDadosDocumentosPro`,
-> `checkDadosIframeDocumentosPro`, `arrayDadosIframeDocumentosPro`, `getDadosAndamentoPro`, `setHistoryProcessosPro`, `updateTitlePage`,
-> `getPartesTituloEditorPro`, `reverseArray`) foram apagadas: abrir o processo não monta mais o `#frmCheckerProcessoPro` nem dispara
-> `procedimento_gerar_pdf`, `protocolo_pesquisar`, `procedimento_consultar_historico`, `procedimento_atribuicao_cadastrar` e as cargas repetidas de
-> `procedimento_trabalhar`/`procedimento_alterar`. `dadosProcessoPro` só existe preenchido na janela do editor (calço do plano 3). O elemento
-> (`getCheckerProcessoPro`) continua, só para as funções por clique que sobram (`updateDadosArvore*`, `updateDadosProcesso`, `batchActionsPro`,
-> `openDialogDoc`, upload pela árvore e as do Controle), e sai no plano 9. Os consumidores que restam e o que acontece com cada um estão em
-> `docs/superpowers/plans/2026-12-09-arvore-controle-p4-corte-carga.md`; o texto abaixo é o histórico até o plano 3, inclusive as listas de consumidores; os nomes ~~riscados~~ nelas foram apagados no plano 4 (e `updateTitlePage`, que também saiu, dava o título do editor, hoje de `editor/src/pagina/dados.ts`).
-
-O iframe oculto `#frmCheckerProcessoPro` (`initDadosProcesso`, `sei-pro.js:928`, chamado por `initSeiPro`) e a cadeia
-`dadosProcessoPro` NÃO foram desligados. A etapa 7 tirou mais dois consumidores (o título da aba e o aviso de não assinados) e a
-conta foi refeita função a função (`grep` em `dist/js` por `dadosProcessoPro`, `getDadosIframeProcessoPro`, `frmCheckerProcessoPro`,
-24/10/2026). **Sobram consumidores; por isso a cadeia continua.** O módulo novo não depende dela (painéis, capa, título, aviso, edições
-e pesquisa leem a árvore da tela, a loja e o cache), e com o módulo ativo ela só carrega o que os consumidores abaixo pedem.
-
-Quem cria o iframe: `initDadosProcesso` (modo `processo`, sempre, a não ser com `disablequery`) e, por pedido, `getDadosIframeProcessoPro`
-de Favoritos (`favorites`), do Editor (`editor`) e de Projetos (`projeto`). Consumidores que sobram (função, arquivo):
-
-| Consumidor | Onde lê `dadosProcessoPro` | Observação |
-| --- | --- | --- |
-| Editor | núcleo TS do editor (`editor/src/nucleo/campos-dinamicos.ts`, no lugar de `arrayDadosEditor`, `replaceDadosEditor`, `camposDinamicosProcesso` e `sumTagValue`, apagados em 06/12/2026) e os recursos `dados-processo`, `citacao`, `escrita-interativa`, `link-sei-lote`, `minuta-watermark` e `processo-publico` leem `window.dadosProcessoPro`; `sei-functions-pro.js`: ~~`openCamposDinamicosForm`~~, `getInteressadosProcesso`, ~~`getListaAtribuicaoProcesso`~~, título do editor (`updateTitlePage`, modo `editor`) | janela do editor, outro documento: o módulo não roda lá |
-| Edição legada de dados do processo | `updateDadosArvore*` (Iframe, Mult), ~~`updateDadosProcesso`~~, `getSelectHipoteseLegal`, `getHipoteseLegal`, (o `addUrgenteProcessoPro` saiu com as Prescrições, em 09/12/2026) | chamada pelas Ações em lote; `editDadosArvorePro_`, `formControlerAlterarProcesso`, `getIsProcUrgente` e `confirmaDadosUrgencia` saíram no plano 2b |
-| Lista de documentos e Ações em lote | `getListDocumentosArvore`, ~~`checkDadosIframeDocumentosPro`~~, ~~`arrayDadosIframeDocumentosPro`~~, `getBatchActionsPro`, `fillDocumentosActionsPro`, `refreshDocumentosActionsPro`, `getDocumentosActions`, `resetDocsActions`, `openDialogDoc`, `setAppendIconsDocumentosActions` | o aviso antigo de não assinados (`initCheckNaoAssinados`) foi apagado no plano 2b |
-| Histórico legado | `mergeAllAndamentosProcesso`, ~~`setHistoryProcessosPro`~~ (opção `historicoproc`), ~~`getDadosAndamentoPro`~~, `getBlocoProcessoHistorico`/`initBlocoProcessoHistorico`, `getDataRecebimentoPro` (esta alimenta o `configDataRecebimentoPro` que a capa nova lê) | o Gantt e os cards já usam o leitor do núcleo |
-| Controle de processos e pesquisa | `getDadosProcedimentosControlar`, `initCheckDadosProcedimentos`, `newTabDadosProcedimentosControlar`, `breakDadosProcedimentosControlar`, ~~`getDadosPesquisaPro`~~ | |
-| ~~Atividades, prescrição, projetos~~ | removidos em 09/12/2026 (`sei-pro-atividades.js`, `sei-pro-prescricoes.js`, `sei-pro-projetos.js`, `checkTipoPrescricaoProcesso`, `updateSelectConcluirProjetoEtapa`) | deixaram de ser consumidores da cadeia |
-| Upload pela árvore | `sei-pro.js`: `iniciarUploadArvoreProcessoPro`, `loadIframeProcessUpload`, `setUploadFilesInProcess` | |
-| Outros | ~~`getLinksProcessoPro`~~, `getAjaxListaAtribuicao`, `setSessionProcessosPro`/`pullDadosProcessoSession`, `getLinksArvore` (árvore; o `initPanelPrescricaoProcesso` saiu em 09/12/2026) | |
-
-Saíram da lista nesta etapa: o título da aba (modo `processo` de `updateTitlePage`), o aviso de não assinados do Enviar Processo
-(`initCheckNaoAssinados`, que também coletava o histórico completo sozinho) e a pesquisa "processos do interessado"
-(`getDadosInteressadosArvore`, que carregava `protocolo_pesquisar` no iframe oculto; apagada em 07/12/2026): esta última já estava sem chamador, porque
-o painel legado de Interessados (que a chamava) cede por `data-seipro-processo-paineis`.
-
-Também seguem do legado: `jquery.toolbar` e as janelas "Enviar documento externo" e "Ações em lote" (a "Personalizar menu" virou tela do módulo em 26/10/2026; o modal antigo só abre sem o módulo). "Copiar para outro processo" (`dialogCopyNewDoc`), os extras do Enviar Processo, as marcas de urgência e trancado nos formulários e o bloco Protocolo saíram no plano 2b (ver abaixo). Saíram do legado no plano 2 (07/12/2026) e vivem neste pacote, ver "Restos da árvore (plano 2)": a numeração, as duas linhas, o destaque de não assinados, as cores dos marcadores, a dica de assinatura, o estilo do Consultar Andamento e dos Relacionados, o aviso "Bloqueada consultas adicionais", a URL amigável, as hipóteses legais e a classe `newSEI` da árvore.
-
-Limpeza do plano 1 (07/12/2026, `dist/js/sei-pro-arvore.js`, `sei-pro.js`, `sei-pro-all.js`, `sei-functions-pro.js`): saíram o menu rápido legado
-(`initToolbarDocs`, `setToolbarDocs`, `getToolbarPro`, `actionToolbarPro`, `actionToolbarDocs`, `updateLinksToolbar`, `callActionsArvore`,
-`addIconActionsArvore`, `getActionsArvore` e afins), os painéis legados (Interessados, Atribuição, `initDadosProcessoArvore*`), os efeitos
-(`setDadosProcessoArvore*`, `initAnchorImg`) e a leitura e o desenho automáticos da anotação legada (`getDadosAnotacao`, `setDadosAnotacao` e os auxiliares `sticknoteCheck`, `sticknoteToggleCheck`, `sticknotePriority`, `sticknoteSetDate`, `sticknoteSetDateKey`, `sticknoteSaveDate`, `removeFormatting`, `checkLimitTextArvore`), mais funções sem chamador. As funções de edição da anotação (`sticknoteEdit`, `sticknoteUpdate`, `sticknoteSave`, `sticknoteRemove` e afins) ficam no `sei-pro-arvore.js` só porque o `sei-pro-atividades.js` as chama, até o Atividades sair. (Essas funções de edição saíram em 09/12/2026, com o Atividades.)
-Cortes de requisição: o POST `procedimento_paginar` extra por pasta aberta (`getLinksArvorePasta`: 2 para 1, só o do SEI) e o GET
-`andamento_marcador_gerenciar` do legado (`getDataMarcadorProcesso`: 2 para 1 no SEI 5 e no SEI 3 locais; o que sobra é do painel Marcador deste módulo).
-Com o módulo, sem mudança visível e sem erro no console, em todos os quadros, no SEI 4.1.5, no 5.0 e no 3.1 (validado ao vivo).
-Os links dos documentos de uma pasta aberta depois (de que o "Abrir em nova aba" e os botões de baixar HTML/DOCX dependem) passaram a
-ser lidos do `#ifrPasta` que o SEI já carregou (`guardarLinksPastaArvorePro`), no lugar do POST apagado (validado ao vivo no SEI 4.1.5).
+Nada: o JavaScript escrito à mão (`sei-functions-pro.js`, `sei-pro*.js`, `init*.js`) e o iframe oculto
+`#frmCheckerProcessoPro` foram apagados (dezembro de 2026). Os relatos datados abaixo que citam esses arquivos descrevem o
+que existia na data deles. O que o processo ainda compartilha com o legado são os **formatos gravados** (`optionsPro`,
+`configViewFlash*`, `configDataRecebimentoPro`), mantidos para ninguém perder o que já escolheu.
 
 ## Fim do legado da árvore (plano 3, 22/12/2026)
 
@@ -237,7 +190,7 @@ As opções vêm de `sei-comum/src/opcoes/legadas.ts` (`opcaoLegadaMarcada` para
 ### Módulos antigos e favoritos congelados
 
 Os SEIs com um Módulo SEI Pro antigo no servidor perdem estas peças até o pacote do módulo ser refeito: o legado apagado não volta (os pacotes de marca
-são congelados, regra 4.1 do `docs/mapa-do-legado.md`) e, com o módulo na página, a cópia da extensão cede. O pacote antigo e congelado de
+são congelados) e, com o módulo na página, a cópia da extensão cede. O pacote antigo e congelado de
 favoritos ainda põe a estrela antes da quebra das duas linhas (os ícones ficam certos); só o favoritos novo corrige.
 
 O e2e do módulo (`modulo-sei/tests/e2e/linha-de-base.json`) contava o `.iconDadosProcesso` na tela do processo (era o ícone que o
@@ -368,22 +321,11 @@ desligada; nunca ligar `disablequery` junto; reinstalar a extensão zera esse st
 pesquisa rápida ou links assinados (URL sem `infra_hash` derruba a sessão do SEI 5). Para o teste de perfil limpo, perfil novo e só
 `infoarvore`, `menurapido` e `filtroarvore` ligadas.
 
-### Alteração necessária em `tools/` (gitignorado)
-
-`tools/check-dom-injection.mjs` precisa conhecer os bundles novos. Em `ARQUIVOS_GERADOS`, acrescentar:
-
-```js
-  'dist/js/init_processo_arvore.js',
-  'dist/js/init_processo_capa.js'
-```
-
-(Aplicado só na cópia local da worktree; no clone principal a mesma alteração deve ser feita à mão.)
-
 ## Escala de tamanhos do quadro da árvore
 
 Variáveis em `estatico/processo.css` (valem no `<html data-seipro-processo-paineis>`, nos painéis `.spro-p-raiz` e no filtro). Medido ao vivo no SEI SP (quadro de 373 px, 24/10/2026); os modais e o menu do documento não mudam.
 
-**Regra da harmonia (24/10/2026): o cabeçalho de cada painel é o rótulo nativo "Consultar Andamento".** O legado desenha esse rótulo como
+**Regra da harmonia (24/10/2026): o cabeçalho de cada painel é o rótulo nativo "Consultar Andamento".** O legado desenhava esse rótulo como
 `a.newLink` com `i.fas.fa-search.azulColor.iconDadosProcesso`; os painéis do módulo (e "Processos Relacionados", que o legado estiliza) copiam o
 estilo medido, não o estilo que parecia certo:
 
@@ -435,7 +377,7 @@ Capturas lado a lado (antes | depois): `scratchpad/live/shots/lado-a-lado-{claro
 | Ícone dentro de chip e do nível | 11 a 13 px | 13 px (`--spro-p-icone-mini`) |
 | Campo de busca do filtro / chip do filtro | 28 / 22 px | 30 / 26 px |
 
-O legado só cede de tamanho com o módulo ativo (`html[data-seipro-processo-paineis]`); sem o módulo nada muda. A anotação segue a pele do post-it do legado
+Os ajustes de tamanho valem com o módulo ativo (`html[data-seipro-processo-paineis]`). A anotação segue a pele do post-it do legado
 (degradê amarelo `#f9efaf` a `#f7e98d`, borda tracejada fina, sombra suave, canto dobrado), amarelo também no escuro, com texto escuro reafirmado por
 `!important` porque `.seiSlim.dark-mode *` pinta todo descendente de claro. A edição é no próprio painel (etapa 7, item 5).
 
@@ -462,7 +404,7 @@ O legado só cede de tamanho com o módulo ativo (`html[data-seipro-processo-pai
   (Estilo Avançado ou `dark-mode` no corpo), nunca o do sistema operacional.
 
 Painéis, na ordem do legado: Anotações (logo depois de "Consultar Andamento"), espaço das Atividades
-(`[data-spro-slot="atividades"]`, antes dos Processos Relacionados, preenchido pelo legado), e no fim do formulário da
+(`[data-spro-slot="atividades"]`, antes dos Processos Relacionados, vazio desde a remoção do Atividades), e no fim do formulário da
 árvore: Atribuição, Bloco Interno, Marcador, Acompanhamento Especial, Especificação, Tipo, Nível de Acesso, Interessados,
 Assuntos, Observações. Respeitam `configViewFlashPanelArvorePro`, `panelDadosArvorePro_<tipo>` e `infoarvore`; nenhum
 depende do menu rápido.
@@ -504,8 +446,7 @@ Spec: `docs/superpowers/specs/2026-11-25-bloco-interno-sob-demanda-design.md`.
 - Com a regra de confirmação: processo só em bloco de reunião leu o histórico até o fim, 1 `bloco_interno_listar`; com o de
   reunião mais recente que o interno, a lista foi consultada no meio da leitura, o interno apareceu com nome, o de reunião à
   parte, e o “Consultar Andamento” voltou ao resumido, página 0.
-- Abrir o processo não dispara consulta do painel. O legado (`getDadosAndamentoPro`, em `sei-functions-pro.js`) já lê o
-  histórico ao abrir, independentemente deste painel.
+- Abrir o processo não dispara consulta do painel.
 
 **Teste ao vivo no SEI 5.0.4 (01/12/2026, base de produção, só leitura: nenhum bloco criado ou alterado):**
 
@@ -641,7 +582,7 @@ jquery.toolbar, `selectedItensPanelArvore` preenchida enquanto houver painel, í
 - Modo escuro: coberto por teste (`data-tema`), mas o modo noturno antigo não pintou a página neste perfil e o Estilo Avançado
   não foi ligado, então não há captura ao vivo do menu no escuro. Processo sigiloso: não exercitado (pede senha).
 - O ícone de "Duplicar documento" do menu e o de "Copiar número SEI" são parecidos (dois quadrados); "Copiar para outro processo"
-  e "Enviar documento externo" dependem do legado.
+  e "Enviar documento externo" são atendidos por outros pacotes (o envio, pelo `envio-documentos/`).
 
 ### Divergências e pendências
 
@@ -783,9 +724,8 @@ aberto, documentos, datas e fuso).
 
 ## Gantt de tramitação (etapa 3, Tasks 8 e 9): `src/gantt/`
 
-Ponto de entrada: o link “Histórico de tramitação do processo” da capa LEGADA. `initGanttHistoryProc` (`sei-functions-pro.js`) tem uma
-guarda no começo: se o `<html>` do `#ifrArvore` tem `data-seipro-processo-gantt` (marcado em `document_start` por `marcarGantt`), dispara
-`spro-processo-gantt-abrir` nesse documento e sai (sem frappe-gantt, sem jmespath). `gantt/ligar.ts` escuta o evento (sempre, com ou sem
+Ponto de entrada: o link “Histórico de tramitação do processo” da capa (`capa/`), que dispara `spro-processo-gantt-abrir` no
+documento do quadro da árvore. `gantt/ligar.ts` escuta o evento (sempre, com ou sem
 painéis e menu ligados) e chama `abrirGantt(ctx)`, que a capa nova (Etapa 4) reusa. O contexto agora tem `coletarHistorico`,
 `documentos` (árvore + pastas abertas) e o gancho do Bloco Interno ligado (hoje `aoPedirBlocoInterno`, com “página x de y”).
 
@@ -910,26 +850,8 @@ Ao vivo (SEI SP, tema `#0494c7`, trocado para verde, vermelho e amarelo, claro e
 
 ### Cessão do legado
 
-- `setCapaProcesso` (a capa antiga) foi apagada do `sei-functions-pro.js` no plano 8 (09/12/2026): o atributo `data-seipro-processo-capa` e o `marcarCapa` saíram junto. A capa nova (`capa/`) é a única.
-- O iframe oculto `#frmCheckerProcessoPro` (`initDadosProcesso`, sei-pro.js) e `dadosProcessoPro` NÃO foram desligados: sobram
-  consumidores, e a capa legada era só um deles. Os que sobraram (funções, `dist/js`):
-  - (Favoritos legado, `sei-pro-favoritos.js`: removido em 20/11/2026, não é mais consumidor);
-  - Editor: NÃO é mais consumidor do iframe (plano 3, 09/12/2026). O editor não carrega o `#frmCheckerProcessoPro`: o núcleo TS
-    (`editor/src/nucleo/campos-dinamicos.ts`) e os recursos TS leem o `dadosProcessoPro` que o próprio editor monta a partir do
-    cache do `processo/` e da árvore da janela de origem (ver "Dados do processo" no `editor/README.md`). No legado ficam
-    ~~`openCamposDinamicosForm`~~ (descontinuado) e ~~`getListaAtribuicaoProcesso`~~ (`getInteressadosProcesso` saiu no plano 3);
-  - Edição legada de dados do processo: `editDadosArvorePro_`, `addUrgenteProcessoPro`, `getIsProcUrgente`,
-    `confirmaDadosUrgencia`, `updateDadosArvore*`, ~~`updateDadosProcesso`~~, `formControlerAlterarProcesso`,
-    `getSelectHipoteseLegal`, `getHipoteseLegal`;
-  - Documentos assinados e lista de documentos: `initCheckNaoAssinados`/`boxCheckNaoAssinados` (o aviso de não assinados),
-    `getListDocumentosArvore`, `fillDocumentosActionsPro`, `refreshDocumentosActionsPro`, `getDocumentosActions`, `openDialogDoc`,
-    `getBatchActionsPro` (ações em lote);
-  - Histórico legado: `mergeAllAndamentosProcesso`, ~~`setHistoryProcessosPro`~~, ~~`getDadosAndamentoPro`~~, `getBlocoProcessoHistorico`,
-    `getDataRecebimentoPro` (esta é quem alimenta o `configDataRecebimentoPro` que a capa nova lê);
-  - Título do editor: `updateTitlePage` (modo `editor`; a URL amigável saiu do legado no plano 2);
-  - Controle de processos e pesquisa: `getDadosProcedimentosControlar`, `initCheckDadosProcedimentos`, ~~`getDadosPesquisaPro`~~;
-  - (Atividades e prescrição saíram em 09/12/2026, com a remoção dos dois.)
-  - Upload pela árvore: `iniciarUploadArvoreProcessoPro`, `loadIframeProcessUpload`, `setUploadFilesInProcess` (`sei-pro.js`).
+A capa antiga (`setCapaProcesso`), o iframe oculto `#frmCheckerProcessoPro` e a cadeia `dadosProcessoPro` que o alimentava
+foram apagados. A capa nova (`capa/`) é a única.
 
 ### Testes
 
@@ -1560,10 +1482,10 @@ estava na stack TypeScript. A resposta da auditoria vem primeiro; depois, o que 
 | Botão na página de opções | não existe (só o liga/desliga `menurapido` e o manual `MENURAPIDO`) | idem | `pages/MENURAPIDO.md` (e o GIF) ainda mostra o modal antigo |
 | Sincronização entre computadores | **não existe** para estas chaves: ficam no localStorage do SEI (`configViewFlash*`, `optionsPro`), não em `dataValues`/`storage.sync` | idem (nenhum caminho novo criado) | — |
 
-Resto de legado do menu rápido: nada de JavaScript. As funções da toolbar antiga saíram em 07/12/2026 (plano 1); o modal antigo
+Resto de legado do menu rápido (atualizado em 24/12/2026): nada de JavaScript. As funções da toolbar antiga saíram em 07/12/2026 (plano 1); o modal antigo
 (`configFlashMenuPro` e auxiliares), os catálogos `iconsFlash*` e a coleta de links da árvore (`getLinksArvore` e vizinhas), em
-22/12/2026. Sobram as regras `.tableFlashMenu*` (`dist/css/sei-pro.css`). Funcionalidades vizinhas que **continuam por evento ao
-legado**, de propósito: Ações em lote e Enviar documento externo.
+22/12/2026. Sobram as regras `.tableFlashMenu*` (`dist/css/sei-pro.css`). Ações em lote e Enviar documento externo, que então
+seguiam por evento ao legado, hoje são dos pacotes `acoes-lote/` e `envio-documentos/`.
 
 ### A tela (`modal.ts`, `modelo.ts`, `catalogo.ts`)
 

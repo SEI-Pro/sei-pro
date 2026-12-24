@@ -2,8 +2,8 @@
  * Escolha de documentos do processo aberto no SEI.
  *
  * `<dialog>` nativo em vez de janela de biblioteca: traz foco preso, fechamento
- * por Esc e `::backdrop` sem carregar nada. A extensao embarca jQuery UI, mas
- * usa-lo aqui custaria peso para reimplementar o que o navegador ja faz.
+ * por Esc e `::backdrop` sem carregar nada: uma biblioteca custaria peso para
+ * reimplementar o que o navegador ja faz.
  */
 
 import { el, repor } from "@/ui/dom";

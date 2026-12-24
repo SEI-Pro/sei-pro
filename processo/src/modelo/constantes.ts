@@ -1,14 +1,14 @@
-/** Atributo no <html> que cede a peça correspondente do legado (marcado em document_start). */
+/** Atributo no <html> de cada peça (marcado em document_start; nasceu para o legado ceder). */
 export const ATRIBUTO_PAINEIS = "data-seipro-processo-paineis";
 export const ATRIBUTO_MENU = "data-seipro-processo-menu";
 export const ATRIBUTO_GANTT = "data-seipro-processo-gantt";
-/** Na JANELA DE TOPO do processo (onde o legado roda): o legado deixa de montar o título da aba (`updateTitlePage`, modo processo). */
+/** Na JANELA DE TOPO do processo : o título da aba é deste pacote; o módulo lê esta marca para reconhecer o topo do processo com a URL amigável. */
 export const ATRIBUTO_TITULO = "data-seipro-processo-titulo";
-/** Na JANELA DE TOPO do processo: o legado (sem módulo na página) não verifica os documentos não assinados no Enviar Processo; a verificação antiga foi apagada de `dist/js` e o aviso é de `pagina/aviso/`. */
+/** Na JANELA DE TOPO do processo: o aviso de documentos não assinados no Enviar Processo é de `pagina/aviso/` (a verificação legada foi apagada). */
 export const ATRIBUTO_AVISO = "data-seipro-processo-aviso";
-/** Opção do legado (liga/desliga, ligada por padrão): o aviso de documentos não assinados ao enviar o processo. */
+/** Opção do SEI Pro (liga/desliga, ligada por padrão): o aviso de documentos não assinados ao enviar o processo. */
 export const OPCAO_NAO_ASSINADOS = "naoassinados";
-/** Evento no documento do quadro da árvore: o legado (link da capa) e a capa nova pedem a abertura do Gantt por ele. */
+/** Evento no documento do quadro da árvore: o link "Histórico de tramitação" da capa pede a abertura do Gantt por ele. */
 export const EVENTO_ABRIR_GANTT = "spro-processo-gantt-abrir";
 /**
  * A capa (quadro do visualizador) fala com o quadro da árvore por eventos no documento da árvore, sem dados no evento
@@ -76,10 +76,9 @@ export const MAX_PROCESSOS_HISTORICO = 12;
 export const GUARDA_HISTORICO_MS = 24 * 60 * 60 * 1000;
 
 /**
- * Tela "Personalizar menu rápido" (do módulo): o legado (`configFlashMenuPro`, na janela de topo) pede a abertura por este evento no
- * documento do quadro da árvore, e o módulo responde posando o atributo abaixo (no <html> da árvore) ANTES de qualquer outra coisa: se o
- * atributo existir logo após o disparo, o legado o apaga e não abre a janela dele; se não existir (módulo ausente ou desligado), a janela
- * do legado abre como sempre.
+ * Tela "Personalizar menu rápido": pode ser pedida por este evento no documento do quadro da árvore; o módulo responde
+ * pondo o atributo abaixo (no <html> da árvore) antes de qualquer outra coisa. (Era o contrato com o
+ * `configFlashMenuPro` legado, apagado.)
  */
 export const EVENTO_ABRIR_PERSONALIZAR = "spro-processo-personalizar-abrir";
 export const ATRIBUTO_PERSONALIZAR_ACK = "data-spro-pers-ack";

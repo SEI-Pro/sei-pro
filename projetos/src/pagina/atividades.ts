@@ -1,12 +1,12 @@
 /**
  * A busca dos projetos do servidor do Atividades, do lado da aba (spec 6.3):
- * a MESMA requisição do painel legado (`getServerAtividades` no modo "panel",
+ * a MESMA requisição do antigo painel legado (`getServerAtividades` no modo "panel",
  * ação "demandas", com `projetos={"vigentes":false}` para trazer também os
- * arquivados), com o endereço e a chave que o legado gravou no localStorage do
- * SEI (`configBasePro_atividades`). A chave só vai para esse endereço, como no
+ * arquivados), com o endereço e a chave guardados no localStorage do
+ * SEI (`configBasePro_atividades`, hoje gravado pelo `ponte-config`). A chave só vai para esse endereço, como no
  * legado, e nunca com os cookies do SEI; nenhum endereço do SEI é montado aqui.
  * "Configurado" é a regra do contexto (`atividadesConfigurado`: a URL_API
- * preenchida, como a guarda do init.js); sem a chave (o login por host deixa
+ * preenchida, como a guarda do antigo init.js); sem a chave (o login por host deixa
  * KEY_USER vazio), nada vai à rede. Se o servidor não responder, vale o que o
  * painel legado guardou (`configDataAtividadesPadraoPro_projetos`), mas só o do
  * MESMO usuário: o índice do legado (`configDataAtividadesPadraoPro`) tem de

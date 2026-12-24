@@ -260,10 +260,10 @@ function acharPrefixoDoTipo(nome: string, nomeSerie: string): number {
  * gravava "Relatório Teste â¿¿ â¿¿aspasâ¿" (documento 0103966, SEI 4.1.5).
  * Acento de português cabe em latin-1 e fica como está.
  *
- * É a tabela do `procLote_paraLatin1` (js/sei-functions-pro.js), que o upload
- * pela árvore e o controle de prazo já usam: um arquivo arrastado para a árvore
- * e o mesmo arquivo devolvido pela ferramenta entram com o mesmo nome.
- * `verificar-envio.ts` confere que as duas cópias dão o mesmo resultado.
+ * É a tabela de `sei-comum/src/texto/latin1.ts` (porte do `procLote_paraLatin1`
+ * legado), usada também pelos Processos e Documentos em lote: um arquivo
+ * arrastado para a árvore e o mesmo arquivo devolvido pela ferramenta entram com
+ * o mesmo nome. `verificar-envio.ts` confere que as duas cópias dão o mesmo resultado.
  */
 const TROCAS_LATIN1: Record<string, string> = {
   "\u2010": "-", "\u2011": "-", "\u2012": "-", "\u2013": "-", "\u2014": "-", "\u2015": "-", "\u2212": "-",

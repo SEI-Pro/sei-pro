@@ -1,8 +1,8 @@
 /**
  * Content script do histórico (mundo isolado, todos os frames, document_start).
- * Marca o documento de forma síncrona (o legado não carrega o código antigo) e,
+ * Marca o documento de forma síncrona (ver `marca.ts`) e,
  * já com o DOM, registra a visita quando o frame da árvore do processo carrega.
- * Na janela de topo, abre o modal pelo item do menu do legado e migra uma vez o
+ * Na janela de topo, abre o modal pelo item do menu e migra uma vez o
  * histórico antigo do localStorage.
  */
 import { areaChrome } from "@comum/armazenamento/area";
@@ -111,7 +111,7 @@ async function principal(): Promise<void> {
     );
 }
 
-/** O item "Histórico de Processos Visitados" do menu (legado) dispara o evento; o modal é daqui. */
+/** O item "Histórico de Processos Visitados" do menu dispara o evento; o modal é daqui. */
 function ligarModal(ctx: ContextoHistorico): void {
   modalLigado = true;
   criarControleModal(document, {

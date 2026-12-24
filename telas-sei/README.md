@@ -27,7 +27,7 @@ O interruptor e a paleta do `initSlimPro` ficam em `estilo-avancado/src/pagina/i
 ## Não portado ou descontinuado (decisão 9.6)
 
 - Ícone de modo noturno da barra (`setDarkModePro`): o Estilo Avançado tem esquema claro, escuro ou do sistema.
-- `checkPageParent`, `initQRCodeLib` e `initCheckLoadJqueryUI`: sem uso depois do corte do legado (o `init_all.js` mantém a guarda de `jQuery.ui`).
+- `checkPageParent`, `initQRCodeLib` e `initCheckLoadJqueryUI`: sem uso depois do corte do legado.
 - `setOnClickExcluirProcBloco`: invalidava o cache `historico_completo` ao excluir processo de bloco; o cache é validado por hash e total, então nada se perde.
 - Carga automática das páginas e da rolagem fora da Pesquisa: viraram o botão por clique (decisão 9.2).
 - Interessado "minha unidade" automático: virou o botão "Incluir minha unidade".

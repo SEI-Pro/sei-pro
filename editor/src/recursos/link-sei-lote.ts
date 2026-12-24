@@ -78,7 +78,7 @@ interface DadosDoProcesso {
   listDocumentos?: Array<{ nr_sei?: string | number } | null | undefined>;
 }
 
-/** Globais da pagina que este recurso usa (todos opcionais): `sei-functions-pro.js`, dados do processo e outros recursos. */
+/** Globais da pagina que este recurso usa (todos opcionais): dados do processo e outros recursos. */
 interface Monolito {
   dadosProcessoPro?: DadosDoProcesso;
   INFRA_EDITOR_CONFIG?: { sei?: { urlBuscarProtocoloSei?: string } };

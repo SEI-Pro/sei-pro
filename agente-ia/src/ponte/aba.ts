@@ -193,7 +193,7 @@ function veioDestaTela(fonte: MessageEventSource | null): boolean {
   return false;
 }
 
-/** O legado (ícone da barra do processo, botão do editor) pede o painel por postMessage. */
+/** Outras peças (ícone da barra do processo, botão do editor) pedem o painel por postMessage. */
 function escutarPedidoDeAbertura(): void {
   window.addEventListener("message", (ev: MessageEvent) => {
     const m = ev.data as { __seiProAgente?: string } | null;
@@ -304,7 +304,7 @@ function iconeDoMenu(): SVGSVGElement {
 
 /** Item "Agente de IA" no menu do SEI; o clique pede ao service worker que abra o painel. */
 function instalarEntradaNoMenu(): void {
-  // Mesmo lugar em que o legado põe os itens do SEI Pro (`idMenu` em sei-functions-pro.js):
+  // Mesmo lugar dos demais itens do SEI Pro no menu (ver `telas-sei/src/pagina/menu.ts`):
   // a lista de primeiro nível do menu lateral (SEI 4/5) ou da área esquerda (SEI 3).
   const menu = document.querySelector(
     "#divInfraSidebarMenu #infraMenu, #divInfraSidebarMenu #main-menu, #divInfraAreaTelaE #infraMenu, #divInfraAreaTelaE #main-menu, #infraMenu, #main-menu",

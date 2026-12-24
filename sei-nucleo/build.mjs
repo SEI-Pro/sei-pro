@@ -2,10 +2,10 @@
 /**
  * Build do sei-nucleo.
  *
- *   dist/js/sei-nucleo.js   IIFE com `window.SeiNucleo`, para o legado adotar
- *                           aos poucos (ver MIGRACAO.md).
+ *   dist/js/sei-nucleo.js   IIFE com `window.SeiNucleo`. A extensão não o leva:
+ *                           os pacotes importam o código-fonte e empacotam junto
+ *                           (nasceu para o legado adotar aos poucos; MIGRACAO.md).
  *
- * O agente NÃO usa este arquivo: importa o código-fonte e empacota junto.
  * `--saida <arquivo>` gera em outro lugar (testes ao vivo).
  */
 import { build } from "esbuild";

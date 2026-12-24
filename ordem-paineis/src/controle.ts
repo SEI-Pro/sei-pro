@@ -1,6 +1,6 @@
 /**
  * Mantém a página de acordo com a configuração: aplica a ordem e a visibilidade, põe o botão e
- * reconcilia quando um painel monta depois (cada módulo monta no seu tempo) ou quando o legado
+ * reconcilia quando um painel monta depois (cada módulo monta no seu tempo) ou quando outro código
  * refaz a barra de título. A escrita é idempotente e o observador fica desligado durante ela:
  * ocioso, o módulo não produz mutação nenhuma.
  */

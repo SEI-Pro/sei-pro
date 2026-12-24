@@ -21,7 +21,7 @@ interface DocumentoDoProcesso {
   nr_sei: string;
 }
 
-/** Globais da pagina que este recurso usa (todos opcionais): `sei-functions-pro.js`, dados do processo e outros recursos. */
+/** Globais da pagina que este recurso usa (todos opcionais): dados do processo e outros recursos. */
 interface Monolito {
   dadosProcessoPro?: { listDocumentos?: DocumentoDoProcesso[]; seiPro?: { origem: boolean } };
   DOMParser?: typeof DOMParser;

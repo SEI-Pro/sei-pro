@@ -2,8 +2,8 @@
  * Cores dos marcadores da árvore (opção `coresmarcadores`): o ícone do marcador vira a etiqueta do Font Awesome pintada
  * com a cor do marcador (as regras `[data-color]` do `processo.css`, copiadas do `sei-slim.css`).
  *
- * É só a parte da árvore de `replaceColorsIcons` (`sei-functions-pro.js`), que continua servindo às outras telas
- * (cadastro de marcador, controle de processos). A cor vem do nome do arquivo do ícone (`marcador_vermelho.svg`), com o
+ * É só a parte da árvore de `replaceColorsIcons` (`sei-functions-pro.js`, apagado; as outras telas são de
+ * `telas-sei/` e do Controle). A cor vem do nome do arquivo do ícone (`marcador_vermelho.svg`), com o
  * mesmo mapa e a mesma regra do legado (o nome CONTÉM a cor e a última da lista que casa vence: `azul_marinho` é azul),
  * e um `#rrggbb` (ou `#rgb`) escrito no texto do marcador vence a do ícone. Branco e amarelo ganham sombra para não
  * sumirem no fundo claro.

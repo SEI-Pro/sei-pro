@@ -10,8 +10,8 @@ import { chamadas, texto } from '../../sei-nucleo/src/sessao/literais';
 export interface Anotacao { texto: string; autor: string; prioridade: boolean }
 
 /**
- * O legado (replaceSticknoteHome, sei-pro.js) troca o checklist do tooltip por
- * HTML de ícones e cola as linhas. Só importa no SEI 3, que não tem aria-label.
+ * O legado (replaceSticknoteHome, sei-pro.js, apagado) trocava o checklist do
+ * tooltip por HTML de ícones e colava as linhas. Só importa no SEI 3, que não tem aria-label.
  */
 const ITEM_LEGADO = /<div(?: style="text-decoration: line-through;")?><i class="(far fa-square|fas fa-check-square)"><\/i> ?([\s\S]*?)<\/div>/g;
 function desfazerChecklistLegado(t: string): string {

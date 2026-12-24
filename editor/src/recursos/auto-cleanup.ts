@@ -186,7 +186,7 @@ interface EventoColagem {
 const SELETOR_SALVAR =
   '.cke_button__save, button[data-cke-tooltip-text*="Salvar"], button[aria-label*="Salvar"], #divInfraBarraComandosSuperior button';
 
-/** Monta as funcoes ligadas a pagina (DOMParser, adaptador, helpers do `sei-functions-pro.js`). */
+/** Monta as funcoes ligadas a pagina (DOMParser, adaptador). */
 function criarLimpeza(c: Contexto) {
   const A = c.adaptador;
   const Parser = (): typeof DOMParser => c.doc.defaultView?.DOMParser ?? globalThis.DOMParser;

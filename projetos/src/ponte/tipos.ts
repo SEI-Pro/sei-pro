@@ -22,7 +22,7 @@ export interface ContextoProjetos {
   temaEscuro: boolean;
   /** Cor da barra do SEI (destaque do painel). */
   corTema?: string;
-  /** Há servidor do Atividades configurado (o legado convive; a importação é do P4). */
+  /** Há servidor do Atividades configurado (a importação é do P4). */
   atividades: boolean;
 }
 

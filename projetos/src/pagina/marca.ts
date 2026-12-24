@@ -1,7 +1,6 @@
 /**
- * Sinal de que o pacote está ativo, no <html>. Antes servia para o `init.js` não carregar o `sei-pro-projetos.js`
- * (legado removido em 09/12/2026, junto com o Atividades); a marca continua porque o pacote do Firefox e as provas a
- * usam. O content script roda no document_start. Só o manifest Lab traz o módulo novo.
+ * Marca no <html> de que o pacote está ativo. Nasceu para o `init.js` não carregar o `sei-pro-projetos.js` (removido em
+ * 09/12/2026, com o Atividades); hoje nenhum código da extensão a lê. Só o manifest Lab traz o módulo.
  */
 export const ATRIBUTO_ATIVO = "data-seipro-projetos";
 

@@ -296,7 +296,7 @@ export function coletarConfigGeral(raiz: ParentNode): ItemConfig[] {
 }
 
 /**
- * newdocsigilo guarda "id|nivel|rotulo" (lido pelo sei-functions-pro.js). O legado
+ * newdocsigilo guarda "id|nivel|rotulo" (lido pelo `envio-documentos/`). O legado
  * criava a <option> com so o `id` e, ao salvar de novo, perdia nivel e rotulo; aqui o
  * valor inteiro e o value da <option>, e o rotulo e o texto. O gravado e escolhido na
  * lista lida do SEI; se ela nao o traz, o valor fica como opcao extra.

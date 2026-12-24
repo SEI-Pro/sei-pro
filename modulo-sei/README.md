@@ -25,12 +25,13 @@ A arquitetura em detalhe esta em [docs/11-arquitetura.md](https://github.com/SEI
 do repositorio do modulo. Os desenhos e relatorios das fases ficam em `docs/superpowers/{specs,plans,retomada}/*modulo-sei*`.
 
 O lado da extensao (ceder ao modulo, servico "orgao" do Agente) fica nos pacotes dela: `sei-comum/src/pagina/moduloSei.ts`
-(`extensaoDeveCeder`), os `init*.js` legados (`sproCedeAoModulo()`) e `agente-ia/src/motor/provedor.ts`.
+(`extensaoDeveCeder`/`aguardarDecisaoModulo`, chamados pelos content scripts dos pacotes) e
+`agente-ia/src/motor/provedor.ts`.
 
 ## Empacotar
 
     cd modulo-sei
-    npm ci
+    npm install                         # nao ha package-lock.json versionado
     npm run build                       # = tsx build.mjs --manifesto ../dist/manifest.json --saida saida
 
 - A versao vem do manifesto. O pacote leva so os arquivos do `dist/` **versionados no git** (o build recusa um
@@ -76,7 +77,7 @@ O pacote e publicado no repositorio do modulo, nao neste:
 
     cd modulo-sei
     git status --short ..               # arvore limpa
-    npm ci && npm run verificar && npm run build
+    npm install && npm run verificar && npm run build
     shasum -a 256 saida/mod-sei-pro-<versao>.zip
     gh release create v<versao> saida/mod-sei-pro-<versao>.zip \
       --repo SEI-Pro/modulo-seipro --title "Modulo SEI Pro <versao>" --notes-file <notas.md>

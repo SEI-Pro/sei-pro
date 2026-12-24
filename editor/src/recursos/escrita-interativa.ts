@@ -70,7 +70,7 @@ interface DocumentoDoProcesso {
   nr_sei?: string;
 }
 
-/** Globais da pagina que este recurso usa (`sei-functions-pro.js` e dados do processo; todos opcionais: a ausencia nunca derruba a escrita). */
+/** Globais da pagina que este recurso usa (dados do processo; todos opcionais: a ausencia nunca derruba a escrita). */
 interface Monolito {
   dadosProcessoPro?: { propProcesso?: unknown; listDocumentos?: DocumentoDoProcesso[] };
   DOMParser?: typeof DOMParser;

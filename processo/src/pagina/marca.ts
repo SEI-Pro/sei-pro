@@ -17,16 +17,12 @@ export function marcarMenu(doc: Document): void {
   doc.documentElement?.setAttribute(ATRIBUTO_MENU, "1");
 }
 
-/**
- * Sinal para o legado: com este atributo, `initGanttHistoryProc` (o link “Histórico de tramitação do processo” da capa
- * legada) não monta mais o frappe-gantt: dispara o evento `spro-processo-gantt-abrir` no documento do quadro da árvore,
- * onde o `gantt/ligar.ts` abre o modal. Síncrono, só no quadro da árvore.
- */
+/** Marca do Gantt do processo (nasceu para o legado ceder; hoje nenhum código a lê). Só no quadro da árvore. */
 export function marcarGantt(doc: Document): void {
   doc.documentElement?.setAttribute(ATRIBUTO_GANTT, "1");
 }
 
-/** A janela de topo da tela do processo (`acao=procedimento_trabalhar`): é nela que o legado desenha a capa. */
+/** A janela de topo da tela do processo (`acao=procedimento_trabalhar`): é nela que o SEI mostra a capa. */
 export function ehTopoDoProcesso(janela: Pick<Window, "location" | "top">): boolean {
   return janela === janela.top && /[?&]acao=procedimento_trabalhar(&|$)/.test(janela.location.search);
 }
@@ -46,9 +42,8 @@ export function topoEhDoProcesso(topo: Window): boolean {
 }
 
 /**
- * Sinais para o legado, também na JANELA DE TOPO e em `document_start`: `updateTitlePage` (modo processo) não grava mais o
- * título da aba, que passa a vir de `titulo.ts`, e a antiga verificação de não assinados do Enviar Processo (que coletava o
- * histórico completo só para montar o aviso, e já foi apagada do legado) é substituída por `aviso/`. Cada um cede por um atributo próprio.
+ * Marcas na JANELA DE TOPO, em `document_start`: a do título é lida por `topoEhDoProcesso`; a do aviso de não assinados
+ * não tem leitor desde que a verificação legada foi apagada (o aviso é de `aviso/`).
  */
 export function marcarTituloEAviso(doc: Document): void {
   doc.documentElement?.setAttribute(ATRIBUTO_TITULO, "1");
@@ -56,7 +51,7 @@ export function marcarTituloEAviso(doc: Document): void {
 }
 
 /**
- * A classe `newSEI` no corpo do quadro da árvore, de que o CSS depende (o do pacote e o legado): o layout novo do SEI
+ * A classe `newSEI` no corpo do quadro da árvore, de que o CSS depende (o do pacote): o layout novo do SEI
  * (4.0+) é o que tem o menu lateral `ul#infraMenu` em `#divInfraSidebarMenu` na janela de topo (o mesmo critério do
  * `isNewSEI` do legado e de `menu-suspenso/src/layout.ts`). Se o topo ainda está
  * carregando sem o menu, olha de novo quando ele terminar.

@@ -2,7 +2,7 @@
  * Os painéis da tela de Controle de Processos (`#panelHomePro > .panelHomePro`) e a aplicação da
  * configuração. A ordem é CSS (`order` num contêiner flex) e a visibilidade é um atributo: nenhum nó
  * muda de lugar, então os iframes dos painéis (Favoritos, Projetos) não recarregam. Sem
- * personalização, a página fica como o legado a montou.
+ * personalização, a página fica como cada módulo a montou.
  */
 import { type Config, nomeConhecido, ordenar, PROTEGIDOS } from './modelo';
 

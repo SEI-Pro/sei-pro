@@ -4,7 +4,7 @@ import { listarPaineis } from './paineis';
 
 export const CLASSE_BOTAO = 'spro-pnl-botao';
 const ROTULO = 'Ordenar e ocultar painéis';
-/** O legado chama a barra de #divInfraBarraLocalizacao e a marca com .titlePanelHome. */
+/** A barra é #divInfraBarraLocalizacao, marcada com .titlePanelHome pelos pacotes do Controle. */
 const BARRA = '#processosSEIPro .titlePanelHome, #processosSEIPro #divInfraBarraLocalizacao, #divInfraBarraLocalizacao.titlePanelHome';
 
 /** Põe o botão (uma vez só) quando há 2 ou mais painéis; tira quando sobra um. Só escreve se mudou. */

@@ -25,7 +25,7 @@ mantenedor quiser.
 | Núcleo: estilos do editor lidos de `infra.estilo`, como chegam no SEI 5.0.5 | n/a | [sei-nucleo/src/dominio/editor.ts](./sei-nucleo/src/dominio/editor.ts) |
 | Botões de tabela do SEI Pro num grupo próprio da barra do CK5, para não se sobreporem | n/a | grupo `spro-grupo-tabela` em [editor/src/nucleo/barra/montar.ts](./editor/src/nucleo/barra/montar.ts) (porte em TS do `inserirGrupoTabelaCK5` do antigo `sei-pro-editor.js`) |
 | Menu do botão direito do editor no SEI 5 executando os itens do SEI Pro (PR #206) | n/a | [editor/src/adaptador/menu.ts](./editor/src/adaptador/menu.ts) (porte em TS do antigo `sei-pro-editor-adapter.js`) |
-| Botões de ação em lote do Controle de Processos mantidos enquanto houver processo marcado (PR #206) | [pages/BARRAACOES.md](./pages/BARRAACOES.md) | `atualizarBotoesMarcadosPro` em [dist/js/sei-pro.js](./dist/js/sei-pro.js) |
+| Botões de ação em lote do Controle de Processos mantidos enquanto houver processo marcado (PR #206) | [pages/BARRAACOES.md](./pages/BARRAACOES.md) | `ligarBarra` em [controle-processos/src/pagina/barra.ts](./controle-processos/src/pagina/barra.ts) (porte em TS do `atualizarBotoesMarcadosPro` do antigo `sei-pro.js`) |
 
 ### Contribuição de @willmedina87
 

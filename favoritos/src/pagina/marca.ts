@@ -1,8 +1,6 @@
 /**
- * Sinal para o legado: com este atributo no <html>, o `init.js` não carrega o
- * `sei-pro-favoritos.js`. O content script novo roda no document_start, então o
- * atributo existe antes do `$(document).ready` do legado. Só o manifest Lab traz
- * o content script novo; no pacote oficial nada muda até o lançamento.
+ * Marca no <html> de que o pacote está ativo. Nasceu para o `init.js` não carregar o `sei-pro-favoritos.js` (apagado);
+ * hoje nenhum código a lê.
  */
 export const ATRIBUTO_ATIVO = "data-seipro-favoritos";
 

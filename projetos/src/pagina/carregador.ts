@@ -1,6 +1,6 @@
 /**
  * O carregador do content script (T11): o `init_projetos.js` roda em TODO frame
- * do SEI, então fica mínimo — a marca do <html> para o legado, os textos
+ * do SEI, então fica mínimo — a marca do <html>, os textos
  * internos fora do seletor e a decisão pela tela, com guardas baratas (o DOM
  * que já está aí, sem serializar a página). Só três casos importam o pacote
  * pesado (`js/projetos/pagina.js`, por `import()` do endereço da extensão): a

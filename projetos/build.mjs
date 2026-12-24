@@ -73,7 +73,7 @@ const TETO_CARREGADOR = 16 * 1024;
 // Escrita de HTML cru em qualquer pacote; no app (com a Frappe vendorizada), nem a palavra.
 const ESCRITA_HTML = /\.(innerHTML|outerHTML)\s*=(?!=)|insertAdjacentHTML/;
 const PALAVRA_HTML = /innerHTML|outerHTML|insertAdjacentHTML/;
-// on<evento>=" dentro de literal, como tools/check-dom-injection.mjs ("el.onclick = fn" nao casa).
+// on<evento>=" dentro de literal, ("el.onclick = fn" nao casa).
 const HANDLER = /\bon[a-z]+\s*=\s*\\?["']/;
 // Enderecos do SEI que o content script nunca chama (arvore do processo e lista do formulario de atribuicao).
 const SEI_PROIBIDO = ["procedimento_visualizar", "arvore_montar", "procedimento_atribuicao_cadastrar"];

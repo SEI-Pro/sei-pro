@@ -8,7 +8,7 @@ Quando a unidade tem muitos processos, o SEI divide a tela **Controle de Process
 
 ### Como funciona
 
-Nas listas paginadas do SEI — **Acompanhamento Especial**, **Processos Sobrestados**, **Blocos**, **Modelos Favoritos**, **Textos Padrão**, **Contatos** e **Marcadores**, entre outras —, o SEI Pro mostra o botão **Carregar todas as páginas** ao lado da paginação. **Só quando você clica** ele busca as páginas que faltam, uma a uma, com o mesmo pedido que o SEI faz ao clicar em "próxima", e acrescenta as linhas ao final da tabela. O total no alto da tabela é atualizado, e os botões de navegação entre páginas somem. Clicar de novo enquanto carrega interrompe a carga.
+Nas listas paginadas do SEI — **Acompanhamento Especial**, **Processos Sobrestados**, **Blocos**, **Modelos Favoritos**, **Textos Padrão**, **Contatos**, **Marcadores** e o **histórico do processo** (Consultar Andamento), entre outras —, o SEI Pro mostra o botão **Carregar todas as páginas** ao lado da paginação. **Só quando você clica** ele busca as páginas que faltam, uma a uma, com o mesmo pedido que o SEI faz ao clicar em "próxima", e acrescenta as linhas ao final da tabela. O total no alto da tabela é atualizado, e os botões de navegação entre páginas somem. Clicar de novo enquanto carrega interrompe a carga.
 
 Nada é carregado sozinho: ao abrir a lista, o SEI Pro não faz nenhuma consulta a mais. No **Controle de Processos** o botão **não aparece**: a lista nativa mostra só a primeira página (como no SEI puro) e, com esta opção ligada e o [Novo Controle de Processos](../pages/GRADECONTROLE.md) desligado, o SEI Pro avisa perto da paginação para usar o Novo Controle, que carrega as outras páginas por clique.
 

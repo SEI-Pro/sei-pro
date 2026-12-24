@@ -1,7 +1,7 @@
 /**
  * O botão alternador, sem rótulo e com tooltip, na barra de título do Controle de Processos: ao lado da seta de
- * recolher do legado (`.spro-fav-recolher`) e do botão de ordenar painéis (`.spro-pnl-botao`). O legado monta a
- * barra DEPOIS do carregamento, então esperamos por ela e a reencontramos se for refeita.
+ * recolher (`.spro-fav-recolher`) e do botão de ordenar painéis (`.spro-pnl-botao`). A barra é montada
+ * DEPOIS do carregamento, então esperamos por ela e a reencontramos se for refeita.
  */
 import { iconeGrade } from '../ui/icones';
 

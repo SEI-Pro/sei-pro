@@ -8,7 +8,7 @@ export const AVISO_SEM_HIPOTESES = "Abra um processo no SEI para carregar a list
 
 const NIVEL_ROTULO: Record<number, string> = { 2: " (Sigiloso)" };
 
-/** Valor guardado em `newdocsigilo`: "id|nivel|rotulo" (o mesmo que o sei-functions-pro.js le). Dado fora do formato e ignorado. */
+/** Valor guardado em `newdocsigilo`: "id|nivel|rotulo" (lido por `envio-documentos/src/modelo/opcoes.ts`). Dado fora do formato e ignorado. */
 export function hipotesesDoArmazenamento(bruto: unknown): EscolhaDinamica[] {
   if (!bruto || typeof bruto !== "object") return [];
   const porEndereco = Object.entries(bruto as Record<string, unknown>).filter(([, v]) => v && typeof v === "object");

@@ -1,6 +1,6 @@
 /**
  * Content script do quadro da árvore do processo (mundo isolado, todos os quadros, document_start).
- * Marca o documento de forma síncrona (o legado não desenha mais os painéis) e, com o DOM pronto, monta os
+ * Marca o documento de forma síncrona (ver `marca.ts`) e, com o DOM pronto, monta os
  * painéis abaixo da árvore. Os dados vêm da loja do processo: cada painel carrega e falha sozinho.
  */
 import { areaChrome } from "@comum/armazenamento/area";
@@ -83,10 +83,10 @@ function iniciarQuadro(): void {
   const global = window as unknown as { __seiProProcessoPaineis?: boolean };
   if (!global.__seiProProcessoPaineis && ehQuadroDaArvore(window)) {
     global.__seiProProcessoPaineis = true;
-    // O Gantt abre por pedido (o link da capa legada), com ou sem os painéis e o menu ligados: o ouvinte vale sempre que
+    // O Gantt abre por pedido (o link da capa), com ou sem os painéis e o menu ligados: o ouvinte vale sempre que
     // o atributo `data-seipro-processo-gantt` foi posto, senão o link ficaria morto.
     ligarGantt(document, obterContexto);
-    // O legado (`configFlashMenuPro`) pede a tela nova por evento; vale com ou sem o menu e os painéis ligados (a tela só edita a personalização).
+    // A tela "Personalizar menu rápido" também abre por evento; vale com ou sem o menu e os painéis ligados (a tela só edita a personalização).
     ligarPersonalizar(document, abrirPersonalizarMenu);
     // A capa (quadro do visualizador) pede as fatias e a coleta do histórico por evento: o dono da escrita é este quadro.
     ligarPonteDaCapa(document, obterContexto);
@@ -104,7 +104,7 @@ function iniciarQuadro(): void {
   }
 
   // A URL amigável mora na janela de topo do processo e se prende ao quadro da árvore. Começa com a página carregada (o
-  // `load` espera os quadros e os scripts do legado, que guardam o endereço do topo ao carregar: trocá-lo antes os
+  // `load` espera os quadros e os scripts da página, que guardam o endereço do topo ao carregar: trocá-lo antes os
   // deixaria com o endereço amigável).
   const topoGlobal = window as unknown as { __seiProProcessoUrlAmigavel?: boolean };
   if (!topoGlobal.__seiProProcessoUrlAmigavel && ehTopoDoProcesso(window)) {

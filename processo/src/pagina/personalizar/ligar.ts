@@ -1,9 +1,9 @@
 /**
  * Como a tela "Personalizar menu rápido" abre:
  *  - pelo item "Personalizar menu" do menu da árvore (`menuDoc/ligar.ts`), direto;
- *  - pelo legado (`configFlashMenuPro`, janela de topo, mundo da página): dispara `spro-processo-personalizar-abrir` no documento
- *    do quadro da árvore, onde este content script (mundo isolado) escuta; a confirmação volta num atributo do <html> (ver
- *    `ATRIBUTO_PERSONALIZAR_ACK`), e sem ela o legado abre a janela dele.
+ *  - pelo evento `spro-processo-personalizar-abrir` no documento do quadro da árvore, onde este content script (mundo
+ *    isolado) escuta; a confirmação volta num atributo do <html> (ver `ATRIBUTO_PERSONALIZAR_ACK`). Era o caminho do
+ *    `configFlashMenuPro` legado, apagado.
  * O modal abre na janela de topo (o quadro da árvore é estreito). Ele não depende do processo: a personalização vale para todos.
  */
 import { opcaoLegadaLigada } from "@comum/opcoes/legadas";

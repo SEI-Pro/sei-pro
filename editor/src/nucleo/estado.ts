@@ -2,8 +2,8 @@ import type { Editor } from "../adaptador";
 import type { Contexto } from "../recursos/tipos";
 
 /**
- * Estado legado so para o `sei-functions-pro.js` (`enableButtonSavePro`, `loadGoogleDocs`), que ainda le
- * `oEditor`, `idEditor` e o `<input id="idEditor">`. Os recursos TS nao os leem. So no CK4 (no CK5 nunca existiram).
+ * Globais da instância atual do CK4: `oEditor` e o `<input id="idEditor">`, lidos por `adaptador/ck4.ts`. (Nasceram para
+ * o `sei-functions-pro.js`, apagado.) Os recursos TS não os leem. Só no CK4 (no CK5 nunca existiram).
  */
 export function marcarInstanciaAtual(c: Contexto, editor: Editor): void {
   if (c.adaptador.versao !== 4) return;

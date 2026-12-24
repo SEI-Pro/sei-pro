@@ -1,6 +1,6 @@
 /**
  * Content script do Link Permanente (mundo isolado, document_start). Marca o
- * documento de forma síncrona (o legado não carrega o código antigo) e, só na
+ * documento de forma síncrona (ver `marca.ts`) e, só na
  * janela de topo e com o login lido, liga o modal ao item do menu. Sem
  * contexto, o clique no item mostra um aviso em vez de sumir.
  */

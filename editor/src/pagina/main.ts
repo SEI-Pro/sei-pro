@@ -1,7 +1,7 @@
 /**
  * Bundle do MUNDO DA PAGINA do editor (`js/editor/pagina.js`). Injetado por `init_editor.js`; so aqui
  * existem `CKEDITOR.instances` (CK4) e `ckeditorInstance`/`INFRA_EDITOR_CONFIG` (CK5). Instala a fachada do
- * nucleo e os globais dos recursos de imediato (a barra e o `sei-functions-pro.js` os chamam pelo nome) e inicia os
+ * nucleo e os globais dos recursos de imediato (a barra os chama pelo nome) e inicia os
  * recursos e o nucleo quando o editor estiver pronto.
  */
 import { criarAdaptador } from "../adaptador";

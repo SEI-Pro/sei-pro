@@ -26,7 +26,7 @@ export function contextoProjetos(
 }
 
 /**
- * Servidor do Atividades configurado: o `init.js` grava `configBasePro_atividades` a partir do perfil do tipo
+ * Servidor do Atividades configurado: o `ponte-config` grava `configBasePro_atividades` a partir do perfil do tipo
  * "Atividades" da Base de Dados (o cliente do Atividades saiu em 09/12/2026; o perfil só serve a esta importação),
  * com URL_API (e KEY_USER, que fica vazio no login por host). Basta a URL_API preenchida.
  */
