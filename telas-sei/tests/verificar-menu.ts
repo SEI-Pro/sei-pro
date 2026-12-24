@@ -1,5 +1,6 @@
 import { gravarOrdem, lerOrdem, mover, ordenarPor } from "../src/modelo/ordemMenu";
-import { acharMenu, aplicarOrdem, inserirItens, itensDoMenu, versaoNaLogo } from "../src/pagina/menu";
+import { acharMenu, aplicarOrdem, inserirItens, itensDoMenu, recursoMenu, versaoNaLogo } from "../src/pagina/menu";
+import type { Contexto } from "../src/pagina/iniciar";
 import { documento } from "./fixtures";
 import { checar, secao } from "./util";
 
@@ -68,4 +69,29 @@ export function verificarMenu(): void {
   barra.append(logo);
   d3.body.append(barra);
   checar("versao na logo uma vez", versaoNaLogo(d3, "SEI Pro", "3.9.7") && !versaoNaLogo(d3, "SEI Pro", "3.9.7") && logo.getAttribute("title") === "SEI (SEI Pro: Versão 3.9.7)");
+
+  secao("aviso do menu no dialogo nosso (sem alertaBoxPro)");
+  const d4 = documento("sei41/trabalhar.html");
+  const g = globalThis as { document?: Document };
+  const antigoDoc = g.document;
+  g.document = d4;
+  const proto = Object.getPrototypeOf(d4.createElement("dialog"));
+  proto.showModal = function (this: Element) { this.setAttribute("open", ""); };
+  let alertas = 0;
+  let bases = 0;
+  const win = { alert: () => alertas++ };
+  Object.defineProperty(d4, "defaultView", { configurable: true, value: Object.assign(win, { CustomEvent: (d4 as unknown as { defaultView?: { CustomEvent?: unknown } }).defaultView?.CustomEvent }) });
+  recursoMenu({
+    doc: d4,
+    win: win as unknown as Window,
+    config: { menuHistorico: true, menuPdf: false, menuLote: true, ordenarMenu: false } as Contexto["config"],
+    deps: { nomeDaExtensao: "SEI Pro Lab", versao: "3.9.9" } as Contexto["deps"],
+    usarBase: () => bases++,
+  });
+  (d4.getElementById("processosLotePro") as HTMLElement).click();
+  const dlg = d4.querySelector("dialog.spro-dialogo");
+  checar("abre o dialogo nosso com o texto do aviso", !!dlg && dlg.textContent!.includes("Processos em Lote") && dlg.textContent!.includes("Recarregue"));
+  checar("titulo com o nome da extensao, botao OK e CSS base", dlg?.querySelector("h2")?.textContent === "SEI Pro Lab" && [...dlg.querySelectorAll("button")].some((b) => b.textContent === "OK") && bases === 1);
+  checar("sem window.alert", alertas === 0);
+  g.document = antigoDoc;
 }

@@ -8,6 +8,8 @@
  * fachada `window.SeiProEditorAdapter`; a barra do núcleo liga o clique do botão a `window.getTabelaColunasButtom`.
  */
 
+import cssBase from '@comum/ui/base.css';
+import { avisar as avisarNoDialogo, TITULO } from './aviso';
 import { criarAviso, garantirCss, guardarSelecaoDoMenu, itensDoMenu, registrarBloqueio } from './bloqueio';
 import { type Estado, montarDialogo, novoEstado } from './dialogo';
 import { classificar, lerCssEstilos } from './estilos';
@@ -50,15 +52,11 @@ declare global {
   interface Window {
     SeiProEditorAdapter?: Adapter;
     getTabelaColunasButtom?: (botao?: Element) => void;
-    alertaBoxPro?: (tipo: string, icone: string, texto: string) => void;
   }
 }
 
-const TITULO = 'Tabela com colunas em %';
-
 function avisar(texto: string): void {
-  if (typeof window.alertaBoxPro === 'function') window.alertaBoxPro('Error', 'exclamation-triangle', texto);
-  else window.alert(texto);
+  avisarNoDialogo(document, texto, cssBase);
 }
 
 export function abrir(botao?: Element): void {

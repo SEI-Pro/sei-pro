@@ -5,6 +5,7 @@
  *
  * Zero requisição: tudo é DOM e `localStorage` da origem do SEI.
  */
+import { criarAbrirModal, criarAlertar } from "@comum/ui/dialogo";
 import { gravarOrdem, lerOrdem, normalizarRotulo, ordenarPor } from "../modelo/ordemMenu";
 import type { Contexto } from "./iniciar";
 
@@ -214,14 +215,13 @@ function urlPdf(): string | null {
   }
 }
 
-export function recursoMenu({ doc, config, deps }: Contexto): void {
+export function recursoMenu({ doc, config, deps, usarBase }: Contexto): void {
   versaoNaLogo(doc, deps.nomeDaExtensao, deps.versao);
   const menu = acharMenu(doc);
   if (!menu) return;
   inserirItens(doc, menu, itensDoMenu(config, urlPdf()), (texto) => {
-    const w = doc.defaultView as (Window & { alertaBoxPro?: (tipo: string, icone: string, texto: string) => void }) | null;
-    if (w?.alertaBoxPro) w.alertaBoxPro("Error", "exclamation-triangle", texto);
-    else console.warn(`[SEI Pro] ${texto}`);
+    usarBase();
+    criarAlertar(criarAbrirModal())(texto, deps.nomeDaExtensao);
   });
   if (config.ordenarMenu) {
     aplicarOrdem(menu.lista, lerOrdem(localStorage));

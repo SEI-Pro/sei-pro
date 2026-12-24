@@ -4,6 +4,7 @@
  */
 
 import { parseHTML } from 'linkedom';
+import { avisar } from '../src/aviso';
 import { verificarBloqueio } from './t-bloqueio';
 import {
   ajustarTexto,
@@ -679,6 +680,27 @@ function editorFalso(opcoes: { tabelaNaSelecao?: No | null; grupo?: string[]; ck
 }
 
 verificarBloqueio(ok);
+
+// ---------------------------------------------------------------- aviso (dialogo nosso, sem alertaBoxPro)
+{
+  const { document, window } = parseHTML('<!doctype html><html><head></head><body></body></html>');
+  const g = globalThis as unknown as { document?: unknown; window?: unknown };
+  const antes = { document: g.document, window: g.window };
+  let alertas = 0;
+  g.document = document;
+  g.window = Object.assign(window, { alert: () => alertas++ });
+  Object.getPrototypeOf(document.createElement('dialog')).showModal = function (this: Element) {
+    this.setAttribute('open', '');
+  };
+  avisar(document as unknown as Document, '<b>texto</b> do aviso', '.spro-dialogo{}');
+  avisar(document as unknown as Document, 'outro', '.spro-dialogo{}');
+  const dlg = document.querySelector('dialog.spro-dialogo');
+  ok(dlg && dlg.textContent!.includes('<b>texto</b> do aviso') && !dlg.querySelector('b'), 'aviso no dialogo nosso, texto como texto');
+  ok(document.querySelectorAll('style[data-seipro-tabela-colunas="base"]').length === 1, 'CSS base uma vez');
+  ok(alertas === 0, 'sem window.alert');
+  g.document = antes.document;
+  g.window = antes.window;
+}
 
 console.log(`${total - falhas}/${total} verificações ok`);
 if (falhas) process.exit(1);

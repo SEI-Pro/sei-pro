@@ -97,6 +97,24 @@ export function criarConfirmar(
     });
 }
 
+/** Aviso que pede leitura: o texto (nunca HTML) e um "OK" (Esc e X também fecham). */
+export function criarAlertar(abrirModal: AbrirModal): (texto: string, titulo: string) => void {
+  return (texto, titulo) => {
+    let modal: { fechar(): void } | null = null;
+    const corpo = h(
+      "div",
+      {},
+      h("p", {}, texto),
+      h(
+        "div",
+        { class: "spro-dialogo-rodape" },
+        h("button", { type: "button", class: "spro-botao primario", onclick: () => modal?.fechar() }, "OK"),
+      ),
+    );
+    modal = abrirModal({ titulo, icone: "alerta", conteudo: corpo, largura: 400 });
+  };
+}
+
 /** Baixa um texto como arquivo; o endereço temporário é liberado `revogarEm` ms depois. */
 export function baixar(nome: string, conteudo: string, tipo: string, revogarEm = 10_000): void {
   const url = URL.createObjectURL(new Blob([conteudo], { type: tipo }));

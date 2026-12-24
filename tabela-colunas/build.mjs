@@ -15,6 +15,7 @@ await build({
   target: ['chrome116', 'firefox115'],
   charset: 'ascii',
   legalComments: 'none',
+  loader: { '.css': 'text' },
   banner: { js: '/* GERADO por tabela-colunas/build.mjs. NAO EDITE. Rode: npm run build */' },
 });
 if ((await readFile(outfile)).some((byte) => byte > 127)) throw new Error(`Bundle com bytes nao ASCII: ${saida}`);
