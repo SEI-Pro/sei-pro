@@ -49,21 +49,13 @@ export async function verificarManifest(): Promise<void> {
       ["*://*.br/*", "*://*.org/*"].every((p) => bloco.matches?.includes(p)),
     PACOTE_PAGINA.filter((r) => !war.includes(r)),
   );
-  const init = await readFile(join(DIST, "js", "init.js"));
-  const texto = init.toString("utf8");
-  checar(
-    "init.js nao carrega mais o Projetos antigo, o Atividades nem as Prescricoes (removidos em 09/12/2026)",
-    !texto.includes("sei-pro-projetos.js") &&
-      !texto.includes("sei-pro-atividades.js") &&
-      !texto.includes("sei-pro-prescricoes.js") &&
-      !texto.includes("servidorAtividadesConfiguradoPro"),
-  );
+  const ponte = await readFile(join(DIST, "js", "ponte-config.js"));
   checar(
     "o perfil do Atividades segue gravado para o importador do Projetos (configBasePro_atividades)",
-    texto.includes("configBasePro_atividades"),
+    ponte.toString("utf8").includes("configBasePro_atividades"),
   );
   checar(
-    "init.js continua so ASCII",
-    init.every((b) => b <= 0x7f),
+    "ponte-config.js e so ASCII",
+    ponte.every((b) => b <= 0x7f),
   );
 }

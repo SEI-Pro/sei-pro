@@ -2,7 +2,7 @@
  * Fim das dependencias do monolito: nenhum arquivo de `editor/src` le `w.<nome>`, `win.<nome>` ou `window.<nome>` de
  * um nome declarado no topo de `dist/js/sei-pro-editor.js`. A lista (`legado-nomes-monolito.json`) foi congelada por
  * `gerar-legado-nomes-monolito.ts`, para o teste continuar valendo depois que o monolito for apagado (Task 11).
- * Excecoes: os nomes de compat que o proprio nucleo define (D4), lidos por `sei-functions-pro.js`.
+ * Excecoes: os nomes de compat que o proprio nucleo define (D4), lidos pelo legado enquanto ele existiu.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -48,12 +48,6 @@ export function verificarSemMonolito(): void {
   igual("so oEditor e idEditor sao excecao", COMPAT_DO_NUCLEO, ["oEditor", "idEditor"]);
   igual("nenhum arquivo de editor/src le global do monolito", leiturasDeGlobaisDoMonolito(), []);
   igual("nenhum arquivo de editor/src declara global do monolito (D5)", declaracoesDeGlobaisD5(), []);
-  const funcoes = readFileSync(join(aqui, "../../dist/js/sei-functions-pro.js"), "utf8");
-  checar(
-    "sei-functions-pro.js não zera dadosProcessoPro já entregue",
-    !/^\s*var\s+dadosProcessoPro\s*=\s*\{\s*\}\s*;/m.test(funcoes) &&
-      /var\s+dadosProcessoPro\s*=\s*window\.dadosProcessoPro\s*\|\|\s*\{\s*\}/.test(funcoes),
-  );
   checar(
     "a referencia do legado e o hash completo do commit da master (8bd98ebf...)",
     /^[0-9a-f]{40}$/.test(REF_LEGADO_PADRAO) && REF_LEGADO_PADRAO.startsWith("8bd98ebf"),

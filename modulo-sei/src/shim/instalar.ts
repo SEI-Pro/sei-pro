@@ -207,7 +207,7 @@ export function instalarShim(alvo: Qualquer, opcoes: OpcoesShim): void {
     alvo.chrome = chrome;
   }
   alvo.browser = alvo.chrome;
-  gravarNamespace(opcoes.sessao, manifesto as Manifesto, runtime.getURL("js/sei-pro.js").replace("js/sei-pro.js", ""));
+  gravarNamespace(opcoes.sessao, manifesto as Manifesto, runtime.getURL(""));
 }
 
 /** Nome da central no quadro de topo; os outros quadros da aba a procuram em window.top. */
@@ -380,10 +380,8 @@ interface Manifesto {
 }
 
 /**
- * Grava na sessao o namespace que getPathExtensionPro()/setSessionNameSpace() de init_all.js gravariam.
- * Na extensao, a copia do sei-functions-pro.js do mundo da pagina e pedida pelo init_all.js depois dessa
- * gravacao; no modulo ela roda antes (ordem do manifesto) e, na 1a pagina da aba, lia URL_SPRO vazio
- * ("undefinedicons/menu/..."). Sempre regrava: nas paginas do modulo, a base certa e a do modulo.
+ * Grava na sessao o namespace (`new_extension`/`old_extension`) que o legado gravava: a base da extensao, aqui a do
+ * modulo. Sempre regrava: nas paginas do modulo, o que outra copia deixou na sessao nao vale.
  */
 function gravarNamespace(sessao: Storage, m: Manifesto, url: string): void {
   try {
@@ -398,6 +396,6 @@ function gravarNamespace(sessao: Storage, m: Manifesto, url: string): void {
       }),
     );
   } catch {
-    // sessao indisponivel ou cheia: o init_all.js tenta de novo
+    // sessao indisponivel ou cheia: nada no modulo depende dela
   }
 }

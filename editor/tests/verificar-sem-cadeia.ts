@@ -1,10 +1,7 @@
 /**
- * Plano 9 (H2): o elemento `#frmCheckerProcessoPro` e tudo que o criava ou lia saiu. Confere que nenhum arquivo proprio de `dist/js`
- * o cita, que as funcoes apagadas nao voltam e que o manifest nao lista arquivo que nao existe.
- *
- * Plano 4 (H1): a cadeia automatica do iframe oculto `#frmCheckerProcessoPro` saiu do legado. Confere, no texto de
- * `dist/js`, que as funcoes da cadeia nao estao mais declaradas, que ninguem as chama, que o calco do editor continua e
- * que os consumidores que sobraram degradam em vez de quebrar.
+ * Plano 9 (H2): o elemento `#frmCheckerProcessoPro` e tudo que o criava ou lia saiu. Confere que nenhum arquivo proprio de
+ * `dist/js` o cita e que o manifest nao lista arquivo que nao existe nem biblioteca apagada. As conferencias sobre as
+ * funcoes do legado sairam com o `sei-pro.js`, o `sei-functions-pro.js` e o `init.js` (plano 7 do fim do legado).
  */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -12,64 +9,6 @@ import { fileURLToPath } from "node:url";
 import { checar, secao } from "./util";
 
 const aqui = dirname(fileURLToPath(import.meta.url));
-/** Texto do arquivo sem comentarios de bloco nem linhas de comentario (so o codigo conta). */
-const dist = (arq: string): string =>
-  readFileSync(join(aqui, "../../dist/js", arq), "utf8")
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/^\s*\/\/.*$/gm, "");
-
-/** Entrada da cadeia (sei-pro.js) e as funcoes que so ela chamava (sei-functions-pro.js). */
-const ENTRADA = ["initDadosProcesso"];
-const CADEIA = [
-  "getDadosIframeProcessoPro",
-  "checkDadosIframeProcessoPro",
-  "getDadosProcessoPro",
-  "getLinksProcessoPro",
-  "getLinksArvorePro",
-  "getDadosPesquisaPro",
-  "getListaAtribuicaoProcesso",
-  "marcarProcessoSigilosoPro",
-  "ajaxDadosProcessoPro",
-  "ajaxDadosDocumentosPro",
-  "checkDadosIframeDocumentosPro",
-  "arrayDadosIframeDocumentosPro",
-  "getDadosAndamentoPro",
-  "setHistoryProcessosPro",
-  "updateTitlePage",
-  "getPartesTituloEditorPro",
-  "reverseArray",
-];
-
-const declara = (texto: string, nome: string): boolean => new RegExp(`^\\s*function\\s+${nome}\\s*\\(`, "m").test(texto);
-const cita = (texto: string, nome: string): boolean =>
-  new RegExp(`(^|[^\\w$.])${nome}\\b(?!\\s*\\()|\\b${nome}\\s*\\(`).test(
-    texto.replace(new RegExp(`^\\s*function\\s+${nome}\\s*\\(`, "gm"), ""),
-  );
-
-export function verificarSemCadeia(): void {
-  secao("plano 4: sem a cadeia do iframe oculto");
-  const sp = dist("sei-pro.js");
-  const sfp = dist("sei-functions-pro.js");
-  const todos = ["sei-pro.js", "sei-functions-pro.js", "init.js"].map(dist);
-
-  for (const n of ENTRADA) checar(`sei-pro.js nao declara ${n}`, !declara(sp, n));
-  for (const n of CADEIA) checar(`sei-functions-pro.js nao declara ${n}`, !declara(sfp, n));
-  for (const n of [...ENTRADA, ...CADEIA]) {
-    checar(`ninguem cita ${n}`, !todos.some((t) => cita(t, n)));
-  }
-  checar(
-    "o calco do editor continua (dadosProcessoPro vem de window)",
-    /var\s+dadosProcessoPro\s*=\s*window\.dadosProcessoPro\s*\|\|\s*\{\s*\}/.test(sfp),
-  );
-  checar("getCheckerProcessoPro saiu (plano 9)", !declara(sfp, "getCheckerProcessoPro"));
-  for (const n of ["insertIconDynamicField", "appendIconDynamicField", "openCamposDinamicosForm", "updateDadosProcesso"]) {
-    checar(`sei-functions-pro.js nao declara ${n} (campos dinamicos de formulario, 9.6)`, !declara(sfp, n));
-    checar(`ninguem cita ${n}`, !todos.some((t) => cita(t, n)));
-  }
-  checar("nenhum icone #iconDynamicField desenhado", !todos.some((t) => /iconDynamicField/.test(t)));
-  checar("checkProcessoSigilosoId nao le processosSigilososPro (sem escritor)", !todos.some((t) => /processosSigilososPro/.test(t)));
-}
-
 const DIST = join(aqui, "../../dist");
 /** Arquivos `.js` proprios de `dist/js` (sem `lib/`, `vendor/` e o CKEditor), com o caminho relativo a `dist/`. */
 function proprios(pasta = "js"): string[] {
@@ -82,25 +21,6 @@ function proprios(pasta = "js"): string[] {
   }
   return achados;
 }
-
-/** Funcoes do iframe oculto e das Acoes em lote legadas que o plano 9 apagou (nenhuma pode voltar). */
-const APAGADAS_PLANO_9 = [
-  "getCheckerProcessoPro",
-  "getBatchActionsPro",
-  "batchActionsPro",
-  "batchActionsSinglePro",
-  "openDialogDoc",
-  "openWindowEditor",
-  "getListDocumentosArvore",
-  "pullDadosProcessoSession",
-  "setSessionProcessosPro",
-  "getDadosProcessoSession",
-  "mergeAllAndamentosProcesso",
-  "setSelectAllTr",
-  "updateTipSelectAll",
-  "saveDuplicateArvore",
-  "getDataRecebimentoPro",
-];
 
 /** Bibliotecas que perderam o consumidor no plano 9 (arquivos e entradas do manifest). */
 const BIBLIOTECAS_APAGADAS = [
@@ -135,12 +55,6 @@ export function verificarSemIframeOculto(): void {
     const texto = readFileSync(join(DIST, arq), "utf8");
     checar(`${arq} nao cita frmCheckerProcessoPro nem getCheckerProcessoPro`, !/frmCheckerProcessoPro|getCheckerProcessoPro/.test(texto));
   }
-  const legados = ["sei-pro.js", "sei-functions-pro.js", "init.js", "init_all.js"].map(dist);
-  for (const n of APAGADAS_PLANO_9) {
-    checar(`${n} nao esta declarada no legado`, !legados.some((t) => declara(t, n)));
-    checar(`ninguem cita ${n} no legado`, !legados.some((t) => cita(t, n)));
-  }
-
   secao("plano 9: manifest sem arquivo inexistente nem biblioteca apagada");
   const manifesto = JSON.parse(readFileSync(join(DIST, "manifest.json"), "utf8")) as {
     content_scripts: { js?: string[]; css?: string[] }[];

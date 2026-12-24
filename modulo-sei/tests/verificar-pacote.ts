@@ -31,9 +31,32 @@ for (const arq of [
   "injecao.php",
   "compat/chrome-shim.js",
   "ext/manifest.json",
-  "ext/js/init_all.js",
+  "ext/js/ponte-config.js",
+  "ext/js/ponte-config-ferramentas.js",
+  "ext/js/ponte-config-pagina.js",
+  "ext/js/sei-pro-ferramentaspdf.js",
 ]) {
   assert.ok(existsSync(join(pacote, arq)), `falta ${arq}`);
+}
+// O corte do legado (plano 7): nem os arquivos escritos a mao nem o jQuery e as bibliotecas que so eles usavam.
+const APAGADOS = [
+  "js/sei-functions-pro.js",
+  "js/init.js",
+  "js/init_all.js",
+  "js/sei-pro.js",
+  "js/lib/jquery-3.7.1.min.js",
+  "js/lib/jquery-ui.min.js",
+  "js/lib/jquery-preservar-plugins-pro.js",
+  "js/lib/jmespath.min.js",
+  "js/lib/moment.min.js",
+  "js/lib/purify.min.js",
+  "css/jquery-ui.css",
+  "css/images/ui-icons_444444_256x240.png",
+];
+for (const arq of APAGADOS) assert.ok(!existsSync(join(pacote, "ext", arq)), `${arq} nao deveria ir no pacote`);
+{
+  const manifesto = readFileSync(manifestoCaminho, "utf8");
+  for (const arq of APAGADOS) assert.ok(!manifesto.includes(`"${arq}"`), `manifest ainda cita ${arq}`);
 }
 assert.ok(!existsSync(join(pacote, "ext/background.js")), "background.js nao deve ir no pacote");
 
@@ -105,7 +128,7 @@ assert.ok(
   shim.toString("latin1").split("init_agente").length - 1 === 1,
   "manifesto embutido no chrome-shim.js nunca lista init_agente.js (a gaveta nao tem aba Agente)",
 );
-assert.ok(shim.toString("latin1").includes("init_all.js"), "manifesto embutido ainda traz os demais scripts");
+assert.ok(shim.toString("latin1").includes("ponte-config.js"), "manifesto embutido ainda traz os demais scripts");
 assert.ok(
   readFileSync(join(pacote, "ext", "manifest.json"), "utf8").includes("init_agente.js"),
   "ext/manifest.json copiado continua o original",
@@ -124,7 +147,7 @@ for (const arq of listar(pacote).filter((f) => f.endsWith(".php"))) {
 const json = execFileSync("php", ["-r", `echo json_encode(require '${join(pacote, "injecao.php")}');`]).toString();
 const tabela = JSON.parse(json);
 assert.equal(tabela.versao, versao);
-assert.ok(!json.includes("jquery-3.7.1.min.js"), "jquery deve ser removido da tabela");
+assert.ok(!/jquery/i.test(json), "nenhum jQuery na tabela");
 {
   type B = { js: string[]; so_com_ia?: boolean };
   const doAgente = tabela.blocos.filter((b: B) => b.js.includes("js/init_agente.js"));
@@ -135,7 +158,7 @@ assert.ok(!json.includes("jquery-3.7.1.min.js"), "jquery deve ser removido da ta
     "so o bloco do Agente e so_com_ia",
   );
 }
-assert.ok(json.includes("init_all.js"), "injecao.php ainda traz os demais scripts");
+assert.ok(json.includes("ponte-config.js"), "injecao.php ainda traz os demais scripts");
 
 // Injetor contra a tabela REAL gerada: a Controle de Processos tem de receber os scripts da extensao
 // (regressao: excluir de host concreto virava '^/.*$' e anulava todos os blocos).
@@ -149,10 +172,10 @@ $i = new MdSeiProInjetor($t, array('script'=>'/sei/controlador.php',
 echo $i->processarPedaco('<html><head><title>t</title></head><body></body></html>', PHP_OUTPUT_HANDLER_FINAL);
 `;
 const saidaHtml = execFileSync("php", ["-r", php]).toString();
-for (const js of ["js/init_all.js", "js/init_estilo.js", "js/sei-functions-pro.js"]) {
+for (const js of ["js/ponte-config.js", "js/init_estilo.js", "js/ponte-config-ferramentas.js"]) {
   assert.ok(saidaHtml.includes(`ext/${js}`), `Controle de Processos sem ${js}`);
 }
-assert.ok(!saidaHtml.includes("jquery-3.7.1.min.js"));
+assert.ok(!/jquery/i.test(saidaHtml));
 
 // Classe de integracao com stubs minimos do SEI. Cenarios: injecao.php ausente (sem fatal),
 // CLI (sem buffer) e web em controlador.php (com buffer).

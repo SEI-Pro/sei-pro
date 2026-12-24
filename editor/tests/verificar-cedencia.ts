@@ -1,56 +1,21 @@
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import * as acorn from "acorn";
 import { parseHTML } from "linkedom";
 import { ATRIBUTO_CEDENCIA, ID_NUCLEO } from "../src/contrato";
 import { executarInit } from "../src/ponte/executar";
 import { IDS_PORTADOS, IDS_RECURSOS } from "../src/recursos/ids";
 import { checar, igual, secao } from "./util";
 
-const INIT = new URL("../../dist/js/init.js", import.meta.url);
 const INIT_EDITOR = new URL("../../dist/js/init_editor.js", import.meta.url);
 const BUILD = new URL("../build.mjs", import.meta.url);
 const SONDA_NUCLEO = new URL("../vivo/sondas/nucleo.cjs", import.meta.url);
 
-interface No {
-  type: string;
-  start: number;
-  end: number;
-  id?: { name: string };
-  [k: string]: unknown;
-}
-
 export function verificarCedencia(): void {
-  // O monolito e o adapter legado foram apagados (Task 11), e o sei-legis.js tambem (legistica em TS, 07/12/2026): o
-  // init.js so carrega as bibliotecas no editor; a barra e o resto vem do bundle TS que o init_editor.js injeta.
-  secao("cedencia: loadScriptPro do init.js sem o legado do editor");
-  const fonteInit = readFileSync(INIT, "utf8");
-  const astInit = acorn.parse(fonteInit, { ecmaVersion: "latest" }) as unknown as No;
-  let loadScript = "";
-  const procura = (n: unknown): void => {
-    if (!n || typeof n !== "object") return;
-    if (Array.isArray(n)) {
-      n.forEach(procura);
-      return;
-    }
-    const no = n as No;
-    if (no.type === "FunctionDeclaration" && no.id?.name === "loadScriptPro") loadScript = fonteInit.slice(no.start, no.end);
-    for (const k of Object.keys(no)) if (k !== "type") procura(no[k]);
-  };
-  procura(astInit);
-  checar("achou loadScriptPro", loadScript.length > 0);
-  checar(
-    "nao carrega mais o adapter legado nem o monolito",
-    !loadScript.includes("sei-pro-editor-adapter.js") && !loadScript.includes("sei-pro-editor.js"),
-  );
-  checar("nao depende mais do atributo do bundle", !loadScript.includes(ATRIBUTO_CEDENCIA));
-  checar(
-    "moment e loadFilesUI continuam no ramo do editor, e o sei-legis.js nao",
-    ["moment.min.js", "loadFilesUI()"].every((t) => loadScript.includes(t)) && !loadScript.includes("sei-legis.js"),
-  );
+  // O monolito, o adapter legado, o sei-legis.js e o init.js foram apagados: a barra vem do bundle que o init_editor.js injeta.
+  secao("cedencia: sem o legado do editor");
   checar(
     "os dois arquivos sairam do dist/js",
-    ["sei-pro-editor.js", "sei-pro-editor-adapter.js"].every((f) => !existsSync(fileURLToPath(new URL(`../../dist/js/${f}`, INIT)))),
+    ["sei-pro-editor.js", "sei-pro-editor-adapter.js"].every((f) => !existsSync(fileURLToPath(new URL(`../../dist/js/${f}`, import.meta.url)))),
   );
   const raiz = fileURLToPath(new URL("../../dist/js/modules/editor/", import.meta.url));
   igual(
@@ -113,15 +78,15 @@ export function verificarManifest(): void {
   };
   const bloco = (js: string) => m.content_scripts.find((c) => c.js?.includes(js));
   const editor = bloco("js/init_editor.js");
-  const legado = m.content_scripts.find((c) => c.js?.includes("js/init.js") && c.matches.some((x) => /acao=editor_montar/.test(x)));
-  checar("existe o bloco do init_editor.js e o do editor legado", !!editor && !!legado);
-  igual("o bloco novo tem os mesmos matches do editor legado", editor?.matches, legado?.matches);
+  const ponte = m.content_scripts.find((c) => c.js?.includes("js/ponte-config.js") && c.matches.some((x) => /acao=editor_montar/.test(x)));
+  checar("existe o bloco do init_editor.js e o do ponte-config no editor", !!editor && !!ponte);
+  igual("o bloco novo tem os mesmos matches do ponte-config no editor", editor?.matches, ponte?.matches);
   igual(
-    "o bloco novo tem os mesmos exclude_matches do editor legado (nao carrega no host de outra variante)",
+    "o bloco novo tem os mesmos exclude_matches do ponte-config no editor (nao carrega no host de outra variante)",
     editor?.exclude_matches,
-    legado?.exclude_matches,
+    ponte?.exclude_matches,
   );
-  checar("o legado de fato exclui algum host (a comparacao acima nao e vazia)", (legado?.exclude_matches?.length ?? 0) > 0);
+  checar("ha host excluido (a comparacao acima nao e vazia)", (ponte?.exclude_matches?.length ?? 0) > 0);
   checar(
     "o bundle da pagina e recurso acessivel",
     m.web_accessible_resources.some((r) => r.resources.includes("js/editor/pagina.js")),

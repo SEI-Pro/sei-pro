@@ -159,7 +159,7 @@ const GEOMETRIA = "popup,width=420,height=1000,left=1500,top=0";
   const manifesto = {
     version: "9.9.9",
     content_scripts: [
-      { matches: ["a"], js: ["js/init_all.js"] },
+      { matches: ["a"], js: ["js/ponte-config.js"] },
       { matches: ["b"], js: ["js/init_agente.js"] },
       { matches: ["c"], js: ["js/x.js", "js/init_agente.js"], css: ["css/x.css"] },
     ],
@@ -168,7 +168,7 @@ const GEOMETRIA = "popup,width=420,height=1000,left=1500,top=0";
   const servido = alvo.chrome.runtime.getManifest();
   assert.ok(!JSON.stringify(servido).includes("init_agente.js"), "manifesto servido sem init_agente.js");
   assert.deepEqual(servido.content_scripts, [
-    { matches: ["a"], js: ["js/init_all.js"] },
+    { matches: ["a"], js: ["js/ponte-config.js"] },
     { matches: ["c"], js: ["js/x.js"], css: ["css/x.css"] },
   ]);
   assert.equal(manifesto.content_scripts.length, 3, "o original nao muda");

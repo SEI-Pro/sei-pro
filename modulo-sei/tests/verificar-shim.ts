@@ -493,9 +493,7 @@ async function main() {
     for (const c of abertos) c.close();
   }
 
-  // --- namespace na sessao ('new_extension'), como getPathExtensionPro() de init_all.js grava.
-  // No modo modulo o sei-functions-pro.js roda ANTES do init_all.js (ordem do manifesto) e le URL_SPRO da
-  // sessao; na 1a pagina da aba ela estava vazia e os icones da barra saiam como "undefinedicons/...".
+  // --- namespace na sessao ('new_extension'), com a base do modulo no lugar do que outra copia tenha deixado.
   {
     const m = { name: "SEI Pro", short_name: "SEI Pro Lab", version: "9.9.9", homepage_url: "https://h", icons: { 16: "i.png" } };
     const alvo = criarAlvo();
@@ -509,8 +507,8 @@ async function main() {
       VERSION_SPRO: "9.9.9",
       ICON_SPRO: { 16: "i.png" },
     });
-    // URL_SPRO = getURL('js/sei-pro.js') sem 'js/sei-pro.js', a mesma conta de pathExtensionSEIPro()
-    assert.equal(alvo.chrome.runtime.getURL("js/sei-pro.js").replace("js/sei-pro.js", ""), "/sei/modulos/seipro/ext/");
+    // URL_SPRO = getURL(""), a raiz da extensao dentro do modulo
+    assert.equal(alvo.chrome.runtime.getURL(""), "/sei/modulos/seipro/ext/");
     // extensao antiga (SPro) usa outra chave, que o _P() nao le; sessao quebrada nao derruba o shim
     const antiga = new StorageFalso();
     instalarShim(criarAlvo(), {

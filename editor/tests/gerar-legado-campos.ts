@@ -6,7 +6,7 @@
  * moment e o jmespath do `dist/js/lib`, o DOM do linkedom, a data fixa 2026-12-06, `siglaUnidadeAtual = "SEPRO"` e os dados de
  * `fixtures/dados-processo.json`. Sem o plugin do QR Code o `getQRProcesso` devolve "" (o QR e testado a parte).
  * O monolito e as funcoes de D6 do `sei-functions-pro.js` foram apagados: as duas fontes vem do commit `REF_LEGADO` da
- * master (`fonte-legado.ts`); as bibliotecas, do `dist/js/lib` atual.
+ * master (`fonte-legado.ts`), bibliotecas inclusive.
  * Uso: `npx tsx tests/gerar-legado-campos.ts`.
  * O teste (`tests/nucleo/campos-dinamicos.ts`) le so o JSON.
  */
@@ -19,7 +19,6 @@ import { parseHTML } from "linkedom";
 import { fonteLegada } from "./fonte-legado";
 
 const aqui = dirname(fileURLToPath(import.meta.url));
-const dist = join(aqui, "../../dist/js");
 
 /** Fonte das declaracoes `function <nome>` de um arquivo do legado (no commit `REF_LEGADO`). */
 function extrair(arquivo: string, nomes: string[]): string {
@@ -36,10 +35,10 @@ function extrair(arquivo: string, nomes: string[]): string {
     .join("\n");
 }
 
-/** Biblioteca UMD do `dist/js/lib` avaliada como CommonJS. */
+/** Biblioteca UMD do `dist/js/lib` (no commit do legado) avaliada como CommonJS. */
 function umd(arquivo: string): unknown {
   const modulo = { exports: {} as unknown };
-  new Function("module", "exports", readFileSync(join(dist, "lib", arquivo), "utf8"))(modulo, modulo.exports);
+  new Function("module", "exports", fonteLegada(`lib/${arquivo}`))(modulo, modulo.exports);
   return modulo.exports;
 }
 

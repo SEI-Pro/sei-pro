@@ -70,19 +70,12 @@
     },
     {
       "js": [
-        "js/lib/jquery-3.7.1.min.js",
-        "js/lib/jquery-ui.min.js",
-        "js/lib/jmespath.min.js",
-        "js/lib/purify.min.js",
-        "js/lib/moment.min.js",
-        "js/sei-functions-pro.js",
-        "js/init_all.js"
+        "js/ponte-config.js"
       ],
       "css": [
         "css/sei-pro.css",
         "css/fontawesome.pro.min.css",
-        "css/fontawesome.min.css",
-        "css/jquery-ui.css"
+        "css/fontawesome.min.css"
       ],
       "matches": [
         "*://*.br/sei/*",
@@ -182,20 +175,14 @@
     },
     {
       "js": [
-        "js/lib/jquery-3.7.1.min.js",
-        "js/lib/jquery-ui.min.js",
-        "js/lib/jmespath.min.js",
-        "js/lib/purify.min.js",
-        "js/lib/moment.min.js",
-        "js/sei-functions-pro.js",
-        "js/init.js",
-        "js/init_ferramentaspdf.js"
+        "js/ponte-config.js",
+        "js/init_ferramentaspdf.js",
+        "js/ponte-config-ferramentas.js"
       ],
       "css": [
         "css/sei-pro.css",
         "css/fontawesome.pro.min.css",
-        "css/fontawesome.min.css",
-        "css/jquery-ui.css"
+        "css/fontawesome.min.css"
       ],
       "matches": [
         "*://*.br/*controlador.php?acao=procedimento_trabalhar*",
@@ -241,11 +228,8 @@
     },
     {
       "js": [
-        "js/lib/jquery-3.7.1.min.js",
-        "js/lib/jmespath.min.js",
-        "js/lib/purify.min.js",
-        "js/sei-functions-pro.js",
-        "js/init.js"
+        "js/ponte-config.js",
+        "js/ponte-config-ferramentas.js"
       ],
       "all_frames": true,
       "matches": [
@@ -342,11 +326,7 @@
     },
     {
       "js": [
-        "js/lib/jquery-3.7.1.min.js",
-        "js/lib/jmespath.min.js",
-        "js/lib/purify.min.js",
-        "js/lib/moment.min.js",
-        "js/init.js"
+        "js/ponte-config.js"
       ],
       "css": [
         "css/sei-pro.css"
@@ -1536,12 +1516,6 @@
   "web_accessible_resources": [
     {
       "resources": [
-        "js/lib/jquery-3.7.1.min.js",
-        "js/lib/jquery-preservar-plugins-pro.js",
-        "js/lib/jquery-ui.min.js",
-        "js/lib/jmespath.min.js",
-        "js/lib/purify.min.js",
-        "js/lib/moment.min.js",
         "js/lib/leaflet.js",
         "js/lib/leaflet-geocoder.js",
         "js/lib/filerobot-image-editor.min.js",
@@ -1549,19 +1523,11 @@
         "js/lib/sei-pro-exportar-doc.js",
         "js/lib/buffer.min.js",
         "js/lib/mammoth.browser.min.js",
-        "js/sei-functions-pro.js",
+        "js/ponte-config-pagina.js",
         "js/aviso_copias.js",
-        "js/sei-pro.js",
         "js/modules/editor/*.js",
         "icons/lab/icon-32.png",
         "css/sei-pro.css",
-        "css/jquery-ui.css",
-        "css/images/ui-icons_444444_256x240.png",
-        "css/images/ui-icons_777777_256x240.png",
-        "css/images/ui-icons_555555_256x240.png",
-        "css/images/ui-icons_ffffff_256x240.png",
-        "css/images/ui-icons_cc0000_256x240.png",
-        "css/images/ui-icons_777620_256x240.png",
         "css/fontawesome.pro.min.css",
         "css/fontawesome.min.css",
         "css/leaflet.css",
