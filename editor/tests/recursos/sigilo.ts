@@ -279,6 +279,11 @@ export async function verificarSigilo(): Promise<void> {
         `<p>${l("x")} e ${m(`oi ${l("ana")} fim`)} ou ${LIVRE}</p>`,
         `<p>x e ${T} ou ${LIVRE}</p>`,
       ],
+      [
+        "tarja dentro da marca: o link que ela cobria",
+        `<p>${l("x")} e ${m('oi <span class="sigiloSEI_tarja" data-text="&lt;a href=&quot;mailto:ana@x.br&quot;&gt;ana&lt;/a&gt;">█</span> fim')} ou ${LIVRE}</p>`,
+        `<p>x e ${T} ou ${LIVRE}</p>`,
+      ],
       ["link em volta do paragrafo", `<div><a ${LINK}><p>x ${m("ana")}</p></a>${LIVRE}</div>`, `<div><p>x ${T}</p>${LIVRE}</div>`],
       ["link de outro paragrafo: fica", `<div><p>${m("ana")}</p><p>${LIVRE}</p></div>`, `<div><p>${T}</p><p>${LIVRE}</p></div>`],
     ] as const)

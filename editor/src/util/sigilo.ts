@@ -67,8 +67,12 @@ const chaveDoElemento = (a: Element): string | null =>
 
 /** Chaves dos links que havia no texto coberto (o HTML original guardado em `data-text`). */
 export function chavesDoOriginal(doc: Document, original: string | null | undefined): string[] {
-  if (!original || !/<a\s/i.test(original)) return [];
-  return [...corpoInerte(doc, original).querySelectorAll("a")].map(chaveDoElemento).filter((x) => x !== null);
+  if (!original || !/<a\s|data-text/i.test(original)) return [];
+  const corpo = corpoInerte(doc, original);
+  const chaves = [...corpo.querySelectorAll("a")].map(chaveDoElemento).filter((x) => x !== null);
+  // tarja dentro do trecho coberto: o original dela tambem conta
+  for (const t of corpo.querySelectorAll("[data-text]")) chaves.push(...chavesDoOriginal(doc, t.getAttribute("data-text")));
+  return chaves;
 }
 
 /** Links do corpo que expoem uma tarja (ver `chavesExpostas`): os do paragrafo dela e o que a contem, mesmo em volta do paragrafo. */
