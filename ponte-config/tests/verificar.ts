@@ -9,6 +9,8 @@ import { readFileSync } from "node:fs";
 import { parseHTML } from "linkedom";
 import { type Deps, iniciar } from "../src/base/iniciar";
 import { injetarFerramentas } from "../src/ferramentas/injetar";
+import { depsDaExtensao } from "../src/opcoes/deps";
+import { type DepsOpcoes, iniciarOpcoes } from "../src/opcoes/iniciar";
 import { iniciarPagina } from "../src/pagina/iniciar";
 
 // biome-ignore lint/suspicious/noExplicitAny: fakes de teste
@@ -58,12 +60,19 @@ function montar(o: Opcoes = {}) {
     sessionStorage: sessao,
     SEIPRO_MODULO: o.modulo,
   } as unknown as Window;
-  const deps: Deps = {
+  const deps: Deps = { url: (c) => `chrome-extension://id/${c}` };
+  const opcoes: DepsOpcoes = {
     lerDataValues: async () => (o.semDataValues ? undefined : (o.dataValues ?? "")),
     aoMudarDataValues: (f) => ouvintes.push(f),
-    url: (c) => `chrome-extension://id/${c}`,
   };
-  return { doc, win, deps, local, sessao, ouvintes, rodar: () => iniciar(doc, win, deps) };
+  const rodarOpcoes = () => iniciarOpcoes(doc, win, opcoes);
+  // nas paginas do init.js o manifest carrega os dois; no resto, so o primeiro (`rodarBase`)
+  const rodarBase = () => iniciar(doc, win, deps);
+  const rodar = () => {
+    rodarBase();
+    rodarOpcoes();
+  };
+  return { doc, win, deps, local, sessao, ouvintes, rodar, rodarBase, rodarOpcoes };
 }
 
 const perfis = JSON.stringify([
@@ -114,6 +123,53 @@ for (const [versao, classes] of [
   c.rodar();
   assert.deepEqual([...c.doc.body.classList], ["newSEI", "isSEI_5"]);
   assert.deepEqual(JSON.parse(c.local.getItem("optionsPro")!), { isNewSEI: true, a: 1 });
+}
+
+// ---- cobertura ampla (qualquer *.br/sei/*, *.org/sei/*...): um site que nao e SEI nao recebe o perfil nem a chave do
+// Atividades; as chaves de IA deixadas por versoes anteriores sao apagadas tambem ali (so apaga)
+{
+  const c = montar({ dataValues: perfis, local: { configBasePro_openai: "x", configBasePro_gemini: "y" } });
+  c.rodarBase();
+  await tique();
+  assert.deepEqual(
+    c.local.gravadas.filter((k) => /configBasePro/.test(k)),
+    [],
+  );
+  assert.equal(c.ouvintes.length, 0);
+  assert.ok(c.local.getItem("configBasePro_openai") === null && c.local.getItem("configBasePro_gemini") === null);
+}
+
+// ---- o manifest so lista as opcoes onde o init.js rodava; o Modulo SEI Pro segue o mesmo manifest
+{
+  const manifesto = JSON.parse(readFileSync(new URL("../../dist/manifest.json", import.meta.url), "utf8"));
+  const blocos = (manifesto.content_scripts as Q[]).filter((b) => b.js?.includes("js/ponte-config-opcoes.js"));
+  assert.equal(blocos.length, 3, "listas e processo, quadros do Controle e editor");
+  const ACOES =
+    /controlador\.php\?acao=(procedimento_trabalhar|procedimento_controlar|rel_bloco_protocolo_listar|bloco_interno_listar|procedimento_sobrestado_listar|contato_listar|bloco_reuniao_listar|bloco_assinatura_listar|acompanhamento_listar|editor_montar|texto_padrao_interno_alterar|texto_padrao_interno_cadastrar|secao_modelo_alterar)\*$/;
+  for (const b of blocos) {
+    for (const m of b.matches) assert.match(m, ACOES, "as opcoes nao podem entrar em padrao amplo");
+    assert.deepEqual(b.exclude_matches, ["*://sei.antaq1.gov.br/*"]);
+    assert.ok(b.js.indexOf("js/ponte-config.js") < b.js.indexOf("js/ponte-config-opcoes.js"));
+  }
+}
+
+// ---- Firefox MV2: `chrome.*` so aceita callback (await devolveria undefined); `browser.*` devolve Promise
+{
+  const ouvintes: Array<(m: Q, area: string) => void> = [];
+  const onChanged = { addListener: (f: (m: Q, area: string) => void) => ouvintes.push(f) };
+  const chrome = { storage: { sync: { get: () => undefined }, onChanged } };
+  const browser = { storage: { sync: { get: async () => ({ dataValues: "do-browser" }) }, onChanged } };
+  const firefox = depsDaExtensao({ chrome, browser });
+  assert.equal(await firefox.lerDataValues(), "do-browser");
+  const vistos: unknown[] = [];
+  firefox.aoMudarDataValues((v) => vistos.push(v));
+  ouvintes[0]!({ dataValues: { newValue: "local" } }, "local");
+  ouvintes[0]!({ dataValues: { newValue: "novo" } }, "sync");
+  assert.deepEqual(vistos, ["novo"]);
+  // Chrome e Modulo (sem `browser`, ou um `browser` da pagina que nao e o da extensao): vale o `chrome`
+  const promessa = { storage: { sync: { get: async () => ({ dataValues: "do-chrome" }) }, onChanged } };
+  for (const b of [undefined, { nome: "biblioteca da pagina" }])
+    assert.equal(await depsDaExtensao({ chrome: promessa, browser: b }).lerDataValues(), "do-chrome");
 }
 
 // ---- configBasePro: so configGeral e atividades; nenhuma credencial; chaves antigas de IA apagadas
@@ -206,6 +262,14 @@ for (const [nome, o] of [
   const m = montar({ modulo: { carregados: ["js/ponte-config-pagina.js"] } });
   m.rodar();
   assert.equal(m.doc.querySelector(PAGINA_SCRIPT), null);
+  // sob o modulo o arquivo vem do Apache: a versao na URL evita o cache da anterior (como o injetor faz)
+  const v = montar({ modulo: { versao: "3.9.9", carregados: [] } });
+  v.rodar();
+  injetarFerramentas(v.doc, v.win, v.deps.url);
+  assert.deepEqual(
+    [...v.doc.querySelectorAll("script[src]")].map((e) => e.getAttribute("src")),
+    ["chrome-extension://id/js/ponte-config-pagina.js?v3.9.9", "chrome-extension://id/js/sei-pro-ferramentaspdf.js?v3.9.9"],
+  );
 }
 // copia da extensao com a marca do modulo: nenhum efeito
 {
@@ -386,7 +450,7 @@ for (const [acao, corpo, esperado] of [
 }
 
 // ---- nada de legado novo: nenhuma funcao publicada em window, nenhum innerHTML
-for (const arq of ["base/iniciar.ts", "ferramentas/injetar.ts", "pagina/iniciar.ts", "injetar.ts", "editor.ts"]) {
+for (const arq of ["base/iniciar.ts", "opcoes/iniciar.ts", "ferramentas/injetar.ts", "pagina/iniciar.ts", "injetar.ts", "editor.ts"]) {
   const src = readFileSync(new URL(`../src/${arq}`, import.meta.url), "utf8");
   assert.ok(!/innerHTML\s*=/.test(src), arq);
 }

@@ -47,11 +47,14 @@ function removerAtividades(local: Storage): void {
   });
 }
 
-/** Grava o perfil de Atividades escolhido, ou apaga o que houver (sem perfil, ou numa URL com `acao_pro`). */
-export function carregarAtividades(local: Storage, dataValues: unknown, busca: string): void {
-  // Versoes anteriores gravavam as chaves de IA no localStorage do SEI: apaga em toda carga.
+/** Versoes anteriores gravavam as chaves de IA no localStorage do SEI: apaga em toda carga. So apaga. */
+export function apagarChavesDeIA(local: Storage): void {
   local.removeItem("configBasePro_openai");
   local.removeItem("configBasePro_gemini");
+}
+
+/** Grava o perfil de Atividades escolhido, ou apaga o que houver (sem perfil, ou numa URL com `acao_pro`). */
+export function carregarAtividades(local: Storage, dataValues: unknown, busca: string): void {
   const perfis =
     new URLSearchParams(busca).get("acao_pro") === null
       ? perfisDe(dataValues).filter((p) => p.baseTipo === "atividades" && (p.conexaoTipo === "api" || p.conexaoTipo === "googleapi"))

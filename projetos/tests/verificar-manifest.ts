@@ -50,12 +50,13 @@ export async function verificarManifest(): Promise<void> {
     PACOTE_PAGINA.filter((r) => !war.includes(r)),
   );
   const ponte = await readFile(join(DIST, "js", "ponte-config.js"));
+  const opcoes = await readFile(join(DIST, "js", "ponte-config-opcoes.js"));
   checar(
     "o perfil do Atividades segue gravado para o importador do Projetos (configBasePro_atividades)",
-    ponte.toString("utf8").includes("configBasePro_atividades"),
+    opcoes.toString("utf8").includes("configBasePro_atividades"),
   );
   checar(
-    "ponte-config.js e so ASCII",
-    ponte.every((b) => b <= 0x7f),
+    "ponte-config.js e ponte-config-opcoes.js sao so ASCII",
+    [...ponte, ...opcoes].every((b) => b <= 0x7f),
   );
 }

@@ -55,9 +55,9 @@ assert.deepEqual(
   com("js/ponte-config.js").map((b) => b.js),
   [
     ["js/ponte-config.js"],
-    ["js/ponte-config.js", "js/init_ferramentaspdf.js", "js/ponte-config-ferramentas.js"],
-    ["js/ponte-config.js", "js/ponte-config-ferramentas.js"],
-    ["js/ponte-config.js"],
+    ["js/ponte-config.js", "js/ponte-config-opcoes.js", "js/init_ferramentaspdf.js", "js/ponte-config-ferramentas.js"],
+    ["js/ponte-config.js", "js/ponte-config-opcoes.js", "js/ponte-config-ferramentas.js"],
+    ["js/ponte-config.js", "js/ponte-config-opcoes.js"],
   ],
 );
 assert.ok(com("js/ponte-config.js")[2]!.all_frames, "o bloco do Controle vale em todos os quadros");

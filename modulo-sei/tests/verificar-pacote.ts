@@ -32,6 +32,7 @@ for (const arq of [
   "compat/chrome-shim.js",
   "ext/manifest.json",
   "ext/js/ponte-config.js",
+  "ext/js/ponte-config-opcoes.js",
   "ext/js/ponte-config-ferramentas.js",
   "ext/js/ponte-config-pagina.js",
   "ext/js/sei-pro-ferramentaspdf.js",
@@ -176,6 +177,18 @@ for (const js of ["js/ponte-config.js", "js/init_estilo.js", "js/ponte-config-fe
   assert.ok(saidaHtml.includes(`ext/${js}`), `Controle de Processos sem ${js}`);
 }
 assert.ok(!/jquery/i.test(saidaHtml));
+
+// As opcoes (perfil e chave do Atividades no localStorage) so onde o init.js rodava, tambem sob o modulo: o manifest
+// embutido na tabela e o que decide. Numa pagina qualquer de /sei/ entra a base, nao as opcoes.
+{
+  const receber = (uri: string) =>
+    execFileSync("php", ["-r", php.replace(/'uri'=>'[^']*'/, `'uri'=>'${uri}'`)]).toString();
+  assert.ok(saidaHtml.includes("ext/js/ponte-config-opcoes.js"), "Controle de Processos sem as opcoes");
+  assert.ok(receber("/sei/controlador.php?acao=editor_montar&infra_hash=abc").includes("ext/js/ponte-config-opcoes.js"));
+  const qualquer = receber("/sei/controlador.php?acao=usuario_externo_listar&infra_hash=abc");
+  assert.ok(qualquer.includes("ext/js/ponte-config.js"));
+  assert.ok(!qualquer.includes("ponte-config-opcoes.js"), "pagina qualquer recebeu as opcoes");
+}
 
 // Classe de integracao com stubs minimos do SEI. Cenarios: injecao.php ausente (sem fatal),
 // CLI (sem buffer) e web em controlador.php (com buffer).

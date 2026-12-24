@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 const saidas = [
   ['src/base/main.ts', '../dist/js/ponte-config.js'],
+  ['src/opcoes/main.ts', '../dist/js/ponte-config-opcoes.js'],
   ['src/ferramentas/main.ts', '../dist/js/ponte-config-ferramentas.js'],
   ['src/pagina/main.ts', '../dist/js/ponte-config-pagina.js'],
 ];

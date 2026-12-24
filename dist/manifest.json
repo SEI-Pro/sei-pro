@@ -176,6 +176,7 @@
     {
       "js": [
         "js/ponte-config.js",
+        "js/ponte-config-opcoes.js",
         "js/init_ferramentaspdf.js",
         "js/ponte-config-ferramentas.js"
       ],
@@ -229,6 +230,7 @@
     {
       "js": [
         "js/ponte-config.js",
+        "js/ponte-config-opcoes.js",
         "js/ponte-config-ferramentas.js"
       ],
       "all_frames": true,
@@ -326,7 +328,8 @@
     },
     {
       "js": [
-        "js/ponte-config.js"
+        "js/ponte-config.js",
+        "js/ponte-config-opcoes.js"
       ],
       "css": [
         "css/sei-pro.css"
