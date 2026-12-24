@@ -52,8 +52,8 @@ export const REGRAS_ATRIBUTOS = [
   { name: REGRA_TAGS, styles: true },
   { name: REGRA_FORMATACAO, classes: true },
   { name: /^a$/, classes: true },
-  // href, target e rel sao do plugin de link. Sem `title`: ficaria no <a>, por fora da tarja de sigilo do texto
-  { name: /^a$/, attributes: [{ key: /^(id|name|data-(norma|normafull|index))$/, value: true }] },
+  // href, target e rel sao do plugin de link. Sem `title` nem `data-normafull`: ficariam no <a>, por fora da tarja de sigilo do texto
+  { name: /^a$/, attributes: [{ key: /^(id|name|data-(norma|index))$/, value: true }] },
 ];
 
 /**

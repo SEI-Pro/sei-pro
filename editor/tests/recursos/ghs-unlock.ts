@@ -96,7 +96,6 @@ export async function verificarGhsUnlock(): Promise<void> {
     ["a", "id"],
     ["a", "name"],
     ["a", "data-norma"],
-    ["a", "data-normafull"],
     ["a", "data-index"],
     ["ol", "start"],
     ["ol", "type"],
@@ -107,6 +106,7 @@ export async function verificarGhsUnlock(): Promise<void> {
   for (const [tag, nome, porque] of [
     ["a", "ping", "avisa um terceiro a cada clique"],
     ["a", "title", "sobrevive fora da tarja de sigilo"],
+    ["a", "data-normafull", "titulo por extenso, que ninguem le: sobrevive fora da tarja de sigilo"],
     ["a", "jsaction", "lixo da pagina de origem"],
     ["a", "contenteditable", "prende o cursor"],
     ["a", "href", "quem cuida e o plugin de link do CK5"],
