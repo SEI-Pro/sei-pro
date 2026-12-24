@@ -1,5 +1,6 @@
 /** `sanitizarImportado` contra HTML hostil, no parser do jsdom (o linkedom nao serve ao DOMPurify). */
 import { JSDOM } from "jsdom";
+import { urlExterna } from "../src/util/recurso";
 import { sanitizarImportado } from "../src/util/sanitizar";
 import { checar, igual, secao } from "./util";
 
@@ -59,6 +60,9 @@ export function verificarSanitizar(): void {
     "javascript:alert(1)",
   ])
     igual(`img recusada vira aviso: ${src}`, sanitizarImportado(`<p><img src="${src}" alt="a">fim</p>`, noSei), `<p>${AVISO}fim</p>`);
+  // quem baixa usa o texto cru: com U+00A0 na frente o navegador o resolve contra a pagina do SEI
+  igual("U+00A0 antes do https nao e endereco externo", urlExterna("\u00a0https://x/../../../controlador.php", "sei.exemplo.gov.br"), false);
+  igual("espaco comum nas bordas continua valendo", urlExterna(" https://x.gov.br/a.png\n", "sei.exemplo.gov.br"), true);
   igual("img sem src tambem", sanitizarImportado("<p><img></p>", noSei), `<p>${AVISO}</p>`);
   igual(
     "https de fora e data:image ficam; srcset sai; video, audio e source nao entram",
