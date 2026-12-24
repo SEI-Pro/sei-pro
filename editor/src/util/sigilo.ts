@@ -27,21 +27,24 @@ export function desembrulhar(el: Element): void {
   pai.removeChild(el);
 }
 
-/** Um pedaco do paragrafo, na ordem: texto (tarja ou nao, com a chave do link dele) ou barreira (quebra, imagem: sem link). */
+/** Um pedaco do paragrafo, na ordem: texto (tarja ou nao), quebra ou imagem, com a chave do link em que esta. */
 export interface Pedaco {
   tarja: boolean;
   link: string | null;
+  /** Na tarja: chaves dos links que havia dentro da marca (do `data-text`). */
+  dentro?: string[];
 }
 
 /**
  * Chaves dos links de um paragrafo que expoem uma tarja: o `href`, o `name`, o `id` e o `data-norma` costumam repetir o dado
- * coberto. Contam o link da propria tarja e, se ela nao tem link, os encostados nela: marcar parte de um link o parte
+ * coberto. Contam o link da propria tarja, os que havia dentro dela e, se ela nao tem link, os encostados nela: marcar parte de um link o parte
  * (`<a>x </a><span sigilo>dado</span><a> y</a>`), as vezes com negrito no meio. Todo link do paragrafo com uma dessas chaves sai.
  */
 export function chavesExpostas(pedacos: Pedaco[]): Set<string> {
   const chaves = new Set<string>();
   pedacos.forEach((p, i) => {
     if (!p.tarja) return;
+    for (const link of p.dentro ?? []) chaves.add(link);
     for (const link of p.link !== null ? [p.link] : [pedacos[i - 1]?.link, pedacos[i + 1]?.link]) if (link) chaves.add(link);
   });
   return chaves;
@@ -62,7 +65,13 @@ export const textoVazio = (t: string): boolean => t.replace(/[\u200b\ufeff]/g, "
 const chaveDoElemento = (a: Element): string | null =>
   chaveDoLink(Object.fromEntries(a.getAttributeNames().map((n) => [n, a.getAttribute(n)])));
 
-/** Links do corpo que expoem uma tarja (ver `chavesExpostas`). */
+/** Chaves dos links que havia no texto coberto (o HTML original guardado em `data-text`). */
+export function chavesDoOriginal(doc: Document, original: string | null | undefined): string[] {
+  if (!original || !/<a\s/i.test(original)) return [];
+  return [...corpoInerte(doc, original).querySelectorAll("a")].map(chaveDoElemento).filter((x) => x !== null);
+}
+
+/** Links do corpo que expoem uma tarja (ver `chavesExpostas`): os do paragrafo dela e o que a contem, mesmo em volta do paragrafo. */
 function linksTarjados(corpo: Element): Element[] {
   const blocoDe = (no: Node): Element => {
     let el = no.parentNode as Element | null;
@@ -76,14 +85,18 @@ function linksTarjados(corpo: Element): Element[] {
     if (lista) lista.push(pedaco);
     else porBloco.set(bloco, [pedaco]);
   };
-  const andar = (el: Element, tarja: boolean, link: string | null): void => {
+  const andar = (el: Element, tarja: boolean, link: string | null, dentro?: string[]): void => {
     for (const no of el.childNodes) {
       if (no.nodeType === 3) {
-        if (!textoVazio(no.nodeValue ?? "")) juntar(no, { tarja, link });
+        if (!textoVazio(no.nodeValue ?? "")) juntar(no, { tarja, link, dentro });
       } else if (no.nodeType === 1) {
         const f = no as Element;
-        if (/^(br|img)$/i.test(f.tagName)) juntar(f, { tarja: false, link: null });
-        else andar(f, tarja || f.matches(`span.${CLASSE_TARJA}`), f.tagName === "A" ? chaveDoElemento(f) : link);
+        if (/^(br|img)$/i.test(f.tagName)) juntar(f, { tarja: false, link });
+        else {
+          const nova = f.matches(`span.${CLASSE_TARJA}`);
+          const original = nova ? chavesDoOriginal(corpo.ownerDocument as Document, f.getAttribute("data-text")) : dentro;
+          andar(f, tarja || nova, f.tagName === "A" ? chaveDoElemento(f) : link, original);
+        }
       }
     }
   };
@@ -91,7 +104,7 @@ function linksTarjados(corpo: Element): Element[] {
   const expostas = new Map([...porBloco].map(([bloco, pedacos]) => [bloco, chavesExpostas(pedacos)]));
   return [...corpo.querySelectorAll("a")].filter((a) => {
     const chave = chaveDoElemento(a);
-    return chave !== null && !!expostas.get(blocoDe(a))?.has(chave);
+    return chave !== null && (!!a.querySelector(`span.${CLASSE_TARJA}`) || !!expostas.get(blocoDe(a))?.has(chave));
   });
 }
 
@@ -112,12 +125,15 @@ export function tarjarMarcas(corpo: Element, o: OpcoesTarja): number {
     const original = sp.innerHTML;
     // id, title etc. da marca tambem podem repetir o dado
     for (const nome of sp.getAttributeNames()) if (nome !== "style") sp.removeAttribute(nome);
-    if (o.guardarOriginal) sp.setAttribute("data-text", original);
+    sp.setAttribute("data-text", original);
     sp.textContent = TARJA.repeat(sorteio(8, 15));
     sp.setAttribute("class", CLASSE_TARJA);
     tarjadas++;
   }
-  if (!o.guardarOriginal) soltarLinksTarjados(corpo);
+  if (!o.guardarOriginal) {
+    soltarLinksTarjados(corpo); // usa o `data-text` (os links que havia dentro da marca); so depois ele sai
+    for (const sp of corpo.querySelectorAll(`span.${CLASSE_TARJA}[data-text]`)) sp.removeAttribute("data-text");
+  }
   return tarjadas;
 }
 

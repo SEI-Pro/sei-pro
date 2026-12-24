@@ -8,6 +8,7 @@ import {
   CLASSE_MARCA,
   CLASSE_TARJA,
   chaveDoLink,
+  chavesDoOriginal,
   chavesExpostas,
   desembrulhar,
   type Pedaco,
@@ -250,15 +251,19 @@ interface NoCk4 {
   value?: string;
   type?: number;
 }
+const ehTarjaCk4 = (el: NoCk4): boolean => el.name === "span" && classesTemTarja(el.attributes?.class);
+const temTarjaCk4 = (el: NoCk4): boolean => (el.children ?? []).some((f) => ehTarjaCk4(f) || temTarjaCk4(f));
+
 /** Os pedacos do bloco do CK4 (ver `Pedaco`), sem entrar em blocos internos. */
-function pedacosCk4(el: NoCk4, tarja = false, link: string | null = null): Pedaco[] {
+function pedacosCk4(el: NoCk4, pai: Pedaco = { tarja: false, link: null }): Pedaco[] {
   return (el.children ?? []).flatMap((f): Pedaco[] => {
     if (f.type === 8) return []; // comentario
-    if (typeof f.name !== "string") return typeof f.value === "string" && !textoVazio(f.value) ? [{ tarja, link }] : [];
+    if (typeof f.name !== "string") return typeof f.value === "string" && !textoVazio(f.value) ? [pai] : [];
     if (BLOCO.test(f.name)) return [];
-    if (/^(br|img)$/.test(f.name)) return [{ tarja: false, link: null }];
-    const ehTarja = f.name === "span" && classesTemTarja(f.attributes?.class);
-    return pedacosCk4(f, tarja || ehTarja, f.name === "a" ? chaveDoLink(f.attributes ?? {}) : link);
+    if (/^(br|img)$/.test(f.name)) return [{ tarja: false, link: pai.link }];
+    if (ehTarjaCk4(f))
+      return pedacosCk4(f, { ...pai, tarja: true, dentro: chavesDoOriginal(globalThis.document, f.attributes?.["data-text"]) });
+    return pedacosCk4(f, f.name === "a" ? { ...pai, link: chaveDoLink(f.attributes ?? {}) } : pai);
   });
 }
 
@@ -274,25 +279,30 @@ export function registrarSaidaSigiloCK4Pro(editor: object | null | undefined): v
   if (!filtro || typeof filtro.addRules !== "function") return;
   e._saidaSigiloProRegistrada = true;
   // por bloco e uma vez so: o filtro ja troca o 1o link pelo conteudo antes de chegar ao 2o
-  const expostas = new WeakMap<NoCk4, Set<string>>();
+  const porBloco = new WeakMap<NoCk4, Set<string>>();
+  const expostas = (el: NoCk4): Set<string> => {
+    let bloco = el;
+    while (bloco.parent && (bloco === el || !BLOCO.test(bloco.name ?? ""))) bloco = bloco.parent;
+    let chaves = porBloco.get(bloco);
+    if (!chaves) {
+      chaves = chavesExpostas(pedacosCk4(bloco));
+      porBloco.set(bloco, chaves);
+    }
+    return chaves;
+  };
   filtro.addRules(
     {
       elements: {
-        span(el: { attributes?: Record<string, string> }) {
-          const attrs = el.attributes;
-          if (attrs && classesTemTarja(attrs.class)) delete attrs["data-text"];
+        span(el: NoCk4) {
+          if (!el.attributes || !classesTemTarja(el.attributes.class)) return;
+          expostas(el); // antes de o data-text sair: ele diz que links havia dentro da marca
+          delete el.attributes["data-text"];
         },
         a(el: NoCk4) {
           const chave = chaveDoLink(el.attributes ?? {});
           if (chave === null) return;
-          let bloco = el;
-          while (bloco.parent && !(bloco !== el && BLOCO.test(bloco.name ?? ""))) bloco = bloco.parent;
-          let chaves = expostas.get(bloco);
-          if (!chaves) {
-            chaves = chavesExpostas(pedacosCk4(bloco));
-            expostas.set(bloco, chaves);
-          }
-          if (chaves.has(chave)) el.name = "";
+          // `expostas` primeiro: le o bloco enquanto os links dele estao inteiros
+          if (expostas(el).has(chave) || temTarjaCk4(el)) el.name = "";
         },
       },
     },
@@ -325,7 +335,7 @@ function emLinkTarjado(no: NoModelo): boolean {
   const chave = chaveNoModelo(no);
   if (chave === null || !no.parent?.getChildren) return false;
   const pedacos = [...no.parent.getChildren()].map((x): Pedaco => {
-    if (!x.is?.("$text")) return { tarja: false, link: null };
+    if (!x.is?.("$text")) return { tarja: false, link: chaveNoModelo(x) };
     return { tarja: classesTemTarja((x.getAttribute("htmlSpan") as ValorGhs | undefined)?.classes), link: chaveNoModelo(x) };
   });
   return chavesExpostas(pedacos).has(chave);

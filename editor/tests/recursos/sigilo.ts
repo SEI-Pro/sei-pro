@@ -272,6 +272,14 @@ export async function verificarSigilo(): Promise<void> {
       ["pedaco separado por quebra", `<p>${l(`x ${m("ana")}`)}<br>${l("y")} ${LIVRE}</p>`, `<p>x ${T}<br>y ${LIVRE}</p>`],
       ["tarja antiga entre dois pedacos", `<p>${l("x ")}${T}${l(" y")}</p>`, `<p>x ${T} y</p>`],
       ["link depois da quebra, com outro endereco: fica", `<p>${m("ana")}<br>${LIVRE}</p>`, `<p>${T}<br>${LIVRE}</p>`],
+      ["quebra na ponta do vizinho", `<p>${l("x<br>")}${m(l("ana"))}</p>`, `<p>x<br>${T}</p>`],
+      ["imagem na ponta do vizinho", `<p>${l('x<img src="i.png">')}${m("ana")}</p>`, `<p>x<img src="i.png">${T}</p>`],
+      [
+        "mesmo link longe da marca, no paragrafo",
+        `<p>${l("x")} e ${m(`oi ${l("ana")} fim`)} ou ${LIVRE}</p>`,
+        `<p>x e ${T} ou ${LIVRE}</p>`,
+      ],
+      ["link em volta do paragrafo", `<div><a ${LINK}><p>x ${m("ana")}</p></a>${LIVRE}</div>`, `<div><p>x ${T}</p>${LIVRE}</div>`],
       ["link de outro paragrafo: fica", `<div><p>${m("ana")}</p><p>${LIVRE}</p></div>`, `<div><p>${T}</p><p>${LIVRE}</p></div>`],
     ] as const)
       igual(`link em pedacos (${nome})`, tarjar(html, false).innerHTML, esperado);
@@ -319,6 +327,23 @@ export async function verificarSigilo(): Promise<void> {
       ["", "", "a", ""],
     );
     regras.elements.a?.({ name: "a" });
+    const antiga = no("span", { class: "sigiloSEI_tarja", "data-text": 'oi <a href="mailto:ana@x.br">ana</a> fim' }, [tx("██")]);
+    const longe = no("a", { ...H4 }, [tx("x")]);
+    const outro = no("a", { href: "https://e.br/" }, [tx("livre")]);
+    no("p", {}, [antiga, tx(" e "), longe, tx(" ou "), outro]);
+    regras.elements.span(antiga); // o filtro visita a tarja antes: o data-text ja saiu quando chega ao link
+    for (const a of [longe, outro]) regras.elements.a?.(a);
+    igual(
+      "CK4: o link que estava dentro da marca (data-text) tambem sai do resto do paragrafo",
+      [longe.name, outro.name, antiga.attributes["data-text"]],
+      ["", "a", undefined],
+    );
+    const comQuebra = no("a", { ...H4 }, [tx("x"), no("br", {})]);
+    no("p", {}, [comQuebra, tarja4()]);
+    const emVolta = no("a", { ...H4 }, [no("p", {}, [tx("x"), tarja4()])]);
+    no("div", {}, [emVolta]);
+    for (const a of [comQuebra, emVolta]) regras.elements.a?.(a);
+    igual("CK4: link com quebra na ponta e link em volta do paragrafo tambem", [comQuebra.name, emVolta.name], ["", ""]);
 
     // CK5: atributos de link no pipeline de dados
     let fn: Qualquer;
@@ -365,6 +390,8 @@ export async function verificarSigilo(): Promise<void> {
     );
     const [q1, , , q4] = fila({ ...H, ...tj }, { quebra: true }, { bold: true }, H);
     checar("CK5: pedaco do mesmo link depois de uma quebra de linha tambem", gasto(q4, "linkHref") && gasto(q1, "linkHref"));
+    const [b1] = fila(H, { quebra: true, ...H }, tj);
+    checar("CK5: link com quebra de linha na ponta, encostado na tarja, tambem", gasto(b1, "linkHref"));
     const [e1, , e3, e4] = fila(H, tj, {}, { linkHref: "https://e.br/" });
     checar(
       "CK5: link encostado numa tarja que perdeu o link tambem; o separado por texto fica",
