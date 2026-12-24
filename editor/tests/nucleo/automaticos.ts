@@ -515,6 +515,15 @@ function verificarSigiloDaCertidao(): void {
       checar(`[CK${v}] sem marca de sigilo: o conteudo fica no editor para o usuario marcar`, c.html().includes("sem marca SEGREDO"));
     }
     {
+      // o link em volta da tarja (nova ou antiga) repete o dado: nao entra na certidao
+      for (const [nome, marca] of [
+        ["marca", '<span class="sigiloSEI">SEGREDO</span>'],
+        ["tarja antiga", '<span class="sigiloSEI_tarja">█████████</span>'],
+      ] as const) {
+        const comLink = rodar(v, `<p>x <a href="mailto:SEGREDO" data-norma="SEGREDO" name="SEGREDO" id="SEGREDO">a ${marca} b</a></p>`);
+        igual(`[CK${v}] ${nome} dentro de um link: salva`, comLink.enviados(), 1);
+        checar(`[CK${v}] ... sem o endereco nem a ancora`, !comLink.html().includes("SEGREDO"), comLink.html().slice(-300));
+      }
       // documento ja tarjado antes: serve, e um data-text que viesse junto nao entra
       const c = rodar(v, '<p>x <span class="sigiloSEI_tarja" data-text="SEGREDO">█████████</span></p>');
       igual(`[CK${v}] documento ja tarjado: salva`, c.enviados(), 1);
@@ -538,6 +547,16 @@ function verificarSigiloDaCertidao(): void {
         else (f as FalsoCk5).instancia().dadosPorRaiz.main += sobra;
       });
       igual(`[CK${v}] data-text numa tarja do HTML a gravar: nao salva`, c.enviados(), 0);
+      checar(`[CK${v}] ... e avisa`, c.aviso().includes(AVISO_TARJA), c.aviso());
+    }
+    {
+      // link em volta de uma tarja do HTML a gravar (filtro de saida falhou): nao salva
+      const c = rodar(v, MARCADO, (corpo, f) => {
+        const sobra = '<p><a href="mailto:CLARO"><span class="sigiloSEI_tarja">████████</span></a></p>';
+        if (corpo) corpo.innerHTML += sobra;
+        else (f as FalsoCk5).instancia().dadosPorRaiz.main += sobra;
+      });
+      igual(`[CK${v}] link em volta da tarja no HTML a gravar: nao salva`, c.enviados(), 0);
       checar(`[CK${v}] ... e avisa`, c.aviso().includes(AVISO_TARJA), c.aviso());
     }
   }

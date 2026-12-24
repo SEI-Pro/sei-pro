@@ -3,7 +3,7 @@ import { htmlParaNos } from "../adaptador/html";
 import { abrirDialogo } from "../ui/abrir";
 import { avisarEditor } from "../ui/avisar";
 import { criarAbas, dica, formulario, grupo } from "../ui/formulario";
-import { CLASSE_MARCA, CLASSE_TARJA, tarjarMarcas } from "../util/sigilo";
+import { CLASSE_MARCA, CLASSE_TARJA, desembrulhar, tarjarMarcas } from "../util/sigilo";
 import type { Contexto, Recurso } from "./tipos";
 
 /**
@@ -16,7 +16,8 @@ import type { Contexto, Recurso } from "./tipos";
  * - `actionsMarkSigilo`: as acoes em massa (`replace`, `email_cpf`, `apply`, `remove`), tambem chamadas pelo nucleo (certidao e documento automatico)
  *   (certidao de sigilo e Documento Modelo) com `this_` nulo.
  * - A tarja guarda o texto original em `data-text` (para "Remover marcas" reverter com o editor aberto); o filtro de saida
- *   (`registrarSaidaSigiloCK4Pro`/`CK5Pro`) tira esse atributo do HTML gravado.
+ *   (`registrarSaidaSigiloCK4Pro`/`CK5Pro`) tira esse atributo do HTML gravado, e tambem o link em volta da tarja (o `href`,
+ *   o `name`, o `id` e o `data-norma` repetem o dado; o texto do link fica).
  */
 
 const URL_GUIA = "https://seipro.app/pages/SIGILODOC.html";
@@ -26,7 +27,7 @@ const URL_GUIA = "https://seipro.app/pages/SIGILODOC.html";
 // ---------------------------------------------------------------------------
 
 interface NoModelo {
-  is?(tipo: string): boolean;
+  is?(tipo: string, nome?: string): boolean;
   getAttribute(nome: string): unknown;
   previousSibling: NoModelo | null;
   nextSibling: NoModelo | null;
@@ -45,16 +46,30 @@ interface ModeloCk5 {
   createRange(a: unknown, b: unknown): unknown;
   createPositionBefore(no: unknown): unknown;
   createPositionAfter(no: unknown): unknown;
-  document: { selection: { isCollapsed: boolean; getFirstPosition(): PosicaoModelo | null } };
+  createRangeOn(item: unknown): unknown;
+  schema?: { checkAttribute(item: unknown, nome: string): boolean; isInline(item: unknown): boolean };
+  document: {
+    selection: {
+      isCollapsed: boolean;
+      getFirstPosition(): PosicaoModelo | null;
+      getRanges?(): Iterable<{ getItems(): Iterable<NoModelo> }>;
+    };
+  };
 }
 interface DespachanteCk5 {
   on(
     evento: string,
-    fn: (evt: unknown, dados: DadosAtributo, api?: { options?: { seiProInterno?: boolean } }) => void,
+    fn: (evt: { name: string; stop?(): void }, dados: DadosAtributo, api?: ApiDowncast) => void,
     o?: { priority: string },
   ): void;
 }
+interface ApiDowncast {
+  options?: { seiProInterno?: boolean };
+  consumable?: { consume(item: unknown, evento: string): unknown };
+}
 interface DadosAtributo {
+  item?: NoModelo & { textNode?: NoModelo };
+  attributeKey?: string;
   attributeNewValue?: ValorGhs | null;
 }
 interface ValorGhs {
@@ -86,14 +101,6 @@ export const extrairEmails = (texto: string): string[] => texto.match(/([a-zA-Z0
 export const extrairCpfs = (texto: string): string[] => texto.match(/(([0-9]{3}.[0-9]{3}.[0-9]{3}-[0-9]{2}))/gi) ?? [];
 /** Ordena e tira os repetidos (o `uniqPro` do monolito). */
 export const unicos = (lista: string[]): string[] => [...lista].sort().filter((x, i, a) => !i || x !== a[i - 1]);
-
-/** Troca o elemento pelo seu conteudo. */
-function desembrulhar(el: Element): void {
-  const pai = el.parentNode;
-  if (!pai) return;
-  while (el.firstChild) pai.insertBefore(el.firstChild, el);
-  pai.removeChild(el);
-}
 
 /** Envolve cada ocorrencia da palavra (`\b`) dos nos de texto de `el` num `span.sigiloSEI`; nao reentra em marcas nem tarjas. */
 function envolverPalavras(el: Element, alvo: string): void {
@@ -194,11 +201,48 @@ function faixaMarcaSigiloCk5(modelo: ModeloCk5): { range: unknown; valor: ValorG
   }
 }
 
+/**
+ * Poe a marca no texto selecionado, direto no model: reinserir o HTML da selecao tirava o trecho do link e da formatacao em volta.
+ * Devolve false (nada muda) se a selecao tem objeto na linha (imagem, link de protocolo do SEI) ou texto que nao aceita a marca.
+ */
+function marcarSelecaoCk5(modelo: ModeloCk5): boolean {
+  const { schema, document } = modelo;
+  if (!schema || typeof document.selection.getRanges !== "function") return false;
+  const textos: NoModelo[] = [];
+  for (const faixa of document.selection.getRanges())
+    for (const item of faixa.getItems()) {
+      if (item.is?.("$textProxy") || item.is?.("$text")) {
+        if (!schema.checkAttribute(item, "htmlSpan")) return false;
+        textos.push(item);
+      } else if (schema.isInline(item) && !item.is?.("element", "softBreak")) return false;
+    }
+  if (!textos.length) return false;
+  modelo.change((escritor) => {
+    for (const texto of textos) {
+      const valor = (texto.getAttribute("htmlSpan") ?? {}) as ValorGhs;
+      const classes = classesDoValorGhs(valor).filter((x) => x && x !== CLASSE_MARCA);
+      escritor.setAttribute("htmlSpan", { ...valor, classes: [...classes, CLASSE_MARCA] }, modelo.createRangeOn(texto));
+    }
+  });
+  return true;
+}
+
 // ---------------------------------------------------------------------------
-// Filtros de saida: o texto original (data-text) da tarja nao vai para o HTML gravado
+// Filtros de saida: o texto original (data-text) da tarja e o link em volta dela nao vao para o HTML gravado
 // ---------------------------------------------------------------------------
 
-/** CK4: o filtro de saida do `dataProcessor` (usado pelo `getData` que o SEI grava) tira `data-text` da tarja. Idempotente. */
+interface NoCk4 {
+  name?: string;
+  attributes?: Record<string, string>;
+  children?: NoCk4[];
+}
+const ehTarjaCk4 = (el: NoCk4): boolean => el.name === "span" && classesTemTarja(el.attributes?.class);
+const temTarjaCk4 = (el: NoCk4): boolean => (el.children ?? []).some((f) => ehTarjaCk4(f) || temTarjaCk4(f));
+
+/**
+ * CK4: o filtro de saida do `dataProcessor` (usado pelo `getData` que o SEI grava) tira o `data-text` da tarja e o link em volta
+ * dela (elemento sem nome: o CKEditor o troca pelo conteudo). Idempotente.
+ */
 export function registrarSaidaSigiloCK4Pro(editor: object | null | undefined): void {
   if (!editor) return;
   const e = ed(editor);
@@ -211,7 +255,10 @@ export function registrarSaidaSigiloCK4Pro(editor: object | null | undefined): v
       elements: {
         span(el: { attributes?: Record<string, string> }) {
           const attrs = el.attributes;
-          if (attrs && /(^|\s)sigiloSEI_tarja(\s|$)/.test(attrs.class ?? "")) delete attrs["data-text"];
+          if (attrs && classesTemTarja(attrs.class)) delete attrs["data-text"];
+        },
+        a(el: NoCk4) {
+          if (temTarjaCk4(el)) el.name = "";
         },
       },
     },
@@ -228,10 +275,29 @@ function classesTemTarja(classes: unknown): boolean {
   return Object.hasOwn(classes as object, CLASSE_TARJA);
 }
 
+/** Atributos do texto que viram o `<a>` no CK5: os do plugin de link (href, target, rel) e o do GHS (classe, `name`, `id`...). */
+const ATRIBUTO_DE_LINK = /^(link|htmlA$)/;
+
+/** O no do model esta num link que tem uma tarja? Percorre os vizinhos com o mesmo link: `x`, a tarja e `y` sao nos separados. */
+function emLinkTarjado(no: NoModelo): boolean {
+  const de = (x: NoModelo): [unknown, string] => [x.getAttribute("linkHref"), JSON.stringify(x.getAttribute("htmlA") ?? null)];
+  const [href, ancora] = de(no);
+  if (href == null && ancora === "null") return false;
+  const mesmo = (x: NoModelo): boolean => {
+    const [h2, a2] = de(x);
+    return href != null ? h2 === href : h2 == null && a2 === ancora;
+  };
+  const temTarja = (x: NoModelo): boolean => classesTemTarja((x.getAttribute("htmlSpan") as ValorGhs | undefined)?.classes);
+  for (const lado of ["previousSibling", "nextSibling"] as const)
+    for (let x: NoModelo | null = no; x && mesmo(x); x = x[lado]) if (temTarja(x)) return true;
+  return false;
+}
+
 /**
  * CK5: um conversor de downcast do pipeline de DADOS (o que o SEI grava e a area de transferencia usa; a vista de edicao, o
  * model e o Desfazer mantem o atributo) troca o valor do GHS por uma copia sem `data-text` antes do conversor do GHS montar
- * o elemento. O `transformBodyHtml` do adaptador usa a opcao `seiProInterno` e preserva o atributo. Idempotente.
+ * o elemento, e da por convertidos os atributos do link em volta da tarja (o `<a>` nao e montado). O `transformBodyHtml` do
+ * adaptador usa a opcao `seiProInterno` e preserva os dois. Idempotente.
  */
 export function registrarSaidaSigiloCK5Pro(editor: object | null | undefined): void {
   if (!editor) return;
@@ -242,8 +308,14 @@ export function registrarSaidaSigiloCK5Pro(editor: object | null | undefined): v
   e._saidaSigiloCK5ProRegistrada = true;
   despachante.on(
     "attribute",
-    (_evt, dados, api) => {
+    (evt, dados, api) => {
       if (api?.options?.seiProInterno) return;
+      if (dados?.item && ATRIBUTO_DE_LINK.test(dados.attributeKey ?? "")) {
+        if (!emLinkTarjado(dados.item.textNode ?? dados.item)) return;
+        api?.consumable?.consume(dados.item, evt.name);
+        evt.stop?.(); // o SEI 5 monta o `<a target rel>` dos links externos sem conferir o consumo
+        return;
+      }
       const valor = dados?.attributeNewValue;
       if (!valor || typeof valor !== "object" || !valor.attributes) return;
       if (!Object.hasOwn(valor.attributes, "data-text") || !classesTemTarja(valor.classes)) return;
@@ -251,7 +323,7 @@ export function registrarSaidaSigiloCK5Pro(editor: object | null | undefined): v
       for (const k of Object.keys(valor.attributes)) if (k !== "data-text") attrs[k] = valor.attributes[k] as string;
       dados.attributeNewValue = { ...valor, attributes: attrs };
     },
-    { priority: "high" },
+    { priority: "highest" },
   );
 }
 
@@ -323,6 +395,12 @@ export const recurso: Recurso = {
       return sel;
     }
 
+    function marcarSelecao(editor: object, sel: string): void {
+      const modelo = ed(editor).model;
+      if (modelo && marcarSelecaoCk5(modelo)) return;
+      A.withEdit(editor, () => A.insertHtml(editor, `<span class="${CLASSE_MARCA}">${sel}</span>`));
+    }
+
     /** Liga/desliga a marca de sigilo na selecao. */
     function getMarkSigilo(this_: Element | null): void {
       const editor = A.getInstance(this_);
@@ -368,7 +446,7 @@ export const recurso: Recurso = {
 
       const sel = selecaoParaMarcar(editor, "Selecione um texto para adicionar a marca de sigilo.");
       if (sel === null) return;
-      A.withEdit(editor, () => A.insertHtml(editor, `<span class="${CLASSE_MARCA}">${sel}</span>`));
+      marcarSelecao(editor, sel);
     }
 
     /** Marca a selecao e ja tarja todas as marcas do documento. */
@@ -381,7 +459,7 @@ export const recurso: Recurso = {
       }
       const sel = selecaoParaMarcar(editor, "Selecione um texto para tarjar.");
       if (sel === null) return;
-      A.withEdit(editor, () => A.insertHtml(editor, `<span class="${CLASSE_MARCA}">${sel}</span>`));
+      marcarSelecao(editor, sel);
       // a tarja entra depois de o CK5 reconciliar a vista (o transformBodyHtml nao roda dentro de model.change)
       setTimeout(() => actionsMarkSigilo(null, "apply", false, false, editor), 0);
     }

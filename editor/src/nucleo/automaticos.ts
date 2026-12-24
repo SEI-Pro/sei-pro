@@ -163,7 +163,7 @@ export const MSG_SEM_MARCA =
 
 /**
  * O conteudo da certidao ja tarjado, ANTES de entrar no editor: cada `span.sigiloSEI` vira a tarja, sem guardar o texto
- * original (nem o `data-text` de tarja antiga). O sigilo nao pode depender do editor: o CK5 descarta o que o schema dele
+ * original (nem o `data-text` de tarja antiga) e sem o link em volta. O sigilo nao pode depender do editor: o CK5 descarta o que o schema dele
  * nao conhece, e a tarja aplicada la dentro nao acharia a marca. `ocultos` conta as tarjas do resultado; null se nao deu
  * para processar (nada entra no editor).
  */
@@ -189,7 +189,7 @@ function recusarCertidao(c: Contexto, motivo: string, mensagem = MSG_TARJA_FALHO
 /**
  * Tarja obrigatoria da certidao: a certidao existe para ocultar o trecho sigiloso, e salvar sem a tarja deixaria o texto
  * nas versoes do documento. So devolve true (pode salvar) se: havia o que ocultar (`ocultos`), o `actionsMarkSigilo` rodou
- * (recurso sigilo presente, sem lancar) e o HTML que o SEI gravaria nao tem marca em claro nem tarja com o texto original.
+ * (recurso sigilo presente, sem lancar) e o HTML que o SEI gravaria nao tem marca em claro, tarja com o texto original nem link em volta de tarja.
  */
 function tarjarCertidao(c: Contexto, editor: Editor, primeiroArg: null | undefined, ocultos: number): boolean {
   if (ocultos === 0) return recusarCertidao(c, "o documento nao tem marca de sigilo", MSG_SEM_MARCA);
@@ -200,6 +200,7 @@ function tarjarCertidao(c: Contexto, editor: Editor, primeiroArg: null | undefin
     const gravado = contarSigilo(corpoInerte(c.doc, c.adaptador.getData(editor)));
     if (gravado.marcas > 0) throw new Error("ficou marca de sigilo sem tarja");
     if (gravado.comOriginal > 0) throw new Error("a tarja ainda carrega o texto original");
+    if (gravado.links > 0) throw new Error("ficou o link em volta da tarja");
     return true;
   } catch (e) {
     return recusarCertidao(c, `a tarja falhou: ${e instanceof Error ? e.message : String(e)}`);

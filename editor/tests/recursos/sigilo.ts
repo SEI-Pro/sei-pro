@@ -8,6 +8,7 @@ import {
   unicos,
 } from "../../src/recursos/sigilo";
 import type { Contexto } from "../../src/recursos/tipos";
+import { contarSigilo, corpoInerte, soltarLinksTarjados, tarjarMarcas } from "../../src/util/sigilo";
 import { dialogoAberto, tique, usarDocumento } from "../dialogo";
 import {
   type CasoEditor,
@@ -178,9 +179,9 @@ export async function verificarSigilo(): Promise<void> {
     registrarSaidaSigiloCK5Pro(ck5);
     registrarSaidaSigiloCK5Pro(ck5);
     igual(
-      "CK5: o conversor e registrado uma so vez, no evento attribute e em prioridade alta",
+      "CK5: o conversor e registrado uma so vez, no evento attribute e antes dos conversores do link do SEI",
       escutas.map((e) => [e.evento, e.opcoes]),
-      [["attribute", { priority: "high" }]],
+      [["attribute", { priority: "highest" }]],
     );
     const fn = escutas[0]?.fn as (e: unknown, d: Qualquer, api?: unknown) => void;
     const original = { classes: ["sigiloSEI_tarja"], attributes: { "data-text": "segredo", title: "t" }, styles: { color: "red" } };
@@ -219,6 +220,116 @@ export async function verificarSigilo(): Promise<void> {
     registrarSaidaSigiloCK5Pro({ model: {} });
     registrarSaidaSigiloCK5Pro(undefined);
     igual("CK5: editor do CK4, sem despachante ou nulo e ignorado", escutas.length, 1);
+  }
+
+  secao("recurso sigilo: o link em volta da tarja");
+  {
+    const LINK = 'href="mailto:ana@x.br" data-norma="Lei1" name="ana" id="ana"';
+    const tarjar = (html: string, guardarOriginal: boolean): HTMLElement => {
+      const corpo = corpoInerte(criarCk4({ secoes: [{ nome: "t", titulo: "t", html: "" }] }).doc, html);
+      tarjarMarcas(corpo, { guardarOriginal, sorteio: () => 8 });
+      return corpo;
+    };
+    const T = `<span class="sigiloSEI_tarja">${"█".repeat(8)}</span>`;
+    const dentro = `<p><a ${LINK}>x <strong><span class="sigiloSEI">ana</span></strong> y</a> <a href="https://e.br/">fica</a></p>`;
+    igual(
+      "sem volta (certidao): o link em volta da marca sai e o texto dele fica; os outros links ficam",
+      tarjar(dentro, false).innerHTML,
+      `<p>x <strong>${T}</strong> y <a href="https://e.br/">fica</a></p>`,
+    );
+    const comVolta = tarjar(dentro, true);
+    checar("com volta (editor): o link continua no editor", comVolta.querySelector("a")?.getAttribute("href") === "mailto:ana@x.br");
+    igual("contarSigilo acusa o link que envolve a tarja", contarSigilo(comVolta).links, 1);
+    soltarLinksTarjados(comVolta);
+    igual("... e nao o acusa depois de solto", contarSigilo(comVolta).links, 0);
+    checar("... nem mexe no link sem tarja", comVolta.querySelectorAll("a").length === 1);
+
+    const m = (t: string) => `<span class="sigiloSEI">${t}</span>`;
+    const l = (t: string) => `<a ${LINK}>${t}</a>`;
+    for (const [nome, html, esperado] of [
+      ["no meio", `<p>${l("x ")}${m(l("ana"))}${l(" y")}</p>`, `<p>x ${T} y</p>`],
+      ["no fim", `<p>${l("x ")}${m(l("ana"))}</p>`, `<p>x ${T}</p>`],
+      ["no comeco", `<p>${m(l("ana"))}${l(" y")}</p>`, `<p>${T} y</p>`],
+      [
+        "no meio, com o atributo interno do CK4 so no pedaco marcado",
+        `<p>${l("x ")}${m(`<a data-cke-saved-href="mailto:ana@x.br" ${LINK}>ana</a>`)}${l(" y")}</p>`,
+        `<p>x ${T} y</p>`,
+      ],
+      ["no meio, com a marca que perdeu o link", `<p>${l("x ")}${m("ana")}${l(" y")}</p>`, `<p>x ${T} y</p>`],
+      ["a partir do texto antes", `<p>${m(`oi ${l("ana")}`)}${l(" y")}</p>`, `<p>${T}${T} y</p>`],
+    ] as const)
+      igual(`link partido pela marca (${nome}): os pedacos vizinhos tambem perdem o endereco`, tarjar(html, false).innerHTML, esperado);
+    igual(
+      "vizinho com outro endereco nao e pedaco do mesmo link",
+      tarjar(`<p>${m(l("ana"))}<a href="https://e.br/">y</a></p>`, false).innerHTML,
+      `<p>${T}<a href="https://e.br/">y</a></p>`,
+    );
+    igual(
+      "a tarja nao leva os atributos da marca, so a classe e o estilo",
+      tarjar('<p><span class="sigiloSEI" id="ana" title="ana" data-norma="ana" style="color:red">ana</span></p>', false).innerHTML,
+      `<p><span class="sigiloSEI_tarja" style="color:red">${"█".repeat(8)}</span></p>`,
+    );
+
+    // CK4: regra de saida do <a>
+    let regras: Qualquer;
+    registrarSaidaSigiloCK4Pro({ dataProcessor: { htmlFilter: { addRules: (r: unknown) => (regras = r) } } });
+    const no = (name: string, attributes: Record<string, string>, children: unknown[] = []) => ({ name, attributes, children });
+    const tarja4 = no("span", { class: "sigiloSEI_tarja" });
+    const a4 = no("a", { href: "mailto:ana@x.br" }, [{ value: "x" }, no("strong", {}, [tarja4])]);
+    regras.elements.a?.(a4);
+    igual("CK4: na saida, o <a> com tarja dentro perde o nome (o CKEditor o troca pelo conteudo)", a4.name, "");
+    const livre = no("a", { href: "https://e.br/" }, [{ value: "x" }, no("span", { class: "sigiloSEI" })]);
+    regras.elements.a?.(livre);
+    regras.elements.a?.({ name: "a" });
+    igual("CK4: o <a> sem tarja fica", livre.name, "a");
+
+    // CK5: atributos de link no pipeline de dados
+    let fn: Qualquer;
+    registrarSaidaSigiloCK5Pro({ model: {}, data: { downcastDispatcher: { on: (_e: string, f: unknown) => (fn = f) } } });
+    const fila = (...attrs: Record<string, unknown>[]): Qualquer[] => {
+      const nos: Qualquer[] = attrs.map((a) => ({ getAttribute: (n: string) => a[n] }));
+      nos.forEach((x, i) => {
+        x.previousSibling = nos[i - 1] ?? null;
+        x.nextSibling = nos[i + 1] ?? null;
+      });
+      return nos;
+    };
+    const gasto = (item: unknown, nome: string, options = {}): boolean => {
+      let foi = false;
+      let parou = false;
+      const stop = () => {
+        parou = true;
+      };
+      fn(
+        { name: `attribute:${nome}:$text`, stop },
+        { item, attributeKey: nome, attributeNewValue: "x" },
+        {
+          options,
+          consumable: { consume: () => (foi = true) },
+        },
+      );
+      // parar o evento: o SEI 5 monta um `<a target rel>` num conversor que nao confere o consumo
+      return foi && parou;
+    };
+    const H = { linkHref: "mailto:ana@x.br" };
+    const tj = { htmlSpan: { classes: ["sigiloSEI_tarja"] } };
+    const [x, t, y, z] = fila(H, { ...H, ...tj }, H, { linkHref: "https://e.br/" });
+    igual(
+      "CK5: o link inteiro (antes, na e depois da tarja) nao sai no HTML gravado; o link ao lado sai",
+      [x, t, y, z].map((n) => gasto(n, "linkHref")),
+      [true, true, true, false],
+    );
+    checar(
+      "CK5: idem para um pedaco de texto (TextProxy) e para os demais atributos do link",
+      gasto({ textNode: x }, "linkHref") && gasto(x, "linkIsExternal") && gasto(x, "htmlA"),
+    );
+    checar("CK5: outro atributo do texto nao e tocado", !gasto(x, "bold"));
+    checar("CK5: o vai-e-volta interno (seiProInterno) preserva o link", !gasto(x, "linkHref", { seiProInterno: true }));
+    const G = { htmlA: { attributes: { name: "ana" } } };
+    const [g1] = fila(G, { htmlA: { attributes: { name: "ana" } }, ...tj });
+    checar("CK5: ancora sem href (so htmlA) tambem", gasto(g1, "htmlA"));
+    const [s1] = fila({}, tj);
+    checar("CK5: texto sem link ao lado de uma tarja fica como esta", !gasto(s1, "htmlA"));
   }
 
   const aleatorio = Math.random;
@@ -288,6 +399,45 @@ export async function verificarSigilo(): Promise<void> {
       ultimoInserido(c),
       '<span class="sigiloSEI">Fulano <b>de</b> Tal</span>',
     );
+
+    if (c.versao === 5) {
+      // com as faixas do model a marca vai direto no texto: reinserir o HTML tiraria o trecho do link e do negrito
+      const inst = (c.ed as FalsoCk5).instancia() as Qualquer;
+      const registro = instalarModelo(c.ed as FalsoCk5, {}, false);
+      const texto = { is: (t: string) => t === "$textProxy", getAttribute: () => undefined };
+      const colorido = {
+        is: (t: string) => t === "$textProxy",
+        getAttribute: (n: string) => (n === "htmlSpan" ? { classes: ["k"], styles: { color: "red" } } : undefined),
+      };
+      const objeto = { is: () => false, getAttribute: () => undefined };
+      let itens: unknown[] = [texto, colorido];
+      let inline = false;
+      inst.model.document.selection.getRanges = () => [{ getItems: () => itens }];
+      inst.model.createRangeOn = (x: unknown) => ({ em: x });
+      inst.model.schema = { ...inst.model.schema, checkAttribute: () => true, isInline: () => inline };
+      const antes = ultimoInserido(c);
+      g.getMarkSigilo(null);
+      igual(
+        `sigilo ${v}: marcar poe a classe no texto selecionado e mantem o que o span ja tinha`,
+        registro.atribuicoes.map((r) => [r.nome, r.valor, (r.alvo as Qualquer).em === texto ? 1 : 2]),
+        [
+          ["htmlSpan", { classes: ["sigiloSEI"] }, 1],
+          ["htmlSpan", { classes: ["k", "sigiloSEI"], styles: { color: "red" } }, 2],
+        ],
+      );
+      igual(`sigilo ${v}: ... sem reinserir o HTML`, ultimoInserido(c), antes);
+      itens = [texto, objeto];
+      inline = true;
+      registro.atribuicoes.length = 0;
+      selecionarTexto(c, alvoP, "com imagem", "com imagem");
+      g.getMarkSigilo(null);
+      igual(
+        `sigilo ${v}: selecao com objeto na linha (imagem, link do SEI) segue pela insercao`,
+        [registro.atribuicoes.length, ultimoInserido(c)],
+        [0, '<span class="sigiloSEI">com imagem</span>'],
+      );
+      inst.model.document.selection.getRanges = undefined;
+    }
 
     // tarja: marca a selecao e tarja tudo
     selecionarTexto(c, alvoP, "Beltrano", "Beltrano");
@@ -550,6 +700,17 @@ export async function verificarSigilo(): Promise<void> {
       '1 marca tarjada com sucesso!Esta marca tarjada poderá ser revertida na aba "Remover marcas" somente enquanto aberto este editor de documentos.',
     );
     igual(`sigilo ${v}: rodape no singular de tarja`, contar(corpoHtml(c), "#_contem_1_marcas_sigilo"), 1);
+
+    // link em volta: fica no editor (o "Remover marcas" devolve tudo); quem o tira e o filtro de saida
+    const comLink = '<p><a href="mailto:ana@x.br" name="ana">x <span class="sigiloSEI">ana@x.br</span> y</a></p>';
+    definirCorpo(c, comLink);
+    clicarId(d, "btnSigiloApply");
+    clicarId(d, "btnSigiloRemove");
+    igualHtml(
+      `sigilo ${v}: tarjar e remover devolve o link inteiro`,
+      corpoHtml(c),
+      '<p><a href="mailto:ana@x.br" name="ana">x ana@x.br y</a></p>',
+    );
 
     // marcas aninhadas: conta so a de fora
     definirCorpo(c, '<p><span class="sigiloSEI">a <span class="sigiloSEI">b</span></span></p>');
