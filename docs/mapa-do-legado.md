@@ -10,7 +10,7 @@ está no git.
 | Pacote | O que faz | Sai em `dist/` |
 |---|---|---|
 | `acoes-lote` | Ações em lote | `js/init_acoes_lote.js`, `js/acoes-lote/` |
-| `agente-ia` | Agente de IA e Estúdio de fluxos | `js/init_agente.js`, `js/agente/`, `js/estudio/` |
+| `agente-ia` | Agente de IA e Estúdio de fluxos | `js/init_agente.js`, `js/sei-pro-agente-editor.js`, `js/agente/`, `js/estudio/` |
 | `anotacoes-controle` | anotações no Controle de Processos | `js/init_anotacoes_controle.js` |
 | `aviso-atribuicao` | aviso de processo atribuído | `js/init_aviso_atribuicao.js`, `js/aviso-atribuicao-bg.js` |
 | `barra-documento` | barra de ações da visualização do documento | `js/init_barra_documento*.js` |

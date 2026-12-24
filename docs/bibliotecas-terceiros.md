@@ -47,12 +47,15 @@ travadas no `package-lock.json` do pacote.
 | `css/leaflet.css` e `css/images/*.png` (5 imagens) | Leaflet 1.7.1 | BSD-2-Clause |
 | `css/fontawesome.min.css` e `webfonts/fa-{brands-400,regular-400,solid-900}.*` | Font Awesome Free 5.15.0 | ícones CC BY 4.0, fontes SIL OFL 1.1, código MIT |
 
-As folhas de estilo não foram conferidas byte a byte com o publicado.
+As folhas de estilo não foram conferidas byte a byte com o publicado. `css/sei-pro.css`, nossa, também tem regras de
+aparência adaptadas de plugins que saíram do pacote (por exemplo, `.tagsinput`, do jQuery Tags Input).
 
 ## Bibliotecas compiladas dentro dos pacotes TypeScript
 
 Vão compactadas nos arquivos gerados. Para elas a Mozilla pede o código-fonte com as instruções de montagem, que é o
 pacote de fontes (`tools/pacote-fontes-amo/`).
+
+A tabela traz as dependências diretas; as que elas puxam (como `pako` e `@pdf-lib/*`) vão junto.
 
 | Biblioteca | Versão | Licença | Pacote que a usa |
 |---|---|---|---|
