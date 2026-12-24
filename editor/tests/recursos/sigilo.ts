@@ -256,13 +256,29 @@ export async function verificarSigilo(): Promise<void> {
         `<p>x ${T} y</p>`,
       ],
       ["no meio, com a marca que perdeu o link", `<p>${l("x ")}${m("ana")}${l(" y")}</p>`, `<p>x ${T} y</p>`],
-      ["a partir do texto antes", `<p>${m(`oi ${l("ana")}`)}${l(" y")}</p>`, `<p>${T}${T} y</p>`],
+      ["a partir do texto antes", `<p>${m(`oi ${l("ana")}`)}${l(" y")}</p>`, `<p>${T} y</p>`],
     ] as const)
       igual(`link partido pela marca (${nome}): os pedacos vizinhos tambem perdem o endereco`, tarjar(html, false).innerHTML, esperado);
+    // negrito, quebra de linha e tarja antiga entre os pedacos
+    const LIVRE = '<a href="https://e.br/">livre</a>';
+    for (const [nome, html, esperado] of [
+      [
+        "negrito em volta do vizinho",
+        `<p><strong>${l("x ")}</strong>${m(l("ana"))} e ${LIVRE}</p>`,
+        `<p><strong>x </strong>${T} e ${LIVRE}</p>`,
+      ],
+      ["negrito dentro da marca", `<p>${l("x ")}${m(`<strong>${l("ana")}</strong>`)}</p>`, `<p>x ${T}</p>`],
+      ["marca no fim do link, ja sem o link", `<p>${l("x ")}${m("ana")} e ${LIVRE}</p>`, `<p>x ${T} e ${LIVRE}</p>`],
+      ["pedaco separado por quebra", `<p>${l(`x ${m("ana")}`)}<br>${l("y")} ${LIVRE}</p>`, `<p>x ${T}<br>y ${LIVRE}</p>`],
+      ["tarja antiga entre dois pedacos", `<p>${l("x ")}${T}${l(" y")}</p>`, `<p>x ${T} y</p>`],
+      ["link depois da quebra, com outro endereco: fica", `<p>${m("ana")}<br>${LIVRE}</p>`, `<p>${T}<br>${LIVRE}</p>`],
+      ["link de outro paragrafo: fica", `<div><p>${m("ana")}</p><p>${LIVRE}</p></div>`, `<div><p>${T}</p><p>${LIVRE}</p></div>`],
+    ] as const)
+      igual(`link em pedacos (${nome})`, tarjar(html, false).innerHTML, esperado);
     igual(
-      "vizinho com outro endereco nao e pedaco do mesmo link",
-      tarjar(`<p>${m(l("ana"))}<a href="https://e.br/">y</a></p>`, false).innerHTML,
-      `<p>${T}<a href="https://e.br/">y</a></p>`,
+      "contarSigilo acusa os pedacos vizinhos (a certidao nao salva)",
+      contarSigilo(tarjar(`<p>${l("x ")}${m(l("ana"))}${l(" y")}</p>`, true)).links,
+      2,
     );
     igual(
       "a tarja nao leva os atributos da marca, so a classe e o estilo",
@@ -273,25 +289,49 @@ export async function verificarSigilo(): Promise<void> {
     // CK4: regra de saida do <a>
     let regras: Qualquer;
     registrarSaidaSigiloCK4Pro({ dataProcessor: { htmlFilter: { addRules: (r: unknown) => (regras = r) } } });
-    const no = (name: string, attributes: Record<string, string>, children: unknown[] = []) => ({ name, attributes, children });
-    const tarja4 = no("span", { class: "sigiloSEI_tarja" });
-    const a4 = no("a", { href: "mailto:ana@x.br" }, [{ value: "x" }, no("strong", {}, [tarja4])]);
-    regras.elements.a?.(a4);
-    igual("CK4: na saida, o <a> com tarja dentro perde o nome (o CKEditor o troca pelo conteudo)", a4.name, "");
-    const livre = no("a", { href: "https://e.br/" }, [{ value: "x" }, no("span", { class: "sigiloSEI" })]);
-    regras.elements.a?.(livre);
+    const no = (name: string, attributes: Record<string, string>, children: Qualquer[] = []): Qualquer => {
+      const n: Qualquer = { name, attributes, children, parent: null };
+      for (const f of children) f.parent = n;
+      return n;
+    };
+    const tx = (value: string): Qualquer => ({ value });
+    const tarja4 = () => no("span", { class: "sigiloSEI_tarja" }, [tx("██")]);
+    const H4 = { href: "mailto:ana@x.br" };
+    const a1 = no("a", { ...H4 }, [tx("x"), no("strong", {}, [tarja4()])]);
+    const a2 = no("a", { ...H4, "data-cke-saved-href": "mailto:ana@x.br" }, [tx("y")]);
+    const a3 = no("a", { href: "https://e.br/" }, [tx("livre")]);
+    const a4 = no("a", { href: "https://f.br/" }, [tx("fim")]);
+    no("p", {}, [
+      a1,
+      no("br", {}),
+      no("strong", {}, [a2]),
+      tx(" e "),
+      a3,
+      tx(" "),
+      no("strong", {}, [a4]),
+      { value: "nota", type: 8 },
+      tarja4(),
+    ]);
+    for (const a of [a1, a2, a3, a4]) regras.elements.a?.(a);
+    igual(
+      "CK4: na saida perdem o nome (o CKEditor troca pelo conteudo) o <a> com tarja dentro, os pedacos dele e o encostado numa tarja",
+      [a1.name, a2.name, a3.name, a4.name],
+      ["", "", "a", ""],
+    );
     regras.elements.a?.({ name: "a" });
-    igual("CK4: o <a> sem tarja fica", livre.name, "a");
 
     // CK5: atributos de link no pipeline de dados
     let fn: Qualquer;
     registrarSaidaSigiloCK5Pro({ model: {}, data: { downcastDispatcher: { on: (_e: string, f: unknown) => (fn = f) } } });
     const fila = (...attrs: Record<string, unknown>[]): Qualquer[] => {
-      const nos: Qualquer[] = attrs.map((a) => ({ getAttribute: (n: string) => a[n] }));
-      nos.forEach((x, i) => {
-        x.previousSibling = nos[i - 1] ?? null;
-        x.nextSibling = nos[i + 1] ?? null;
-      });
+      const pai: Qualquer = {};
+      const nos: Qualquer[] = attrs.map((a) => ({
+        parent: pai,
+        data: "t",
+        is: (t: string) => t === "$text" && !a.quebra,
+        getAttribute: (n: string) => a[n],
+      }));
+      pai.getChildren = () => nos;
       return nos;
     };
     const gasto = (item: unknown, nome: string, options = {}): boolean => {
@@ -322,6 +362,13 @@ export async function verificarSigilo(): Promise<void> {
     checar(
       "CK5: idem para um pedaco de texto (TextProxy) e para os demais atributos do link",
       gasto({ textNode: x }, "linkHref") && gasto(x, "linkIsExternal") && gasto(x, "htmlA"),
+    );
+    const [q1, , , q4] = fila({ ...H, ...tj }, { quebra: true }, { bold: true }, H);
+    checar("CK5: pedaco do mesmo link depois de uma quebra de linha tambem", gasto(q4, "linkHref") && gasto(q1, "linkHref"));
+    const [e1, , e3, e4] = fila(H, tj, {}, { linkHref: "https://e.br/" });
+    checar(
+      "CK5: link encostado numa tarja que perdeu o link tambem; o separado por texto fica",
+      gasto(e1, "linkHref") && !gasto(e4, "linkHref") && !gasto(e3, "linkHref"),
     );
     checar("CK5: outro atributo do texto nao e tocado", !gasto(x, "bold"));
     checar("CK5: o vai-e-volta interno (seiProInterno) preserva o link", !gasto(x, "linkHref", { seiProInterno: true }));

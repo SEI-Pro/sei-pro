@@ -19,60 +19,6 @@ export interface OpcoesTarja {
   sorteio?: (min: number, max: number) => number;
 }
 
-const ehLink = (no: Node | null): no is Element => no?.nodeType === 1 && (no as Element).tagName === "A";
-/** Os atributos do link, sem os internos do CKEditor (o CK4 poe `data-cke-saved-href` so em parte dos pedacos). */
-const atributosDoLink = (a: Element): string =>
-  JSON.stringify(
-    a
-      .getAttributeNames()
-      .filter((n) => !n.startsWith("data-cke-"))
-      .sort()
-      .map((n) => [n, a.getAttribute(n)]),
-  );
-/** Pedacos do mesmo link (`<a>` sem atributo nao expoe nada). */
-const mesmoLink = (a: Element, b: Element): boolean => atributosDoLink(a) !== "[]" && atributosDoLink(a) === atributosDoLink(b);
-
-/**
- * Marcar parte de um link no CK4 o parte: `<a>x </a><span sigilo><a>dado</a></span><a> y</a>`. A tarja apagaria so o pedaco de
- * dentro, e os vizinhos seguiriam com o endereco. Junta tudo num link so, com a marca dentro: `<a>x <span sigilo>dado</span> y</a>`.
- * O CK5 de versoes anteriores da extensao gravava a marca do meio sem o `<a>` de dentro: vale o mesmo se os dois lados sao iguais.
- */
-function juntarLinkPartido(marca: Element): void {
-  const antes = marca.previousSibling;
-  const seguinte = marca.nextSibling;
-  if (ehLink(antes) && ehLink(seguinte) && mesmoLink(antes, seguinte) && !marca.querySelector("a")) {
-    antes.append(marca, ...seguinte.childNodes);
-    seguinte.remove();
-    return;
-  }
-  const primeiro = marca.firstChild;
-  if (ehLink(antes) && ehLink(primeiro) && mesmoLink(antes, primeiro)) {
-    const pedaco = marca.cloneNode(false);
-    pedaco.appendChild(primeiro);
-    desembrulhar(primeiro);
-    antes.appendChild(pedaco);
-    const depois = marca.nextSibling;
-    if (marca.firstChild) {
-      juntarLinkPartido(marca); // o outro lado
-      return;
-    }
-    marca.remove();
-    if (!ehLink(depois) || !mesmoLink(antes, depois)) return;
-    while (depois.firstChild) antes.appendChild(depois.firstChild);
-    depois.remove();
-    return;
-  }
-  const depois = marca.nextSibling;
-  const ultimo = marca.lastChild;
-  if (ehLink(depois) && ehLink(ultimo) && mesmoLink(depois, ultimo)) {
-    const pedaco = marca.cloneNode(false);
-    pedaco.appendChild(ultimo);
-    desembrulhar(ultimo);
-    depois.insertBefore(pedaco, depois.firstChild);
-    if (!marca.firstChild) marca.remove();
-  }
-}
-
 /** Troca o elemento pelo seu conteudo. */
 export function desembrulhar(el: Element): void {
   const pai = el.parentNode;
@@ -81,11 +27,75 @@ export function desembrulhar(el: Element): void {
   pai.removeChild(el);
 }
 
-/** Links com uma tarja dentro: o `href`, o `name`, o `id` e o `data-norma` deles costumam repetir o dado tarjado. */
-const linksTarjados = (corpo: Element): Element[] =>
-  [...corpo.querySelectorAll("a")].filter((a) => a.attributes.length > 0 && a.querySelector(`span.${CLASSE_TARJA}`));
+/** Um pedaco do paragrafo, na ordem: texto (tarja ou nao, com a chave do link dele) ou barreira (quebra, imagem: sem link). */
+export interface Pedaco {
+  tarja: boolean;
+  link: string | null;
+}
 
-/** Tira o link em volta de cada tarja; o texto dele fica. */
+/**
+ * Chaves dos links de um paragrafo que expoem uma tarja: o `href`, o `name`, o `id` e o `data-norma` costumam repetir o dado
+ * coberto. Contam o link da propria tarja e, se ela nao tem link, os encostados nela: marcar parte de um link o parte
+ * (`<a>x </a><span sigilo>dado</span><a> y</a>`), as vezes com negrito no meio. Todo link do paragrafo com uma dessas chaves sai.
+ */
+export function chavesExpostas(pedacos: Pedaco[]): Set<string> {
+  const chaves = new Set<string>();
+  pedacos.forEach((p, i) => {
+    if (!p.tarja) return;
+    for (const link of p.link !== null ? [p.link] : [pedacos[i - 1]?.link, pedacos[i + 1]?.link]) if (link) chaves.add(link);
+  });
+  return chaves;
+}
+
+/** Chave de um `<a>`: o endereco ou, na ancora sem `href`, os atributos (sem os internos do CKEditor); null se nao ha o que expor. */
+export function chaveDoLink(atributos: Record<string, string | null>): string | null {
+  if (atributos.href) return atributos.href;
+  const nomes = Object.keys(atributos).filter((n) => !n.startsWith("data-cke-"));
+  return nomes.length ? JSON.stringify(nomes.sort().map((n) => [n, atributos[n]])) : null;
+}
+
+/** Elementos que abrem um paragrafo proprio: pedacos de blocos diferentes nao se encostam. */
+export const BLOCO = /^(p|div|li|td|th|caption|h[1-6]|blockquote|pre|section|dd|dt|body)$/i;
+/** Texto sem nada visivel (preenchimento do editor) nao separa os pedacos. */
+export const textoVazio = (t: string): boolean => t.replace(/[\u200b\ufeff]/g, "") === "";
+
+const chaveDoElemento = (a: Element): string | null =>
+  chaveDoLink(Object.fromEntries(a.getAttributeNames().map((n) => [n, a.getAttribute(n)])));
+
+/** Links do corpo que expoem uma tarja (ver `chavesExpostas`). */
+function linksTarjados(corpo: Element): Element[] {
+  const blocoDe = (no: Node): Element => {
+    let el = no.parentNode as Element | null;
+    while (el && el !== corpo && !BLOCO.test(el.tagName)) el = el.parentNode as Element | null;
+    return el ?? corpo;
+  };
+  const porBloco = new Map<Element, Pedaco[]>();
+  const juntar = (no: Node, pedaco: Pedaco): void => {
+    const bloco = blocoDe(no);
+    const lista = porBloco.get(bloco);
+    if (lista) lista.push(pedaco);
+    else porBloco.set(bloco, [pedaco]);
+  };
+  const andar = (el: Element, tarja: boolean, link: string | null): void => {
+    for (const no of el.childNodes) {
+      if (no.nodeType === 3) {
+        if (!textoVazio(no.nodeValue ?? "")) juntar(no, { tarja, link });
+      } else if (no.nodeType === 1) {
+        const f = no as Element;
+        if (/^(br|img)$/i.test(f.tagName)) juntar(f, { tarja: false, link: null });
+        else andar(f, tarja || f.matches(`span.${CLASSE_TARJA}`), f.tagName === "A" ? chaveDoElemento(f) : link);
+      }
+    }
+  };
+  andar(corpo, false, null);
+  const expostas = new Map([...porBloco].map(([bloco, pedacos]) => [bloco, chavesExpostas(pedacos)]));
+  return [...corpo.querySelectorAll("a")].filter((a) => {
+    const chave = chaveDoElemento(a);
+    return chave !== null && !!expostas.get(blocoDe(a))?.has(chave);
+  });
+}
+
+/** Tira os links que expoem uma tarja; o texto deles fica. */
 export function soltarLinksTarjados(corpo: Element): void {
   for (const a of linksTarjados(corpo)) desembrulhar(a);
 }
@@ -97,7 +107,6 @@ export function soltarLinksTarjados(corpo: Element): void {
 export function tarjarMarcas(corpo: Element, o: OpcoesTarja): number {
   const sorteio = o.sorteio ?? sorteioPadrao;
   let tarjadas = 0;
-  for (const sp of corpo.querySelectorAll(`span.${CLASSE_MARCA}`)) if (corpo.contains(sp)) juntarLinkPartido(sp);
   for (const sp of corpo.querySelectorAll(`span.${CLASSE_MARCA}`)) {
     if (!corpo.contains(sp)) continue; // marca aninhada: sumiu junto com a de fora
     const original = sp.innerHTML;
@@ -112,7 +121,7 @@ export function tarjarMarcas(corpo: Element, o: OpcoesTarja): number {
   return tarjadas;
 }
 
-/** O que ha de sigilo no corpo: marcas ainda em claro, tarjas, tarjas que carregam o texto original (`data-text`) e links em volta de tarja. */
+/** O que ha de sigilo no corpo: marcas ainda em claro, tarjas, tarjas que carregam o texto original (`data-text`) e links que expoem uma tarja. */
 export function contarSigilo(corpo: Element): { marcas: number; tarjas: number; comOriginal: number; links: number } {
   return {
     marcas: corpo.querySelectorAll(`span.${CLASSE_MARCA}`).length,

@@ -3,7 +3,17 @@ import { htmlParaNos } from "../adaptador/html";
 import { abrirDialogo } from "../ui/abrir";
 import { avisarEditor } from "../ui/avisar";
 import { criarAbas, dica, formulario, grupo } from "../ui/formulario";
-import { CLASSE_MARCA, CLASSE_TARJA, desembrulhar, tarjarMarcas } from "../util/sigilo";
+import {
+  BLOCO,
+  CLASSE_MARCA,
+  CLASSE_TARJA,
+  chaveDoLink,
+  chavesExpostas,
+  desembrulhar,
+  type Pedaco,
+  tarjarMarcas,
+  textoVazio,
+} from "../util/sigilo";
 import type { Contexto, Recurso } from "./tipos";
 
 /**
@@ -31,6 +41,7 @@ interface NoModelo {
   getAttribute(nome: string): unknown;
   previousSibling: NoModelo | null;
   nextSibling: NoModelo | null;
+  parent?: { getChildren?(): Iterable<NoModelo> } | null;
 }
 interface PosicaoModelo {
   textNode: NoModelo | null;
@@ -235,13 +246,25 @@ interface NoCk4 {
   name?: string;
   attributes?: Record<string, string>;
   children?: NoCk4[];
+  parent?: NoCk4 | null;
+  value?: string;
+  type?: number;
 }
-const ehTarjaCk4 = (el: NoCk4): boolean => el.name === "span" && classesTemTarja(el.attributes?.class);
-const temTarjaCk4 = (el: NoCk4): boolean => (el.children ?? []).some((f) => ehTarjaCk4(f) || temTarjaCk4(f));
+/** Os pedacos do bloco do CK4 (ver `Pedaco`), sem entrar em blocos internos. */
+function pedacosCk4(el: NoCk4, tarja = false, link: string | null = null): Pedaco[] {
+  return (el.children ?? []).flatMap((f): Pedaco[] => {
+    if (f.type === 8) return []; // comentario
+    if (typeof f.name !== "string") return typeof f.value === "string" && !textoVazio(f.value) ? [{ tarja, link }] : [];
+    if (BLOCO.test(f.name)) return [];
+    if (/^(br|img)$/.test(f.name)) return [{ tarja: false, link: null }];
+    const ehTarja = f.name === "span" && classesTemTarja(f.attributes?.class);
+    return pedacosCk4(f, tarja || ehTarja, f.name === "a" ? chaveDoLink(f.attributes ?? {}) : link);
+  });
+}
 
 /**
- * CK4: o filtro de saida do `dataProcessor` (usado pelo `getData` que o SEI grava) tira o `data-text` da tarja e o link em volta
- * dela (elemento sem nome: o CKEditor o troca pelo conteudo). Idempotente.
+ * CK4: o filtro de saida do `dataProcessor` (usado pelo `getData` que o SEI grava) tira o `data-text` da tarja e os links que
+ * a expoem (elemento sem nome: o CKEditor o troca pelo conteudo). Idempotente.
  */
 export function registrarSaidaSigiloCK4Pro(editor: object | null | undefined): void {
   if (!editor) return;
@@ -250,6 +273,8 @@ export function registrarSaidaSigiloCK4Pro(editor: object | null | undefined): v
   const filtro = e.dataProcessor?.htmlFilter;
   if (!filtro || typeof filtro.addRules !== "function") return;
   e._saidaSigiloProRegistrada = true;
+  // por bloco e uma vez so: o filtro ja troca o 1o link pelo conteudo antes de chegar ao 2o
+  const expostas = new WeakMap<NoCk4, Set<string>>();
   filtro.addRules(
     {
       elements: {
@@ -258,7 +283,16 @@ export function registrarSaidaSigiloCK4Pro(editor: object | null | undefined): v
           if (attrs && classesTemTarja(attrs.class)) delete attrs["data-text"];
         },
         a(el: NoCk4) {
-          if (temTarjaCk4(el)) el.name = "";
+          const chave = chaveDoLink(el.attributes ?? {});
+          if (chave === null) return;
+          let bloco = el;
+          while (bloco.parent && !(bloco !== el && BLOCO.test(bloco.name ?? ""))) bloco = bloco.parent;
+          let chaves = expostas.get(bloco);
+          if (!chaves) {
+            chaves = chavesExpostas(pedacosCk4(bloco));
+            expostas.set(bloco, chaves);
+          }
+          if (chaves.has(chave)) el.name = "";
         },
       },
     },
@@ -278,19 +312,23 @@ function classesTemTarja(classes: unknown): boolean {
 /** Atributos do texto que viram o `<a>` no CK5: os do plugin de link (href, target, rel) e o do GHS (classe, `name`, `id`...). */
 const ATRIBUTO_DE_LINK = /^(link|htmlA$)/;
 
-/** O no do model esta num link que tem uma tarja? Percorre os vizinhos com o mesmo link: `x`, a tarja e `y` sao nos separados. */
+/** Chave do link de um no do model (texto, imagem): o endereco ou, na ancora sem `href`, o valor do GHS. */
+function chaveNoModelo(no: NoModelo): string | null {
+  const href = no.getAttribute("linkHref");
+  if (typeof href === "string" && href) return href;
+  const ancora = no.getAttribute("htmlA");
+  return ancora ? JSON.stringify(ancora) : null;
+}
+
+/** O link deste no do model expoe uma tarja do mesmo paragrafo? */
 function emLinkTarjado(no: NoModelo): boolean {
-  const de = (x: NoModelo): [unknown, string] => [x.getAttribute("linkHref"), JSON.stringify(x.getAttribute("htmlA") ?? null)];
-  const [href, ancora] = de(no);
-  if (href == null && ancora === "null") return false;
-  const mesmo = (x: NoModelo): boolean => {
-    const [h2, a2] = de(x);
-    return href != null ? h2 === href : h2 == null && a2 === ancora;
-  };
-  const temTarja = (x: NoModelo): boolean => classesTemTarja((x.getAttribute("htmlSpan") as ValorGhs | undefined)?.classes);
-  for (const lado of ["previousSibling", "nextSibling"] as const)
-    for (let x: NoModelo | null = no; x && mesmo(x); x = x[lado]) if (temTarja(x)) return true;
-  return false;
+  const chave = chaveNoModelo(no);
+  if (chave === null || !no.parent?.getChildren) return false;
+  const pedacos = [...no.parent.getChildren()].map((x): Pedaco => {
+    if (!x.is?.("$text")) return { tarja: false, link: null };
+    return { tarja: classesTemTarja((x.getAttribute("htmlSpan") as ValorGhs | undefined)?.classes), link: chaveNoModelo(x) };
+  });
+  return chavesExpostas(pedacos).has(chave);
 }
 
 /**
