@@ -11,8 +11,8 @@ import type { Contexto, Recurso } from "./tipos";
  * - `getMinutaWatermark`: botao da barra. Sem marca insere MINUTA; MINUTA troca para MODELO; MODELO troca para MINUTA.
  * - `insertMinutaWatermark(_iframe, type, mode)`: insere o paragrafo no inicio do corpo (`type` manual|auto; `mode`
  *   minuta|modelo). Como no legado, nao ha trava de duplicidade: quem chama decide.
- * - `insertAutomaticMinutaWatermark`: chamada por `pagina/dados.ts` quando chegam os dados do processo (na primeira entrega). Se o nome do documento contem "minuta" e nao ha marca,
- *   insere com type=auto; senao remove as marcas automaticas.
+ * - `insertAutomaticMinutaWatermark`: chamada por `pagina/dados.ts` quando chegam os dados do processo (na primeira entrega). Se o nome do documento contem "minuta" e a opcao
+ *   `marcaminutaautomatica` esta ligada, insere com type=auto se ainda nao houver marca. Nos demais documentos, remove so as marcas automaticas.
  */
 
 type TipoMarca = "manual" | "auto";
@@ -208,6 +208,7 @@ export const recurso: Recurso = {
       if (!editor) return;
       const nome = nomeDoDocumento();
       if (nome?.toLowerCase().includes("minuta")) {
+        if (!c.checkOpcao("marcaminutaautomatica")) return;
         if (A.findInBody(editor, ".minutaAncora").length === 0) insertMinutaWatermark(null, "auto");
       } else if (A.findInBody(editor, '.minutaAncora[data-type="auto"]').length > 0) {
         removerMarcas(editor, '.minutaAncora[data-type="auto"]');
