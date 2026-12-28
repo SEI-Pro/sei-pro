@@ -46,6 +46,7 @@ import { verificarMenores } from "./recursos/menores";
 import { verificarMiniToolbar } from "./recursos/mini-toolbar";
 import { verificarMinutaWatermark } from "./recursos/minuta-watermark";
 import { verificarNotaRodape } from "./recursos/nota-rodape";
+import { verificarNumeracaoEstilos } from "./recursos/numeracao-estilos";
 import { verificarProcessoPublico } from "./recursos/processo-publico";
 import { verificarQrCode } from "./recursos/qr-code";
 import { verificarQuebras } from "./recursos/quebras";
@@ -148,5 +149,6 @@ await verificarCache();
 verificarTitulo();
 await verificarEntrega();
 await verificarEscritas();
+verificarNumeracaoEstilos();
 
 resumo();

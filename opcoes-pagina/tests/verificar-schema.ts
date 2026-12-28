@@ -33,6 +33,8 @@ export const ADICIONADAS = [
   "estilosfrequentes",
   "exportargoogledocs",
   "marcaminutaautomatica",
+  "numeracaosubitens",
+  "numerolistafonte",
 ];
 
 export function verificarSchema(): void {
@@ -43,8 +45,8 @@ export function verificarSchema(): void {
   const schema = new Map(todasAsOpcoes().map((o) => [o.nome, o]));
 
   checar(
-    "73 no legado; 86 no schema (menos as 7 removidas, mais as 20 adicionadas)",
-    todosLegados.length === 73 && legados.length === 66 && schema.size === 86 && todasAsOpcoes().length === 86,
+    "73 no legado; 88 no schema (menos as 7 removidas, mais as 22 adicionadas)",
+    todosLegados.length === 73 && legados.length === 66 && schema.size === 88 && todasAsOpcoes().length === 88,
     {
       legado: todosLegados.length,
       schema: schema.size,

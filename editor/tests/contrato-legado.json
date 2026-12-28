@@ -311,5 +311,6 @@
       "updateRefsTags"
     ],
     "necessarios": ["initLegis"]
-  }
+  },
+  "numeracao-estilos": { "exportados": [], "necessarios": [] }
 }

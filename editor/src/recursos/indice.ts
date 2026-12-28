@@ -25,6 +25,7 @@ import { recurso as linkSeiLote } from "./link-sei-lote";
 import { recurso as miniToolbar } from "./mini-toolbar";
 import { recurso as minutaWatermark } from "./minuta-watermark";
 import { recurso as notaRodape } from "./nota-rodape";
+import { recurso as numeracaoEstilos } from "./numeracao-estilos";
 import { recurso as pageBreak } from "./page-break";
 import { recurso as processoPublico } from "./processo-publico";
 import { recurso as qrCode } from "./qr-code";
@@ -82,4 +83,5 @@ export const RECURSOS: readonly Recurso[] = [
   miniToolbar,
   iconesPro,
   legistica,
+  numeracaoEstilos,
 ];
