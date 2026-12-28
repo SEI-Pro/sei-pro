@@ -955,14 +955,6 @@ export const SECOES_GERAL: Secao[] = [
 
 export const OPCOES_COMPLEMENTOS: Opcao[] = [
   {
-    nome: "debugpage",
-    rotulo: "Ativar debug",
-    tipo: "chave",
-    icone: "fa fa-bug",
-    manual: "DEBUGPAGE",
-    padrao: false,
-  },
-  {
     nome: "disablequery",
     rotulo: "Desativar consultas adicionais",
     tipo: "chave",

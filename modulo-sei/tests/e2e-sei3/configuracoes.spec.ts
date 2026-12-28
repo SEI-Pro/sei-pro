@@ -4,7 +4,7 @@ import { type Ambiente, abrirAmbiente, entrar, esperarQuadro, espera, irParaCont
 
 /**
  * Configuracoes e diagnostico no SEI 3 local: pagina de opcoes (abre, busca, salvar, exportar/importar), ligar/desligar
- * uma funcao e ver o efeito no SEI, "Desativar consultas adicionais" e "Ativar debug", Aviso de processo atribuido.
+ * uma funcao e ver o efeito no SEI, "Desativar consultas adicionais", Aviso de processo atribuido.
  * As opcoes sao gravadas por `opcoes()` (storage.sync.dataValues) antes de recarregar o SEI.
  */
 // Sem mode "serial": uma falha (bug real do SEI Pro no SEI 3) nao pode pular os testes seguintes; cada teste cria o seu processo.
@@ -196,33 +196,6 @@ test("Desativar consultas adicionais: aviso Bloqueada consultas adicionais, boto
   const dados = await DADOS(a.sw);
   console.log("[info] disablequery depois do clique:", dados.disablequery);
   expect(dados.disablequery === false || dados.disablequery === undefined, "a opcao foi desmarcada ao clicar no aviso").toBe(true);
-  await opcoes(a.sw, {});
-});
-
-test("Ativar debug: com debugpage o SEI Pro escreve mensagens de diagnostico no console; sem, nao", async () => {
-  test.setTimeout(240_000);
-  await opcoes(a.sw, { debugpage: false });
-  await novoProcesso("e2e conf debug");
-  const msgs: string[] = [];
-  const ouvir = (m: import("@playwright/test").ConsoleMessage) => {
-    if (m.type() === "log" || m.type() === "debug" || m.type() === "info") msgs.push(m.text());
-  };
-  a.page.on("console", ouvir);
-  await recarregar();
-  await espera(8000);
-  const semDebug = msgs.filter((t) => /Reload|SEI Pro/i.test(t)).length;
-  msgs.length = 0;
-  await opcoes(a.sw, { debugpage: true });
-  await recarregar();
-  await espera(8000);
-  const comDebug = msgs.filter((t) => /Reload|SEI Pro/i.test(t));
-  a.page.off("console", ouvir);
-  console.log("[info] mensagens sem debug:", semDebug, "com debug:", comDebug.length, comDebug.slice(0, 3));
-  // Documentado (pages/DEBUGPAGE.md): as mensagens "Reload ..." so saem quando o SEI Pro ESPERA algo carregar; numa carga
-  // saudavel nao ha nenhuma. Por isso o teste confere a opcao gravada e que o debug ligado nao quebra nada, sem exigir mensagens.
-  expect((await DADOS(a.sw)).debugpage, "debugpage gravado").toBe(true);
-  expect(comDebug.length, "com debug ligado nao ha menos mensagens do que sem").toBeGreaterThanOrEqual(semDebug);
-  test.info().annotations.push({ type: "info", description: `mensagens Reload/SEI Pro: sem debug ${semDebug}, com debug ${comDebug.length}` });
   await opcoes(a.sw, {});
 });
 

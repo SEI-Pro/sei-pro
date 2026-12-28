@@ -1,10 +1,8 @@
 # [![Home](../img/home.png)](../) |  SEI Pro ![Icone](../img/icon-32.png)
 
-## ![SEI Pro Ativar debug](../img/icon-debugpage.png) Ativar debug (diagnóstico de problemas)
+## ![SEI Pro Diagnóstico de problemas](../img/icon-debugpage.png) Diagnóstico de problemas
 
-> **Atenção:** nas versões atuais a opção **Ativar debug** (aba **Complementos** das [Configurações do SEI Pro](../pages/DESATIVARFUNCOES.md)) **não produz mensagens**: ela pertencia ao código antigo da extensão, que foi substituído. Marcá-la ou não marcá-la não muda nada.
-
-Se alguma função do SEI Pro não aparece ou não funciona como deveria, o console do navegador ainda ajuda quem vai investigar, porque os erros aparecem nele.
+Se alguma função do SEI Pro não aparece ou não funciona como deveria, o console do navegador ajuda quem vai investigar, porque os erros aparecem nele.
 
 ### Como juntar as informações
 

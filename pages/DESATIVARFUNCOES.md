@@ -37,9 +37,7 @@ Não sabe em que seção está a função? Digite no campo **Buscar nas opções
 | --- | -------- |
 | **Geral** | As funções do dia a dia, em três seções. Em **Controle de Processos** ficam, entre outras, [Processos Monitorados](../pages/FAVORITOS.md), [Gerenciar Projetos](../pages/PROJETOS.md), [Demandas](../pages/DEMANDAS.md) e [Controlar Prazos](../pages/PRAZOS.md) |
 | **Base de Dados** | Conexões com servidores externos (o servidor do Atividades, só para importar os projetos dele no [Gerenciar projetos](../pages/PROJETOS.md#do-servidor-do-atividades)). A chave do [Agente de IA](../pages/AGENTEIA.md) não fica aqui: ela é cadastrada no próprio painel do agente |
-| **Complementos** | Funções de diagnóstico: [Ativar debug](../pages/DEBUGPAGE.md) e [Desativar consultas adicionais](../pages/DESATIVACONSULTAS.md) e **Sincronizar Base de Processos** |
-
-> ![Aba Complementos das configurações](../img/opcoes-complementos.png)
+| **Complementos** | [Desativar consultas adicionais](../pages/DESATIVACONSULTAS.md) |
 
 > **Onde está o gerenciador de Projetos?** Na aba **Geral**, seção **Controle de Processos**, com o nome **Gerenciar Projetos**. Antes ficava em *Complementos*. As opções antigas **Gerenciar Formulários** e **Pesquisa NatJus** foram retiradas da página.
 

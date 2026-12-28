@@ -9,8 +9,8 @@ const FIXTURE = join(dirname(fileURLToPath(import.meta.url)), "fixtures", "optio
 const norm = (s: string) => s.replace(/\s+/g, " ").trim();
 const nomeDe = (el: Element) => el.getAttribute("data-name") ?? "";
 
-/** Opcoes que existiam na pagina legada e foram removidas de proposito (pedido do usuario em 10/10/2026; `agruparlista` em 09/12/2026, plano 6: o agrupamento e da grade). */
-export const REMOVIDAS = ["gerenciarformularios", "natjus", "sincronizarprocessos", "gerenciaratividades", "gerenciarprescricoes", "agruparlista"];
+/** Opcoes que existiam na pagina legada e foram removidas de proposito (pedido do usuario em 10/10/2026; `agruparlista` em 09/12/2026, plano 6: o agrupamento e da grade; `debugpage` em 28/12/2026: nenhum codigo a lia). */
+export const REMOVIDAS = ["gerenciarformularios", "natjus", "sincronizarprocessos", "gerenciaratividades", "gerenciarprescricoes", "agruparlista", "debugpage"];
 /** Opcoes novas, que nao existiam na pagina legada (Demandas, versao 2.8; alerta de processo parado da capa nova; Modelo limpo; mini barra e estilos frequentes do editor; Exportar para Google Docs). */
 export const ADICIONADAS = [
   "gerenciardemandas",
@@ -42,8 +42,8 @@ export function verificarSchema(): void {
   const schema = new Map(todasAsOpcoes().map((o) => [o.nome, o]));
 
   checar(
-    "73 no legado; 86 no schema (menos as 6 removidas, mais as 19 adicionadas)",
-    todosLegados.length === 73 && legados.length === 67 && schema.size === 86 && todasAsOpcoes().length === 86,
+    "73 no legado; 85 no schema (menos as 7 removidas, mais as 19 adicionadas)",
+    todosLegados.length === 73 && legados.length === 66 && schema.size === 85 && todasAsOpcoes().length === 85,
     {
       legado: todosLegados.length,
       schema: schema.size,

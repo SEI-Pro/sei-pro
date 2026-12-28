@@ -69,7 +69,6 @@ extensão não leva os dela.
 
 ## Pendências conhecidas (24/12/2026)
 
-- A opção **Ativar debug** (`debugpage`) continua na página de opções, mas nenhum código a lê. Remover ou religar.
 - Marcas no `<html>` sem leitor: `data-seipro-processo-menu`, `-gantt` e `-aviso`, `data-seipro-favoritos`,
   `data-seipro-demandas` e `data-seipro-projetos`.
 - O evento `spro-processo-personalizar-abrir` (`processo/`) tem ouvinte e não tem quem o dispare.

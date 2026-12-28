@@ -42,4 +42,4 @@ As demais funções continuam normais.
 
 ## Próximo item
 
-> [Ativar debug (diagnóstico de problemas)](../pages/DEBUGPAGE.md)
+> [Diagnóstico de problemas](../pages/DEBUGPAGE.md)

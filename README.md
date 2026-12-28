@@ -169,7 +169,7 @@ O SEI do órgão precisa ter o módulo **mod-wssei**, o mesmo do aplicativo SEI 
 
 - ![Configurações do SEI Pro: ligar e desligar funções](/img/icon-desativarfuncoes.png) [Configurações do SEI Pro: ligar e desligar funções](./pages/DESATIVARFUNCOES.md)
 - ![Desativar consultas adicionais](/img/icon-desativaconsultas.png) [Desativar consultas adicionais](./pages/DESATIVACONSULTAS.md)
-- ![Ativar debug (diagnóstico de problemas)](/img/icon-debugpage.png) [Ativar debug (diagnóstico de problemas)](./pages/DEBUGPAGE.md)
+- ![Diagnóstico de problemas](/img/icon-debugpage.png) [Diagnóstico de problemas](./pages/DEBUGPAGE.md)
 - ![Gerenciar projetos](/img/icon-projetos.png) [Gerenciar projetos](./pages/PROJETOS.md)
 
 Você ainda pode [ligar e desligar as funções da extensão](./pages/DESATIVARFUNCOES.md) nas configurações do SEI Pro.

@@ -77,11 +77,11 @@ export async function verificarConfig(): Promise<void> {
     legado: legado.length,
   });
   // 59 chaves (62 menos formularios, natjus e sincronizarprocessos) + 1 texto preenchido (certidaosigilo_nomedoc) + 3 numeros + 3 selects com valor (newdocsigilo, vazio, nao entra)
-  checar("63 itens legados na pagina intocada (69 menos as 6 removidas)", atualSemNovas.length === 63, atualSemNovas.length);
+  checar("62 itens legados na pagina intocada (69 menos as 7 removidas)", atualSemNovas.length === 62, atualSemNovas.length);
   const iProj = nomes(atual).indexOf("gerenciarprojetos");
   checar(
-    "gerenciardemandas gravada LIGADA (padrao novo), logo depois de gerenciarprojetos (80 itens)",
-    atual.length === 80 && atual[iProj + 1]?.name === "gerenciardemandas" && atual[iProj + 1]?.value === true,
+    "gerenciardemandas gravada LIGADA (padrao novo), logo depois de gerenciarprojetos (79 itens)",
+    atual.length === 79 && atual[iProj + 1]?.name === "gerenciardemandas" && atual[iProj + 1]?.value === true,
   );
 
   secao("config: dependencias");
@@ -356,7 +356,7 @@ export async function verificarConfig(): Promise<void> {
   const r3 = montarMinimo({ lab: false, foraAntaq: true });
   const gravado: ItemConfig[] = [
     { name: "gerenciarfavoritos", value: false },
-    { name: "debugpage", value: true },
+    { name: "disablequery", value: true },
     { name: "newdocname", value: "Anexo" },
     { name: "qualidadeimagens", value: 80 },
     { name: "citacaodoc", value: "citacaodoc_3" },
@@ -364,7 +364,7 @@ export async function verificarConfig(): Promise<void> {
   ];
   aplicarConfigGeral(r3, gravado);
   const depois = coletarConfigGeral(r3);
-  checar("liga e desliga chaves", valor(depois, "gerenciarfavoritos") === false && valor(depois, "debugpage") === true);
+  checar("liga e desliga chaves", valor(depois, "gerenciarfavoritos") === false && valor(depois, "disablequery") === true);
   checar(
     "texto, numero e selecao",
     valor(depois, "newdocname") === "Anexo" && valor(depois, "qualidadeimagens") === 80 && valor(depois, "citacaodoc") === "citacaodoc_3",
@@ -381,13 +381,13 @@ export async function verificarConfig(): Promise<void> {
   try {
     aplicarConfigGeral(r7, [
       { name: 'x"]', value: true },
-      { name: "debugpage", value: true },
+      { name: "disablequery", value: true },
     ]);
   } catch {
     lancou = true;
   }
   checar("nome com aspas e colchete e ignorado sem lancar", !lancou && controleDe(r7, 'x"]') === null);
-  checar("o item valido seguinte ainda e aplicado", valor(coletarConfigGeral(r7), "debugpage") === true);
+  checar("o item valido seguinte ainda e aplicado", valor(coletarConfigGeral(r7), "disablequery") === true);
 
   secao("config: icones e contagens");
   const ico = (r: ParentNode, n: string) => (r.querySelector(`[data-opcao="${n}"] .ico`) as Element).classList;
@@ -395,7 +395,7 @@ export async function verificarConfig(): Promise<void> {
     "chave desligada: icone cinza",
     ico(r3, "gerenciarfavoritos").contains("desligado") && !ico(r3, "gerenciarfavoritos").contains("ligado"),
   );
-  checar("chave ligada: icone azul", ico(r3, "debugpage").contains("ligado"));
+  checar("chave ligada: icone azul", ico(r3, "disablequery").contains("ligado"));
   checar("texto preenchido: icone azul", ico(r3, "newdocname").contains("ligado"));
   atualizarContagens(r3);
   const cont = (r3.querySelector('[data-secao="controle"] .contagem') as Element).textContent ?? "";
