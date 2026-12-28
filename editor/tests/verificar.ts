@@ -21,6 +21,7 @@ import { verificarAlign } from "./recursos/align";
 import { verificarAutoCleanup } from "./recursos/auto-cleanup";
 import { verificarCheckboxCapLetter } from "./recursos/checkbox-cap-letter";
 import { verificarCitacao } from "./recursos/citacao";
+import { verificarColarWordAbnt } from "./recursos/colar-word-abnt";
 import { verificarContextMenu } from "./recursos/context-menu";
 import { verificarCopyStyle } from "./recursos/copy-style";
 import { verificarDadosProcesso } from "./recursos/dados-processo";
@@ -150,5 +151,6 @@ verificarTitulo();
 await verificarEntrega();
 await verificarEscritas();
 verificarNumeracaoEstilos();
+verificarColarWordAbnt();
 
 resumo();

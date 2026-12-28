@@ -35,6 +35,7 @@ export const ADICIONADAS = [
   "marcaminutaautomatica",
   "numeracaosubitens",
   "numerolistafonte",
+  "colarwordabnt",
 ];
 
 export function verificarSchema(): void {
@@ -45,8 +46,8 @@ export function verificarSchema(): void {
   const schema = new Map(todasAsOpcoes().map((o) => [o.nome, o]));
 
   checar(
-    "73 no legado; 88 no schema (menos as 7 removidas, mais as 22 adicionadas)",
-    todosLegados.length === 73 && legados.length === 66 && schema.size === 88 && todasAsOpcoes().length === 88,
+    "73 no legado; 89 no schema (menos as 7 removidas, mais as 23 adicionadas)",
+    todosLegados.length === 73 && legados.length === 66 && schema.size === 89 && todasAsOpcoes().length === 89,
     {
       legado: todosLegados.length,
       schema: schema.size,
