@@ -167,6 +167,15 @@ export function verificarNumeracaoEstilos(): void {
     raiz.filhos.slice(-2).every((f: Qualquer) => f.nome === "paragraph"),
   );
 
+  secao("numeracao-estilos: estilos do orgao que chegam depois");
+  const tarde = docCom([[".notas-rodape__citacao::before", { content: "counter(nota)" }]]);
+  const outra = editorCom(el("$root", {}, []));
+  corrigirSubitens(outra.ed, tarde);
+  (tarde.styleSheets as unknown as unknown[]).push({ cssRules: [{ selectorText: ".Item_Nivel1", style: { counterReset: "n2" } }] });
+  const raizTarde = el("$root", {}, []);
+  const depois = outra.mudar([outra.inserir(raizTarde, el("htmlDiv", {}, [p("Item_Nivel1")]))]);
+  checar("folha nova refaz a lista de classes", depois.refaz === true && nomes(raizTarde).at(-1) === "paragraph");
+
   secao("numeracao-estilos: opcoes");
   let chamadas = 0;
   const ctx = (opcoes: Record<string, boolean>): Qualquer => ({

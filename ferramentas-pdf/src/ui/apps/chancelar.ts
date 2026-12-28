@@ -1,5 +1,5 @@
 /**
- * Chancelar PDF: inserir códigos em texto (como número SAIC) e/ou imagens de
+ * Chancelar PDF: inserir códigos em texto (como o número de um contrato) e/ou imagens de
  * carimbo/chancela diretamente sobre as páginas do documento, 100% no
  * navegador.
  *
@@ -165,7 +165,7 @@ export function montar(): FerramentaMontada {
       el(
         "p",
         { class: "fpdf-ferramenta__descricao" },
-        "Insira códigos, textos (como número SAIC) ou imagens de carimbo e chancela nas páginas do documento.",
+        "Insira códigos, textos (como o número de um contrato) ou imagens de carimbo e chancela nas páginas do documento.",
       ),
     ),
     anuncio.raiz,
@@ -468,7 +468,7 @@ export function montar(): FerramentaMontada {
     const novo: ElementoTexto = {
       id,
       tipo: "texto",
-      texto: inicial?.texto ?? "Embrapa/SAIC:",
+      texto: inicial?.texto ?? "Nº ",
       tamanhoFonte: inicial?.tamanhoFonte ?? 11,
       negrito: inicial?.negrito ?? false,
       cor: inicial?.cor ?? { r: 0, g: 0, b: 0 },
@@ -484,7 +484,7 @@ export function montar(): FerramentaMontada {
     saidaPronta = null;
     erroAtual = null;
     sincronizar();
-    // Foca o campo de texto para digitar imediatamente o número SAIC.
+    // Foca o campo de texto para digitar imediatamente o número.
     const campoTexto = painel.querySelector<HTMLTextAreaElement>("#chancela-texto-valor");
     if (campoTexto) {
       campoTexto.focus();
@@ -1151,7 +1151,7 @@ export function montar(): FerramentaMontada {
         id: "chancela-texto-valor",
         class: "fpdf-campo",
         rows: "2",
-        placeholder: "Ex.: Embrapa/SAIC:21000.26/0090-7",
+        placeholder: "Ex.: Contrato nº 12/2026",
         value: item.texto,
         disabled: processando,
         oninput: (ev: Event) => {
@@ -1482,7 +1482,7 @@ export function montar(): FerramentaMontada {
     const nomeModelo = el("input", {
       type: "text",
       class: "fpdf-campo",
-      placeholder: "Nome do modelo (ex.: SAIC Embrapa)",
+      placeholder: "Nome do modelo (ex.: Número do contrato)",
       value: sugestaoNome,
       disabled: processando,
     }) as HTMLInputElement;

@@ -133,9 +133,15 @@ function desfazer(writer: Qualquer, divs: Qualquer[]): void {
 export function corrigirSubitens(editor: Qualquer, doc: Document): void {
   if (!editor || editor.__seiProNumeracao) return;
   editor.__seiProNumeracao = true;
-  let numeradas: Set<string> | null = null;
+  // refeita quando entra ou sai uma folha: o proprio CKEditor tem regra com contador, entao "nao vazia" nao quer
+  // dizer que os estilos do orgao ja chegaram
+  let numeradas = new Set<string>();
+  let folhas = -1;
   const lista = () => {
-    if (!numeradas?.size) numeradas = classesNumeradas(doc);
+    if (folhas !== doc.styleSheets.length) {
+      folhas = doc.styleSheets.length;
+      numeradas = classesNumeradas(doc);
+    }
     return numeradas;
   };
   editor.model.document.registerPostFixer((writer: Qualquer) => {

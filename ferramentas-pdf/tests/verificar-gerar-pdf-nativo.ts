@@ -370,5 +370,14 @@ console.log("\n== proteção de sessão e falhas ==");
   checar("sem nenhum link devolve SEI_SEM_LINK", erro === "SEI_SEM_LINK", String(erro));
 }
 
+{
+  const { amb } = criarAmbiente(() => ({ ...respostaFalsa("erro"), ok: false, status: 500 }) as unknown as Response);
+  const erro = await gerarPdfDocumentoNativo({ idDocumento: "148266", nome: "Doc", linkDocumento: LINK_DOC }, amb).then(
+    () => null,
+    (e: unknown) => (e as { codigo?: string }).codigo,
+  );
+  checar("erro 500 do SEI nao e sessao expirada", erro === "SEI_PDF_NAO_GERADO", String(erro));
+}
+
 console.log(`\n${passou} conferem, ${falhou} falham\n`);
 process.exit(falhou === 0 ? 0 : 1);

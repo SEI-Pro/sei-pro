@@ -187,9 +187,12 @@ export async function gerarPdfDocumentoNativo(
   }
 
   async function lerBytesPdf(resposta: Response): Promise<Uint8Array> {
-    if (!resposta.ok) throw new ErroGeracaoPdf("SEI_SESSAO_EXPIRADA", String(resposta.status));
+    if (!resposta.ok) throw erroHttp(resposta.status);
     const tipo = (resposta.headers.get("content-type") ?? "").toLowerCase();
-    if (tipo.includes("text/html")) throw new ErroGeracaoPdf("SEI_SESSAO_EXPIRADA");
+    if (tipo.includes("text/html")) {
+      const login = ehTelaDeLogin(await amb.lerTexto(resposta));
+      throw new ErroGeracaoPdf(login ? "SEI_SESSAO_EXPIRADA" : "SEI_PDF_NAO_GERADO", "veio uma p\u00e1gina no lugar do PDF");
+    }
 
     const total = Number(resposta.headers.get("content-length") ?? 0);
     const bytes = await amb.lerComProgresso(resposta, total, aoProgredir);
@@ -206,7 +209,7 @@ export async function gerarPdfDocumentoNativo(
 
   async function tentarPeloLink(urlGerar: string): Promise<Uint8Array | null> {
     const resp = await amb.buscar(urlGerar, { credentials: "same-origin" });
-    if (!resp.ok) throw new ErroGeracaoPdf("SEI_SESSAO_EXPIRADA", String(resp.status));
+    if (!resp.ok) throw erroHttp(resp.status);
 
     const tipo = (resp.headers.get("content-type") ?? "").toLowerCase();
     if (tipo.includes("application/pdf")) {
@@ -228,7 +231,7 @@ export async function gerarPdfDocumentoNativo(
       headers: { "Content-Type": "application/x-www-form-urlencoded; charset=ISO-8859-1" },
       body: form.corpo,
     });
-    if (!respPost.ok) throw new ErroGeracaoPdf("SEI_SESSAO_EXPIRADA", String(respPost.status));
+    if (!respPost.ok) throw erroHttp(respPost.status);
 
     const tipoPost = (respPost.headers.get("content-type") ?? "").toLowerCase();
     if (tipoPost.includes("application/pdf")) {
@@ -248,6 +251,11 @@ export async function gerarPdfDocumentoNativo(
   if (bytes) return bytes;
 
   throw new ErroGeracaoPdf("SEI_PDF_NAO_GERADO", pedido.nome);
+}
+
+/** S\u00f3 401/403 \u00e9 sess\u00e3o: um 500 costuma ser o gerador de PDF do \u00f3rg\u00e3o falhando. */
+function erroHttp(status: number): ErroGeracaoPdf {
+  return new ErroGeracaoPdf(status === 401 || status === 403 ? "SEI_SESSAO_EXPIRADA" : "SEI_PDF_NAO_GERADO", String(status));
 }
 
 function ehTelaDeLogin(html: string): boolean {
