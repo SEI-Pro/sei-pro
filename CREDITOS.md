@@ -33,6 +33,16 @@ Melhorias no Quadro da Grade do Controle (colunas reordenáveis e recolhíveis, 
 
 No PR [#205](https://github.com/SEI-Pro/sei-pro/pull/205): os ícones dos botões do SEI Pro na barra do editor (hoje o padrão no SEI 5), a mini barra de formatação ao selecionar texto, os estilos mais usados no topo da lista, a exportação DOCX reescrita (tabelas e numeração do SEI), a exportação para o Google Docs, a reordenação dos cartões dentro da coluna do Quadro e a limpeza da marca d'água de minuta. Ao incorporar, o SEI Pro portou as funções do editor para os módulos TypeScript atuais, deixou a mini barra, os estilos frequentes e o Google Docs desligados de fábrica (este último bloqueado em documento sigiloso) e manteve a ordem dos cartões só neste computador.
 
+No PR [#217](https://github.com/SEI-Pro/sei-pro/pull/217): a ferramenta **Carimbar e anotar PDF**, a **máscara LGPD** no Tarjar PDF e nas marcas de sigilo do editor, a conversão de documentos assinados do SEI em PDF no Carimbar PDF e correções na tarja. Ao incorporar, o SEI Pro refez a máscara do editor sobre a função de tarja atual, passou a gerar o PDF só pelo link do próprio documento (sem a opção no SEI 3) e tornou genéricos os textos de exemplo do carimbo.
+
+### Contribuição de @laestacheski
+
+Login do atribuído preservado quando o SEI Pro mostra o nome do usuário no Controle de Processos, o que acaba com usuários em duplicidade em Demandas e Projetos, enviada no PR [#219](https://github.com/SEI-Pro/sei-pro/pull/219) por [laestacheski](https://github.com/laestacheski).
+
+### Contribuição de @aagsf1
+
+Opção para ligar ou desligar a marca d'água automática de minuta, enviada no PR [#221](https://github.com/SEI-Pro/sei-pro/pull/221) por [aagsf1](https://github.com/aagsf1).
+
 ### Contribuição de @adrianocortezz
 
 Correção dos nomes do menu lateral do SEI 5 cortados no meio da palavra com o Estilo Avançado ligado, com medição no SEI/RO 5.0.4, enviada no PR [#207](https://github.com/SEI-Pro/sei-pro/pull/207) por [adrianocortezz](https://github.com/adrianocortezz).
@@ -40,6 +50,8 @@ Correção dos nomes do menu lateral do SEI 5 cortados no meio da palavra com o 
 ### Contribuição de @cainaogg
 
 Tom do fundo e conjuntos de ícones no Estilo Avançado, proteção contra abas de sessões anteriores do SEI ("Hash inválido") e correções no editor do SEI 5 (texto sobre o rodapé, cursor preso no Cabeçalho somente leitura, ícones vazios na barra), no campo "Número" do documento no SEI 5.0.6, nos campos com letra branca no modo escuro e no campo de senha do "Autopreencher senha", enviadas nos PRs [#195](https://github.com/SEI-Pro/sei-pro/pull/195) a [#202](https://github.com/SEI-Pro/sei-pro/pull/202) por [cainaogg](https://github.com/cainaogg), a partir do uso no SEI 5.0.6 da Prefeitura de Porto Alegre.
+
+Nos PRs [#208](https://github.com/SEI-Pro/sei-pro/pull/208) e [#209](https://github.com/SEI-Pro/sei-pro/pull/209): a correção da numeração de subitens e da fonte do número das listas e o colar do Word com a numeração da NBR 6024, no editor do SEI 5.
 
 ### Contribuição do SINST-INMETRO (INMETRO)
 

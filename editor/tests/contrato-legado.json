@@ -311,5 +311,7 @@
       "updateRefsTags"
     ],
     "necessarios": ["initLegis"]
-  }
+  },
+  "numeracao-estilos": { "exportados": [], "necessarios": [] },
+  "colar-word-abnt": { "exportados": [], "necessarios": [] }
 }

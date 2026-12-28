@@ -653,13 +653,17 @@ export async function verificarDecoracao(): Promise<void> {
     (doc.getElementById("iconNA101") as HTMLElement).setAttribute("title", "Acesso Restrito\nSigilo");
     const desligar = ligarDicaAssinatura(doc);
     checar(
-      "o title sai e vai para data-spro-dica",
-      !icone.hasAttribute("title") && icone.getAttribute("data-spro-dica") === titulo,
-      icone.getAttribute("data-spro-dica"),
+      "marca o documento para que o Estilo Avancado nao duplique a dica",
+      doc.documentElement.getAttribute("data-spro-dicas-arvore") === "1",
+    );
+    checar(
+      "o title sai e vai para data-spro-dica-assinatura",
+      !icone.hasAttribute("title") && !icone.hasAttribute("data-spro-dica") && icone.getAttribute("data-spro-dica-assinatura") === titulo,
+      icone.getAttribute("data-spro-dica-assinatura"),
     );
     checar(
       "o nivel de acesso (iconNA) tambem",
-      doc.getElementById("iconNA101")?.getAttribute("data-spro-dica") === "Acesso Restrito\nSigilo",
+      doc.getElementById("iconNA101")?.getAttribute("data-spro-dica-assinatura") === "Acesso Restrito\nSigilo",
     );
     checar("outro icone: intacto", doc.getElementById("iconX101")?.getAttribute("title") === "Outro");
     checar(
@@ -697,7 +701,7 @@ export async function verificarDecoracao(): Promise<void> {
       "icone que chegou depois: dica com o texto e sem title",
       balao()[0]?.textContent === "Ciencia\nde Fulano" &&
         !novo.hasAttribute("title") &&
-        novo.getAttribute("data-spro-dica") === "Ciencia\nde Fulano",
+        novo.getAttribute("data-spro-dica-assinatura") === "Ciencia\nde Fulano",
     );
     disparar(icone, "mouseenter");
     checar("trocar de icone: so um balao, o do novo", balao().length === 1 && balao()[0]?.textContent === titulo);
@@ -720,7 +724,7 @@ export async function verificarDecoracao(): Promise<void> {
     checar("icone removido do DOM: o balao sai no proximo movimento", balao().length === 0);
     disparar(icone, "mouseenter");
     desligar();
-    checar("desligar: o balao aberto sai", balao().length === 0);
+    checar("desligar: o balao aberto e a marca saem", balao().length === 0 && !doc.documentElement.hasAttribute("data-spro-dicas-arvore"));
     disparar(icone, "mouseenter");
     disparar(doc.body, "scroll");
     checar("desligado: sem balao", balao().length === 0);

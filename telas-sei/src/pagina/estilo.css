@@ -28,3 +28,9 @@ a.downloadview[data-estado="erro"] { color: #c0392b; }
 a.downloadview[data-estado="baixado"] { color: #1e8449; }
 .spro-vis { display: flex; flex-direction: column; gap: 8px; }
 .spro-vis-quadro { width: 100%; height: 70vh; border: 1px solid #c4c4c4; background: #fff; }
+
+/* Botão "Incluir minha unidade" em Iniciar Processo (novoProcesso.ts):
+   os campos de #divInteressados usam position: absolute; sem posicionamento o botão
+   caía em (0,0) sobrepondo o rótulo "Interessados:". */
+#divInteressados .spro-incluir-unidade { position: absolute; left: 51%; top: 18%; }
+.seiSlim.seiSlim_view #divInteressados .spro-incluir-unidade { position: static; margin: 4px 0; }

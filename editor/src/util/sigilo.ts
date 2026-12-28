@@ -17,6 +17,11 @@ export interface OpcoesTarja {
    */
   guardarOriginal: boolean;
   sorteio?: (min: number, max: number) => number;
+  /**
+   * O que cobre a marca com este texto: uma mascara (`***.456.789-**`), `null` para os blocos da tarja ou `false` para deixar a
+   * marca como esta. Sem ela, tudo vira tarja. A mascara tambem leva a classe da tarja: o original e os links saem do mesmo jeito.
+   */
+  cobertura?: (texto: string) => string | false | null;
 }
 
 /** Troca o elemento pelo seu conteudo. */
@@ -118,7 +123,7 @@ export function soltarLinksTarjados(corpo: Element): void {
 }
 
 /**
- * Troca cada `span.sigiloSEI` do corpo por uma tarja de 8 a 15 blocos. Devolve quantas marcas foram tarjadas. O link em volta
+ * Troca cada `span.sigiloSEI` do corpo por uma tarja de 8 a 15 blocos (ou pela mascara de `cobertura`). Devolve quantas marcas foram tarjadas. O link em volta
  * sai junto; com `guardarOriginal` ele fica no editor (para reverter) e quem o tira do HTML gravado e o filtro de saida.
  */
 export function tarjarMarcas(corpo: Element, o: OpcoesTarja): number {
@@ -126,11 +131,13 @@ export function tarjarMarcas(corpo: Element, o: OpcoesTarja): number {
   let tarjadas = 0;
   for (const sp of corpo.querySelectorAll(`span.${CLASSE_MARCA}`)) {
     if (!corpo.contains(sp)) continue; // marca aninhada: sumiu junto com a de fora
+    const cobertura = o.cobertura?.(sp.textContent ?? "") ?? null;
+    if (cobertura === false) continue;
     const original = sp.innerHTML;
     // id, title etc. da marca tambem podem repetir o dado
     for (const nome of sp.getAttributeNames()) if (nome !== "style") sp.removeAttribute(nome);
     sp.setAttribute("data-text", original);
-    sp.textContent = TARJA.repeat(sorteio(8, 15));
+    sp.textContent = cobertura ?? TARJA.repeat(sorteio(8, 15));
     sp.setAttribute("class", CLASSE_TARJA);
     tarjadas++;
   }

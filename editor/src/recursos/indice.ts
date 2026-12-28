@@ -3,6 +3,7 @@ import { recurso as autoCleanup } from "./auto-cleanup";
 import { recurso as capLetter } from "./cap-letter";
 import { recurso as checkbox } from "./checkbox";
 import { recurso as citacao } from "./citacao";
+import { recurso as colarWordAbnt } from "./colar-word-abnt";
 import { recurso as contextMenu } from "./context-menu";
 import { recurso as copyStyle } from "./copy-style";
 import { recurso as dadosProcesso } from "./dados-processo";
@@ -25,6 +26,7 @@ import { recurso as linkSeiLote } from "./link-sei-lote";
 import { recurso as miniToolbar } from "./mini-toolbar";
 import { recurso as minutaWatermark } from "./minuta-watermark";
 import { recurso as notaRodape } from "./nota-rodape";
+import { recurso as numeracaoEstilos } from "./numeracao-estilos";
 import { recurso as pageBreak } from "./page-break";
 import { recurso as processoPublico } from "./processo-publico";
 import { recurso as qrCode } from "./qr-code";
@@ -82,4 +84,6 @@ export const RECURSOS: readonly Recurso[] = [
   miniToolbar,
   iconesPro,
   legistica,
+  numeracaoEstilos,
+  colarWordAbnt,
 ];

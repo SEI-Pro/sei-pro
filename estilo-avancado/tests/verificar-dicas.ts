@@ -90,4 +90,63 @@ export function verificarDicas(): void {
   parar2();
 
   checar("fora da casca o title nunca foi tocado", g("f1").getAttribute("title") === "Fora da casca");
+
+  // Colisao com dica de assinatura da arvore (processo/dicaAssinatura.ts)
+  const arv = doc.createElement("div");
+  arv.id = "divArvore";
+  arv.innerHTML =
+    '<a id="ancA1"><img id="iconA1" data-spro-dica-assinatura="Assinado por:\nFulano"></a>' +
+    '<a id="ancA2"><img id="iconA2" title="Assinado por:\nBeltrano"></a>' +
+    '<span id="rapido" data-rotulo="Copiar numero"></span>';
+  doc.body.appendChild(arv);
+  const parar3 = iniciarDicas(doc);
+  checar("icone ja convertido por dicaAssinatura nao e alvo do Estilo Avancado", alvoDaDica(g("iconA1")) === null);
+  checar("icone rapido com data-rotulo nao e alvo do Estilo Avancado", alvoDaDica(g("rapido")) === null);
+  disparar(g("iconA1"), "mouseover");
+  disparar(g("iconA1"), "mouseout");
+  checar(
+    "mouseover/mouseout no icone de assinatura nao apaga data-spro-dica-assinatura nem cria title vazio",
+    g("iconA1").getAttribute("data-spro-dica-assinatura") === "Assinado por:\nFulano" && !g("iconA1").hasAttribute("title"),
+  );
+  // Pasta aberta depois: com data-spro-dicas-arvore="1", nem o icone que ainda tem title e capturado antes do mouseenter
+  doc.documentElement.setAttribute("data-spro-dicas-arvore", "1");
+  checar("com data-spro-dicas-arvore ativo, iconA com title ainda nao convertido e ignorado", alvoDaDica(g("iconA2")) === null);
+  disparar(g("iconA2"), "mouseover");
+  checar(
+    "title do icone de assinatura permanece intacto para o modulo processo converter",
+    g("iconA2").getAttribute("title") === "Assinado por:\nBeltrano",
+  );
+  doc.documentElement.removeAttribute("data-spro-dicas-arvore");
+  checar("sem data-spro-dicas-arvore (menurapido desligado), Estilo Avancado assume o iconA", alvoDaDica(g("iconA2")) === g("iconA2"));
+
+  // Botao com data-spro-tip no <a> e title na <img> (ex.: barra-documento em #divArvoreAcoes)
+  const acoes = doc.createElement("div");
+  acoes.id = "divArvoreAcoes";
+  acoes.innerHTML = '<a id="btnDoc" data-spro-tip="Agente de IA"><img id="btnDocImg" title="Agente de IA"></a>';
+  doc.body.appendChild(acoes);
+  checar("sem despachante ativo, data-spro-tip nao silencia o balao do Estilo Avancado", !temTooltipDoSei(g("btnDocImg")));
+  doc.documentElement.setAttribute("data-spro-actions", "sim");
+  checar("com data-spro-actions=sim, data-spro-tip conta como tooltip do SEI (sem duplicar)", temTooltipDoSei(g("btnDocImg")));
+  doc.documentElement.removeAttribute("data-spro-actions");
+
+  // title aninhado no <a> pai e na <img> filha: ambos saem no hover e voltam ao sair
+  const aninhado = doc.createElement("a");
+  aninhado.id = "aAninhado";
+  aninhado.setAttribute("title", "Monitorados: 2 pendentes");
+  const imgAninhada = doc.createElement("img");
+  imgAninhada.id = "imgAninhada";
+  imgAninhada.setAttribute("title", "Monitorados");
+  aninhado.appendChild(imgAninhada);
+  doc.querySelector("div.barraBotoesSEI")?.appendChild(aninhado);
+  disparar(imgAninhada, "mouseover");
+  checar(
+    "title aninhado: pai e filho perdem title no hover (sem tooltip nativo vazando do <a>)",
+    !imgAninhada.hasAttribute("title") && !aninhado.hasAttribute("title") && imgAninhada.getAttribute(ATRIBUTO_DICA) === "Monitorados",
+  );
+  disparar(imgAninhada, "mouseout");
+  checar(
+    "title aninhado: pai e filho recuperam seus titles originais ao sair",
+    imgAninhada.getAttribute("title") === "Monitorados" && aninhado.getAttribute("title") === "Monitorados: 2 pendentes",
+  );
+  parar3();
 }

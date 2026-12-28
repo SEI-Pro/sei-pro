@@ -387,6 +387,33 @@ export const SECOES_GERAL: Secao[] = [
         padrao: true,
       },
       {
+        nome: "numeracaosubitens",
+        rotulo: "Corrigir a numeração de subitens que não reinicia (ex.: 2. seguido de 2.6)",
+        ajuda:
+          "Nos estilos de parágrafo numerado do órgão, um item de nível 1 que veio de texto colado pode ficar preso num bloco invisível, e os subitens seguintes continuam a contagem anterior. A extensão desfaz esse bloco ao abrir o documento e ao colar, como o recortar e colar faz à mão. Vale também para o documento salvo.",
+        tipo: "chave",
+        icone: "fa fa-list-ol",
+        padrao: true,
+      },
+      {
+        nome: "numerolistafonte",
+        rotulo: "Número da lista na mesma fonte do parágrafo",
+        ajuda:
+          "No SEI 5 o número das listas (1), a), I.) sai na fonte do editor, e não na do estilo do parágrafo. Com esta opção, o número acompanha a fonte e o tamanho do parágrafo. Muda só a tela do editor, não o documento salvo.",
+        tipo: "chave",
+        icone: "fa fa-font",
+        padrao: true,
+      },
+      {
+        nome: "colarwordabnt",
+        rotulo: "Ao colar do Word, ajustar a numeração à ABNT NBR 6024",
+        ajuda:
+          "A numeração automática do Word (3.3, 5.1.1...) vira texto, em vez de virar lista do SEI (1), a), I.). Os números ficam alinhados à margem esquerda, as alíneas (a), b)...) ficam recuadas e a numeração vai até o 5.º nível (seção quinária). O sinal depois do número (travessão, hífen) fica como está no documento.",
+        tipo: "chave",
+        icone: "fa fa-paste",
+        padrao: false,
+      },
+      {
         nome: "escrivainterativa",
         rotulo: "Escrita interativa no editor de documentos (digite # ou @ para ativar menu rápido)",
         tipo: "chave",
@@ -463,6 +490,14 @@ export const SECOES_GERAL: Secao[] = [
         min: 1,
         max: 360,
         oculta: true,
+      },
+      {
+        nome: "marcaminutaautomatica",
+        rotulo: "Inserir marca d’água automaticamente em documentos com “minuta” no nome",
+        tipo: "chave",
+        icone: "fas fa-stamp",
+        manual: "MARCAMINUTA",
+        padrao: true,
       },
       {
         nome: "teclasatalho",

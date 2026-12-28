@@ -33,6 +33,8 @@ Na aba **Remover marcas** é possível retirar marcas individualmente ou **todas
 2. Clique em **Aplicar tarja de sigilo**;
 3. Todas as marcas viram tarjas pretas.
 
+**Máscara LGPD.** Na aba de tarja, você escolhe o que fazer com cada tipo de dado marcado: **Tarja preta**, **Máscara LGPD** ou **Não alterar**. A máscara deixa parte do dado à vista (CPF: `***.456.789-**`) e vale para CPF, RG, data de nascimento, PIS, CNH e título de eleitor. Dado que não confere (por exemplo, CPF com dígito verificador errado) só aceita a tarja inteira.
+
 > ![Tela Aplicar tarjas](../img/tela-sigilodoc2.gif)
 
 > **Atenção:** enquanto o editor estiver aberto, **Desfazer** (`Ctrl + Z`) ainda reverte as tarjas. **Depois de salvar e sair do editor, as marcas tarjadas não podem mais ser revertidas** — o texto original se perdeu nessa versão.

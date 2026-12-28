@@ -13,9 +13,11 @@
  * veredito; a decisao e do nucleo, e e assim que tem de ser.
  */
 
+import type { PDFDocumentLoadingTask, PDFDocumentProxy } from "pdfjs-dist";
+
 import type { Deteccao, TipoDado } from "@/lib/ferramentas/tarjar/deteccao";
-import { TIPOS_ORDENADOS } from "@/lib/ferramentas/tarjar/deteccao";
-import type { EstadoTarjar, Marcacao } from "@/lib/ferramentas/tarjar/estado";
+import { TIPOS, TIPOS_ORDENADOS, mascarar, suportaMascaraLgpd } from "@/lib/ferramentas/tarjar/deteccao";
+import type { EstadoTarjar, Marcacao, ModoOcultacao } from "@/lib/ferramentas/tarjar/estado";
 import {
   ESTADO_INICIAL,
   contarAtivas,
@@ -23,7 +25,9 @@ import {
   reduzir,
   rotuloDoTipo,
 } from "@/lib/ferramentas/tarjar/estado";
+import type { Caixa } from "@/lib/ferramentas/tarjar/geometria";
 import type { FonteDoDocumento } from "@/lib/ferramentas/tarjar/tarjar";
+import type { TextoPagina } from "@/lib/ferramentas/tarjar/textoPagina";
 import { el, icone, repor } from "@/ui/dom";
 import { criarRegiaoAnuncio, criarZonaDeArquivos } from "@/ui/componentes/zonaDeArquivos";
 import { criarProgresso } from "@/ui/componentes/progresso";
@@ -51,6 +55,11 @@ export function montar(): FerramentaMontada {
   let estado: EstadoTarjar = { ...ESTADO_INICIAL };
   let arquivo: { nome: string; bytes: Uint8Array; senha?: string } | null = null;
   let fonte: FonteDoDocumento | null = null;
+  let tarefaPreview: PDFDocumentLoadingTask | null = null;
+  let docPreview: PDFDocumentProxy | null = null;
+  let textosPaginas = new Map<number, TextoPagina>();
+  let tiposAnalisados = new Set<TipoDado>();
+  let opcionaisAbertos = false;
   let paginas: PaginaTarjar[] = [];
   // Começa em 1 e é ajustada assim que as dimensões do documento são
   // conhecidas: ver `escalaParaCaber`.
@@ -69,7 +78,29 @@ export function montar(): FerramentaMontada {
 
   const anuncio = criarRegiaoAnuncio();
   const areaPaginas = el("div", { class: "fpdf-tarjar__paginas" });
-  const painel = el("div", { class: "fpdf-tarjar__painel" });
+  const buscaCampo = el("input", {
+    type: "search",
+    class: "fpdf-tarjar__busca-campo",
+    placeholder: "Buscar nome ou termo...",
+    "aria-label": "Buscar nome ou termo para tarjar",
+  }) as HTMLInputElement;
+  const buscaBotao = el(
+    "button",
+    {
+      type: "submit",
+      class: "fpdf-botao fpdf-botao--secundario",
+      title: "Buscar e marcar termo",
+      "aria-label": "Buscar e marcar termo",
+    },
+    icone("fas fa-search"),
+  ) as HTMLButtonElement;
+  const buscaForm = el("form", { class: "fpdf-tarjar__busca" }, buscaCampo, buscaBotao);
+  buscaForm.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    void buscarTermoLivre();
+  });
+  const painelConteudo = el("div", {});
+  const painel = el("div", { class: "fpdf-tarjar__painel" }, buscaForm, painelConteudo);
   const barra = el("div", { class: "fpdf-tarjar__barra" });
   const erro = el("p", { class: "fpdf-erro", role: "alert", hidden: true });
   const relatorio = el("div", { class: "fpdf-relatorio", hidden: true });
@@ -161,6 +192,7 @@ export function montar(): FerramentaMontada {
       const escolhidos = await escolherDocumentosDoProcesso(baixaveis, { unico: true });
       if (!escolhidos.length) return;
 
+      reiniciar();
       despachar({ tipo: "abrindo", nome: escolhidos[0].nome });
       const trazido = await ponte().obterPdf(escolhidos[0].id, (fracao) =>
         despachar({ tipo: "analisando", feito: Math.round(fracao * 100), total: 100 }),
@@ -179,9 +211,17 @@ export function montar(): FerramentaMontada {
     await abrirBytes(arquivoEscolhido.name, new Uint8Array(await arquivoEscolhido.arrayBuffer()));
   }
 
+  function fecharPreview() {
+    const antiga = tarefaPreview;
+    tarefaPreview = null;
+    docPreview = null;
+    if (antiga) void antiga.destroy();
+  }
+
   /** Abre bytes já em memória -- do disco ou trazidos do processo. */
   async function abrirBytes(nome: string, bytes: Uint8Array) {
     try {
+      fecharPreview();
       arquivo = { nome, bytes };
 
       const { analisarPdf } = await import("@/lib/ferramentas/analisarPdf");
@@ -190,7 +230,13 @@ export function montar(): FerramentaMontada {
       const { criarFontePdfJs } = await import("@/lib/ferramentas/tarjar/rasterizar");
       fonte = await criarFontePdfJs(bytes);
 
-      const dimensoes = await lerDimensoes(bytes);
+      const { carregarPdfJs, opcoesDocumento } = await import("@/lib/ferramentas/pdfjs");
+      const pdfjs = await carregarPdfJs();
+      const tarefa = pdfjs.getDocument(opcoesDocumento(new Uint8Array(bytes)));
+      tarefaPreview = tarefa;
+      docPreview = await tarefa.promise;
+
+      const dimensoes = await lerDimensoes(docPreview);
       despachar({
         tipo: "abriu",
         totalPaginas: fonte.totalDePaginas,
@@ -206,24 +252,22 @@ export function montar(): FerramentaMontada {
   }
 
   /** Dimensoes vem do pdf.js; a matriz de viewport e do nucleo. */
-  async function lerDimensoes(bytes: Uint8Array) {
-    const { carregarPdfJs, opcoesDocumento } = await import("@/lib/ferramentas/pdfjs");
-    const pdfjs = await carregarPdfJs();
-    const tarefa = pdfjs.getDocument(opcoesDocumento(new Uint8Array(bytes)));
-    const doc = await tarefa.promise;
+  async function lerDimensoes(doc: PDFDocumentProxy) {
     const dimensoes = [];
     for (let n = 1; n <= doc.numPages; n += 1) {
       const pagina = await doc.getPage(n);
-      const vp = pagina.getViewport({ scale: 1 });
-      dimensoes.push({
-        view: pagina.view as unknown as readonly [number, number, number, number],
-        giro: pagina.rotate,
-        larguraExibida: vp.width,
-        alturaExibida: vp.height,
-      });
-      pagina.cleanup();
+      try {
+        const vp = pagina.getViewport({ scale: 1 });
+        dimensoes.push({
+          view: pagina.view as unknown as readonly [number, number, number, number],
+          giro: pagina.rotate,
+          larguraExibida: vp.width,
+          alturaExibida: vp.height,
+        });
+      } finally {
+        pagina.cleanup();
+      }
     }
-    await tarefa.destroy();
     return dimensoes;
   }
 
@@ -232,6 +276,8 @@ export function montar(): FerramentaMontada {
   async function analisar() {
     if (!fonte) return;
     cancelado = false;
+    textosPaginas = new Map();
+    tiposAnalisados = new Set();
     const { construirTextoPagina } = await import("@/lib/ferramentas/tarjar/textoPagina");
     const { detectarNaPagina } = await import("@/lib/ferramentas/tarjar/deteccao");
 
@@ -248,13 +294,76 @@ export function montar(): FerramentaMontada {
         continue;
       }
       const tp = construirTextoPagina(n, conteudo);
+      textosPaginas.set(n, tp);
       const achados: Deteccao[] = detectarNaPagina(tp, { tipos: estado.tiposLigados });
       for (const d of achados) {
         marcacoes.push(marcacaoDeDeteccao(d, crypto.randomUUID()));
       }
     }
 
+    tiposAnalisados = new Set(estado.tiposLigados);
     despachar({ tipo: "analisou", marcacoes, paginasSemTexto: semTexto });
+  }
+
+  async function alternarDetector(alvo: TipoDado | "manual", modoEscolhido: ModoOcultacao) {
+    if (modoEscolhido === "ignorar") {
+      despachar({ tipo: "alternarTipo", alvo, ativa: false });
+      return;
+    }
+    if (alvo !== "manual" && !tiposAnalisados.has(alvo)) {
+      const { detectarNaPagina } = await import("@/lib/ferramentas/tarjar/deteccao");
+      const novas: Marcacao[] = [];
+      for (const tp of textosPaginas.values()) {
+        for (const d of detectarNaPagina(tp, { tipos: [alvo] })) {
+          novas.push(marcacaoDeDeteccao(d, crypto.randomUUID()));
+        }
+      }
+      tiposAnalisados.add(alvo);
+      despachar({ tipo: "alternarTipo", alvo, ativa: true, modo: modoEscolhido, novas });
+      if (novas.length === 0) {
+        despachar({
+          tipo: "anunciar",
+          texto: `Nenhuma ocorrência de ${rotuloDoTipo(alvo)} encontrada no documento.`,
+        });
+      }
+      return;
+    }
+    despachar({ tipo: "alternarTipo", alvo, ativa: true, modo: modoEscolhido });
+  }
+
+  async function buscarTermoLivre() {
+    const termo = buscaCampo.value.trim();
+    if (termo.length < 2) {
+      despachar({ tipo: "anunciar", texto: "Digite pelo menos 2 caracteres para buscar." });
+      return;
+    }
+    const { detectarNaPagina } = await import("@/lib/ferramentas/tarjar/deteccao");
+    const novas: Marcacao[] = [];
+    for (const tp of textosPaginas.values()) {
+      for (const d of detectarNaPagina(tp, { tipos: [], termosLivres: [termo] })) {
+        const duplicada = estado.marcacoes.some(
+          (m) =>
+            m.pagina === d.pagina &&
+            m.caixas.length === d.caixas.length &&
+            m.caixas.every((c, idx) => mesmaCaixa(c, d.caixas[idx])),
+        );
+        if (!duplicada) {
+          novas.push({
+            ...marcacaoDeDeteccao(d, crypto.randomUUID()),
+            origem: "selecao",
+          });
+        }
+      }
+    }
+    if (novas.length === 0) {
+      despachar({
+        tipo: "anunciar",
+        texto: "Nenhuma nova ocorrência encontrada para o termo informado.",
+      });
+      return;
+    }
+    buscaCampo.value = "";
+    despachar({ tipo: "acrescentar", marcacoes: novas });
   }
 
   // ---- aplicar ----
@@ -275,18 +384,29 @@ export function montar(): FerramentaMontada {
     despachar({ tipo: "aplicando", feito: 0, total: estado.totalPaginas });
 
     try {
-      const { tarjarPdf } = await import("@/lib/ferramentas/tarjar/tarjar");
-      const tarjas = ativas.flatMap((m) =>
-        m.caixas.map((caixa) => ({
+      const [{ tarjarPdf }, { criarLeitorTextoPdfJs }, { mascararDocumentoLgpd }] = await Promise.all([
+        import("@/lib/ferramentas/tarjar/tarjar"),
+        import("@/lib/ferramentas/tarjar/rasterizar"),
+        import("@/lib/ferramentas/tarjar/deteccao"),
+      ]);
+      const tarjas = ativas.flatMap((m) => {
+        const usarMascara =
+          m.tipo !== "manual" && estado.modoPorTipo[m.tipo] === "mascara" && m.caixas.length === 1;
+        const textoMascara = usarMascara
+          ? (mascararDocumentoLgpd(m.textoSuprimido, m.tipo as TipoDado) ?? undefined)
+          : undefined;
+        return m.caixas.map((caixa) => ({
           pagina: m.pagina,
           caixa,
           textoSuprimido: m.textoSuprimido,
-        })),
-      );
+          textoMascara,
+        }));
+      });
 
       const rel = await tarjarPdf(arquivo, {
         tarjas,
         fonte,
+        abrirSaidaParaVerificacao: criarLeitorTextoPdfJs,
         confirmarPerdaDeAssinatura: estado.temAssinatura,
         aoProgredir: (feito, total) => despachar({ tipo: "aplicando", feito, total }),
         cancelado: () => cancelado,
@@ -432,6 +552,24 @@ export function montar(): FerramentaMontada {
               ],
             });
           },
+          aoSelecionarTexto: (pagina, caixas, texto) => {
+            despachar({
+              tipo: "acrescentar",
+              marcacoes: [
+                {
+                  id: crypto.randomUUID(),
+                  pagina,
+                  caixas,
+                  tipo: "termo",
+                  origem: "selecao",
+                  ativa: true,
+                  confianca: "validado",
+                  amostra: mascarar(texto, "termo"),
+                  textoSuprimido: texto,
+                },
+              ],
+            });
+          },
           renderizar: (numero, canvas, esc) => renderizarPagina(numero, canvas, esc),
           montarTexto: (numero, camada, esc) => montarCamadaDeTexto(numero, camada, esc),
           aoFalhar: (e: unknown) => {
@@ -460,43 +598,56 @@ export function montar(): FerramentaMontada {
   }
 
   function renderizarPagina(numero: number, canvas: HTMLCanvasElement, esc: number) {
-    let cancelar = () => {};
+    let cancelada = false;
+    let cancelarRender: (() => void) | null = null;
     const promessa = (async () => {
-      const { carregarPdfJs, opcoesDocumento } = await import("@/lib/ferramentas/pdfjs");
-      if (!arquivo) return;
-      const pdfjs = await carregarPdfJs();
-      const tarefa = pdfjs.getDocument(opcoesDocumento(new Uint8Array(arquivo.bytes)));
-      const doc = await tarefa.promise;
+      const doc = docPreview;
+      if (!doc || cancelada) return;
       const pagina = await doc.getPage(numero);
-      const viewport = pagina.getViewport({ scale: esc });
-      canvas.width = Math.ceil(viewport.width);
-      canvas.height = Math.ceil(viewport.height);
-      const ctx = canvas.getContext("2d");
-      if (!ctx) return;
-      const render = pagina.render({ canvas, canvasContext: ctx, viewport });
-      cancelar = () => render.cancel();
-      await render.promise;
-      pagina.cleanup();
-      await tarefa.destroy();
+      try {
+        if (cancelada) return;
+        const viewport = pagina.getViewport({ scale: esc });
+        canvas.width = Math.ceil(viewport.width);
+        canvas.height = Math.ceil(viewport.height);
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+        const render = pagina.render({ canvas, canvasContext: ctx, viewport });
+        cancelarRender = () => render.cancel();
+        if (cancelada) {
+          render.cancel();
+          return;
+        }
+        await render.promise;
+      } finally {
+        pagina.cleanup();
+      }
     })();
-    return { promessa, cancelar: () => cancelar() };
+    return {
+      promessa,
+      cancelar: () => {
+        cancelada = true;
+        cancelarRender?.();
+      },
+    };
   }
 
   async function montarCamadaDeTexto(numero: number, camada: HTMLElement, esc: number) {
-    if (!arquivo) return;
-    const { carregarPdfJs, opcoesDocumento } = await import("@/lib/ferramentas/pdfjs");
+    const doc = docPreview;
+    if (!doc) return;
+    const { carregarPdfJs } = await import("@/lib/ferramentas/pdfjs");
     const pdfjs = await carregarPdfJs();
-    const tarefa = pdfjs.getDocument(opcoesDocumento(new Uint8Array(arquivo.bytes)));
-    const doc = await tarefa.promise;
+    if (doc !== docPreview) return;
     const pagina = await doc.getPage(numero);
-    const textLayer = new pdfjs.TextLayer({
-      textContentSource: await pagina.getTextContent(),
-      container: camada,
-      viewport: pagina.getViewport({ scale: esc }),
-    });
-    await textLayer.render();
-    pagina.cleanup();
-    await tarefa.destroy();
+    try {
+      const textLayer = new pdfjs.TextLayer({
+        textContentSource: await pagina.getTextContent(),
+        container: camada,
+        viewport: pagina.getViewport({ scale: esc }),
+      });
+      await textLayer.render();
+    } finally {
+      pagina.cleanup();
+    }
   }
 
   // ---- saida ----
@@ -532,9 +683,13 @@ export function montar(): FerramentaMontada {
   function reiniciar() {
     cancelado = true;
     desmontarPaginas();
+    fecharPreview();
     void fonte?.destruir?.();
     fonte = null;
     arquivo = null;
+    textosPaginas = new Map();
+    tiposAnalisados = new Set();
+    buscaCampo.value = "";
     mensagemEnvio = null;
     realce = null;
     relatorio.hidden = true;
@@ -714,6 +869,10 @@ export function montar(): FerramentaMontada {
   }
 
   function montarPainel(ocupado: boolean) {
+    const semDocumento = ocupado || estado.totalPaginas === 0;
+    buscaCampo.disabled = semDocumento;
+    buscaBotao.disabled = semDocumento;
+
     const porTipo = new Map<TipoDado | "manual", Marcacao[]>();
     for (const m of estado.marcacoes) {
       const lista = porTipo.get(m.tipo) ?? [];
@@ -721,33 +880,78 @@ export function montar(): FerramentaMontada {
       porTipo.set(m.tipo, lista);
     }
 
-    const tipos = el(
-      "ul",
-      { class: "fpdf-tarjar__tipos" },
-      ...TIPOS_ORDENADOS.filter((t) => porTipo.has(t)).map((t) => {
-        const achados = porTipo.get(t) ?? [];
-        const ligado = achados.some((m) => m.ativa);
-        const id = `tipo-${t}`;
-        return el(
-          "li",
-          { class: "fpdf-tarjar__tipo" },
-          el("input", {
-            type: "checkbox",
+    const itemTipo = (t: TipoDado | "manual", mostrarContagem: boolean) => {
+      const achados = porTipo.get(t) ?? [];
+      const ligado =
+        achados.length > 0
+          ? achados.some((m) => m.ativa)
+          : t !== "manual" && estado.tiposLigados.includes(t);
+      const modoAtual: ModoOcultacao = !ligado
+        ? "ignorar"
+        : t !== "manual" && estado.modoPorTipo[t] === "mascara"
+          ? "mascara"
+          : "tarja";
+      const id = `tipo-${t}`;
+      const opcoes: HTMLElement[] = [
+        el("option", { value: "ignorar", selected: modoAtual === "ignorar" }, "Ignorar"),
+        el("option", { value: "tarja", selected: modoAtual === "tarja" }, "Tarja preta"),
+      ];
+      if (suportaMascaraLgpd(t)) {
+        opcoes.push(
+          el("option", { value: "mascara", selected: modoAtual === "mascara" }, "Máscara LGPD"),
+        );
+      }
+      return el(
+        "li",
+        { class: "fpdf-tarjar__tipo" },
+        el("label", { for: id }, rotuloDoTipo(t, achados.length !== 1)),
+        mostrarContagem
+          ? el("span", { class: "fpdf-tarjar__tipo-contagem" }, `(${achados.length})`)
+          : null,
+        el(
+          "select",
+          {
             id,
-            checked: ligado,
+            class: "fpdf-tarjar__modo",
+            "aria-label": `Modo para ${rotuloDoTipo(t, true)}`,
             disabled: ocupado,
             onchange: (ev: Event) =>
-              despachar({
-                tipo: "alternarTipo",
-                alvo: t,
-                ativa: (ev.target as HTMLInputElement).checked,
-              }),
-          }),
-          el("label", { for: id }, rotuloDoTipo(t, achados.length !== 1)),
-          el("span", { class: "fpdf-tarjar__tipo-contagem" }, String(achados.length)),
-        );
-      }),
+              void alternarDetector(t, (ev.target as HTMLSelectElement).value as ModoOcultacao),
+          },
+          ...opcoes,
+        ),
+      );
+    };
+
+    const tiposDetectados: Array<TipoDado | "manual"> = TIPOS_ORDENADOS.filter((t) => porTipo.has(t));
+    if (porTipo.has("manual")) tiposDetectados.push("manual");
+    const tipos =
+      tiposDetectados.length > 0
+        ? el("ul", { class: "fpdf-tarjar__tipos" }, ...tiposDetectados.map((t) => itemTipo(t, true)))
+        : null;
+
+    const listaOpcionais = TIPOS_ORDENADOS.filter(
+      (t) => t !== "termo" && !TIPOS[t].padrao && !porTipo.has(t),
     );
+    const opcionais =
+      listaOpcionais.length > 0
+        ? el(
+            "details",
+            {
+              class: "fpdf-tarjar__opcionais",
+              open: opcionaisAbertos,
+              ontoggle: (ev: Event) => {
+                opcionaisAbertos = (ev.target as HTMLDetailsElement).open;
+              },
+            },
+            el("summary", {}, "Mais tipos de dados"),
+            el(
+              "ul",
+              { class: "fpdf-tarjar__tipos" },
+              ...listaOpcionais.map((t) => itemTipo(t, tiposAnalisados.has(t))),
+            ),
+          )
+        : null;
 
     const ocorrencias = el(
       "ul",
@@ -755,12 +959,14 @@ export function montar(): FerramentaMontada {
       ...estado.marcacoes.map((m) =>
         el(
           "li",
-          {},
+          { class: "fpdf-tarjar__ocorrencia-linha" },
           el(
             "button",
             {
               type: "button",
-              class: "fpdf-tarjar__ocorrencia",
+              class: m.ativa
+                ? "fpdf-tarjar__ocorrencia"
+                : "fpdf-tarjar__ocorrencia fpdf-tarjar__ocorrencia--inativa",
               onclick: () => {
                 realce = m.id;
                 paginas.find((p) => p.numero === m.pagina)?.raiz.scrollIntoView({
@@ -776,6 +982,20 @@ export function montar(): FerramentaMontada {
             el("span", { class: "fpdf-tarjar__amostra" }, m.amostra),
             el("span", { class: "fpdf-tarjar__pagina-num" }, `p. ${m.pagina}`),
           ),
+          m.origem !== "deteccao"
+            ? el(
+                "button",
+                {
+                  type: "button",
+                  class: "fpdf-tarjar__remover",
+                  title: "Remover marcação",
+                  "aria-label": `Remover marcação ${m.amostra}`,
+                  disabled: ocupado,
+                  onclick: () => despachar({ tipo: "remover", id: m.id }),
+                },
+                icone("fas fa-times"),
+              )
+            : null,
         ),
       ),
     );
@@ -790,9 +1010,14 @@ export function montar(): FerramentaMontada {
         : null;
 
     repor(
-      painel,
-      el("h3", {}, `${estado.marcacoes.length} ocorrencia(s)`),
+      painelConteudo,
+      el(
+        "h3",
+        {},
+        `${estado.marcacoes.length} ${estado.marcacoes.length === 1 ? "ocorrência" : "ocorrências"}`,
+      ),
       tipos,
+      opcionais,
       avisoSemTexto,
       ocorrencias,
     );
@@ -824,11 +1049,21 @@ export function montar(): FerramentaMontada {
       if (esperaRedimensionar !== null) clearTimeout(esperaRedimensionar);
       cancelarPonte();
       desmontarPaginas();
+      fecharPreview();
       progresso.destruir();
       desinstalarMedidorDeTexto();
       void fonte?.destruir?.();
     },
   };
+}
+
+function mesmaCaixa(a: Caixa, b: Caixa): boolean {
+  return (
+    Math.abs(a.x0 - b.x0) < 0.5 &&
+    Math.abs(a.y0 - b.y0) < 0.5 &&
+    Math.abs(a.x1 - b.x1) < 0.5 &&
+    Math.abs(a.y1 - b.y1) < 0.5
+  );
 }
 
 function descreverErro(e: unknown): string {

@@ -1,7 +1,7 @@
 import { parseHTML } from "linkedom";
 import { criarAdaptador } from "../../src/adaptador";
 import { htmlParaNos } from "../../src/adaptador/html";
-import { htmlDaMarca, recurso as minuta, removerEstilosOrfaos } from "../../src/recursos/minuta-watermark";
+import { htmlDaMarca, ID_ESTILO_EDITOR, recurso as minuta, removerEstilosOrfaos } from "../../src/recursos/minuta-watermark";
 import type { Contexto } from "../../src/recursos/tipos";
 import { type CasoEditor, type FalsoCk4, type FalsoCk5, nosDoisEditores } from "../falsos";
 import { checar, espiarSalvar, igual, secao } from "../util";
@@ -83,15 +83,45 @@ export async function verificarMinutaWatermark(): Promise<void> {
   checar(
     "html da marca: paragrafo, ancora e regras de CK4/CK5 e do modo escuro",
     m.startsWith('<p class="Texto_Alinhado_Esquerda">\n   <span contenteditable="false" class="minutaAncora" data-type="auto">') &&
-      m.includes('body:after, .ck-editor__editable_inline:after { content: "MINUTA"; font-size: 9em; color: rgb(167 167 167 / 20%);') &&
+      m.includes('body:after { content: "MINUTA"; font-size: 9em; color: rgb(167 167 167 / 20%);') &&
+      !m.includes(".ck-editor__editable_inline:after") &&
       m.includes(
         "html.dark-mode .minutaAncora, html.dark-mode .minutaAncora:after { background: #6f7071 !important; color: #f9f9f9 !important; }",
       ) &&
       m.includes("body.cke_editable .minutaAncora:after, .ck-editor__editable_inline .minutaAncora:after") &&
+      m.includes("body.cke_editable:after { width: fit-content; margin: 0 33%; overflow: hidden; }") &&
       m.includes("* MINUTA DE DOCUMENTO      </a>   </span>&nbsp;&nbsp;\n</p>\n") &&
       htmlDaMarca("MODELO", "manual").includes('data-type="manual"') &&
       htmlDaMarca("MODELO", "manual").includes('content: "MODELO"'),
   );
+
+  await nosDoisEditores("minuta-watermark: desativar a insercao preserva o botao", (c) => {
+    const ctx = ctxDe(c);
+    ctx.checkOpcao = (nome) => nome !== "marcaminutaautomatica";
+    const g = minuta.globais(ctx) as Record<string, Fn>;
+    documentoAtual(c, "Minuta de Norma");
+    const antes = corpoDe(c).innerHTML;
+    g.insertAutomaticMinutaWatermark();
+    igual("nao altera o corpo da minuta", corpoDe(c).innerHTML, antes);
+    const botao = c.doc.createElement("a");
+    g.getMinutaWatermark(botao);
+    igual("insercao manual disponivel", ancoras(c)[0]?.getAttribute("data-type"), "manual");
+    g.getMinutaWatermark(botao);
+    checar("alternancia para MODELO", ancoras(c)[0]?.textContent?.includes("MODELO") === true);
+  });
+
+  await nosDoisEditores("minuta-watermark: opcao desligada e marca herdada", (c) => {
+    const ctx = ctxDe(c);
+    ctx.checkOpcao = (nome) => nome !== "marcaminutaautomatica";
+    const g = minuta.globais(ctx) as Record<string, Fn>;
+    documentoAtual(c, "Minuta de Norma");
+    g.insertMinutaWatermark(null, "auto");
+    g.insertAutomaticMinutaWatermark();
+    igual("preserva a marca existente na minuta", ancoras(c).length, 1);
+    documentoAtual(c, "Oficio");
+    g.insertAutomaticMinutaWatermark();
+    igual("remove a marca automatica herdada no oficio", [ancoras(c).length, estilos(c)], [0, 0]);
+  });
 
   await nosDoisEditores("minuta-watermark: automatica por nome", (c) => {
     const g = minuta.globais(ctxDe(c)) as Record<string, Fn>;
@@ -294,6 +324,13 @@ export async function verificarMinutaWatermark(): Promise<void> {
       [estilos(c), corpoDe(c).querySelectorAll("p").length, corpoDe(c).textContent?.includes("texto")],
       [0, 1, true],
     );
+    if (c.versao === 5) {
+      igual(
+        "CK5: estilo de supressao no head segue intacto apos limpar <style> orfao",
+        c.doc.head.querySelectorAll(`style[data-style="${ID_ESTILO_EDITOR}"]`).length,
+        1,
+      );
+    }
 
     g.insertMinutaWatermark(null, "manual", "modelo");
     mudou(c);
@@ -308,6 +345,25 @@ export async function verificarMinutaWatermark(): Promise<void> {
       ],
       [1, 1, true, "false"],
     );
+  });
+
+  await nosDoisEditores("minuta-watermark: iniciar injeta folha de supressao no head apenas no CK5", (c) => {
+    const ctx = ctxDe(c);
+    minuta.iniciar?.(ctx);
+    const estilosEditor = () => c.doc.head.querySelectorAll(`style[data-style="${ID_ESTILO_EDITOR}"]`);
+    if (c.versao === 5) {
+      igual("CK5: injeta 1 style de supressao no head", estilosEditor().length, 1);
+      const css = estilosEditor()[0]?.textContent ?? "";
+      checar(
+        "CK5: suprime apenas .ck-editor__editable_inline::after quando ha seipro-watermark",
+        css.includes('body:has(style[data-style="seipro-watermark"]) .ck-editor__editable_inline::after') &&
+          css.includes("content: none !important; display: none !important;"),
+      );
+      minuta.iniciar?.(ctx);
+      igual("CK5: iniciar de novo nao duplica o style do head", estilosEditor().length, 1);
+    } else {
+      igual("CK4: nao injeta style de supressao do CK5", estilosEditor().length, 0);
+    }
   });
 
   await nosDoisEditores("minuta-watermark: editor ausente", (c) => {

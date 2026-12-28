@@ -46,6 +46,8 @@ export const IDS_PORTADOS: readonly string[] = [
   "mini-toolbar",
   "icones-pro",
   "legistica",
+  "numeracao-estilos",
+  "colar-word-abnt",
 ];
 
 /** O que vai para `data-seipro-editor-ts`: os recursos e, no fim, o id do nucleo. */

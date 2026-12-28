@@ -125,6 +125,17 @@ export async function despacharOperacao(
       ];
     }
 
+    case "chancelar": {
+      const { chancelarPdf } = await import("./chancelar");
+      const r = await chancelarPdf(arquivos[0], {
+        aoProgredir,
+        cancelado,
+        elementos: opcoes.elementos as never,
+        confirmarPerdaDeAssinatura: opcoes.confirmarPerdaDeAssinatura as boolean | undefined,
+      });
+      return [{ nome: r.nomeArquivo, bytes: r.bytes }];
+    }
+
     default: {
       const nunca: never = operacao;
       throw new Error(`operação desconhecida: ${String(nunca)}`);

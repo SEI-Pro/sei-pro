@@ -32,6 +32,10 @@ export const ADICIONADAS = [
   "minibarraeditor",
   "estilosfrequentes",
   "exportargoogledocs",
+  "marcaminutaautomatica",
+  "numeracaosubitens",
+  "numerolistafonte",
+  "colarwordabnt",
 ];
 
 export function verificarSchema(): void {
@@ -42,8 +46,8 @@ export function verificarSchema(): void {
   const schema = new Map(todasAsOpcoes().map((o) => [o.nome, o]));
 
   checar(
-    "73 no legado; 85 no schema (menos as 7 removidas, mais as 19 adicionadas)",
-    todosLegados.length === 73 && legados.length === 66 && schema.size === 85 && todasAsOpcoes().length === 85,
+    "73 no legado; 89 no schema (menos as 7 removidas, mais as 23 adicionadas)",
+    todosLegados.length === 73 && legados.length === 66 && schema.size === 89 && todasAsOpcoes().length === 89,
     {
       legado: todosLegados.length,
       schema: schema.size,
@@ -52,6 +56,13 @@ export function verificarSchema(): void {
   for (const n of REMOVIDAS) checar(`${n}: removida do schema`, !schema.has(n));
   for (const n of ADICIONADAS)
     checar(`${n}: adicionada ao schema e ausente do legado`, schema.has(n) && !todosLegados.some((el) => nomeDe(el) === n));
+  const marca = schema.get("marcaminutaautomatica");
+  checar(
+    "marcaminutaautomatica: chave ligada por padrao no editor",
+    marca?.tipo === "chave" &&
+      marca.padrao === true &&
+      SECOES_GERAL.some((s) => s.id === "editor" && s.opcoes.some((o) => o.nome === marca.nome)),
+  );
   const parado = schema.get("processoparado");
   checar(
     "processoparado: numero em dias, padrao 15, 0 desliga, logo depois de infoarvore",
