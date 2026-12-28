@@ -62,6 +62,15 @@ function celulaDoAtribuido(tr: Element, tds: Element[]): Element | undefined {
 }
 
 /**
+ * O login do atribuído. Com "nome do usuário" ligado, o SEI Pro troca o texto do link pelo
+ * nome curto e guarda o login em `data-spro-login` (PR #219, de @laestacheski).
+ */
+function lerAtribuido(celula: Element | undefined): string {
+  const guardado = celula?.querySelector("a[data-spro-login]")?.getAttribute("data-spro-login")?.trim();
+  return guardado || textoDe(celula).replace(/^\(|\)$/g, "");
+}
+
+/**
  * Uma linha da caixa (`tr#P<id>`). É exportada porque o content script do
  * favoritos lê a MESMA tela que o usuário vê, sem requisição nenhuma, e põe
  * a estrela na linha.
@@ -84,7 +93,7 @@ export function lerLinhaCaixa(tr: Element, grupo: "recebidos" | "gerados"): Proc
     especificacao: sigiloso ? "" : tipoEEspecificacao.especificacao,
     sigiloso,
     novo: /NaoVisualizado/.test(link.getAttribute("class") ?? ""),
-    atribuido: textoDe(celulaDoAtribuido(tr, tds)).replace(/^\(|\)$/g, ""),
+    atribuido: lerAtribuido(celulaDoAtribuido(tr, tds)),
     sinais,
     documentoNovo: !!tds[1]?.querySelector("img[src*='exclamacao']") || sinais.some((s) => /documento foi inclu/i.test(s)),
   };

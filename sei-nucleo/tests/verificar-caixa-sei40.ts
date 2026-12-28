@@ -40,4 +40,7 @@ export async function verificarCaixaSei40(): Promise<void> {
   checar("sem atribuição e com a coluna de prazo: vazio", g?.atribuido === "", g);
   const h = lerLinhaCaixa(tr(atrib), "recebidos");
   checar("sem coluna do SEI Pro continua lendo", h?.atribuido === "teste", h);
+  const trocado = atrib.replace('class="ancoraSigla">teste<', 'class="ancoraSigla" data-spro-login="teste">Pedro Soares<');
+  const i = lerLinhaCaixa(tr(trocado + prazo), "recebidos");
+  checar("com o nome no lugar do login, lê o login guardado", trocado !== atrib && i?.atribuido === "teste", i);
 }

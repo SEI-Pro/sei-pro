@@ -22,7 +22,13 @@ export function nomeCurto(titulo: string): string {
 export function aplicarNomes(doc: Document): void {
   for (const a of Array.from(doc.querySelectorAll<HTMLAnchorElement>(TABELAS.split(", ").map((t) => `${t} a[href*="acao=procedimento_atribuicao_listar"]`).join(", ")))) {
     const nome = nomeCurto(a.getAttribute("title") ?? "");
-    if (nome) a.textContent = nome;
+    if (nome) {
+      if (!a.getAttribute("data-spro-login")) {
+        const loginOriginal = (a.textContent ?? "").trim();
+        if (loginOriginal) a.setAttribute("data-spro-login", loginOriginal);
+      }
+      a.textContent = nome;
+    }
   }
 }
 
