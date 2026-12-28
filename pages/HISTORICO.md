@@ -2,6 +2,17 @@
 
 ## ![SEI Pro Histórico de Versões](../img/icon-historico.png) Histórico de versões
 
+### Versão 3.9.9
+Em preparação
+
+- **Novo — Carimbar e anotar PDF**, nas [Ferramentas de PDF](../pages/FERRAMENTASPDF.md): insira textos (como o número de um contrato) e imagens de carimbo nas páginas, guarde modelos neste navegador e envie o resultado ao processo. Tudo no seu computador. Contribuição de [@willmedina87](https://github.com/willmedina87).
+- **Novo — máscara LGPD** ao [tarjar o documento no editor](../pages/SIGILODOC.md) e no [Tarjar PDF](../pages/FERRAMENTASPDF.md): em vez da tarja inteira, o dado fica parcialmente oculto (ex.: `***.456.789-**`). No editor, escolha por tipo de dado: tarja preta, máscara ou não alterar. CPF com dígito verificador errado continua sendo tarjado por inteiro. Contribuição de [@willmedina87](https://github.com/willmedina87).
+- **Novo — no Carimbar PDF, "Trazer do processo aberto" oferece também os documentos do SEI já assinados**, convertidos em PDF pelo próprio SEI (do SEI 4 em diante; não no SEI 3). Contribuição de [@willmedina87](https://github.com/willmedina87).
+- **Novo — no SEI 5, opção para colar do Word com a numeração da NBR 6024** (vem desligada): a numeração automática fica como texto, em vez de virar lista do SEI, e as alíneas são recuadas. Contribuição de [@cainaogg](https://github.com/cainaogg).
+- **Corrigido — no SEI 5, a numeração de subitens que não reiniciava** (2. seguido de 2.6) em texto colado, e o número das listas passa a sair na mesma fonte do parágrafo. As duas correções podem ser desligadas nas Configurações. Contribuição de [@cainaogg](https://github.com/cainaogg).
+- **Novo — opção para não inserir a [marca d'água de minuta](../pages/MARCAMINUTA.md) automaticamente** (vem ligada, como antes). Contribuição de [@aagsf1](https://github.com/aagsf1).
+- **Corrigido — usuários em duplicidade em Demandas e Projetos, e atribuídos lidos pelo nome em vez do login**, quando a opção de mostrar o nome do usuário no Controle de Processos estava ligada. Contribuição de [@laestacheski](https://github.com/laestacheski).
+
 ### Versão 3.9.8
 10/12/2026
 

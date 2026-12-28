@@ -80,6 +80,19 @@ As amostras exibidas na tela vêm sempre mascaradas: uma captura de tela da pró
 
 > **Documento digitalizado, sem OCR?** A detecção automática não alcança páginas que são só imagem — não há texto para procurar. A ferramenta avisa quando isso acontece. Nesses casos, use **Desenhar tarja**, ou passe o documento antes pelo **OCR**.
 
+**Máscara LGPD.** Para CPF, RG, data de nascimento, PIS, CNH e título de eleitor, a lista de ocorrências permite trocar a tarja preta pela máscara parcial (CPF: `***.456.789-**`).
+
+#### Carimbar e Anotar PDF
+
+Insere textos e imagens (carimbo, chancela) nas páginas do PDF:
+
+1. Carregue o PDF;
+2. Clique em **+ Texto** ou **+ Imagem**, escreva ou escolha a imagem (PNG ou JPG) e arraste sobre a folha;
+3. Escolha em que páginas cada elemento entra;
+4. Clique em **Aplicar no PDF** e baixe ou envie ao processo.
+
+Um conjunto de texto ou imagem pode ser salvo como **modelo**, que fica guardado só neste navegador. Nenhum PDF é salvo.
+
 #### Juntar PDF
 
 Une vários PDFs em um documento só, na ordem que você definir.
@@ -123,7 +136,7 @@ Explica por que o seu PDF não é aceito como PDF/A: declaração de perfil, cri
 Quando a página é aberta a partir do SEI, três coisas a mais ficam disponíveis:
 
 * **O limite real do seu órgão.** Não existe um "limite do SEI": cada instalação configura o seu, e a diferença entre uma e outra vai de poucos megabytes a vários gigabytes. As ferramentas de comprimir e dividir passam a usar o número verdadeiro, com margem de segurança — a assinatura digital acrescenta bytes depois.
-* **Trazer documentos do processo.** Lista os documentos externos em PDF do processo aberto, para carregá-los sem baixar um a um.
+* **Trazer documentos do processo.** Lista os documentos externos em PDF do processo aberto, para carregá-los sem baixar um a um. No **Carimbar e Anotar PDF**, do SEI 4 em diante, lista também os documentos do SEI já **assinados**, que o próprio SEI converte em PDF (cada conversão é um pedido ao SEI, feito só quando você escolhe o documento). No SEI 3 essa opção não aparece.
 * **Devolver ao processo.** Envia o arquivo processado direto para o processo, sem salvar e reanexar à mão. O documento entra como **externo**: o **tipo** é deduzido do nome do arquivo (um arquivo chamado *Ofício 32.pdf* entra como Ofício) e, quando o nome não diz nada, vale o tipo padrão que você configurou — ou **Anexo**. Se o seu órgão também não tiver o tipo Anexo, a ferramenta **pergunta qual tipo usar** antes de enviar (veja abaixo). O **nível de acesso** e o formato seguem as suas configurações do SEI Pro. No **nome do documento na árvore**, os acentos são mantidos, mas os caracteres que o SEI não aceita, comuns em arquivos salvos pelo Word, são trocados pelo equivalente simples: o travessão (—) vira hífen (-) e as aspas curvas (“ ”) viram aspas retas ("). Nada é enviado sem você clicar.
 
 Aberta pelo ícone da extensão, sem SEI, a página funciona igual — apenas sem esses três atalhos.
