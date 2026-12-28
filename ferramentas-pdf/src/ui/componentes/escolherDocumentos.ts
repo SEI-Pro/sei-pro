@@ -12,6 +12,8 @@ export interface DocumentoEscolhivel {
   id: string;
   nome: string;
   numero?: string;
+  /** Etiqueta curta de origem (ex.: "SEI assinado · gera PDF" ou "Anexo PDF"). */
+  etiqueta?: string;
 }
 
 export interface OpcoesEscolha {
@@ -23,6 +25,8 @@ export interface OpcoesEscolha {
    * que pedir para repetir a operação.
    */
   unico?: boolean;
+  /** Texto auxiliar exibido abaixo do título quando a lista inclui outros tipos de documento. */
+  descricao?: string;
 }
 
 export function escolherDocumentosDoProcesso(
@@ -62,6 +66,9 @@ export function escolherDocumentosDoProcesso(
             // produzia "Anexo - Cadastro e-mail (3009576) (3009576)".
             doc.numero && !doc.nome.includes(doc.numero)
               ? el("span", { class: "fpdf-escolher__numero" }, ` (${doc.numero})`)
+              : null,
+            doc.etiqueta
+              ? el("span", { class: "fpdf-escolher__origem" }, doc.etiqueta)
               : null,
           ),
         );
@@ -112,9 +119,10 @@ export function escolherDocumentosDoProcesso(
           el(
             "p",
             {},
-            opcoes.unico
-              ? "Estão listados os documentos externos em PDF. Escolha um: o arquivo é lido direto do SEI, nesta máquina."
-              : "Estão listados os documentos externos em PDF. Os arquivos são lidos direto do SEI, nesta máquina.",
+            opcoes.descricao ??
+              (opcoes.unico
+                ? "Estão listados os documentos externos em PDF. Escolha um: o arquivo é lido direto do SEI, nesta máquina."
+                : "Estão listados os documentos externos em PDF. Os arquivos são lidos direto do SEI, nesta máquina."),
           ),
         ),
         lista,

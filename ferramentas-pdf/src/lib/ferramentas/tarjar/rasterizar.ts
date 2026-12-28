@@ -26,7 +26,9 @@ import type {
   PerfilRaster,
   Rasterizador,
 } from "./tarjar";
+import type { LeitorDeTexto } from "./verificarTarja";
 import { ErroFerramenta } from "../erros";
+import { OperacaoCancelada } from "../juntar";
 import { carregarPdfJs, opcoesDocumento } from "../pdfjs";
 
 /**
@@ -197,7 +199,7 @@ async function rasterizarPagina(
     viewport,
   }).promise;
 
-  if (cancelado?.()) throw new ErroFerramenta("FALHA_INESPERADA", {});
+  if (cancelado?.()) throw new OperacaoCancelada();
 
   // O canvas em branco silencioso do Safari: se a página TEM texto e mesmo
   // assim o bitmap saiu todo claro, algo falhou sem avisar. Abortar é a única
@@ -235,8 +237,8 @@ async function rasterizarPagina(
     const [bx, by] = viewport.convertToViewportPoint(tarja.x1, tarja.y1);
     const x = Math.floor(Math.min(ax, bx));
     const y = Math.floor(Math.min(ay, by));
-    const l = Math.ceil(Math.abs(bx - ax));
-    const a = Math.ceil(Math.abs(by - ay));
+    const l = Math.ceil(Math.max(ax, bx)) - x;
+    const a = Math.ceil(Math.max(ay, by)) - y;
     if (l > 0 && a > 0) ctx.fillRect(x, y, l, a);
   }
 
@@ -259,6 +261,39 @@ async function rasterizarPagina(
       if (ix < 0 || iy < 0 || ix >= largura || iy >= altura) return null;
       const d = ctx.getImageData(ix, iy, 1, 1).data;
       return [d[0], d[1], d[2]];
+    },
+  };
+}
+
+/**
+ * Abre um PDF no pdf.js apenas para leitura de texto por página.
+ * Usado pela conferência pós-tarjamento (provas 1 e 2) sobre os bytes gerados.
+ */
+export async function criarLeitorTextoPdfJs(
+  bytes: Uint8Array,
+  senha?: string,
+): Promise<{
+  lerTexto: LeitorDeTexto;
+  destruir: () => Promise<void>;
+}> {
+  const pdfjs = await carregarPdfJs();
+  const tarefa = pdfjs.getDocument(opcoesDocumento(new Uint8Array(bytes), senha));
+  const doc = await tarefa.promise;
+
+  return {
+    async lerTexto(pagina: number) {
+      const pag = await doc.getPage(pagina);
+      try {
+        const conteudo = await pag.getTextContent();
+        return conteudo as unknown as Awaited<ReturnType<LeitorDeTexto>>;
+      } catch {
+        return null;
+      } finally {
+        pag.cleanup();
+      }
+    },
+    async destruir() {
+      await tarefa.destroy();
     },
   };
 }

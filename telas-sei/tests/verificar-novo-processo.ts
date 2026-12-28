@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { acharUnidade, nivelNaoPublicoMarcado, ehTelaDeNovoProcesso, incluirInteressado, linkDoAutocompletar, recursoNovoProcesso } from "../src/pagina/novoProcesso";
 import { siglaDaUnidade } from "../src/modelo/unidades";
 import { configTelas } from "../src/modelo/opcoes";
@@ -55,7 +56,12 @@ export async function verificarNovoProcesso(): Promise<void> {
   checar("marca publico, observacoes e especificacao", publico === 1 && (d1.querySelector("#txaObservacoes") as HTMLTextAreaElement).value === "obs padrao" && (d1.querySelector("#txtDescricao") as HTMLInputElement).value === "espec padrao");
   checar("nenhuma consulta ao abrir a tela", consultas === 0 && (d1.querySelector("#hdnInteressadosProcedimento") as HTMLInputElement).value === "");
   const b1 = d1.querySelector(".spro-incluir-unidade") as HTMLButtonElement | null;
-  checar("botao Incluir minha unidade ao lado do campo", b1?.textContent === "Incluir minha unidade");
+  checar("botao Incluir minha unidade ao lado do campo", b1?.textContent === "Incluir minha unidade" && b1.classList.contains("infraButton"));
+  const cssTelas = readFileSync(new URL("../src/pagina/estilo.css", import.meta.url), "utf8");
+  checar(
+    "css posiciona o botao ao lado de #txtInteressadoProcedimento sem sobrepor o rotulo",
+    cssTelas.includes("#divInteressados .spro-incluir-unidade { position: absolute; left: 51%; top: 18%; }"),
+  );
   b1?.click();
   await new Promise((r) => setTimeout(r, 20));
   const oculto = (d1.querySelector("#hdnInteressadosProcedimento") as HTMLInputElement).value;

@@ -1,29 +1,31 @@
 /**
  * Dica dos ícones de assinatura, ciência e nível de acesso da árvore (opção `menurapido`, a mesma do legado
  * `getTooltipOnSign`). O `title` desses ícones tem várias linhas ("Assinado por:\nFulano\nCargo"), que o balão nativo do
- * navegador mostra mal; ele vai para `data-spro-dica` e um balão próprio (`div.spro-dica`, fixo, `white-space: pre-line`)
- * aparece ao passar o mouse.
+ * navegador mostra mal; ele vai para `data-spro-dica-assinatura` e um balão próprio (`div.spro-dica`, fixo,
+ * `white-space: pre-line`) aparece ao passar o mouse.
  *
  * Diferenças do legado, de propósito: o texto vai por `textContent` (nada do `title` é interpretado como HTML) e não há
  * atributo `on*` nem `infraTooltipMostrar`; os ouvintes ficam no documento (captura), então o ícone de uma pasta aberta
- * depois também ganha a dica, convertido na primeira passagem do mouse.
+ * depois também ganha a dica, convertido na primeira passagem do mouse. O atributo próprio e a marca
+ * `data-spro-dicas-arvore` no `<html>` evitam colisão com o balão do Estilo Avançado (`data-spro-dica`).
  */
 import { garantirEstilo } from "../estilo";
 
 const SELETOR = 'img[id*="iconA"], img[id*="iconCD"], img[id*="iconNA"]';
-const ATR_DICA = "data-spro-dica";
+export const ATR_DICA_ASSINATURA = "data-spro-dica-assinatura";
+export const MARCA_DICAS_ARVORE = "data-spro-dicas-arvore";
 const CLASSE_BALAO = "spro-dica";
 /** Distância entre o ícone e o balão, e a margem mínima até a borda da janela. */
 const FOLGA = 6;
 
-/** Passa o `title` do ícone para `data-spro-dica`. Devolve o texto da dica (ou null, se o ícone não tem). */
+/** Passa o `title` do ícone para `data-spro-dica-assinatura`. Devolve o texto da dica (ou null, se o ícone não tem). */
 function converter(img: Element): string | null {
   const titulo = img.getAttribute("title");
   if (titulo) {
-    img.setAttribute(ATR_DICA, titulo);
+    img.setAttribute(ATR_DICA_ASSINATURA, titulo);
     img.removeAttribute("title");
   }
-  return img.getAttribute(ATR_DICA);
+  return img.getAttribute(ATR_DICA_ASSINATURA);
 }
 
 /** Converte todos os ícones de assinatura da árvore. Idempotente: o ícone já convertido não tem mais `title`. */
@@ -52,9 +54,10 @@ function iconeDo(e: Event): Element | null {
   return typeof alvo?.matches === "function" && alvo.matches(SELETOR) ? alvo : null;
 }
 
-/** Liga a dica no quadro da árvore. Devolve o desligador (tira os ouvintes e o balão aberto). */
+/** Liga a dica no quadro da árvore. Devolve o desligador (tira os ouvintes, a marca e o balão aberto). */
 export function ligarDicaAssinatura(doc: Document): () => void {
   garantirEstilo(doc);
+  doc.documentElement?.setAttribute(MARCA_DICAS_ARVORE, "1");
   converterDicas(doc);
   let balao: HTMLElement | null = null;
   let origem: Element | null = null;
@@ -97,6 +100,7 @@ export function ligarDicaAssinatura(doc: Document): () => void {
   // Ícone removido com o balão aberto não manda mouseleave: qualquer movimento do mouse o fecha.
   doc.addEventListener("mousemove", fecharSeOrfao, true);
   return () => {
+    doc.documentElement?.removeAttribute(MARCA_DICAS_ARVORE);
     doc.removeEventListener("mouseenter", entrar, true);
     doc.removeEventListener("mouseleave", sair, true);
     doc.removeEventListener("scroll", fechar, true);

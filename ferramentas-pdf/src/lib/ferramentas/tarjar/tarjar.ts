@@ -76,7 +76,7 @@ import {
 import { criarFonteMarcador, quantidadeDeBlocos } from "./fonteMarcador";
 import type { ConteudoDeTexto } from "./textoPagina";
 import { construirTextoPagina } from "./textoPagina";
-import type { ResultadoVerificacao } from "./verificarTarja";
+import type { LeitorDeTexto, ResultadoVerificacao } from "./verificarTarja";
 import { verificarTarja } from "./verificarTarja";
 
 /** Uma área a suprimir. Coordenadas em pontos do espaço do usuário. */
@@ -91,6 +91,12 @@ export interface RetanguloTarja {
    * Ausente quando o usuário desenhou um retângulo sobre uma imagem.
    */
   textoSuprimido?: string;
+  /**
+   * Texto substituto visível (ex.: `***.456.789-**` no padrão LGPD).
+   * Quando definido, o bitmap subjacente continua queimado para destruir o
+   * conteúdo original, e o reforço vetorial desenha fundo branco com este texto.
+   */
+  textoMascara?: string;
 }
 
 export interface PerfilRaster {
@@ -157,6 +163,14 @@ export interface OpcoesTarja {
   confirmarPerdaDeAssinatura?: boolean;
   /** Padrão: true. Desligar exige motivo, e o relatório registra. */
   verificar?: boolean;
+  /**
+   * Abre os bytes finais para as provas 1 (geometria) e 2 (termos) da
+   * conferência. Ausente, apenas a prova 3 (varredura de bytes) executa.
+   */
+  abrirSaidaParaVerificacao?: (bytesSaida: Uint8Array) => Promise<{
+    lerTexto: LeitorDeTexto;
+    destruir?: () => Promise<void> | void;
+  }>;
   senha?: string;
   nome?: string;
   aoProgredir?: ProgressoCallback;
@@ -450,16 +464,50 @@ export async function tarjarPdf(
       // Reforço vetorial por cima do bitmap. A tarja já está queimada na
       // imagem; o retângulo existe porque o JPEG produz um halo de compressão
       // nas bordas de um bloco preto, e o halo é justamente onde sobraria o
-      // topo dos glifos numa ampliação.
-      for (const caixa of caixas) {
-        nova.drawRectangle({
-          x: caixa.x0,
-          y: caixa.y0,
-          width: caixa.x1 - caixa.x0,
-          height: caixa.y1 - caixa.y0,
-          color: rgb(0, 0, 0),
-          borderWidth: 0,
-        });
+      // topo dos glifos numa ampliação. Quando há `textoMascara` (ex.: padrão
+      // LGPD `***.456.789-**`), cobrimos a área já queimada com fundo branco e
+      // desenhamos apenas o texto mascarado.
+      for (const tarja of daPagina) {
+        const { caixa, textoMascara } = tarja;
+        const largura = caixa.x1 - caixa.x0;
+        const altura = caixa.y1 - caixa.y0;
+        const mascaraLimpa = textoMascara ? higienizarTexto(textoMascara) : "";
+        if (mascaraLimpa) {
+          nova.drawRectangle({
+            x: caixa.x0,
+            y: caixa.y0,
+            width: largura,
+            height: altura,
+            color: rgb(1, 1, 1),
+            borderWidth: 0,
+          });
+          const larguraUnit = fonteHelvetica.widthOfTextAtSize(mascaraLimpa, 1);
+          if (largura > 0 && altura > 0 && larguraUnit > 0) {
+            const tamanho = Math.min(
+              40,
+              Math.max(4, Math.min(altura * 0.78, (largura * 0.96) / larguraUnit)),
+            );
+            const larguraTexto = fonteHelvetica.widthOfTextAtSize(mascaraLimpa, tamanho);
+            const x = caixa.x0 + Math.max(0, (largura - larguraTexto) / 2);
+            const y = caixa.y0 + Math.max(0, (altura - tamanho * 0.72) / 2);
+            nova.drawText(mascaraLimpa, {
+              x,
+              y,
+              size: tamanho,
+              font: fonteHelvetica,
+              color: rgb(0, 0, 0),
+            });
+          }
+        } else {
+          nova.drawRectangle({
+            x: caixa.x0,
+            y: caixa.y0,
+            width: largura,
+            height: altura,
+            color: rgb(0, 0, 0),
+            borderWidth: 0,
+          });
+        }
       }
 
       if (camadaDeTexto) {
@@ -479,7 +527,11 @@ export async function tarjarPdf(
       }
 
       if (refFonteMarcador) {
-        escreverBlocos({ pagina: nova, refFonteMarcador, tarjas: daPagina });
+        escreverBlocos({
+          pagina: nova,
+          refFonteMarcador,
+          tarjas: daPagina.filter((t) => !t.textoMascara),
+        });
       }
 
       paginasRasterizadas.push(numero);
@@ -512,16 +564,35 @@ export async function tarjarPdf(
       const termos = tarjas
         .map((t) => t.textoSuprimido?.trim())
         .filter((t): t is string => Boolean(t && t.length >= 4));
+      const mascarasPermitidas = tarjas
+        .map((t) => (t.textoMascara ? higienizarTexto(t.textoMascara) : ""))
+        .filter(Boolean);
 
-      verificacao = await verificarTarja(bytes, {
-        alvos: paginasRasterizadas.map((p) => ({
-          pagina: p,
-          tarjas: caixasDaPagina(tarjas, p),
-        })),
-        termos,
-        totalDePaginas: total,
-        cancelado,
-      });
+      const leitorSaida = opcoes.abrirSaidaParaVerificacao
+        ? await opcoes.abrirSaidaParaVerificacao(bytes)
+        : null;
+      try {
+        verificacao = await verificarTarja(bytes, {
+          alvos: paginasRasterizadas.map((p) => ({
+            pagina: p,
+            tarjas: caixasDaPagina(tarjas, p),
+          })),
+          termos,
+          totalDePaginas: total,
+          lerTexto: leitorSaida?.lerTexto,
+          marcadorBloco,
+          mascarasPermitidas,
+          cancelado,
+        });
+      } finally {
+        try {
+          await leitorSaida?.destruir?.();
+        } catch {
+          /* encerrar é melhor esforço e não pode derrubar um tarjamento bem-sucedido */
+        }
+      }
+
+      conferirCancelamento(cancelado);
 
       // Reprovou: NÃO entrega. Entregar com aviso seria pior do que não ter a
       // ferramenta, porque o usuário protocola assim mesmo.
@@ -550,11 +621,5 @@ export async function tarjarPdf(
     if (e instanceof OperacaoCancelada) throw e;
     if (e instanceof ErroFerramenta) throw e;
     throw comoErroFerramenta(e, "FALHA_INESPERADA", { nome: entrada.nome });
-  } finally {
-    try {
-      await opcoes.fonte.destruir?.();
-    } catch {
-      /* encerrar é melhor esforço e não pode derrubar um tarjamento bem-sucedido */
-    }
   }
 }
