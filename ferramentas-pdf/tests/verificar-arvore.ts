@@ -1,7 +1,8 @@
 /**
  * A leitura da arvore pela ponte (sei-nucleo) devolve o mesmo que o `setDataDocs` do SEI Pro devolvia, nas arvores dos
  * tres SEIs (fixtures do sei-nucleo). Diferencas aceitas: entidades HTML chegam decodificadas (o legado mostrava
- * "&amp;") e o documento movido nao entra (nunca teve arquivo para trazer).
+ * "&amp;"), o documento movido nao entra (nunca teve arquivo para trazer) e o formulario e nato do SEI (o legado o dava
+ * como externo, e trazer o arquivo falhava: o SEI devolve HTML).
  */
 
 import { readdirSync, readFileSync } from "node:fs";
@@ -27,8 +28,10 @@ interface Legado {
   externo: boolean;
   cancelado: boolean;
   src?: string;
+  image: string;
 }
 
+const externoEsperado = (d: Legado) => d.externo && !/formulario/i.test(d.image);
 const decodificar = (s: string) => s.replace(/\\&/g, "&").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
 
 console.log("\n== arvore: equivalencia com o setDataDocs ==");
@@ -47,7 +50,7 @@ for (const versao of ["sei3", "sei41", "sei5"]) {
     igual(
       `${versao}/${arquivo}: mesmos ${antigo.length} documentos`,
       documentosDaArvore(html).map((d) => [d.id_documento, d.nome, d.numero, d.externo, d.cancelado, d.src ?? ""]),
-      antigo.map((d) => [d.id_documento, decodificar(d.nome), d.numero, d.externo, d.cancelado, d.src ?? ""]),
+      antigo.map((d) => [d.id_documento, decodificar(d.nome), d.numero, externoEsperado(d), d.cancelado, d.src ?? ""]),
     );
   }
 }
@@ -67,6 +70,10 @@ const sintetico = [
   no(2, "3", "Despacho (0000103)", "svg/documento_cancelado.svg", "0000103", "Documento Cancelado\\nMotivo: erro"),
   no(3, "4", "E-mail (0000104)", "svg/documento_email.svg", "0000104"),
   no(4, "5", "Recibo 0000105", "svg/documento_formulario2.svg", "0000105"),
+  "Nos[4].src = 'controlador.php?acao=documento_visualizar&id_documento=5';",
+  no(5, "6", "Cadastro (0000106)", "svg/documento_formulario1.svg?5.0.0", "0000106"),
+  no(6, "7", "Cadastro (0000107)", "imagens/sei_formulario1.gif", "0000107"),
+  no(7, "8", "Recibo 0000108", "imagens/sei_formulario2.gif", "0000108"),
 ].join("\n");
 igual(
   "virgula e aspas no nome, sem anexo, cancelado, e-mail e formulario",
@@ -76,8 +83,11 @@ igual(
     ["2", "Anexo sem arquivo (0000102)", true, false, ""],
     ["3", "Despacho (0000103)", true, true, ""],
     ["4", "E-mail (0000104)", false, false, ""],
-    // formulario continua "externo", como no legado (o download falha: documento_visualizar devolve HTML)
-    ["5", "Recibo 0000105", true, false, ""],
+    // formulario e nato do SEI, mesmo com link: documento_visualizar devolve HTML. Os .gif sao os icones do SEI 3
+    ["5", "Recibo 0000105", false, false, "controlador.php?acao=documento_visualizar&id_documento=5"],
+    ["6", "Cadastro (0000106)", false, false, ""],
+    ["7", "Cadastro (0000107)", false, false, ""],
+    ["8", "Recibo 0000108", false, false, ""],
   ],
 );
 
