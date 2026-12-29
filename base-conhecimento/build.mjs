@@ -7,6 +7,7 @@
  *                                          de Conhecimento com a opcao ligada, importa o pacote da pagina
  *   dist/js/base-conhecimento/pagina.js    pacote da pagina (ESM, src/pagina/principal.ts): arvore, sincronia,
  *                                          dialogos e CSS; precisa estar no web_accessible_resources do manifest Lab
+ *   dist/js/base-conhecimento/painel.js    pagina ESM da aba externa Conhecimento do painel lateral
  *
  * MODULO SO DO LAB: a opcao tem `visivelEm: "lab"`. Na receita do pacote oficial (Chrome e Firefox), saem o
  * content script js/init_base_conhecimento.js e a pasta js/base-conhecimento/ (arquivos e WAR).
@@ -17,7 +18,7 @@
  *   - a divisao: o carregador (que roda em todo frame) sem o pacote pesado e abaixo do teto;
  *   - o pacote da pagina no WAR do dist/manifest.json, e nenhuma entrada js/base-conhecimento/ do WAR sem arquivo.
  */
-import { mkdir, readFile, rm, stat } from "node:fs/promises";
+import { copyFile, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
@@ -40,6 +41,7 @@ const comum = {
 
 const CONTENT_SCRIPT = "js/init_base_conhecimento.js";
 const PAGINA = "js/base-conhecimento/pagina.js";
+const PAINEL = "js/base-conhecimento/painel.js";
 /** O carregador roda em todo frame: acima disto, algo pesado entrou nele. */
 const TETO_CARREGADOR = 8 * 1024;
 /** Modulos que nao podem entrar no carregador. */
@@ -64,8 +66,13 @@ const carregador = await build({
   format: "iife",
 });
 await build({ ...comum, entryPoints: [resolve(AQUI, "src/pagina/principal.ts")], outfile: join(DIST, PAGINA), format: "esm" });
+await build({ ...comum, entryPoints: [resolve(AQUI, "src/painel/main.ts")], outfile: join(DIST, PAINEL), format: "esm" });
+await copyFile(resolve(AQUI, "estatico/painel.html"), join(DIST, "html", "base-conhecimento.html"));
+const cssBase = await readFile(resolve(AQUI, "../sei-comum/src/ui/base.css"), "utf8");
+const cssPainel = await readFile(resolve(AQUI, "estatico/painel.css"), "utf8");
+await writeFile(join(DIST, "css", "base-conhecimento.css"), `/* GERADO por base-conhecimento/build.mjs. NAO EDITE. */\n${cssBase}\n${cssPainel}`);
 
-for (const saida of [CONTENT_SCRIPT, PAGINA]) {
+for (const saida of [CONTENT_SCRIPT, PAGINA, PAINEL]) {
   const bytes = await readFile(join(DIST, saida));
   const i = bytes.findIndex((b) => b > 0x7f);
   if (i >= 0) erro(`byte nao-ASCII em dist/${saida} (posicao ${i})`);
@@ -87,6 +94,7 @@ if (!temContentScript) erro(`dist/manifest.json: sem o content script ${CONTENT_
 
 const kb = async (f) => `${((await stat(join(DIST, f))).size / 1024).toFixed(1)} KB`;
 console.log("\nBase de Conhecimento -- build");
-for (const f of [CONTENT_SCRIPT, PAGINA]) console.log(`  ${f.padEnd(36)} ${await kb(f)}`);
+for (const f of [CONTENT_SCRIPT, PAGINA, PAINEL, "html/base-conhecimento.html", "css/base-conhecimento.css"])
+  console.log(`  ${f.padEnd(36)} ${await kb(f)}`);
 if (falhou) process.exit(1);
 console.log("  portoes: ASCII, DOM seguro, carregador leve e pacote da pagina no WAR ok");
