@@ -122,12 +122,14 @@ export function decodificarLatin1(bytes: ArrayBuffer | Uint8Array): string {
   const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
   // Laço manual em blocos: TextDecoder("windows-1252") do Node devolve controles
   // C1 para 0x80-0x9F, e o do navegador devolve a tipografia. Aqui é igual nos dois.
+  // Sem `.subarray()`: no Firefox (content script/Xray), `subarray()` acessa
+  // `constructor` no ArrayBuffer de outro compartimento e lança Permission denied.
   const partes: string[] = [];
   const BLOCO = 0x4000;
   for (let i = 0; i < b.length; i += BLOCO) {
-    const fatia = b.subarray(i, i + BLOCO);
-    const cps = new Array<number>(fatia.length);
-    for (let j = 0; j < fatia.length; j += 1) cps[j] = CP1252[fatia[j]] ?? fatia[j];
+    const fim = Math.min(i + BLOCO, b.length);
+    const cps = new Array<number>(fim - i);
+    for (let j = i; j < fim; j += 1) cps[j - i] = CP1252[b[j]] ?? b[j];
     partes.push(String.fromCharCode(...cps));
   }
   return partes.join("");

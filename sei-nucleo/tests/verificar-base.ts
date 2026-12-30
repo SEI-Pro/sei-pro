@@ -18,6 +18,13 @@ export async function verificarBase(): Promise<void> {
   checar("travessao vira entidade em html", paraLatin1Seguro("a\u2014b\u200Bc", "html") === "a&#8212;bc");
   checar("quebra de linha preservada", codificarLatin1([["t", "a\r\nb"]]) === "t=a%0D%0Ab");
   checar("decodifica 0x97 como travessao", decodificarLatin1(new Uint8Array([0x61, 0x97, 0xe7])) === "a—ç");
+  const semSubarray = new Uint8Array([0x61, 0x97, 0xe7]);
+  Object.defineProperty(semSubarray, "subarray", {
+    value: () => {
+      throw new Error('Permission denied to access property "constructor"');
+    },
+  });
+  checar("decodifica sem chamar subarray (Xray do Firefox)", decodificarLatin1(semSubarray) === "a—ç");
 
   secao("literais");
   const [args] = lerArgumentos(`"a,b", 'c\\'d', null, true, 12, "x \\&quot;y\\&quot;")`, 0);
